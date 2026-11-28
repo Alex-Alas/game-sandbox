@@ -230,10 +230,15 @@ function resolve(p, ok, x, y, msg) {
 /** Sello del panel resuelto: el aro y la palomita se dibujan. */
 function stamp(p) {
   const [h, c, k] = p.doneEl.querySelectorAll('circle, path');
-  p.doneEl.animate([{ transform: 'scale(1.5)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { ...SP.pop, fill: 'both' });
-  c.animate([{ strokeDashoffset: 100 }, { strokeDashoffset: 0 }], { duration: 360, easing: EASE.out, fill: 'both' });
-  k.animate([{ strokeDashoffset: 100 }, { strokeDashoffset: 0 }], { duration: 300, delay: 140, easing: EASE.out, fill: 'both' });
-  h.animate([{ opacity: 0 }, { opacity: .14 }], { duration: 400, fill: 'both' });
+  const all = [
+    p.doneEl.animate([{ transform: 'scale(1.5)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { ...SP.pop, fill: 'both' }),
+    c.animate([{ strokeDashoffset: 100 }, { strokeDashoffset: 0 }], { duration: 360, easing: EASE.out, fill: 'both' }),
+    k.animate([{ strokeDashoffset: 100 }, { strokeDashoffset: 0 }], { duration: 300, delay: 140, easing: EASE.out, fill: 'both' }),
+    h.animate([{ opacity: 0 }, { opacity: .14 }], { duration: 400, fill: 'both' }),
+  ];
+  // terminadas, se sueltan: el final es el reposo del CSS (.panel.cleared .done) y una animación con fill que queda
+  // viva deja el sello en su propia capa para siempre (cada capa se paga en cada cuadro)
+  Promise.all(all.map((a) => a.finished)).then(() => all.forEach((a) => a.cancel()), () => {});
 }
 function glitch(p) {
   p.face.animate([

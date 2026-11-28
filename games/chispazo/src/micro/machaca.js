@@ -1,5 +1,8 @@
 // BOTÓN · ¡MACHACA!: tocar N veces antes de que se acabe el tiempo. Cada dedo cuenta (se puede con dos).
-import { pop, squash } from '../motion.js';
+// Rendimiento (machacar son 8–10 toques por segundo en el teléfono): el botón y el aro viven en su propia capa mientras
+// el panel corre (.panel.active), así el rebote no repinta las sombras ni el degradado; cada toque reinicia la misma
+// animación (no se apilan) y el aro avanza de un salto, sin transición que repinte en cada cuadro.
+import { SP } from '../motion.js';
 import { center, reaction } from './util.js';
 
 const C = 2 * Math.PI * 46;
@@ -14,16 +17,23 @@ export default {
     const N = 6 + Math.min(6, ctx.level * 2);
     this.build(pb, N);
     const btn = pb.querySelector('.bigbtn'), lab = btn.querySelector('b'), rings = pb.querySelectorAll('.mr1, .mrh');
-    let left = N;
+    // una sola animación por elemento, reiniciada en cada toque
+    const bump = btn.animate([{ transform: 'scale(1.08, .9)' }, { transform: 'none' }], SP.wob);
+    const num = lab.animate([{ transform: 'scale(1.4)' }, { transform: 'none' }], SP.pop);
+    bump.finish(); num.finish();
+    const replay = (a) => { a.currentTime = 0; a.play(); };
+    let left = N, sparkT = 0;
     const hit = (x, y) => {
       if (left <= 0) return;
       left--;
       const k = (N - left) / N;
       lab.textContent = left;
-      rings.forEach((r) => { r.style.strokeDashoffset = C * (1 - k); });
-      squash(btn, 1.08, .9); pop(lab, 1.4);
+      const off = (C * (1 - k)).toFixed(1);
+      rings.forEach((r) => { r.style.strokeDashoffset = off; });
+      replay(bump); replay(num);
       ctx.S.thump(Math.round(k * 7)); ctx.haptic(12);
-      ctx.spark(x, y, 5);
+      const now = performance.now();
+      if (now - sparkT > 90) { sparkT = now; ctx.spark(x, y, 4); } // con dos dedos a full, chispas a lo sumo ~11 veces por segundo
       if (left === 0) ctx.win(x, y);
     };
     const h = (e) => { e.preventDefault(); hit(e.clientX, e.clientY); };

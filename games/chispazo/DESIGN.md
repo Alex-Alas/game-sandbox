@@ -127,7 +127,7 @@ queda en rojo y se va con retraso) y **seis luces** (círculos huecos que se enc
 | PERILLA | ¡GIRA! | perilla en relieve con aro fino interior e indicador hueco; 36 marcas, arco dorado + punto de luz como meta |
 | DESLIZADOR | ¡AJUSTA! | ranura hundida, perilla rectangular con lectura en Doto; la meta es una franja entre dos líneas doradas |
 | BOTÓN | ¡MACHACA! | disco en reposo → disco dorado brillante con cuenta regresiva; aro de progreso fino |
-| CABLES | ¡CONECTA! | enchufes en relieve con núcleo de color, zócalos hundidos con aro; cable con comba de resorte |
+| CABLES | ¡CONECTA! | enchufes en relieve con núcleo de color, zócalos hundidos con aro; cable con comba de resorte. Se agarra el enchufe más cercano al dedo y el cable entra solo al pasar cerca de su zócalo |
 | TECLADO | ¡REPITE! | 3 × 3 teclas hundidas con un cuadradito que se enciende en dorado |
 | GIROSCOPIO | ¡CENTRA! | pozo redondo con cruz fina, aro de meta punteado y una perla blanca |
 | BOTÓN ROJO | ¡NO TOQUES! | disco en relieve con aro de neón rojo que tienta («PULSA», «VAMOS», «¿NO?») |
@@ -185,7 +185,11 @@ va. Los parpadeos de neón usan `steps()`, nunca un fundido suave.
   que se llena desde abajo, puntitos de abajo hacia arriba, pausa y pantalla completa) y el tablero se queda con todo el
   alto: con el HUD arriba perdía ~80 de 390 px y los retos quedaban chicos. `syncBar()` (main.js) mide si la barra está
   parada y cambia `scaleX` por `scaleY`.
-- Girar la pantalla a mitad de partida (el reto ORIENTACIÓN lo pide): los paneles se reacomodan con FLIP, CABLES vuelve
+- El reto ORIENTACIÓN **no espera a que rote la pantalla** (rotar reacomoda todo el tablero en plena partida): gana
+  cuando la gravedad dice que el teléfono quedó de costado (o parado, si empezó de costado), `tilt.roll`/`tilt.mag` de
+  `sensors.js`; mientras corre traba la orientación donde se pueda (Android en pantalla completa) y la suelta 1,6 s
+  después. Sin sensor, se gira el dibujo con el dedo o la pantalla de verdad.
+- Si igual se gira la pantalla a mitad de partida: los paneles se reacomodan con FLIP, CABLES vuelve
   a anclar sus cables (`resize`) y GIROSCOPIO toma de nuevo la referencia. La inclinación sale de la gravedad en el
   marco del teléfono (`sensors.js`), no de beta/gamma sueltos: acostado y medio parado, gamma llega a ±90 y salta.
 - Márgenes con `env(safe-area-inset-*)` en los cuatro lados; el `#app` es `position: fixed; inset: 0` y el tablero toma
@@ -202,6 +206,10 @@ Reglas:
 2. Lo que cambia en cada cuadro vive en su capa: la mecha del panel vivo (`will-change` solo mientras corre) y la
    energía (`scaleX`). Pero **sin capas permanentes de más**: cada capa se paga en cada cuadro (en la traza, *Commit* y
    *Layerize* eran lo más caro; quitar las capas fijas del `#app` y de las mechas apagadas bajó *Commit* un 10 %).
+   Las animaciones con `fill` que quedan vivas también promueven capas para siempre: el sello de los paneles resueltos
+   se suelta al terminar (`stamp`). Con tres paneles resueltos había 50 capas; hoy 22.
+   Lo que se toca muchas veces por segundo (MACHACA) tiene su capa solo mientras corre (`.panel.active …`), reinicia la
+   misma animación en cada toque (no las apila) y no lleva transiciones que repinten en cada cuadro.
 3. El DOM solo se toca si el valor cambió (puntaje, energía, aro de espera).
 4. El canvas de chispas no se toca si no hay chispas, va a lo sumo a 1.5× de densidad y tiene tope de 220 partículas.
 5. Nada de `setTimeout` en el juego: el reloj propio (`after`, `sleep`) avanza con el bucle (y así la grabación de la

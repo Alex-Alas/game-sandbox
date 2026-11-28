@@ -232,8 +232,11 @@ svg { display: block; }
 .mash > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; transform: rotate(-90deg); }
 .mash circle { fill: none; }
 .mash .mr0 { stroke: var(--line-dim); stroke-width: 1.2; }
-.mash .mr1 { stroke: var(--gold); stroke-width: 3; stroke-linecap: round; transition: stroke-dashoffset .25s var(--out); }
-.mash .mrh { stroke: var(--gold); stroke-width: 10; opacity: .14; transition: stroke-dashoffset .25s var(--out); }
+.mash .mr1 { stroke: var(--gold); stroke-width: 3; stroke-linecap: round; }
+.mash .mrh { stroke: var(--gold); stroke-width: 10; opacity: .14; }
+/* capas propias solo mientras se machaca: el rebote del botón no repinta sus sombras y el aro se repinta solo */
+.panel.active .mash > svg, .panel.active .bigbtn, .panel.active .bigbtn b { will-change: transform; }
+.bigbtn b { display: block; }
 .bigbtn { position: absolute; inset: 15%; border-radius: 50%; background: var(--knob); box-shadow: var(--raise); display: grid; place-items: center; font: 700 22cqmin/1 var(--dot); color: var(--dim); }
 .bigbtn::before { content: ''; position: absolute; inset: 9%; border-radius: 50%; border: 1.4px solid var(--line-dim); }
 .panel.active .bigbtn { background: radial-gradient(circle at 40% 32%, var(--gold-2), var(--gold) 55%, #c08b26); box-shadow: var(--raise), 0 0 26px -2px var(--gold-a); color: var(--gold-ink); }
@@ -270,7 +273,8 @@ svg { display: block; }
 .lvl::before { left: 50%; top: 10%; bottom: 10%; width: 1px; }
 .lvl::after { top: 50%; left: 10%; right: 10%; height: 1px; }
 .lvl .lt { position: absolute; inset: 35%; border-radius: 50%; border: 1.3px dashed var(--gold); opacity: .8; }
-.lvl .lb { position: absolute; left: 50%; top: 50%; width: 22%; aspect-ratio: 1; margin: -11% 0 0 -11%; border-radius: 50%; background: radial-gradient(circle at 36% 30%, #fff, #e9e5da 40%, #8d8a82); box-shadow: 0 4px 10px rgba(0, 0, 0, .5), 0 0 14px rgba(255, 245, 220, .25); will-change: transform; }
+.lvl .lb { position: absolute; left: 50%; top: 50%; width: 22%; aspect-ratio: 1; margin: -11% 0 0 -11%; border-radius: 50%; background: radial-gradient(circle at 36% 30%, #fff, #e9e5da 40%, #8d8a82); box-shadow: 0 4px 10px rgba(0, 0, 0, .5), 0 0 14px rgba(255, 245, 220, .25); }
+.panel.active .lvl .lb { will-change: transform; } /* capa solo mientras se juega */
 .lvl svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
 .lvl .lh { fill: none; stroke: var(--gold); stroke-width: 2.6; stroke-linecap: round; }
 .lhint { position: absolute; bottom: 9%; left: 0; right: 0; text-align: center; font: 500 min(4.6cqmin, 10px)/1 var(--font); letter-spacing: .28em; color: var(--dim); }
