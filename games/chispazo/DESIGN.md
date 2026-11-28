@@ -129,7 +129,7 @@ queda en rojo y se va con retraso) y **seis luces** (círculos huecos que se enc
 | BOTÓN | ¡MACHACA! | disco en reposo → disco dorado brillante con cuenta regresiva; aro de progreso fino |
 | CABLES | ¡CONECTA! | enchufes en relieve con núcleo de color, zócalos hundidos con aro; cable con comba de resorte. Se agarra el enchufe más cercano al dedo y el cable entra solo al pasar cerca de su zócalo |
 | TECLADO | ¡REPITE! | 3 × 3 teclas hundidas con un cuadradito que se enciende en dorado |
-| GIROSCOPIO | ¡CENTRA! | pozo redondo con cruz fina, aro de meta punteado y una perla blanca |
+| GIROSCOPIO | ¡CENTRA! | pozo redondo con cruz fina, aro de meta punteado y una perla blanca. En multitarea es **¡EMBOCA!**: hoyo en el borde y flecha; basta inclinar hacia ese lado (sin viento ni sostener) |
 | BOTÓN ROJO | ¡NO TOQUES! | disco en relieve con aro de neón rojo que tienta («PULSA», «VAMOS», «¿NO?») |
 | ORIENTACIÓN | ¡VOLTEA! | teléfono de línea fina que gira, arco punteado con flecha |
 
@@ -210,6 +210,10 @@ Reglas:
    se suelta al terminar (`stamp`). Con tres paneles resueltos había 50 capas; hoy 22.
    Lo que se toca muchas veces por segundo (MACHACA) tiene su capa solo mientras corre (`.panel.active …`), reinicia la
    misma animación en cada toque (no las apila) y no lleva transiciones que repinten en cada cuadro.
+   DESLIZADOR mueve la perilla y el relleno con `transform` (riel `.frun`, `scaleX`), mide la pista una vez al agarrar
+   y aplica el último `pointermove` una vez por cuadro. Al cambiar de reto, el resto del tablero se apaga con una sola
+   capa encima (`#board::before`), no bajando la opacidad de cinco paneles, y la orden (`shout`) es una sola capa (antes,
+   una por letra). La LED del panel vivo parpadea solo en el apuro: con 3 paneles resueltos, de 23 a 17 capas.
 3. El DOM solo se toca si el valor cambió (puntaje, energía, aro de espera).
 4. El canvas de chispas no se toca si no hay chispas, va a lo sumo a 1.5× de densidad y tiene tope de 220 partículas.
 5. Nada de `setTimeout` en el juego: el reloj propio (`after`, `sleep`) avanza con el bucle (y así la grabación de la

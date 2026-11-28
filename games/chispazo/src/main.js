@@ -180,7 +180,7 @@ function activate(p) {
   timerPath(p); drawTimer(p, 1);
   let rect;
   if (!multi) { rect = zoomIn(p); p.t = -.4; } else { rect = p.el.getBoundingClientRect(); p.t = -.3; }
-  fx.shout(m.verb, rect, { small: multi });
+  fx.shout(multi && m.verbMulti || m.verb, rect, { small: multi });
   sfx.slam(); haptic(12);
   p.inst = m.start(p.pb, ctxFor(p));
 }
