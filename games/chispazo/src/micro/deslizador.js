@@ -1,5 +1,7 @@
 // DESLIZADOR · ¡AJUSTA!: llevar el valor a la franja. Gana al soltar dentro o al sostener medio segundo.
 // Se acuesta o se para según la forma del panel (container query); el código mira la forma de la pista.
+// Rendimiento: el valor (--v) solo mueve transformaciones (riel .frun y relleno), y los pointermove (en el teléfono
+// llegan más de una vez por cuadro) se juntan: se aplica el último una vez por cuadro, en update.
 import { clamp } from '../motion.js';
 import { drag, center, R, reaction } from './util.js';
 
@@ -7,7 +9,7 @@ export default {
   id: 'deslizador', name: 'DESLIZADOR', verb: '¡AJUSTA!', dur: 4.2,
   build(pb) {
     const v = R(.1, .9);
-    pb.innerHTML = `<div class="mg fader"><div class="ftrack" style="--v:${v.toFixed(3)}"><div class="fband"></div><div class="ffill"></div><div class="fthumb"><b>${Math.round(v * 100)}</b></div></div></div>`;
+    pb.innerHTML = `<div class="mg fader"><div class="ftrack" style="--v:${v.toFixed(3)}"><div class="fband"></div><div class="ffill"></div><div class="frun"><div class="fthumb"><b>${Math.round(v * 100)}</b></div></div></div></div>`;
   },
   start(pb, ctx) {
     const fader = pb.querySelector('.fader'), tr = fader.querySelector('.ftrack'), th = tr.querySelector('.fthumb'), lab = th.querySelector('b'), band = tr.querySelector('.fband');
@@ -25,19 +27,25 @@ export default {
       const isIn = inBand();
       if (isIn !== wasIn) { wasIn = isIn; band.classList.toggle('in', isIn); if (isIn) ctx.S.tick(2); }
     };
+    let r = null; // la pista se mide al agarrar (leerla en cada movimiento forzaba un layout)
     const fromPtr = (e) => {
-      const r = tr.getBoundingClientRect(), vert = r.height > r.width;
+      r ??= tr.getBoundingClientRect();
+      const vert = r.height > r.width;
       setV(vert ? 1 - (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width);
     };
     const win = () => { if (won) return; won = true; const c = center(th); ctx.win(c.x, c.y); };
+    let pending = null;
     const off = drag(fader, {
-      down(e) { th.classList.add('grab'); fromPtr(e); ctx.S.click(1.2); },
-      move: fromPtr,
-      up() { th.classList.remove('grab'); if (inBand()) win(); },
+      down(e) { r = null; th.classList.add('grab'); fromPtr(e); ctx.S.click(1.2); },
+      move(e) { pending = { clientX: e.clientX, clientY: e.clientY }; },
+      up(e) { if (e.type === 'pointerup') fromPtr(e); else if (pending) fromPtr(pending); pending = null; th.classList.remove('grab'); if (inBand()) win(); },
     });
     let bt = reaction();
     return {
-      update(dt) { hold = inBand() ? hold + dt : 0; if (hold > .5) win(); },
+      update(dt) {
+        if (pending) { fromPtr(pending); pending = null; }
+        hold = inBand() ? hold + dt : 0; if (hold > .5) win();
+      },
       auto(dt, f) {
         const c = center(th); f.at(c.x, c.y);
         if ((bt += dt) < 0) return;

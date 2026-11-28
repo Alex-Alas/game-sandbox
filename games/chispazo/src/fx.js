@@ -113,14 +113,17 @@ export class FX {
   shout(text, rect, { small = false } = {}) {
     const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2, k = .56; // ancho medio de una letra, en em
     const fs = Math.max(22, Math.min(small ? 32 : 60, rect.width * .84 / (text.length * k), innerWidth * .9 / (text.length * k)));
-    const letters = [...text].map((c) => `<span class="ch">${c === ' ' ? '&nbsp;' : c}</span>`).join('');
-    const d = this.node('shout', letters, cx, cy);
+    // una sola capa: la palabra entra con el parpadeo de un tubo de neón (antes cada letra era su propia capa
+    // animada con tres sombras de texto, y al empezar cada reto eso se notaba en el teléfono)
+    const d = this.node('shout', text.replace(/ /g, '&nbsp;'), cx, cy);
     d.style.fontSize = fs + 'px';
-    d.animate([{ transform: 'scale(1.35) skewX(-6deg)', opacity: 0 }, { transform: 'scale(1) skewX(0)', opacity: 1 }], { ...SP.pop, fill: 'forwards' });
-    // se enciende letra por letra, con el parpadeo de un tubo de neón
-    d.querySelectorAll('.ch').forEach((c, i) => c.animate([
-      { opacity: 0 }, { opacity: 1, offset: .3 }, { opacity: .25, offset: .45 }, { opacity: 1, offset: .6 }, { opacity: 1 },
-    ], { duration: 300, delay: i * 26, easing: 'steps(5)', fill: 'backwards' }));
+    d.animate([
+      { transform: 'scale(1.35) skewX(-6deg)', opacity: 0 },
+      { transform: 'scale(1.12) skewX(-3deg)', opacity: 1, offset: .25 },
+      { opacity: .3, offset: .38 },
+      { opacity: 1, offset: .5 },
+      { transform: 'scale(1) skewX(0)', opacity: 1 },
+    ], { duration: SP.pop.duration, easing: 'ease-out', fill: 'forwards' });
     after(small ? 470 : 560, () => d.animate([
       { transform: 'scale(1)', opacity: 1 },
       { transform: `translateY(${-rect.height * .28}px) scale(.55)`, opacity: 0 },

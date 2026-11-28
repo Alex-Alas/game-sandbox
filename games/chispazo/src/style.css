@@ -119,7 +119,7 @@ svg { display: block; }
 #board { position: relative; display: grid; gap: var(--gap); grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); min-height: 0; }
 @media (orientation: landscape) { #board { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); } }
 
-.panel { position: relative; min-width: 0; min-height: 0; transform-origin: 50% 50%; transition: opacity .3s; }
+.panel { position: relative; min-width: 0; min-height: 0; transform-origin: 50% 50%; }
 .face {
   position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden;
   border-radius: var(--r); background: linear-gradient(150deg, #2b2d32, #25272b); box-shadow: var(--raise);
@@ -142,15 +142,19 @@ svg { display: block; }
 
 .panel.active .ph { color: var(--ink); }
 .panel.active .pn { color: var(--gold); }
-.panel.active .led { background: var(--gold); box-shadow: 0 0 7px var(--gold); animation: blink .45s steps(2, jump-none) infinite; }
-.panel.hurry .led { background: var(--red); box-shadow: 0 0 7px var(--red); }
+.panel.active .led { background: var(--gold); box-shadow: 0 0 7px var(--gold); }
+/* parpadea solo en el apuro: una animación infinita es una capa y promueve lo que se dibuja encima de ella */
+.panel.hurry .led { background: var(--red); box-shadow: 0 0 7px var(--red); animation: blink .2s steps(2, jump-none) infinite; }
 .panel.cleared .led { background: var(--gold); box-shadow: 0 0 7px var(--gold-a); }
 .panel.cleared .pb > .mg { opacity: .14; }
 .panel.cool .pb > .mg { opacity: .35; }
 .panel.hurry .face { animation: hurry .1s linear infinite alternate; }
 @keyframes blink { 50% { opacity: .25; } }
 @keyframes hurry { from { transform: rotate(-.45deg); } to { transform: rotate(.45deg); } }
-#board.focus .panel:not(.focused) { opacity: .2; }
+/* con un panel enfocado, el resto se apaga con una sola capa encima (antes cada panel animaba su opacidad: cinco capas
+   grandes que se creaban y rasterizaban justo al cambiar de reto) */
+#board::before { content: ''; position: absolute; inset: -14px; z-index: 4; pointer-events: none; background: var(--bg); opacity: 0; transition: opacity .3s; }
+#board.focus::before { opacity: .8; }
 #board.multi .panel.active .face { transform: scale(1.03); transition: transform var(--sp-pop-d) var(--sp-pop); }
 
 /* mecha: el contorno dorado se consume desde arriba; en el panel vivo va en su capa (se repinta sola en cada cuadro) */
@@ -212,9 +216,12 @@ svg { display: block; }
 .fband { position: absolute; top: -130%; bottom: -130%; left: calc(var(--b0) * 100%); width: calc((var(--b1) - var(--b0)) * 100%); border-left: 1.5px solid var(--gold); border-right: 1.5px solid var(--gold); background: var(--gold-b); opacity: 0; transition: opacity .2s; }
 .panel.active .fband { opacity: 1; }
 .fband.in { background: var(--gold-a); }
-.ffill { position: absolute; left: 3px; top: 50%; height: 2px; margin-top: -1px; width: calc(var(--v) * (100% - 6px)); background: var(--line-dim); }
+.ffill { position: absolute; left: 3px; top: 50%; height: 2px; margin-top: -1px; width: calc(100% - 6px); transform-origin: 0 50%; transform: scaleX(var(--v)); background: var(--line-dim); }
 .panel.active .ffill { background: var(--gold); box-shadow: 0 0 6px var(--gold-a); }
-.fthumb { position: absolute; top: 50%; left: calc(var(--v) * 100%); translate: -50% -50%; width: min(24cqmin, 52px); height: min(32cqmin, 64px); border-radius: 10px; background: var(--knob); box-shadow: var(--raise-sm); display: grid; place-items: center; font: 600 min(10cqmin, 18px)/1 var(--dot); color: var(--ink); transition: scale .3s var(--sp-pop); }
+/* el valor mueve un riel del largo de la pista con transform (sin layout ni repintar la perilla al arrastrar) */
+.frun { position: absolute; inset: 0; transform: translateX(calc(var(--v) * 100%)); pointer-events: none; }
+.panel.active .frun, .panel.active .ffill { will-change: transform; }
+.fthumb { position: absolute; top: 50%; left: 0; translate: -50% -50%; width: min(24cqmin, 52px); height: min(32cqmin, 64px); border-radius: 10px; background: var(--knob); box-shadow: var(--raise-sm); display: grid; place-items: center; font: 600 min(10cqmin, 18px)/1 var(--dot); color: var(--ink); transition: scale .3s var(--sp-pop); contain: strict; } /* el número cambia sin tocar el layout del panel */
 .fthumb::before { content: ''; position: absolute; left: 22%; right: 22%; top: 16%; height: 1.4px; background: var(--line-dim); }
 .panel.active .fthumb { color: var(--gold); }
 .fthumb.grab { scale: 1.1; }
@@ -222,8 +229,9 @@ svg { display: block; }
   .fader { width: 50cqw; height: 84cqh; }
   .ftrack { width: min(12cqw, 14px); height: 100%; }
   .fband { top: auto; left: -130%; right: -130%; width: auto; bottom: calc(var(--b0) * 100%); height: calc((var(--b1) - var(--b0)) * 100%); border: 0; border-top: 1.5px solid var(--gold); border-bottom: 1.5px solid var(--gold); }
-  .ffill { top: auto; left: 50%; bottom: 3px; width: 2px; margin: 0 0 0 -1px; height: calc(var(--v) * (100% - 6px)); }
-  .fthumb { top: auto; left: 50%; bottom: calc(var(--v) * 100%); translate: -50% 50%; width: min(32cqmin, 64px); height: min(22cqmin, 46px); }
+  .ffill { top: auto; left: 50%; bottom: 3px; width: 2px; margin: 0 0 0 -1px; height: calc(100% - 6px); transform-origin: 50% 100%; transform: scaleY(var(--v)); }
+  .frun { transform: translateY(calc(var(--v) * -100%)); }
+  .fthumb { top: auto; left: 50%; bottom: 0; translate: -50% 50%; width: min(32cqmin, 64px); height: min(22cqmin, 46px); }
   .fthumb::before { left: 16%; right: auto; top: 22%; bottom: 22%; width: 1.4px; height: auto; }
 }
 
@@ -232,8 +240,11 @@ svg { display: block; }
 .mash > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; transform: rotate(-90deg); }
 .mash circle { fill: none; }
 .mash .mr0 { stroke: var(--line-dim); stroke-width: 1.2; }
-.mash .mr1 { stroke: var(--gold); stroke-width: 3; stroke-linecap: round; transition: stroke-dashoffset .25s var(--out); }
-.mash .mrh { stroke: var(--gold); stroke-width: 10; opacity: .14; transition: stroke-dashoffset .25s var(--out); }
+.mash .mr1 { stroke: var(--gold); stroke-width: 3; stroke-linecap: round; }
+.mash .mrh { stroke: var(--gold); stroke-width: 10; opacity: .14; }
+/* capas propias solo mientras se machaca: el rebote del botón no repinta sus sombras y el aro se repinta solo */
+.panel.active .mash > svg, .panel.active .bigbtn, .panel.active .bigbtn b { will-change: transform; }
+.bigbtn b { display: block; }
 .bigbtn { position: absolute; inset: 15%; border-radius: 50%; background: var(--knob); box-shadow: var(--raise); display: grid; place-items: center; font: 700 22cqmin/1 var(--dot); color: var(--dim); }
 .bigbtn::before { content: ''; position: absolute; inset: 9%; border-radius: 50%; border: 1.4px solid var(--line-dim); }
 .panel.active .bigbtn { background: radial-gradient(circle at 40% 32%, var(--gold-2), var(--gold) 55%, #c08b26); box-shadow: var(--raise), 0 0 26px -2px var(--gold-a); color: var(--gold-ink); }
@@ -270,9 +281,13 @@ svg { display: block; }
 .lvl::before { left: 50%; top: 10%; bottom: 10%; width: 1px; }
 .lvl::after { top: 50%; left: 10%; right: 10%; height: 1px; }
 .lvl .lt { position: absolute; inset: 35%; border-radius: 50%; border: 1.3px dashed var(--gold); opacity: .8; }
-.lvl .lb { position: absolute; left: 50%; top: 50%; width: 22%; aspect-ratio: 1; margin: -11% 0 0 -11%; border-radius: 50%; background: radial-gradient(circle at 36% 30%, #fff, #e9e5da 40%, #8d8a82); box-shadow: 0 4px 10px rgba(0, 0, 0, .5), 0 0 14px rgba(255, 245, 220, .25); will-change: transform; }
+.lvl .lb { position: absolute; left: 50%; top: 50%; width: 22%; aspect-ratio: 1; margin: -11% 0 0 -11%; border-radius: 50%; background: radial-gradient(circle at 36% 30%, #fff, #e9e5da 40%, #8d8a82); box-shadow: 0 4px 10px rgba(0, 0, 0, .5), 0 0 14px rgba(255, 245, 220, .25); }
+.panel.active .lvl .lb { will-change: transform; } /* capa solo mientras se juega */
 .lvl svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
 .lvl .lh { fill: none; stroke: var(--gold); stroke-width: 2.6; stroke-linecap: round; }
+.lvl.pk .lt, .lvl.pk svg:not(.la) { display: none; }
+.lvl .lp { position: absolute; left: 50%; top: 50%; width: 26%; aspect-ratio: 1; margin: -13% 0 0 -13%; border-radius: 50%; background: #121315; box-shadow: inset 2px 3px 6px #000, 0 0 0 1.5px var(--gold), 0 0 14px var(--gold-a); }
+.lvl .la { transform: none; position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: var(--gold); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; opacity: .9; }
 .lhint { position: absolute; bottom: 9%; left: 0; right: 0; text-align: center; font: 500 min(4.6cqmin, 10px)/1 var(--font); letter-spacing: .28em; color: var(--dim); }
 
 /* BOTÓN ROJO */
@@ -298,13 +313,13 @@ svg { display: block; }
 #fxc { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 30; }
 #fxl { position: fixed; inset: 0; pointer-events: none; z-index: 31; overflow: hidden; }
 #fxl > * { position: absolute; translate: -50% -50%; white-space: nowrap; will-change: transform, opacity; }
+#fxl > .finger:not(.on) { will-change: auto; }
 
 /* letrero de acierto o fallo: texto de luz, sin cajas */
 .stk { font: italic 500 22px/1 var(--font); letter-spacing: .16em; color: var(--gold-2); text-shadow: 0 0 6px var(--gold), 0 0 22px var(--gold-a); padding-left: .16em; }
 .stk.bad { color: var(--red-2); text-shadow: 0 0 6px var(--red), 0 0 22px var(--red-a); }
 /* la orden: neón rojo en itálica, como un letrero que se enciende */
 .shout { display: flex; font: italic 500 1em/1 var(--font); letter-spacing: .04em; color: #fff3f4; text-shadow: 0 0 4px var(--red), 0 0 14px var(--red), 0 0 34px var(--red-a); }
-.shout .ch { display: inline-block; }
 .float { font: 600 20px/1 var(--dot); color: var(--gold-2); text-shadow: 0 0 10px var(--gold-a); }
 .mega { display: grid; place-items: center; text-align: center; }
 .mega .m1 { font: italic 300 clamp(44px, 13.5vmin, 108px)/1 var(--font); letter-spacing: .08em; color: #fff6dc; text-shadow: 0 0 5px var(--gold), 0 0 20px var(--gold), 0 0 50px var(--gold-a); padding-left: .08em; }
