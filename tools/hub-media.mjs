@@ -148,6 +148,11 @@ const GAMES = {
     url: '/games/abismo/', view: [384, 720], dpr: 2, size: [432, 810], secs: 6, seed: 12, crf: 29, keep: ['#game'],
     async setup(page) { await pumpFor(page, 1); await page.evaluate(() => __abismo.showcase()); await pumpFor(page, 6); },
   },
+  chispazo: {
+    // el último panel antes del chispazo, jugado por el piloto con el dedo fantasma; después la multitarea
+    url: '/games/chispazo/?vitrina=1', view: [384, 720], dpr: 2, size: [432, 810], secs: 6, seed: 5, crf: 29, keep: ['#app', '#fxc', '#fxl'],
+    async setup(page) { await page.evaluate(() => document.fonts.ready); await pumpFor(page, 0.25); },
+  },
   hyperflowgeon: {
     url: '/games/hyperflowgeon/', view: [1152, 720], size: [960, 600], secs: 4.4, seed: 1, sub: 2, // 60 Hz: 2 pasos por cuadro
     // corre, salta y se columpia de viga en viga con la liga hasta la torre (teclas como una persona)

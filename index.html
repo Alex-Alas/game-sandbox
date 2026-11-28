@@ -107,11 +107,11 @@
 
   @media (min-width: 700px) {
     .games { grid-template-columns: repeat(2, 1fr); }
-    .g-catapum, .g-bananazo, .g-flechazo, .g-filo, .g-downcastle, .g-chibolazo, .g-abismo { grid-column: span 2; }
+    .g-catapum, .g-bananazo, .g-flechazo, .g-filo, .g-downcastle, .g-chibolazo, .g-abismo, .g-chispazo { grid-column: span 2; }
   }
   @media (min-width: 1080px) {
     .games { grid-template-columns: repeat(3, 1fr); }
-    .g-catapum, .g-bananazo, .g-flechazo, .g-filo, .g-chibolazo, .g-abismo { grid-column: span 3; }
+    .g-catapum, .g-bananazo, .g-flechazo, .g-filo, .g-chibolazo, .g-abismo, .g-chispazo { grid-column: span 3; }
     .g-downcastle { grid-column: span 2; }
   }
   @media (max-width: 699px) {
@@ -159,6 +159,10 @@
   .g-abismo { --bg: #120c06; --fg: #f3ecff; --dim: #c9b08f; --acc: #ffd23f; --acc-ink: #120c06; }
   .g-abismo .logo { font: 900 clamp(40px, 5.4vw, 70px)/.9 Georgia, "Times New Roman", serif; letter-spacing: .06em; color: #f3ecff;
     text-shadow: 3px 3px 0 #2a1d08, 7px 7px 0 rgba(0,0,0,.8); } .g-abismo .logo i { font-style: normal; color: #ffd23f; }
+  @font-face { font-family: "Jost"; font-style: italic; font-weight: 200 600; font-display: swap; src: url("/chispazo/fonts/jost-italic.woff2") format("woff2"); }
+  .g-chispazo { --bg: #232428; --fg: #ecebe6; --dim: #a3a5ab; --acc: #f6c04a; --acc-ink: #2a1d03; }
+  .g-chispazo .logo { font: italic 300 clamp(40px, 5.4vw, 66px)/1 "Jost", "Futura", "Century Gothic", system-ui, sans-serif; letter-spacing: .1em; color: #ecebe6; padding-bottom: 6px; }
+  .g-chispazo .logo b { font-weight: 300; color: #fff6dc; text-shadow: 0 0 4px #f6c04a, 0 0 16px #f6c04a, 0 0 36px rgba(246, 192, 74, .45); }
   .g-hyperflowgeon { --bg: #1b1a1f; --fg: #f2f2e8; --dim: #b4b2bd; --acc: #e8c07a; --acc-ink: #1b1a1f; }
   .g-hyperflowgeon .logo { font: 700 24px/1.1 ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: .06em; color: #f2f2e8; overflow-wrap: anywhere; }
 
@@ -355,6 +359,24 @@
           <li><svg aria-hidden="true"><use href="#i-phone"/></svg>En el teléfono, en vertical</li>
           <li><svg aria-hidden="true"><use href="#i-star"/></svg>Reliquias permanentes</li>
           <li><svg aria-hidden="true"><use href="#i-clock"/></svg>Guardián a los 3 min</li>
+        </ul>
+        <span class="play" aria-hidden="true"><svg><use href="#i-play"/></svg>Jugar</span>
+      </div>
+    </li>
+
+    <li class="game wide phone g-chispazo">
+      <div class="media" style="background-image:url(/hub/chispazo.webp)">
+        <div class="screen">
+          <video muted loop playsinline preload="none" poster="/hub/chispazo.webp" aria-hidden="true"><source src="/hub/chispazo.webm" type="video/webm" /><source src="/hub/chispazo.mp4" type="video/mp4" /></video>
+        </div>
+      </div>
+      <div class="body">
+        <h2 class="name"><a href="./games/chispazo/"><span class="logo">CHIS<b>PA</b>ZO</span></a></h2>
+        <p class="hook">Seis paneles se encienden y cada uno pide algo: girar una perilla, conectar un cable, voltear el teléfono. Resolverlos todos suelta el chispazo.</p>
+        <ul class="facts">
+          <li><svg aria-hidden="true"><use href="#i-phone"/></svg>En el teléfono, parado o acostado</li>
+          <li><svg aria-hidden="true"><use href="#i-star"/></svg>9 paneles distintos</li>
+          <li><svg aria-hidden="true"><use href="#i-clock"/></svg>La energía baja sola</li>
         </ul>
         <span class="play" aria-hidden="true"><svg><use href="#i-play"/></svg>Jugar</span>
       </div>
