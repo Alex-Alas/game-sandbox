@@ -96,3 +96,22 @@ volvé más fuerte. Matá al Guardián y arrancá el NG+. Arte ocultista pulp pr
   hit-stop, sacudón, telegrafías y sonido procedural (el filtro global se cierra al dilatar).
 
 Depuración: `__abismo.start()`, `advance(seg)`, `state()`, `sim()`, `save`, `showcase()`.
+
+### CHISPAZO — `games/chispazo/`
+Arcade de paneles para el teléfono, en la línea de los juegos de multitarea con interfaces (y del ritmo
+de WarioWare): un tablero de seis paneles neumórficos que se encienden y cada uno pide una acción con
+su propio tiempo. La interfaz es el juego: todo es DOM, SVG y un canvas de chispas, sin imágenes.
+
+- **Ronda 1, de a uno**: la cámara vuela al panel, la orden se enciende en neón rojo («¡GIRA!») y la
+  mecha dorada del borde se consume. **Después, multitarea**: 2–3 paneles vivos a la vez.
+- **¡CHISPAZO!**: con los seis resueltos sube el multiplicador, se recarga la energía y el tablero se
+  baraja con paneles nuevos. La energía baja sola; acertar la recarga y fallar le arranca un trozo.
+- **9 paneles**: palancas (igualar luces), perilla con detentes, deslizador, botón para machacar,
+  cables con comba, teclado de secuencia, giroscopio (inclinar el teléfono), botón rojo («no toques»)
+  y voltear el teléfono. El tablero se reacomoda solo al girar la pantalla (2 × 3 ↔ 3 × 2).
+- **Hecho para el teléfono**: todo cabe sin scroll en las dos orientaciones, pantalla completa siempre
+  a mano, vibración y sonido procedural. Si el teléfono no sostiene ~42 cuadros, baja solo a calidad
+  liviana. Estilo y reglas de diseño en [games/chispazo/DESIGN.md](games/chispazo/DESIGN.md).
+
+Depuración: `__chispazo.start()`, `auto(on)` (piloto automático con dedo fantasma), `win()`, `fail()`,
+`showcase()`; `?vitrina=1`, `?lite=1`, `?hd=1`. Créditos en [games/chispazo/CREDITS.md](games/chispazo/CREDITS.md).

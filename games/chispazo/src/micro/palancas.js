@@ -1,6 +1,6 @@
 // PALANCAS · ¡IGUALA!: cuatro interruptores; las luces de arriba dicen cómo tienen que quedar.
 import { SP, squash } from '../motion.js';
-import { center, shuffle } from './util.js';
+import { center, shuffle, reaction } from './util.js';
 
 export default {
   id: 'palancas', name: 'PALANCAS', verb: '¡IGUALA!', dur: 4.8,
@@ -17,25 +17,33 @@ export default {
     shuffle([0, 1, 2, 3]).slice(0, k).forEach((i) => { target[i] = !target[i]; });
     leds.forEach((l, i) => {
       l.classList.toggle('on', target[i]);
-      l.animate([{ transform: 'scale(0)' }, { transform: 'scale(1)' }], { ...SP.wob, delay: 120 + i * 55, fill: 'backwards' });
+      l.animate([{ transform: 'scale(0)' }, { transform: 'scale(1)' }], { ...SP.pop, delay: 100 + i * 50, fill: 'backwards' });
     });
+    let done = false;
     const mark = () => leds.forEach((l, i) => l.classList.toggle('ok', on(sws[i]) === target[i]));
     mark();
-    const hs = sws.map((s, i) => {
-      const h = (e) => {
-        e.preventDefault();
-        s.classList.toggle('on');
-        const c = center(s);
-        ctx.S.click(on(s) ? 1.15 : .8); ctx.haptic(8);
-        squash(s.querySelector('i'), 1.2, .75);
-        ctx.spark(c.x, c.y + (on(s) ? -c.r.height * .3 : c.r.height * .3), 5);
-        mark();
-        if (on(s) === target[i]) leds[i].animate([{ transform: 'scale(1.6)' }, { transform: 'scale(1)' }], SP.pop);
-        if (sws.every((x, j) => on(x) === target[j])) ctx.win(c.x, c.y);
-      };
-      s.addEventListener('pointerdown', h);
-      return h;
-    });
-    return { stop() { sws.forEach((s, i) => s.removeEventListener('pointerdown', hs[i])); } };
+    const toggle = (i) => {
+      if (done) return;
+      const s = sws[i];
+      s.classList.toggle('on');
+      const c = center(s);
+      ctx.S.click(on(s) ? 1.15 : .8); ctx.haptic(8);
+      squash(s.querySelector('i'), 1.18, .8);
+      ctx.spark(c.x, c.y + (on(s) ? -c.r.height * .3 : c.r.height * .3), 4);
+      mark();
+      if (on(s) === target[i]) leds[i].animate([{ transform: 'scale(1.5)' }, { transform: 'scale(1)' }], SP.pop);
+      if (sws.every((x, j) => on(x) === target[j])) { done = true; ctx.win(c.x, c.y); }
+    };
+    const hs = sws.map((s, i) => { const h = (e) => { e.preventDefault(); toggle(i); }; s.addEventListener('pointerdown', h); return h; });
+    let bt = reaction();
+    return {
+      auto(dt, f) {
+        const i = sws.findIndex((s, j) => on(s) !== target[j]);
+        if (i < 0) return;
+        const c = center(sws[i]); f.at(c.x, c.y);
+        if ((bt += dt) > .26) { bt = 0; f.tap(); toggle(i); }
+      },
+      stop() { sws.forEach((s, i) => s.removeEventListener('pointerdown', hs[i])); },
+    };
   },
 };

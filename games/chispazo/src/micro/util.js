@@ -1,7 +1,8 @@
 // Utilidades de los microjuegos.
-// Un microjuego es { id, name, verb, dur, build(pb), start(pb, ctx) → { update?(dt), stop() }, winOnTimeout? }.
-// build dibuja el panel en reposo; start lo arma para jugar y devuelve cómo pararlo.
+// Un microjuego es { id, name, verb, dur, build(pb), start(pb, ctx) → { update?(dt), auto?(dt, f), stop() }, winOnTimeout? }.
+// build dibuja el panel en reposo; start lo arma para jugar y devuelve cómo actualizarlo, jugarlo solo (auto) y pararlo.
 // ctx: { level, multi, S (sonidos), haptic(ms), spark(x, y, n), win(x, y), fail(x, y, texto) } con x, y en pantalla.
+// f (piloto automático): el dedo fantasma { at(x, y), press(on), tap() }.
 
 /** Arrastre con captura de puntero (sigue aunque el dedo salga del control). Devuelve la función que lo quita. */
 export function drag(el, { down, move, up }) {
@@ -23,3 +24,5 @@ export const angDiff = (a, b) => ((a - b) % 360 + 540) % 360 - 180;
 export const R = (a, b) => a + Math.random() * (b - a);
 export function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
 export const polar = (deg, r) => [Math.sin(deg * Math.PI / 180) * r, -Math.cos(deg * Math.PI / 180) * r];
+/** Tiempo de reacción del piloto automático antes de empezar a jugar un panel. */
+export const reaction = () => -R(.25, .45);

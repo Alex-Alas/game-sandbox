@@ -14,11 +14,11 @@ const js = output[0].code.replace(/<\/script/gi, '<\\/script');
 const css = await readFile(resolve(dir, 'src/style.css'), 'utf8');
 const html = await readFile(resolve(dir, 'index.html'), 'utf8');
 const body = html.slice(html.indexOf('<body>') + 6, html.indexOf('</body>')).replace(/<script type="module"[^>]*><\/script>/, '').trim();
-const fonts = 'https://fonts.googleapis.com/css2?family=Bangers&family=Rubik:wght@500..900&family=Sora:wght@400..800&display=swap';
+const fonts = 'https://fonts.googleapis.com/css2?family=Doto:wght@300..700&family=Jost:ital,wght@0,200..600;1,200..600&display=swap';
 
 const page = `<title>CHISPAZO</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="theme-color" content="#1b1d21">
+<meta name="theme-color" content="#232428">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="${fonts}">
 <style>
