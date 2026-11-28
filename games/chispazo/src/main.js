@@ -274,9 +274,15 @@ async function activation() {
 // ── Energía ──
 function loseEnergy(d) {
   const from = G.energy; G.energy = Math.max(0, G.energy - d); G.ghostWait = .45;
-  const r = track.getBoundingClientRect(), w = r.width - 4;
-  const x0 = r.left + 2 + w * G.energy, x1 = r.left + 2 + w * from;
-  const s = fx.node('shard', '', (x0 + x1) / 2, r.top + r.height / 2, Math.max(4, x1 - x0), r.height - 4);
+  const r = track.getBoundingClientRect();
+  let s;
+  if (vertBar) { // acostado la barra es vertical y se llena desde abajo
+    const h = r.height - 4, y0 = r.bottom - 2 - h * G.energy, y1 = r.bottom - 2 - h * from;
+    s = fx.node('shard', '', r.left + r.width / 2, (y0 + y1) / 2, r.width - 4, Math.max(4, y0 - y1));
+  } else {
+    const w = r.width - 4, x0 = r.left + 2 + w * G.energy, x1 = r.left + 2 + w * from;
+    s = fx.node('shard', '', (x0 + x1) / 2, r.top + r.height / 2, Math.max(4, x1 - x0), r.height - 4);
+  }
   s.style.background = RED; s.style.borderRadius = '6px'; s.style.boxShadow = `0 0 10px ${RED}`;
   const dx = (Math.random() - .5) * 70;
   s.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${dx}px, 80px) rotate(${dx * .6}deg) scale(.7)`, opacity: 0 }], { duration: 620, easing: EASE.in, fill: 'forwards' }).finished.then(() => s.remove(), () => s.remove());
@@ -330,15 +336,21 @@ function autopilot(dt) {
   finger.show(!!p);
   if (p) p.inst.auto(dt, finger);
 }
-let shownScore = -1, shownE = -1, shownG = -1;
+let shownScore = -1, shownE = -1, shownG = -1, vertBar = false;
+/** ¿La barra de energía está parada (HUD en columna, teléfono acostado)? Se mide al cambiar el tamaño. */
+function syncBar() {
+  const v = track.offsetHeight > track.offsetWidth;
+  if (v !== vertBar) { vertBar = v; shownE = shownG = -1; fillEl.style.transform = ghostEl.style.transform = ''; }
+}
 function hud(dt) {
   G.eShow += (G.energy - G.eShow) * Math.min(1, dt * 12);
   if ((G.ghostWait -= dt) <= 0) G.ghost = Math.max(G.eShow, G.ghost - dt * .5);
   if (G.ghost < G.eShow) G.ghost = G.eShow;
   // solo se escribe en el DOM lo que cambió (nada de layout por cuadro)
   const e = Math.round(G.eShow * 1000), g = Math.round(G.ghost * 1000);
-  if (e !== shownE) { shownE = e; fillEl.style.transform = `scaleX(${e / 1000})`; }
-  if (g !== shownG) { shownG = g; ghostEl.style.transform = `scaleX(${g / 1000})`; }
+  const ax = vertBar ? 'scaleY' : 'scaleX';
+  if (e !== shownE) { shownE = e; fillEl.style.transform = `${ax}(${e / 1000})`; }
+  if (g !== shownG) { shownG = g; ghostEl.style.transform = `${ax}(${g / 1000})`; }
   const low = G.phase === 'play' && G.energy < .25;
   if (low !== energyEl.classList.contains('low')) energyEl.classList.toggle('low', low);
   if (low && (G.heartT -= dt) <= 0) { sfx.heart(); G.heartT = .5 + G.energy * 3; }
@@ -425,6 +437,7 @@ document.addEventListener('pointerdown', unlock, { once: true });
 let rects = null;
 const measure = () => panels.map((p) => ({ x: p.el.offsetLeft + p.el.offsetWidth / 2, y: p.el.offsetTop + p.el.offsetHeight / 2, w: p.el.offsetWidth, h: p.el.offsetHeight }));
 function onResize() {
+  syncBar();
   const old = rects; rects = measure();
   if (old && !reduced) {
     panels.forEach((p, i) => {
@@ -455,7 +468,7 @@ async function showcase() {
 
 // ── Arranque ──
 reshuffle(false);
-rects = measure();
+rects = measure(); syncBar();
 $('#best').textContent = fmt(G.best);
 requestAnimationFrame(frame);
 if (params.get('vitrina') === '1') showcase(); else showScreen($('#title'));

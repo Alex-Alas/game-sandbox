@@ -84,12 +84,36 @@ svg { display: block; }
 #dots i { width: 8px; height: 8px; border-radius: 50%; border: 1.2px solid var(--line-dim); transition: background-color .2s, border-color .2s; }
 #dots i.on { background: var(--gold); border-color: var(--gold); box-shadow: 0 0 6px var(--gold-a); }
 
-@media (orientation: landscape) and (max-height: 480px) {
-  #app { gap: 7px; padding-top: calc(var(--sat) + 6px); padding-bottom: calc(var(--sab) + 6px); }
-  #hud { min-height: 36px; }
-  .iconbtn { width: 36px; height: 36px; }
-  .fsbtn { top: calc(var(--sat) + 6px); }
+/* Teléfono acostado: el HUD pasa a una columna a la izquierda (puntos, multiplicador, energía vertical y botones)
+   y el tablero se queda con todo el alto. Con el HUD arriba, el tablero perdía ~80 de 390 px y los retos
+   se achicaban hasta volverse difíciles de tocar. */
+@media (orientation: landscape) and (max-height: 600px) {
+  #app {
+    --side: 88px; gap: 8px var(--gap);
+    grid-template-columns: var(--side) minmax(0, 1fr);
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+    grid-template-areas: 'score board' 'mult board' 'combo board' 'energy board' 'btns board';
+    padding: calc(var(--sat) + 8px) calc(var(--sar) + 10px) calc(var(--sab) + 8px) calc(var(--sal) + 10px);
+  }
+  #hud { display: contents; }
+  .score { grid-area: score; min-width: 0; }
+  .score b { font-size: 22px; }
+  .mult { grid-area: mult; justify-self: start; height: 26px; font-size: 16px; }
+  .combo { grid-area: combo; font-size: 10px; letter-spacing: .1em; white-space: normal; min-height: 10px; }
+  .combo[hidden] { display: block !important; visibility: hidden; }
+  #btn-pause { grid-area: btns; margin: 0; }
+  .iconbtn { width: 38px; height: 38px; }
+  /* el de pantalla completa va al lado de la pausa, abajo de la columna */
+  .fsbtn { top: auto; right: auto; bottom: calc(var(--sab) + 8px); left: calc(var(--sal) + 10px + 46px); }
+  #energy { grid-area: energy; min-height: 0; display: grid; grid-template-columns: 12px 8px; grid-template-rows: auto minmax(0, 1fr); gap: 8px 10px; justify-content: start; align-items: stretch; padding-left: 4px; }
+  #energy .bolt { grid-column: 1 / -1; }
+  #energy .track { width: 10px; height: auto; }
+  #energy .fill, #energy .ghost { transform-origin: 50% 100%; }
+  #dots { flex-direction: column-reverse; align-self: end; } /* se encienden de abajo hacia arriba, como la energía */
+  #board { grid-area: board; }
+  .ph { height: 24px; }
 }
+@media (orientation: landscape) and (max-height: 600px) and (max-width: 700px) { #app { --side: 80px; } .score b { font-size: 19px; } }
 
 /* ── Tablero y paneles ──────────────────────────────────────── */
 #board { position: relative; display: grid; gap: var(--gap); grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); min-height: 0; }

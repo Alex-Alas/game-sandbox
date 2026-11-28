@@ -25,7 +25,8 @@ export default {
         if (won) return;
         let ax = 0, ay = 0;
         if (hasTilt() && !botOn) {
-          if (!base) base = { x: tilt.x, y: tilt.y };
+          // la referencia es cómo lo sostienes al empezar; si giras la pantalla, se vuelve a tomar
+          if (!base || base.ang !== tilt.ang) base = { x: tilt.x, y: tilt.y, ang: tilt.ang };
           ax = (tilt.x - base.x) * .34; ay = (tilt.y - base.y) * .34;
           if (hint.textContent !== 'INCLINA') hint.textContent = 'INCLINA';
         }
