@@ -1,19 +1,25 @@
 // Sensores del teléfono: inclinación (deviceorientation) y orientación de la pantalla.
 // En iPhone el permiso se pide dentro de un toque (JUGAR); sin sensor, los retos usan el dedo.
-export const tilt = { x: 0, y: 0, last: -1e9 };
+export const tilt = { x: 0, y: 0, ang: 0, last: -1e9 };
 
 /** ¿Llegó una lectura del giroscopio hace poco? */
 export const hasTilt = () => performance.now() - tilt.last < 600;
 export const landscape = () => matchMedia('(orientation: landscape)').matches;
 
+const D = Math.PI / 180;
 function onOrient(e) {
   if (e.beta == null || e.gamma == null) return;
-  // beta: adelante/atrás, gamma: izquierda/derecha, en el marco del teléfono parado; se rota al marco de la pantalla
+  // Se pasa a la gravedad en el marco del teléfono (sin ángulos de Euler): beta y gamma se enredan y saltan
+  // cuando el teléfono está acostado y medio parado (gamma llega a ±90), y ahí la bolita salía disparada.
+  const b = e.beta * D, g = e.gamma * D;
+  const gx = Math.cos(b) * Math.sin(g), gy = -Math.sin(b); // inclinación a la derecha / hacia arriba del teléfono parado
+  // se rota al marco de la pantalla
   const ang = (screen.orientation?.angle ?? window.orientation ?? 0) | 0;
-  const b = e.beta, g = e.gamma;
-  let x = g, y = b;
-  if (ang === 90) { x = b; y = -g; } else if (ang === -90 || ang === 270) { x = -b; y = g; } else if (ang === 180) { x = -g; y = -b; }
-  tilt.x = x; tilt.y = y; tilt.last = performance.now();
+  let x = gx, y = -gy;
+  if (ang === 90) { x = -gy; y = -gx; } else if (ang === -90 || ang === 270) { x = gy; y = gx; } else if (ang === 180) { x = -gx; y = gy; }
+  // en «grados» aproximados, como antes (sin ≈ ángulo para inclinaciones chicas)
+  tilt.x = Math.asin(Math.max(-1, Math.min(1, x))) / D; tilt.y = Math.asin(Math.max(-1, Math.min(1, y))) / D;
+  tilt.ang = ang; tilt.last = performance.now();
 }
 
 let listening = false;

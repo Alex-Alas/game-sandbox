@@ -180,8 +180,14 @@ va. Los parpadeos de neón usan `steps()`, nunca un fundido suave.
 
 ## 7. Layout
 
-- **Vertical:** HUD (42 px) · energía · tablero 2 × 3. **Horizontal:** igual con tablero 3 × 2; con menos de 480 px de
-  alto, todo se compacta (HUD 36 px, botones 36 px).
+- **Vertical:** HUD (42 px) · energía · tablero 2 × 3. **Horizontal:** tablero 3 × 2; con menos de 600 px de alto (el
+  teléfono acostado) el HUD pasa a una columna de 88 px a la izquierda (puntos, multiplicador, combo, energía vertical
+  que se llena desde abajo, puntitos de abajo hacia arriba, pausa y pantalla completa) y el tablero se queda con todo el
+  alto: con el HUD arriba perdía ~80 de 390 px y los retos quedaban chicos. `syncBar()` (main.js) mide si la barra está
+  parada y cambia `scaleX` por `scaleY`.
+- Girar la pantalla a mitad de partida (el reto ORIENTACIÓN lo pide): los paneles se reacomodan con FLIP, CABLES vuelve
+  a anclar sus cables (`resize`) y GIROSCOPIO toma de nuevo la referencia. La inclinación sale de la gravedad en el
+  marco del teléfono (`sensors.js`), no de beta/gamma sueltos: acostado y medio parado, gamma llega a ±90 y salta.
 - Márgenes con `env(safe-area-inset-*)` en los cuatro lados; el `#app` es `position: fixed; inset: 0` y el tablero toma
   todo lo que sobra (`minmax(0, 1fr)`): **nunca hay scroll**.
 - Las tarjetas (título, pausa, fin) caben en un teléfono acostado: con poco alto pasan a dos columnas.

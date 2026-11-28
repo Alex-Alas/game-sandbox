@@ -20,7 +20,8 @@ export default {
   start(pb, ctx) {
     this.build(pb);
     const cab = pb.querySelector('.cab'), svg = cab.querySelector('svg');
-    svg.setAttribute('viewBox', `0 0 ${cab.offsetWidth} ${cab.offsetHeight}`);
+    const fit = () => svg.setAttribute('viewBox', `0 0 ${cab.offsetWidth} ${cab.offsetHeight}`);
+    fit();
     const plugs = [...cab.querySelectorAll('.plug')], socks = [...cab.querySelectorAll('.sock')];
     const nReq = ctx.level < 1 ? 1 : ctx.level < 3 ? 2 : 3;
     const req = shuffle(plugs).slice(0, nReq);
@@ -28,7 +29,7 @@ export default {
     const lc = (el) => { const c = center(el); return toLocal(cab, c.x, c.y); };
     const sockOf = (k) => socks.find((s) => s.dataset.k === k);
     let left = nReq, won = false;
-    const live = []; // cables en el aire: { a, b, sag, sv, o, f, plug, id, anim? }
+    const live = [], fixed = []; // cables en el aire: { a, b, sag, sv, o, f, plug, id, anim? }; fixed: ya enchufados
     const mk = (cls, k) => { const p = document.createElementNS(NS, 'path'); p.setAttribute('class', cls); p.style.setProperty('--pc', `var(--k${k})`); svg.appendChild(p); return p; };
     const draw = (c) => { const d = path(c.a, c.b, c.sag); c.o.setAttribute('d', d); c.f.setAttribute('d', d); };
     // anima la punta del cable hasta `to` en `ms` y llama a `then` al llegar
@@ -46,7 +47,7 @@ export default {
       const hit = socks.find((s) => { const sc = lc(s); return Math.hypot(sc[0] - c.b[0], sc[1] - c.b[1]) < s.offsetWidth * .95; });
       if (hit && hit.dataset.k === k && !hit.classList.contains('done')) {
         hit.classList.add('done'); c.plug.classList.add('done');
-        glide(c, lc(hit), 120, (t) => t, () => { c.sag = 0; draw(c); live.splice(live.indexOf(c), 1); });
+        c.sock = hit; glide(c, lc(hit), 120, (t) => t, () => { c.sag = 0; draw(c); live.splice(live.indexOf(c), 1); fixed.push(c); });
         hit.animate([{ transform: 'scale(1.3)' }, { transform: 'scale(1)' }], SP.pop);
         const sc = center(hit); ctx.S.plug(); ctx.haptic(15); ctx.spark(sc.x, sc.y, 10);
         if (--left === 0) { won = true; ctx.win(sc.x, sc.y); }
@@ -69,6 +70,17 @@ export default {
       plug.addEventListener('pointerup', up); plug.addEventListener('pointercancel', up);
       return () => { plug.removeEventListener('pointerdown', down); plug.removeEventListener('pointermove', move); plug.removeEventListener('pointerup', up); plug.removeEventListener('pointercancel', up); };
     });
+    // al girar la pantalla el panel cambia de forma: los cables se vuelven a anclar a sus enchufes y zócalos
+    const onResize = () => requestAnimationFrame(() => {
+      fit();
+      for (const c of live) { // el que está en la mano se corre con su enchufe; el que vuela, va a su nuevo destino
+        const ra = c.a; c.a = lc(c.plug);
+        c.b = c.sock ? lc(c.sock) : [c.b[0] + c.a[0] - ra[0], c.b[1] + c.a[1] - ra[1]];
+        draw(c);
+      }
+      for (const c of fixed) { c.a = lc(c.plug); c.b = lc(c.sock); draw(c); }
+    });
+    addEventListener('resize', onResize);
     let bt = reaction(), bot = null;
     return {
       update(dt) { // la comba: resorte hacia el peso del cable según su largo
@@ -93,7 +105,7 @@ export default {
           f.at(r.left + bot.b[0] * k, r.top + bot.b[1] * k);
         }
       },
-      stop() { offs.forEach((fn) => fn()); },
+      stop() { offs.forEach((fn) => fn()); removeEventListener('resize', onResize); },
     };
   },
 };
