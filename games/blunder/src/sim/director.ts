@@ -36,7 +36,7 @@ function spawnPoint(s: State, minD: number, prefer?: [number, number], far = fal
   for (const [x, y] of SPAWN_PTS) {
     const d = dist(x, y, p.x, p.y);
     if (d < minD) continue;
-    if (s.foes.some(f => active(f) && dist(f.x, f.y, x, y) < 1.3) || s.marks.some(m => dist(m.x, m.y, x, y) < 1.3)) continue;
+    if (s.foes.some(f => f.st !== 'dead' && dist(f.x, f.y, x, y) < 1.3) || s.marks.some(m => dist(m.x, m.y, x, y) < 1.3)) continue;
     const behind = ((x - p.x) * p.fx + (y - p.y) * p.fy) / d < -0.5 && d < 7;
     let sc = (far ? d : -Math.abs(d - 8)) - (behind ? 6 : 0) + rnd(s) * 3;
     if (prefer) sc -= dist(x, y, prefer[0], prefer[1]) * 1.5;
@@ -45,14 +45,18 @@ function spawnPoint(s: State, minD: number, prefer?: [number, number], far = fal
   return best ?? [W / 2, 1.5];
 }
 
-function place(s: State, c: Cfg, kinds: Kind[], anchors: [number, number][], fiado: boolean, reward = 0) {
+// lent = material fiado de la jugada: la reserva paga las primeras piezas y el fiado, las últimas (una pieza puede
+// quedar pagada con los dos; cada una guarda cuánto se le prestó)
+function place(s: State, c: Cfg, kinds: Kind[], anchors: [number, number][], lent = 0, reward = 0) {
+  const fi = kinds.map(() => 0);
+  for (let i = kinds.length - 1; i >= 0 && lent > 0; i--) { fi[i] = Math.min(lent, KINDS[kinds[i]].mat); lent -= fi[i]; }
   kinds.forEach((kind, i) => {
     const [x, y] = spawnPoint(s, c.SPAWN_MIN * 0.8, anchors[i % anchors.length]);
-    s.marks.push({ x, y, kind, t0: s.t, at: s.t + sec(c.MARK_T) + i * 4, fiado, reward });
+    s.marks.push({ x, y, kind, t0: s.t, at: s.t + sec(c.MARK_T) + i * 4, fiado: fi[i], reward });
   });
 }
 
-function placeJugada(s: State, c: Cfg, j: Jugada, fiado: boolean) {
+function placeJugada(s: State, c: Cfg, j: Jugada, lent: number) {
   const p = s.hero, d = s.dir;
   let anchors: [number, number][];
   if (j.form === 'flancos') {
@@ -61,9 +65,9 @@ function placeJugada(s: State, c: Cfg, j: Jugada, fiado: boolean) {
   } else anchors = [spawnPoint(s, c.SPAWN_MIN)];
   d.move++, d.last = j.id;
   const cost = costOf(j);
-  note(s, 'n', '', `${d.move}. ${j.name} (${cost})${fiado ? ' · fiado' : ''}`);
+  note(s, 'n', '', `${d.move}. ${j.name} (${cost})${lent > 0 ? ` · fiado ${lent}` : ''}`);
   ev(s, 'jugada', { id: j.id, name: j.name, cost });
-  place(s, c, j.pcs, anchors, fiado);
+  place(s, c, j.pcs, anchors, lent);
 }
 
 function choose(s: State, budget: number): Jugada | null {
@@ -102,15 +106,21 @@ export function reading(s: State): [Kind | '', string] {
   return ['', ''];
 }
 
+// El ritmo: material que cayó por segundo en los últimos 20 s, y si vas rápido (te fía)
+function pace(s: State, c: Cfg): [number, boolean] {
+  const t = s.t, secs = t / HZ, win = Math.min(20, secs);
+  const rate = s.dir.killLog.reduce((a, [kt, m]) => a + (t - kt < 20 * HZ ? m : 0), 0) / Math.max(1, win);
+  return [rate, secs > 8 && rate > c.PACE * 1.25];
+}
+
 // Evaluación de la sala en «peones» (como la barra de los motores de ajedrez); positiva = vas ganando
 export function evaluate(s: State, c: Cfg): number {
   const p = s.hero, d = s.dir, t = s.t;
   const press = Math.min(1.5, onTable(s) / Math.max(1, d.table));
-  const secs = t / HZ, win = Math.min(20, secs);
-  const rate = d.killLog.reduce((a, [kt, m]) => a + (t - kt < 20 * HZ ? m : 0), 0) / Math.max(1, win);
+  const secs = t / HZ, [rate, fast] = pace(s, c);
   const rel = secs < 8 ? 0 : Math.max(-1, Math.min(1, (rate - c.PACE) / c.PACE));
   const recent = d.dmgLog.reduce((a, [dt, v]) => a + (t - dt < 10 * HZ ? v : 0), 0) / p.hpMax;
-  d.fast = secs > 8 && rate > c.PACE * 1.25;
+  d.fast = fast;
   return 6 * (p.hp / p.hpMax - 0.6) + 2.5 * (0.6 - press) + 1.5 * rel - 4 * recent + 0.6 * p.calma + 0.4 * p.free;
 }
 
@@ -122,11 +132,11 @@ function blunder(s: State, c: Cfg, deficit: number) {
   const take = (n: number) => { const m = Math.min(n, Math.max(0, d.bank)); d.bank -= m; };
   if (rnd(s) < 0.5) {
     const at = spawnPoint(s, 9, undefined, true);
-    s.marks.push({ x: at[0], y: at[1], kind: 'colgada', t0: t, at: t + sec(0.8), fiado: false, reward });
+    s.marks.push({ x: at[0], y: at[1], kind: 'colgada', t0: t, at: t + sec(0.8), fiado: 0, reward });
     const kinds: Kind[] = Array(escort).fill('peon');
     if (deficit >= 4) kinds.push('caparazon');
     take(kinds.reduce((a, k) => a + KINDS[k].mat, 0));
-    place(s, c, kinds, [at], false);
+    place(s, c, kinds, [at]);
     d.blunder = { kind: 'colgada', id: -1, until: t + sec(0.8 + c.HANG_T), reward };
     note(s, 'n', '??', 'BLUNDER: dejó una pieza colgada', 'Capturala antes de que se escape: cura y llena media Calma.');
   } else {
@@ -137,7 +147,7 @@ function blunder(s: State, c: Cfg, deficit: number) {
     s.crown = { x: a[0], y: a[1], tx: b[0], ty: b[1], carried: false, t0: t, until: t + sec(c.CROWN_T), reward: Math.min(0.55, reward + 0.05) };
     const kinds: Kind[] = Array(Math.min(3, escort)).fill('peon');
     take(kinds.length);
-    place(s, c, kinds, [b], false);
+    place(s, c, kinds, [b]);
     d.blunder = { kind: 'corona', id: 0, until: s.crown.until, reward };
     note(s, 'n', '??', 'BLUNDER: dejó caer la corona', 'Llevala a la casilla de promoción. Con la corona no hay GOLPE: GUARDIA y PASO sí.');
   }
@@ -197,7 +207,8 @@ export function stepDirector(s: State, c: Cfg) {
     }
   }
   if (s.over) return;
-  // Reponer
+  // Reponer (con el ritmo de este cuadro: la última baja puede ser la que lo vuelve rápido)
+  d.fast = pace(s, c)[1];
   const table = onTable(s);
   if (t >= d.nextRefill && table <= c.REFILL_AT * (d.fast ? 1.25 : 1) * d.table) {
     const lend = d.fast ? d.fiadoMax - d.fiado : 0, avail = d.bank + lend;
@@ -214,7 +225,7 @@ export function stepDirector(s: State, c: Cfg) {
         if (fi > 0 && d.fiado === 0) note(s, 'n', '', 'El Contrincante te fía: lo fiado paga el doble');
         d.bank -= fromBank, d.fiado += fi;
         if (d.counter && j.pcs.includes(d.counter)) d.counterSpent += j.pcs.filter(x => x === d.counter).length * KINDS[d.counter].mat;
-        placeJugada(s, c, j, fi > 0);
+        placeJugada(s, c, j, fi);
         d.nextRefill = t + sec(c.REFILL_GAP);
       }
     }

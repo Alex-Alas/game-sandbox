@@ -6,10 +6,10 @@ import assert from 'node:assert/strict';
 import { cfgOf } from '../src/sim/params.ts';
 import { newState, NO_INPUT, HZ, A, sec } from '../src/sim/state.ts';
 import { step } from '../src/sim/sim.ts';
-import { spawnFoe, windF } from '../src/sim/foes.ts';
+import { spawnFoe, windF, KINDS } from '../src/sim/foes.ts';
 import { onTable, reading } from '../src/sim/director.ts';
 import { makeBot, POLICIES } from '../src/sim/bot.ts';
-import { dist } from '../src/sim/combat.ts';
+import { dist, kill } from '../src/sim/combat.ts';
 
 const c = cfgOf();
 // Una sala sin Contrincante (reserva 0): las piezas se ponen a mano
@@ -229,4 +229,56 @@ test('bots: el completo limpia la sala 1 y el de solo GOLPE no pasa de la 2', ()
   const play = (pol, room, seed) => { const s = newState(c, { seed, room }), bot = makeBot(pol); while (!s.over && s.t < 200 * HZ) step(s, c, bot(s, c)); return s.over; };
   assert.equal(play('full', 0, 1), 'clear');
   assert.equal(play('golpe', 2, 1), 'dead');
+});
+
+test('DERRIBO libre a un Caparazón cerrado: la armadura se come el daño, pero queda ROTO', () => {
+  const s = lab(), p = s.hero, f = spawnFoe(s, c, 'caparazon', p.x + 2, p.y);
+  ready(s, f);
+  p.free = 1;
+  run(s, 30, (s, k) => ({ ...NO_INPUT, take: k === 0 }));
+  assert.equal(p.free, 0);
+  assert.equal(f.st, 'roto', 'el derribo libre rompe a la pesada');
+});
+
+test('fiado: cada pieza guarda solo lo prestado y paga el doble solo de eso', () => {
+  let partial = 0;
+  for (const [seed, room] of [[5, 0], [2, 1], [1, 2]]) {
+    const s = newState(c, { seed, room }), bot = makeBot('full');
+    while (!s.over && s.t < 200 * HZ) {
+      const f0 = s.dir.fiado;
+      step(s, c, bot(s, c));
+      const lent = s.dir.fiado - f0;
+      if (lent <= 0) continue;
+      const nm = s.marks.filter(m => m.t0 === s.t - 1), mat = nm.reduce((a, m) => a + KINDS[m.kind].mat, 0);
+      assert.equal(nm.reduce((a, m) => a + m.fiado, 0), lent);
+      for (const m of nm) assert.ok(m.fiado >= 0 && m.fiado <= KINDS[m.kind].mat);
+      if (lent < mat) partial++;
+    }
+  }
+  assert.ok(partial > 0, 'hubo jugadas pagadas con reserva y fiado');
+  const s = lab(), f = spawnFoe(s, c, 'sabueso', s.hero.x + 4, s.hero.y, 1), g0 = s.hero.gold;
+  kill(s, c, f, 'golpe');
+  assert.equal(s.hero.gold - g0, f.mat + 1, 'de un Sabueso con 1 fiado: su material + 1');
+});
+
+test('fiado: la última baja cuenta para el ritmo aunque la barra no se haya recalculado', () => {
+  // Sin reserva ni nada en la mesa, a mitad de los 15 cuadros de la barra y con una racha de bajas recién anotada:
+  // antes cerraba la sala con el ritmo viejo (lento); ahora fía y juega
+  const s = newState(c, { seed: 7 }), d = s.dir;
+  s.foes = [], s.marks = [], d.bank = 0, d.nextRefill = 0, d.blunderCd = 1e9, d.fast = false;
+  s.t = 30 * HZ + 7;
+  d.killLog = [[s.t - 1, c.PACE * 20 * 2]];
+  step(s, c, NO_INPUT);
+  assert.notEqual(s.over, 'clear');
+  assert.ok(d.fiado > 0 && s.marks.length > 0, 'le fiaron una jugada');
+});
+
+test('bots: el piloto sirve para la sala siguiente (su memoria es de la sala)', () => {
+  const s1 = newState(c, { seed: 1, room: 0 }), bot = makeBot('full');
+  while (!s1.over && s1.t < 240 * HZ) step(s1, c, bot(s1, c));
+  assert.equal(s1.over, 'clear');
+  const a = newState(c, { seed: 1 + 7919, room: 1, from: s1 }), b = structuredClone(a), fresh = makeBot('full');
+  while (!a.over && a.t < 240 * HZ) step(a, c, bot(a, c));
+  while (!b.over && b.t < 240 * HZ) step(b, c, fresh(b, c));
+  assert.deepEqual(JSON.parse(JSON.stringify(a)), JSON.parse(JSON.stringify(b)));
 });

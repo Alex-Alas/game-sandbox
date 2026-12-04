@@ -26,11 +26,14 @@ function steer(s: State, tx: number, ty: number): [number, number] {
 }
 
 export function makeBot(policy: Policy) {
-  const mem = { guardUntil: 0 };
+  // La memoria es de una sala: con otro estado (sala siguiente, reinicio) o con el reloj hacia atrás, se limpia
+  const mem = { guardUntil: 0, s: null as State | null, t: -1 };
   const useGuard = policy === 'full' || policy === 'guardia', useDodge = policy === 'full' || policy === 'paso';
   const useAtk = policy !== 'guardia', useTake = policy === 'full', smart = policy === 'full';
   return (s: State, c: Cfg): Input => {
     const p = s.hero, t = s.t, inp: Input = { ...NO_INPUT };
+    if (s !== mem.s || t < mem.t) mem.s = s, mem.guardUntil = 0;
+    mem.t = t;
     if (s.over) return inp;
     const pf = sec(c.PARRY_PERFECT), lead = Math.max(1, Math.floor(pf / 2));
     let parry = false, dodgeFrom: [number, number] | null = null, soon = false;

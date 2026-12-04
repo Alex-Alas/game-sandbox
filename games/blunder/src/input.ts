@@ -19,6 +19,7 @@ export class Controls {
   mouse = { x: 0, y: 0, l: false, r: false, used: false };
   tapped: Record<Btn, boolean> = { atk: false, guard: false, dodge: false, take: false };
   padPrev: boolean[] = [];
+  startPrev = false;
   onPause: () => void = () => {};
 
   constructor(cv: HTMLElement) {
@@ -48,6 +49,18 @@ export class Controls {
     return null;
   }
 
+  // Start del mando: cada cuadro del cliente, también en pausa (si no, Start pausa pero no reanuda)
+  pollPause() {
+    const on = !!this.pad()?.buttons[9]?.pressed;
+    if (on && !this.startPrev) this.onPause();
+    this.startPrev = on;
+  }
+  // Al volver a jugar: lo apretado en los menús no cuenta, y lo que sigue apretado en el mando no es un apretón nuevo
+  reset() {
+    for (const b of BTNS) this.tapped[b] = touch.tapped[b] = false;
+    this.padPrev = this.pad()?.buttons.map(b => b.pressed) ?? [];
+  }
+
   // Una lectura por paso de la sim
   read(view: View, hero: { x: number, y: number }): Input {
     const k = this.keys, inp: Input = { ...NO_INPUT };
@@ -67,7 +80,6 @@ export class Controls {
         const on = PAD[b].some(btn), was = PAD[b].some(i => this.padPrev[i]);
         if (on && !was) this.tapped[b] = true;
       }
-      if (btn(9) && !this.padPrev[9]) this.onPause();
       this.padPrev = g.buttons.map(b => b.pressed);
       if (lx || ly || rx || ry) this.mouse.used = false;
     }

@@ -32,7 +32,7 @@ export const windF = (c: Cfg, f: Foe) => {
 };
 export const isRed = (f: Foe) => !!KINDS[f.kind].melee?.red;
 
-export function spawnFoe(s: State, c: Cfg, kind: Kind, x: number, y: number, fiado = false, reward = 0): Foe {
+export function spawnFoe(s: State, c: Cfg, kind: Kind, x: number, y: number, fiado = 0, reward = 0): Foe {
   const d = KINDS[kind], mul = s.dir.hpMul * c.FOE_HP;
   const f: Foe = {
     id: s.nextId++, kind, x, y, vx: 0, vy: 0, r: d.r,
@@ -236,6 +236,7 @@ export function stepFoes(s: State, c: Cfg) {
     }
   }
   for (const f of live) pushOut(f, f.r);
+  pushOut(p, p.r); // el empujón de una pieza contra la pared no saca al héroe de la sala
   // Las muertas se quitan al segundo (el render las desvanece)
   s.foes = s.foes.filter(f => alive(f) || t - f.stT < HZ);
 }

@@ -5,10 +5,23 @@ import { newState, HZ } from '../src/sim/state.ts';
 import { step } from '../src/sim/sim.ts';
 import { makeBot, POLICIES } from '../src/sim/bot.ts';
 
-const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i < 0 ? d : process.argv[i + 1]; };
+const fail = msg => { console.error(`simrun: ${msg}`); process.exit(2); };
+const arg = (k, d) => {
+  const i = process.argv.indexOf('--' + k);
+  if (i < 0) return d;
+  const v = process.argv[i + 1];
+  if (v === undefined || v.startsWith('--')) fail(`falta el valor de --${k}`);
+  return v;
+};
 const pols = arg('pol', POLICIES.join(',')).split(',');
-const [r0, r1] = arg('salas', '1-5').split('-').map(Number);
+for (const p of pols) if (!POLICIES.includes(p)) fail(`política desconocida «${p}» (hay ${POLICIES.join(', ')})`);
+const salas = arg('salas', '1-5'), m = /^(\d+)(?:-(\d+))?$/.exec(salas);
+if (!m) fail(`--salas espera n o a-b, no «${salas}»`);
+const r0 = +m[1], r1 = +(m[2] ?? m[1]);
+if (r0 < 1 || r1 < r0) fail(`--salas: rango inválido «${salas}»`);
 const seeds = +arg('semillas', 8), maxSec = +arg('seg', 240), json = process.argv.includes('--json');
+if (!Number.isInteger(seeds) || seeds < 1) fail('--semillas espera un entero ≥ 1');
+if (!Number.isFinite(maxSec) || maxSec <= 0) fail('--seg espera un número > 0');
 const c = cfgOf();
 
 // Una sala con vida llena (para comparar salas entre sí; la run de verdad arrastra la vida)

@@ -4,7 +4,7 @@
 import type { Cfg } from './params.ts';
 import { A, BTNS, HZ, ev, sec, type State, type Input, type Btn, type Foe } from './state.ts';
 import { pushOut } from './arena.ts';
-import { active, addCalma, dist, hitFoe, kill, note, NAME } from './combat.ts';
+import { active, addCalma, breakFoe, dist, hitFoe, kill, note, NAME } from './combat.ts';
 import { heavy } from './foes.ts';
 
 const BUF = 8;
@@ -113,7 +113,7 @@ function execute(s: State, c: Cfg) {
   if (roto || !heavy(f)) {
     s.stats.dmgBy.derribo = (s.stats.dmgBy.derribo ?? 0) + Math.max(0, f.hp);
     kill(s, c, f, 'derribo');
-  } else hitFoe(s, c, f, 40, 999, 'derribo', p.dx * 3, p.dy * 3, 10);
+  } else if (!hitFoe(s, c, f, 40, 999, 'derribo', p.dx * 3, p.dy * 3, 10) && f.st !== 'roto') breakFoe(s, c, f);
   const chain = s.t - p.lastTakeT < sec(3);
   p.lastTakeT = s.t, p.stopT = s.t + 6;
   ev(s, 'takedown', { x: f.x, y: f.y, chain });

@@ -47,6 +47,7 @@ const arp = (notes: number[], step: number, type: OscillatorType = 'triangle', v
   notes.forEach((f, i) => tone(type, f, f, dur, vol, i * step));
 
 export function play(evs: Ev[]) {
+  if (!ac || !ui.SOUND) return;
   for (const e of evs) {
     switch (e.k) {
       case 'swing': if (ok('swing', 0.03)) noise(e.combo === 2 ? 0.2 : 0.12, 3000, 900, e.combo === 2 ? 0.35 : 0.22, 'bandpass', 1.2); break;

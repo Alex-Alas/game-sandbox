@@ -39,7 +39,7 @@ export class Hud {
   table = $('table'); notes = $('notes'); list = $('notelist'); ticker = $('ticker'); stamp = $('stamp'); toastEl = $('toast');
   blunder = $('blunderbar'); read = $('read'); room = 0;
   floats: Float[] = [];
-  lastNote: Note | null = null; lastLen = 0; tickT = 0; stampT = 0; toastT = 0;
+  lastNote: Note | null = null; lastLen = 0; dirty = true; tickT = 0; stampT = 0; toastT = 0;
   playing = false;
 
   constructor() {
@@ -58,7 +58,8 @@ export class Hud {
     this.ticker.style.opacity = String(ui.NOTE_OPACITY);
     this.ticker.style.setProperty('--ns', String(ui.NOTE_SIZE / 100));
     n.hidden = !this.playing || S.notes !== 'siempre';
-    this.lastNote = null;
+    $('notehead').setAttribute('aria-expanded', String(!S.folded));
+    this.lastNote = null, this.dirty = true;
   }
   setPlaying(on: boolean) { this.playing = on; $('hud').hidden = !on; this.layout(); if (!on) this.ticker.hidden = true; }
   newRoom(room: number) { this.room = room; if (ui.NOTE_FOLD) S.folded = true; this.floats = []; this.layout(); }
@@ -131,9 +132,9 @@ export class Hud {
     } else this.blunder.hidden = true;
     // Partida anotada
     const last = s.notes[s.notes.length - 1] ?? null;
-    if (last !== this.lastNote) {
-      const fresh = this.lastNote !== null || s.notes.length !== this.lastLen;
-      this.lastNote = last, this.lastLen = s.notes.length;
+    if (last !== this.lastNote || this.dirty) {
+      const fresh = last !== this.lastNote && (this.lastNote !== null || s.notes.length !== this.lastLen);
+      this.lastNote = last, this.lastLen = s.notes.length, this.dirty = false;
       const mine = s.notes.filter(n => n.room === d.room && (ui.NOTE_BLACK || n.side === 'b'));
       const lines = mine.slice(-Math.round(ui.NOTE_LINES));
       this.list.innerHTML = lines.map(n => noteHtml(n)).join('');
@@ -229,7 +230,7 @@ export class Hud {
     const w = 34 + f.r * 20;
     g.fillStyle = '#000b';
     g.fillRect(x - w / 2 - 1, y - 1, w + 2, broken ? 9 : 6);
-    g.fillStyle = f.fiado ? '#e07b52' : '#d8d2c2';
+    g.fillStyle = f.fiado > 0 ? '#e07b52' : '#d8d2c2';
     g.fillRect(x - w / 2, y, w * Math.max(0, f.hp / f.hpMax), 4);
     if (broken) { g.fillStyle = '#ffd23f'; g.fillRect(x - w / 2, y + 5, w * Math.max(0, f.post / f.postMax), 2); }
   }

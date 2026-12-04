@@ -65,6 +65,18 @@ function crownMesh(): THREE.Group {
   return g;
 }
 
+// Retirar un modelo libera sus geometrías y materiales (son de esa pieza, también los de la corona de la colgada)
+function disposeModel(root: THREE.Object3D, g: THREE.Object3D) {
+  root.remove(g);
+  const geos = new Set<THREE.BufferGeometry>(), mats = new Set<THREE.Material>();
+  g.traverse(o => {
+    if (!(o instanceof THREE.Mesh)) return;
+    geos.add(o.geometry);
+    for (const m of Array.isArray(o.material) ? o.material : [o.material]) mats.add(m);
+  });
+  geos.forEach(x => x.dispose()), mats.forEach(x => x.dispose());
+}
+
 // Un modelo por pieza (gris, reconocible por la silueta)
 function foeModel(kind: Kind): FoeView {
   const g = new THREE.Group(), body: THREE.MeshStandardMaterial[] = [];
@@ -309,7 +321,7 @@ export class View {
       seen.add(f.id);
       let v = this.foes.get(f.id);
       if (!v || (v as FoeView & { kind?: Kind }).kind !== f.kind) {
-        if (v) this.root.remove(v.g);
+        if (v) disposeModel(this.root, v.g);
         v = foeModel(f.kind);
         (v as FoeView & { kind?: Kind }).kind = f.kind;
         v.born = t;
@@ -318,20 +330,20 @@ export class View {
       }
       this.drawFoe(s, c, f, v, dt);
     }
-    for (const [id, v] of this.foes) if (!seen.has(id)) { this.root.remove(v.g); this.foes.delete(id); }
+    for (const [id, v] of this.foes) if (!seen.has(id)) { disposeModel(this.root, v.g); this.foes.delete(id); }
 
     // Cruces donde van a caer piezas
     for (const m of s.marks) {
       const k = Math.min(1, (t - m.t0) / Math.max(1, m.at - m.t0)), col = m.kind === 'colgada' ? C.gold : C.mark, pulse = 0.55 + 0.35 * Math.sin(t / 4);
       this.decals.add('crossA', () => G.bar(), m.x, m.y, Math.PI / 4, col, pulse, 1.1, 1.4);
       this.decals.add('crossA', () => G.bar(), m.x, m.y, -Math.PI / 4, col, pulse, 1.1, 1.4);
-      this.decals.add('ring', () => G.ring(0.1), m.x, m.y, 0, col, 0.7, lerp(1.6, 0.4, k), lerp(1.6, 0.4, k));
+      this.decals.add('ring0.1', () => G.ring(0.1), m.x, m.y, 0, col, 0.7, lerp(1.6, 0.4, k), lerp(1.6, 0.4, k));
     }
     // Morteros: el círculo ROJO se llena hasta que cae
     let bi = 0;
     for (const sh of s.shells) {
       const k = Math.min(1, (t - sh.t0) / (sh.land - sh.t0));
-      this.decals.add('ring', () => G.ring(0.1), sh.x, sh.y, 0, C.red, 0.9, sh.r, sh.r);
+      this.decals.add('ring0.1', () => G.ring(0.1), sh.x, sh.y, 0, C.red, 0.9, sh.r, sh.r);
       this.decals.add('disc', () => G.disc(), sh.x, sh.y, 0, C.red, 0.35, sh.r * k, sh.r * k);
       if (k > 0.6) { const b = this.ball(bi++); b.position.set(sh.x, lerp(9, 0.2, (k - 0.6) / 0.4), sh.y); b.material.color.setHex(0x2a2a30); b.scale.setScalar(0.3); }
     }
@@ -349,7 +361,7 @@ export class View {
       const pulse = 0.6 + 0.3 * Math.sin(t / 6);
       this.decals.add('sq', () => G.square(), cr.tx, cr.ty, 0, C.gold, pulse, 1.5, 1.5);
       this.decals.add('disc', () => G.disc(), cr.tx, cr.ty, 0, C.gold, 0.18, 1.3, 1.3);
-      if (!cr.carried) this.decals.add('ring', () => G.ring(0.1), cr.x, cr.y, 0, C.gold, pulse, 0.9, 0.9);
+      if (!cr.carried) this.decals.add('ring0.1', () => G.ring(0.1), cr.x, cr.y, 0, C.gold, pulse, 0.9, 0.9);
     }
 
     // Ondas y partículas
@@ -357,7 +369,7 @@ export class View {
       w.t += dt;
       const k = w.t / w.life, r = lerp(w.r0, w.r1, 1 - (1 - k) * (1 - k));
       if (k >= 1) return false;
-      this.decals.add('ring', () => G.ring(0.1), w.x, w.y, 0, w.color, 0.9 * (1 - k), r, r, 0.05);
+      this.decals.add('ring0.1', () => G.ring(0.1), w.x, w.y, 0, w.color, 0.9 * (1 - k), r, r, 0.05);
       return true;
     });
     for (const q of this.parts) {
@@ -416,7 +428,7 @@ export class View {
       if (d.melee) {
         const m = d.melee;
         if (m.arc >= 360) {
-          this.decals.add('ring', () => G.ring(0.06), f.x, f.y, 0, col, 0.8, m.reach, m.reach);
+          this.decals.add('ring0.06', () => G.ring(0.06), f.x, f.y, 0, col, 0.8, m.reach, m.reach);
           this.decals.add('disc', () => G.disc(), f.x, f.y, 0, col, flash, m.reach * k, m.reach * k);
         } else {
           this.decals.add('sec' + f.kind, () => G.sector(m.reach, m.arc), f.x, f.y, rot, col, 0.18);
@@ -429,9 +441,9 @@ export class View {
         this.decals.add('rect', () => G.rect(), f.x, f.y, rot, C.white, 0.15 + 0.5 * k, 9, 0.06);
       }
     }
-    if (f.st === 'roto') this.decals.add('ring', () => G.ring(0.12), f.x, f.y, t / 12, C.roto, 0.8, f.r + 0.25, f.r + 0.25);
-    if (f.st === 'open') this.decals.add('ring', () => G.ring(0.12), f.x, f.y, 0, C.white, 0.6 + 0.3 * Math.sin(t / 3), f.r + 0.3, f.r + 0.3);
-    if (f.kind === 'colgada') this.decals.add('ring', () => G.ring(0.08), f.x, f.y, 0, C.gold, 0.8, f.r + 0.35, f.r + 0.35);
+    if (f.st === 'roto') this.decals.add('ring0.12', () => G.ring(0.12), f.x, f.y, t / 12, C.roto, 0.8, f.r + 0.25, f.r + 0.25);
+    if (f.st === 'open') this.decals.add('ring0.12', () => G.ring(0.12), f.x, f.y, 0, C.white, 0.6 + 0.3 * Math.sin(t / 3), f.r + 0.3, f.r + 0.3);
+    if (f.kind === 'colgada') this.decals.add('ring0.08', () => G.ring(0.08), f.x, f.y, 0, C.gold, 0.8, f.r + 0.35, f.r + 0.35);
   }
 
   render() { this.renderer.render(this.scene, this.cam); }

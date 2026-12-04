@@ -61,7 +61,7 @@
   .pos-der { right: max(8px, env(safe-area-inset-right)); top: 56px; }
   .pos-izq { left: max(30px, calc(env(safe-area-inset-left) + 22px)); top: 66px; }
   .pos-arriba { left: 50%; top: 80px; transform: translateX(-50%); }
-  #notehead { display: flex; align-items: center; gap: 6px; padding: 3px 8px; cursor: pointer; font-weight: bold; letter-spacing: .08em; font-size: .85em; color: #c9c3b2; border-bottom: 1px solid #f4f1e822; }
+  #notehead { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 0; text-align: left; background: none; border: 0; border-radius: 0; padding: 3px 8px; cursor: pointer; font-weight: bold; letter-spacing: .08em; font-size: .85em; color: #c9c3b2; border-bottom: 1px solid #f4f1e822; }
   #notehead .cnt { margin-left: auto; font-weight: normal; letter-spacing: 0; }
   #notehead .chev { transition: transform .15s; }
   #notes.folded #notehead .chev { transform: rotate(-90deg); }
@@ -138,7 +138,7 @@
   <div id="toast" hidden></div>
   <div id="stamp" hidden></div>
 </div>
-<div id="notes" hidden><div id="notehead"><span class="chev">▾</span>PARTIDA ANOTADA<span class="cnt" id="notecount"></span></div><div id="notelist"></div></div>
+<div id="notes" hidden><button id="notehead" type="button" aria-controls="notelist" aria-expanded="true"><span class="chev" aria-hidden="true">▾</span>PARTIDA ANOTADA<span class="cnt" id="notecount"></span></button><div id="notelist"></div></div>
 <div id="ticker" hidden></div>
 
 <div id="corner"><button id="pausebtn" title="pausa (Esc)">❚❚</button><button id="fsbtn"></button></div>
@@ -166,8 +166,7 @@
   <div class="card">
     <div class="head"><h2>PAUSA</h2></div>
     <div class="row2"><button class="big" id="resume">SEGUIR</button><button id="pset">AJUSTES</button><button id="restart">REINICIAR SALA</button><button id="quit">SALIR AL TÍTULO</button></div>
-    <h3>PARTIDA ANOTADA DE ESTA SALA</h3>
-    <div class="log" id="plog"></div>
+    <div id="pnotes"><h3>PARTIDA ANOTADA DE ESTA SALA</h3><div class="log" id="plog"></div></div>
   </div>
 </div>
 
@@ -185,8 +184,7 @@
     <h3>ANÁLISIS</h3>
     <div id="analysis"></div>
     <div class="stats" id="dstats"></div>
-    <h3>PARTIDA ANOTADA DE LA ÚLTIMA SALA</h3>
-    <div class="log" id="dlog"></div>
+    <div id="dnotes"><h3>PARTIDA ANOTADA DE LA ÚLTIMA SALA</h3><div class="log" id="dlog"></div></div>
   </div>
 </div>
 

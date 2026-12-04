@@ -29,14 +29,14 @@ export type Kind = 'peon' | 'sabueso' | 'morterista' | 'brote' | 'flor' | 'capar
 export type St = 'spawn' | 'move' | 'wind' | 'act' | 'rec' | 'open' | 'roto' | 'flee' | 'dead';
 export type Foe = {
   id: number, kind: Kind, x: number, y: number, vx: number, vy: number, r: number,
-  hp: number, hpMax: number, post: number, postMax: number, mat: number, fiado: boolean,
+  hp: number, hpMax: number, post: number, postMax: number, mat: number, fiado: number,
   st: St, stT: number, dx: number, dy: number, tx: number, ty: number,
   stopT: number, rotoT: number, cd: number, swingHit: number, hitDone: boolean,
   armor: number, openDmg: number, born: number, reward: number, strafe: number,
 };
 export type Shell = { x: number, y: number, r: number, t0: number, land: number, dmg: number, owner: number };
 export type Bolt = { x: number, y: number, vx: number, vy: number, dmg: number, owner: number, refl: boolean, born: number };
-export type Mark = { x: number, y: number, kind: Kind, t0: number, at: number, fiado: boolean, reward: number };
+export type Mark = { x: number, y: number, kind: Kind, t0: number, at: number, fiado: number, reward: number };
 export type Crown = { x: number, y: number, tx: number, ty: number, carried: boolean, t0: number, until: number, reward: number };
 
 export type Ann = '' | '!' | '!!' | '?' | '??';

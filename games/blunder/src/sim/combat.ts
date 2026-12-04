@@ -35,7 +35,7 @@ export function kill(s: State, c: Cfg, f: Foe, src: string) {
   f.st = 'dead', f.stT = s.t, f.hp = 0;
   s.stats.kills++;
   s.dir.killLog.push([s.t, f.mat]);
-  p.gold += f.mat * (f.fiado ? 2 : 1);
+  p.gold += f.mat + f.fiado; // lo fiado paga el doble: solo el material prestado, no el de la reserva
   ev(s, 'kill', { id: f.id, x: f.x, y: f.y, kind: f.kind, src });
   if (f.kind === 'colgada') {
     const heal = Math.round(p.hpMax * f.reward);
@@ -66,11 +66,12 @@ export function hitFoe(s: State, c: Cfg, f: Foe, dmg: number, post: number, src:
   s.stats.dmgBy[src] = (s.stats.dmgBy[src] ?? 0) + Math.min(d, f.hp + d);
   ev(s, 'hit', { id: f.id, x: f.x, y: f.y, dmg: Math.round(d), src, armor: m < 0.5 });
   if (f.hp <= 0) { kill(s, c, f, src); return true; }
-  if (f.post <= 0 && f.st !== 'roto' && f.kind !== 'colgada') {
-    f.st = 'roto', f.stT = s.t, f.rotoT = s.t + sec(c.ROTO_T), f.hitDone = true;
-    ev(s, 'roto', { id: f.id, x: f.x, y: f.y });
-  }
+  if (f.post <= 0 && f.st !== 'roto' && f.kind !== 'colgada') breakFoe(s, c, f);
   return false;
+}
+export function breakFoe(s: State, c: Cfg, f: Foe) {
+  f.st = 'roto', f.stT = s.t, f.rotoT = s.t + sec(c.ROTO_T), f.hitDone = true, f.post = Math.min(f.post, 0);
+  ev(s, 'roto', { id: f.id, x: f.x, y: f.y });
 }
 
 // Por qué te pegaron y qué pedía (para la partida anotada y el análisis)

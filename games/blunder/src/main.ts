@@ -36,7 +36,8 @@ $('keyhelp').textContent = KEY_HELP;
 
 type Mode = 'title' | 'play' | 'pause' | 'clear' | 'dead';
 let mode: Mode = 'title';
-let runSeed = +(q.get('seed') ?? 0) || (Math.random() * 1e6 | 0);
+const qSeed = q.get('seed');
+let runSeed = qSeed !== null && qSeed !== '' && Number.isFinite(+qSeed) ? +qSeed : (Math.random() * 1e6 | 0); // ?seed=0 también vale
 const startRoom = Math.max(0, (+(q.get('sala') ?? 1) | 0) - 1);
 let s: State = newState(cfg, { seed: 7, room: 1 });
 let roomStart = structuredClone(s);
@@ -52,6 +53,7 @@ function show(m: Mode) {
   hud.setPlaying(m === 'play' || m === 'pause');
   fsInGame(m === 'play');
   if (m !== 'play') touch.clear();
+  else ctl.reset();
 }
 function begin(st: State) {
   s = st, roomStart = structuredClone(st), slowUntil = 0, overAt = 0;
@@ -73,7 +75,7 @@ function title() {
   begin(newState(cfg, { seed: (Math.random() * 1e6) | 0, room: 1 + (Math.random() * 2 | 0) }));
   show('title');
 }
-const pause = () => { if (mode === 'play') { show('pause'); $('plog').innerHTML = roomLog(true); } else if (mode === 'pause' && menu.isOpen() === false) show('play'); };
+const pause = () => { if (mode === 'play') { show('pause'); syncLogs(); } else if (mode === 'pause' && menu.isOpen() === false) show('play'); };
 ctl.onPause = () => { if (menu.isOpen()) menu.close(); else pause(); };
 
 // Un paso de la sim con sus efectos
@@ -105,6 +107,13 @@ function roomLog(why: boolean) {
   const ns = s.notes.filter(n => n.room === s.dir.room && (ui.NOTE_BLACK || n.side === 'b'));
   return ns.length ? ns.map(n => noteHtml(n, why)).join('') : '<div class="help">Todavía nada.</div>';
 }
+// Los registros de pausa, sala limpia y derrota siguen la visibilidad elegida (OCULTA los esconde; el análisis al
+// morir queda) y se rehacen al cambiar los ajustes con la pantalla abierta
+function syncLogs() {
+  const hide = S.notes === 'oculta', html = roomLog(true);
+  for (const id of ['pnotes', 'cnotes', 'dnotes']) $(id).hidden = hide;
+  for (const id of ['plog', 'clog', 'dlog']) $(id).innerHTML = html;
+}
 function showClear() {
   const st = s.stats, s0 = s.stats0, d = s.dir, p = s.hero;
   const mine = s.notes.filter(n => n.room === d.room);
@@ -116,8 +125,7 @@ function showClear() {
     ['fiado', d.fiado], ['oro', p.gold], ['! / ?', `${mine.filter(n => n.side === 'b' && n.ann.startsWith('!')).length} / ${mine.filter(n => n.side === 'b' && n.ann.startsWith('?')).length}`],
     ['al empezar la próxima', `+${Math.round(cfg.REST_HEAL * 100)} % de vida`],
   ].map(([k, v]) => `<div>${k}: <b>${v}</b></div>`).join('');
-  $('cnotes').hidden = S.notes === 'oculta';
-  $('clog').innerHTML = roomLog(true);
+  syncLogs();
   show('clear');
 }
 function showDead() {
@@ -129,7 +137,7 @@ function showDead() {
     ['llegaste a la sala', s.dir.room + 1], ['salas limpias', st.rooms], ['piezas', st.kills], ['parries perfectos', st.perfect],
     ['esquivas perfectas', st.pdodges], ['derribos', st.takes], ['blunders (cobrados)', `${st.blunders} (${st.captures + st.promos})`], ['oro', s.hero.gold],
   ].map(([k, v]) => `<div>${k}: <b>${v}</b></div>`).join('');
-  $('dlog').innerHTML = roomLog(true);
+  syncLogs();
   show('dead');
 }
 
@@ -171,7 +179,7 @@ const SECTIONS: Section[] = [
 }
 let shadowsOn = ui.SHADOWS > 0.5;
 function applyUi() {
-  saveUi(), saveCfg(), hud.layout();
+  saveUi(), saveCfg(), hud.layout(), syncLogs();
   if ((ui.SHADOWS > 0.5) !== shadowsOn) shadowsOn = ui.SHADOWS > 0.5, view.setShadows(shadowsOn);
   view.viewH = ui.CAM_H, view.elev = ui.CAM_ELEV;
   view.resize();
@@ -234,6 +242,7 @@ function frame(now: number) {
   requestAnimationFrame(frame);
   const real = Math.min(0.1, (now - last) / 1000);
   last = now;
+  ctl.pollPause();
   const running = (mode === 'play' && !menu.isOpen()) || mode === 'title';
   const scale = now < slowUntil ? 0.35 : 1;
   if (running) {
