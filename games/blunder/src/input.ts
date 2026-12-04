@@ -20,17 +20,24 @@ export class Controls {
   tapped: Record<Btn, boolean> = { atk: false, guard: false, dodge: false, take: false };
   padPrev: boolean[] = [];
   startPrev = false;
+  tabbed = false; // el foco llegó con el teclado (Tab) y no con un clic o un toque
   onPause: () => void = () => {};
 
   constructor(cv: HTMLElement) {
     addEventListener('keydown', e => {
-      if (e.repeat || (e.target as HTMLElement).closest?.('input, #menu')) return;
+      const t = e.target as HTMLElement;
+      if (e.code === 'Tab') this.tabbed = true;
+      if (e.repeat || t.closest?.('input, #menu')) return;
+      // Espacio y Enter sobre un botón al que se llegó con Tab lo activan (no son PASO); tras un clic siguen siendo del juego.
+      // (:focus-visible no sirve acá: la tecla misma lo enciende antes de que llegue el keydown)
+      if ((e.code === 'Space' || e.code === 'Enter') && this.tabbed && t.closest?.('button')) return;
       if (e.code === 'Escape' || e.code === 'KeyP') { this.onPause(); return; }
       this.keys.add(e.code);
       for (const b of BTNS) if (KEYS[b].includes(e.code)) this.tapped[b] = true, e.preventDefault();
       if (e.code.startsWith('Arrow')) e.preventDefault();
     });
     addEventListener('keyup', e => this.keys.delete(e.code));
+    addEventListener('pointerdown', () => { this.tabbed = false; }, true);
     addEventListener('blur', () => { this.keys.clear(); this.mouse.l = this.mouse.r = false; touch.clear(); });
     cv.addEventListener('pointerdown', e => {
       if (e.pointerType !== 'mouse') return;
