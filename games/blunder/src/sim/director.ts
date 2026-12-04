@@ -149,9 +149,10 @@ export function reading(s: State): [Kind[], string] {
     if (st.cuts > 10 && st.cuts / Math.max(1, st.jumps) > 0.5) return [['verdugo'], 'todo lo cortás desde arriba'];
   } else {
     if (tot > 150 && share('golpe') > 0.65) return [['erizo', 'caparazon'], 'abusás del GOLPE'];
-    if (tot > 150 && share('contra', 'reflejo') > 0.6) return [['verdugo', 'enjambre', 'morterista'], 'todo lo resolvés con la GUARDIA'];
-    if (st.lags > 8 && st.lags / mins > 6) return [['fintero'], 'apretás la GUARDIA antes de tiempo'];
-    if (st.dodges > 12 && st.dodges / mins > 16 && st.parries < st.dodges / 4) return [['fintero', 'ancla'], 'todo lo esquivás con el PASO'];
+    if (tot > 150 && share('contra', 'clavada', 'desvio', 'diagonal', 'reflejo') > 0.6) return [['verdugo', 'enjambre', 'morterista'], 'todo lo resolvés con la GUARDIA'];
+    if (st.lags > 8 && st.lags / mins > 6) return [['fintero'], 'soltás la GUARDIA antes de tiempo'];
+    if (st.bt > 0.3 * f) return [['morterista', 'enjambre'], 'vivís en tiempo lento'];
+    if (st.shoves > 8 && st.shoves / mins > 6 && st.interrupts < st.shoves / 3) return [['fintero'], 'despejás a ciegas'];
     if (st.swings > 30 && st.whiffs / st.swings > 0.35) return [['fatuo'], 'perseguís y pegás al aire'];
   }
   if (st.still / f > 0.35) return [['morterista'], 'te quedás quieto'];
@@ -180,8 +181,8 @@ export function evaluate(s: State, c: Cfg): number {
   const rel = secs < 8 ? 0 : Math.max(-1, Math.min(1, (rate - c.PACE) / c.PACE));
   const recent = d.dmgLog.reduce((a, [dt, v]) => a + (t - dt < 10 * HZ ? v : 0), 0) / p.hpMax;
   d.fast = fast;
-  // El impulso de cada clase: la Calma y los derribos libres del Alfil; la carga y el FRENESÍ del Caballo
-  const mo = p.cls === 'caballo' ? 0.6 * p.frenzy + (t < p.frenzyT ? 1.2 : 0) : 0.6 * p.calma + 0.4 * p.free;
+  // El impulso de cada clase: la Calma del Alfil (llena es el JAQUE); la carga y el FRENESÍ del Caballo
+  const mo = p.cls === 'caballo' ? 0.6 * p.frenzy + (t < p.frenzyT ? 1.2 : 0) : 0.8 * p.calma;
   return 6 * (p.hp / p.hpMax - 0.6) + 2.5 * (0.6 - press) + 1.5 * rel - 4 * recent + mo;
 }
 
@@ -210,7 +211,7 @@ function blunder(s: State, c: Cfg, deficit: number) {
     take(kinds.length);
     place(s, c, kinds, [b]);
     d.blunder = { kind: 'corona', id: 0, until: s.crown.until, reward };
-    note(s, 'n', '??', 'BLUNDER: dejó caer la corona', p.cls === 'caballo' ? 'Llevala a la casilla de promoción. Con la corona no hay ZARPAZO ni DESGARRO: el SALTO sí (de presa en presa).' : 'Llevala a la casilla de promoción. Con la corona no hay GOLPE: GUARDIA y PASO sí.');
+    note(s, 'n', '??', 'BLUNDER: dejó caer la corona', p.cls === 'caballo' ? 'Llevala a la casilla de promoción. Con la corona no hay ZARPAZO ni DESGARRO: el SALTO sí (de presa en presa).' : 'Llevala a la casilla de promoción. Con la corona no hay GOLPE ni JAQUE: GUARDIA y DESPEJE sí.');
   }
   ev(s, 'blunder', { kind: d.blunder.kind, x: p.x, y: p.y });
 }

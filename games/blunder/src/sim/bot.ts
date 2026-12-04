@@ -1,20 +1,21 @@
 // Bots para medir (tools/simrun.mjs) y para el piloto automático. Ven los tiempos exactos de la sim (el «techo de
 // habilidad»). Políticas: full (todos los verbos de la clase), y las de un solo verbo, que no deberían limpiar las
-// salas del medio en adelante (GDD §11). Alfil: golpe (solo GOLPE), guardia (solo GUARDIA: mata con contras y tiros
-// devueltos) y paso (GOLPE + PASO, sin GUARDIA: nunca para un golpe). Caballo: zarpazo, salto (solo pisotones) y
-// desgarro (agarrar, lanzar, ejecutar). full juega con la clase del estado.
+// salas del medio en adelante (GDD §11). Alfil: golpe (solo GOLPE, que sobre lo ROTO es el DERRIBO), guardia (solo
+// GUARDIA: mata con el DESVÍO, las contras y los tiros devueltos) y despeje (GOLPE + DESPEJE, sin GUARDIA: nunca para
+// un golpe). Caballo: zarpazo, salto (solo pisotones) y desgarro (agarrar, lanzar, ejecutar). full juega con la clase
+// del estado.
 import type { Cfg } from './params.ts';
-import { A, NO_INPUT, sec, type State, type Input, type Foe, type Cls } from './state.ts';
+import { A, NO_INPUT, type State, type Input, type Foe, type Cls, type Btn } from './state.ts';
 import { KINDS, windF, isRed, isFeint } from './foes.ts';
 import { MASS, anchorAt, dist, grounded, inFront } from './combat.ts';
-import { aimOf, autoAim, takeTarget } from './hero.ts';
+import { COMBO, SHOVE_ST, autoAim, jaqueReady, jaqueTargets, takeTarget } from './hero.ts';
 import { jumpF, jumpTarget } from './caballo.ts';
-import { segClear } from './arena.ts';
+import { segClear, W, H } from './arena.ts';
 
-export type Policy = 'full' | 'golpe' | 'guardia' | 'paso' | 'zarpazo' | 'salto' | 'desgarro';
-export const POLICIES: readonly Policy[] = ['full', 'golpe', 'guardia', 'paso', 'zarpazo', 'salto', 'desgarro'];
+export type Policy = 'full' | 'golpe' | 'guardia' | 'despeje' | 'zarpazo' | 'salto' | 'desgarro';
+export const POLICIES: readonly Policy[] = ['full', 'golpe', 'guardia', 'despeje', 'zarpazo', 'salto', 'desgarro'];
 // Las de cada clase (full sirve a las dos)
-export const CLASS_POLICIES: Record<Cls, readonly Policy[]> = { alfil: ['full', 'golpe', 'guardia', 'paso'], caballo: ['full', 'zarpazo', 'salto', 'desgarro'] };
+export const CLASS_POLICIES: Record<Cls, readonly Policy[]> = { alfil: ['full', 'golpe', 'guardia', 'despeje'], caballo: ['full', 'zarpazo', 'salto', 'desgarro'] };
 export const policyClass = (p: Policy): Cls | null => p === 'full' ? null : CLASS_POLICIES.alfil.includes(p) ? 'alfil' : 'caballo';
 
 const norm = (x: number, y: number): [number, number] => { const l = Math.hypot(x, y); return l > 1e-6 ? [x / l, y / l] : [0, 0]; };
@@ -59,49 +60,57 @@ function flank(f: Foe, x: number, y: number, rr: number): [number, number] {
 
 function alfilBot(policy: Policy) {
   // La memoria es de una sala: con otro estado (sala siguiente, reinicio) o con el reloj hacia atrás, se limpia
-  const mem = { guardUntil: 0, s: null as State | null, t: -1 };
-  const useGuard = policy === 'full' || policy === 'guardia', useDodge = policy === 'full' || policy === 'paso';
-  const useAtk = policy !== 'guardia', useTake = policy === 'full', smart = policy === 'full';
+  const mem = { s: null as State | null, t: -1 };
+  const useGuard = policy === 'full' || policy === 'guardia', useShove = policy === 'full' || policy === 'despeje';
+  const useAtk = policy !== 'guardia', smart = policy === 'full';
   return (s: State, c: Cfg): Input => {
     const p = s.hero, t = s.t, inp: Input = { ...NO_INPUT };
-    if (s !== mem.s || t < mem.t) mem.s = s, mem.guardUntil = 0;
+    if (s !== mem.s || t < mem.t) mem.s = s;
     mem.t = t;
     if (s.over) return inp;
-    const pf = sec(c.PARRY_PERFECT), lead = Math.max(1, Math.floor(pf / 2));
-    let parry = false, dodgeFrom: [number, number] | null = null, soon = false;
+
+    // Elegir la contra: rodeado → DIAGONAL (sale del medio); lo liviano con otra pieza cerca → DESVÍO; si no, CLAVADA.
+    // El de solo GUARDIA desvía siempre.
+    if (p.act === A.QTE) {
+      const f = s.foes.find(o => o.id === p.qte);
+      if (!f) return inp;
+      const near = s.foes.filter(o => o !== f && grounded(o) && dist(o.x, o.y, p.x, p.y) < 3).length;
+      const mate = s.foes.some(o => o !== f && grounded(o) && dist(o.x, o.y, f.x, f.y) < c.DESVIO_R);
+      const inShell = s.shells.some(sh => dist(sh.x, sh.y, p.x, p.y) < sh.r + p.r + 0.4);
+      const k: Btn = !smart ? 'guard' : (near >= 2 || inShell) && !anchorAt(s, c, p.x, p.y) ? 'dodge' : (MASS[f.kind] < 3 && mate) ? 'guard' : 'atk';
+      inp[k] = !p.prev[k];
+      return inp;
+    }
 
     // Amenazas: golpes por llegar (en cuántos cuadros pegan), morteros por caer, tiros que vienen
+    let parryIn = 99, red: Foe | null = null, redIn = 99, soon = false;
     for (const f of s.foes) {
-      if (!grounded(f) || f.st !== 'wind') continue;
-      if (smart && isFeint(f)) continue; // el experto no muerde el amago del Fintero (los de un verbo, sí)
+      if (!grounded(f) || (f.st !== 'wind' && !(f.st === 'act' && !f.hitDone))) continue;
       const d = KINDS[f.kind];
       if (!d.melee && !d.lunge) continue;
       const fd = dist(f.x, f.y, p.x, p.y);
       const reach = d.melee ? d.melee.reach : d.lunge!.len + 0.6;
-      if (fd > reach + p.r + 0.5) continue;
-      const rem = windF(c, f) - (t - f.stT);
+      if (fd > reach + p.r + 0.6) continue;
+      const rem = f.st === 'act' ? 0 : windF(c, f) - (t - f.stT);
       const travel = d.lunge ? Math.max(0, (fd - f.r - p.r - 0.15) / (d.lunge.len / d.lunge.act) * 60) : 0;
       const hitIn = rem + 1 + Math.floor(travel);
-      if (hitIn < 20) soon = true;
-      if (isRed(f) || !useGuard) { if (useDodge && hitIn <= 6) dodgeFrom = [f.x, f.y]; }
-      else if (hitIn <= lead + 1 && hitIn >= 1) parry = true;
+      if (hitIn < 24) soon = true;
+      if (isRed(f)) { if (hitIn < redIn) redIn = hitIn, red = f; if (hitIn < 50) soon = true; } // lo ROJO: dejar de pegar ya y salir
+      else if (!(smart && isFeint(f)) && hitIn < parryIn) parryIn = hitIn; // el experto no muerde el amago (los de un verbo, sí)
     }
-    for (const sh of s.shells) {
-      if (dist(sh.x, sh.y, p.x, p.y) < sh.r + p.r + 0.3 && sh.land - t <= 10 && useDodge) dodgeFrom = [sh.x, sh.y];
-    }
+    let shell: [number, number] | null = null;
+    for (const sh of s.shells) if (dist(sh.x, sh.y, p.x, p.y) < sh.r + p.r + 0.4) { shell = [sh.x, sh.y]; if (sh.land - t < 40) soon = true; }
     for (const b of s.bolts) {
       if (b.refl) continue;
       const rx = p.x - b.x, ry = p.y - b.y, v = Math.hypot(b.vx, b.vy), along = (rx * b.vx + ry * b.vy) / v;
-      if (along <= 0) continue;
-      const miss = Math.abs(rx * b.vy - ry * b.vx) / v;
-      if (miss > p.r + 0.35) continue;
+      if (along <= 0 || Math.abs(rx * b.vy - ry * b.vx) / v > p.r + 0.35) continue;
       const hitIn = Math.floor((along - p.r - 0.3) / v * 60) + 1;
-      if (hitIn < 20) soon = true;
-      if (useGuard && hitIn <= lead + 1 && hitIn >= 0) parry = true;
-      else if (!useGuard && useDodge && hitIn <= 4) dodgeFrom = [b.x, b.y];
+      if (hitIn < 24) soon = true;
+      if (hitIn < parryIn && hitIn >= 0) parryIn = hitIn;
     }
 
-    // A dónde ir
+    // A dónde ir: el Alfil espera; solo se acerca a lo que no viene (tiradores, morteristas, brotes, lo ROTO, la
+    // colgada) o si no hay nadie cerca
     let goal: [number, number] | null = null, target: Foe | null = null;
     if (p.carry && s.crown) goal = [s.crown.tx, s.crown.ty];
     else if (smart && s.crown && !s.crown.carried) goal = [s.crown.x, s.crown.y];
@@ -115,38 +124,56 @@ function alfilBot(policy: Policy) {
           if (f.kind === 'brote') sc -= 6;
           if (f.st === 'roto' || f.st === 'open') sc -= 8;
           if (f.kind === 'tirador' || f.kind === 'morterista') sc -= 2;
-          if (f.kind === 'ancla') sc -= 1;
         }
         if (sc < best) best = sc, target = f;
       }
       if (target) {
-        const closed = target.kind === 'caparazon' && target.st !== 'open' && target.st !== 'roto';
-        const want = smart && closed ? 1.6 : (useAtk ? c.ATK_REACH + target.r - 0.4 : 1.3);
-        const fd = dist(target.x, target.y, p.x, p.y);
+        const fd = dist(target.x, target.y, p.x, p.y), stays = !KINDS[target.kind].melee && !KINDS[target.kind].lunge;
+        const want = useAtk ? c.ATK_REACH + c.LUNGE_MAX + target.r - 0.5 : 1.6;
         if (smart && spiky(target, p.x, p.y) && fd < 4) goal = flank(target, p.x, p.y, c.ATK_REACH + target.r - 0.3);
-        else if (fd > want) goal = [target.x, target.y];
+        else if (fd > want && (!smart || stays || target.st === 'roto' || fd > 5)) goal = [target.x, target.y];
         [inp.ax, inp.ay] = norm(target.x - p.x, target.y - p.y);
       }
     }
-    // Salir de los círculos de mortero
-    for (const sh of s.shells) {
-      if (dist(sh.x, sh.y, p.x, p.y) < sh.r + p.r + 0.4) { const [ax, ay] = norm(p.x - sh.x, p.y - sh.y); goal = [p.x + ax * 3, p.y + ay * 3]; }
+    // Lo ROJO: salir caminando de su alcance (si no hay DESPEJE con qué cortarlo) y de los círculos de mortero
+    if (red && redIn < 40) { const [ax, ay] = norm(p.x - red.x, p.y - red.y); goal = [p.x + ax * 3, p.y + ay * 3]; }
+    if (shell) { // afuera del círculo (si cayó justo encima, hacia el centro de la sala)
+      let [ax, ay] = norm(p.x - shell[0], p.y - shell[1]);
+      if (!ax && !ay) [ax, ay] = norm(W / 2 - p.x + 0.1, H / 2 - p.y);
+      goal = [p.x + ax * 3, p.y + ay * 3];
     }
     if (goal) [inp.mx, inp.my] = steer(s, goal[0], goal[1]);
 
     // Botones (cada aprieto necesita el botón suelto el cuadro anterior)
-    if (parry && p.act !== A.GUARD && !p.prev.guard) mem.guardUntil = t + pf + 12;
-    inp.guard = useGuard && t < mem.guardUntil;
-    if (dodgeFrom && !inp.guard && !anchorAt(s, c, p.x, p.y)) {
-      const [ax, ay] = norm(p.x - dodgeFrom[0], p.y - dodgeFrom[1]);
-      inp.mx = ax * 0.6 - ay * 0.8, inp.my = ay * 0.6 + ax * 0.8;
+    const crowd = s.foes.filter(f => grounded(f) && dist(f.x, f.y, p.x, p.y) < 2.6).length;
+    const shoveReady = useShove && t >= p.dodgeCd && (p.act === A.NONE || p.act === A.GUARD || p.act === A.PARRY);
+    // JAQUE con la Calma llena y al menos dos piezas (o una, si es la última)
+    if (smart && jaqueReady(s) && !p.carry && (p.act === A.NONE || p.act === A.GUARD)) {
+      const n = jaqueTargets(s, c).length, left = s.foes.filter(grounded).length;
+      if (n >= 2 || (n >= 1 && left === 1)) { inp.take = !p.prev.take; return inp; }
+    }
+    // DESPEJE: cortar lo ROJO (si llega a pegar antes), sacarse de encima al montón o, el de un verbo, cualquier aviso
+    if (shoveReady && ((red && redIn > SHOVE_ST + 1 && redIn < 30) || crowd >= 3 || (policy === 'despeje' && parryIn > SHOVE_ST + 1 && parryIn < 30))) {
       inp.dodge = !p.prev.dodge;
-    } else if (useTake && takeTarget(s, c) && !inp.guard) inp.take = !p.prev.take;
-    else if (useAtk && target && !inp.guard && !(smart && soon)) {
-      const closed = target.kind === 'caparazon' && target.st !== 'open' && target.st !== 'roto';
+      return inp;
+    }
+    // GUARDIA: sostenerla con lo que viene y soltarla justo antes de que pegue (abre la ventana del parry)
+    // (la sostiene poco: no le hace falta el tiempo lento y le gasta la Calma del JAQUE)
+    if (useGuard && parryIn < 11 && p.act !== A.PARRY && !(shell && parryIn > 7)) { // en un círculo de mortero, primero salir
+      const late = parryIn <= 7;
+      if (p.act === A.GUARD) inp.guard = !late;
+      else if (t >= p.guardLag && (p.act === A.NONE || (p.act === A.ATK && t - p.actT >= COMBO[p.combo].st + COMBO[p.combo].ac))) inp.guard = parryIn >= 2;
+      if (inp.guard || p.act === A.GUARD) return inp;
+    }
+    if (p.act === A.GUARD || p.act === A.PARRY) return inp; // la suelta: se abre la ventana (y la espera)
+    // GOLPE (sobre lo ROTO es el DERRIBO)
+    if (useAtk && !p.carry && (takeTarget(s, c) && policy !== 'despeje' || target) && !(smart && soon)) {
+      const tg = takeTarget(s, c);
+      if (tg) { inp.atk = !p.prev.atk; return inp; }
+      const closed = target!.kind === 'caparazon' && target!.st !== 'open' && target!.st !== 'roto';
       // El experto no le pega al Erizo de frente ni persigue al Fuego Fatuo (espera que se comprometa)
-      const wait = smart && (spiky(target, p.x, p.y) || (target.kind === 'fatuo' && target.st === 'move') || pricks(s, ...autoAim(s, c, ...aimOf(p, inp)), c.ATK_REACH * 1.15, 75));
-      if (dist(target.x, target.y, p.x, p.y) <= c.ATK_REACH + target.r && !(smart && closed) && !wait) inp.atk = !p.prev.atk;
+      const wait = smart && (spiky(target!, p.x, p.y) || (target!.kind === 'fatuo' && target!.st === 'move') || pricks(s, ...norm(target!.x - p.x, target!.y - p.y), c.ATK_REACH * 1.15, 75));
+      if (dist(target!.x, target!.y, p.x, p.y) <= c.ATK_REACH + c.LUNGE_MAX + target!.r && !(smart && closed) && !wait) inp.atk = !p.prev.atk;
     }
     return inp;
   };

@@ -1,5 +1,5 @@
 // El Caballo (GDD §3.2): EMBESTIR. Sin esquiva ni guardia: se defiende atacando.
-// SALTO (ranura PASO) solo cae sobre una presa a JUMP_R (pasa por encima de las demás, invulnerable en el vuelo);
+// SALTO (tercera ranura, la del DESPEJE) solo cae sobre una presa a JUMP_R (pasa por encima de las demás, invulnerable en el vuelo);
 // caer sobre un aviso BLANCO lo CORTA (la pieza queda ROTA), sobre uno ROJO no (superarmadura: hay que saltar a otra).
 // ZARPAZO (ranura GOLPE): combo de 4 rápido. DESGARRO (ranura GUARDIA): agarra lo de adelante; lo liviano lo levanta
 // (mantener) y lo lanza al soltar contra el resto; lo pesado lo desgarra en el lugar (al Caparazón lo da vuelta, al
@@ -301,7 +301,7 @@ export function stepCaballo(s: State, c: Cfg, inp: Input) {
   const [mx, my] = inp.mx * inp.mx + inp.my * inp.my > 1 ? norm(inp.mx, inp.my) : [inp.mx, inp.my];
   const moving = mx * mx + my * my > 0.04;
   const run = c.C_RUN * (p.carry ? 0.8 : 1);
-  let tvx = 0, tvy = 0, acc = c.ACCEL * 1.2, set = false;
+  let tvx = 0, tvy = 0, acc = c.C_ACCEL, set = false;
   const e = t - p.actT;
   switch (p.act) {
     case A.NONE:

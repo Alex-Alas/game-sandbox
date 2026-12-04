@@ -1,7 +1,7 @@
 // Las piezas (GDD §4): cada una castiga un hábito. Nivel 0 (F1): Peón, Sabueso, Morterista, Brote/Flor, Caparazón,
 // Tirador. Nivel 2, las contras del Caballo (F2), que le preguntan algo también al Alfil: Erizo (pegarle de frente
 // pincha; gira despacio), Fuego Fatuo (se teletransporta si lo perseguís; solo se lo agarra cuando ataca) y Ancla (en su
-// campo no hay SALTO ni PASO). Las contras del Alfil (F2), que también le preguntan al Caballo: Verdugo (hachazos ROJOS,
+// campo no hay SALTO ni DIAGONAL). Las contras del Alfil (F2), que también le preguntan al Caballo: Verdugo (hachazos ROJOS,
 // dos seguidos), Enjambre (bichitos que pican de a muchos: el parry rinde poco) y Fintero (el primer aviso es un amago;
 // el golpe de verdad viene después, más corto y de costado). Estados: spawn → move → wind (aviso, la dirección sigue al héroe el 60 % y se traba) →
 // act → rec (el Caparazón: open) → move; roto (postura en cero), flee (la pieza colgada), held (en alto en las manos
@@ -58,7 +58,7 @@ export function spawnFoe(s: State, c: Cfg, kind: Kind, x: number, y: number, fia
     hp: d.hp * mul, hpMax: d.hp * mul, post: d.post * (kind === 'colgada' ? 1 : Math.sqrt(mul)), postMax: 0, mat: d.mat, fiado,
     st: 'spawn', stT: s.t, dx: 1, dy: 0, tx: x, ty: y, stopT: 0, rotoT: 0,
     cd: s.t + sec(rndRange(s, 0.5, 1.4)), swingHit: 0, hitDone: false, armor: 0.15, openDmg: 0, born: s.t, reward, strafe: rnd(s) < 0.5 ? 1 : -1,
-    blinkT: 0, wn: 0,
+    blinkT: 0, wn: 0, fooled: -1,
   };
   f.postMax = f.post;
   // Mira hacia el héroe al aparecer (al Erizo le importa)
@@ -107,11 +107,11 @@ function turnTo(f: Foe, ux: number, uy: number, max: number) {
   f.dx = Math.cos(a), f.dy = Math.sin(a);
 }
 
-// El Fuego Fatuo se va si lo perseguís (salto, golpe, paso o agarre hacia él) mientras no se comprometió a atacar
+// El Fuego Fatuo se va si lo perseguís (salto, golpe o agarre hacia él) mientras no se comprometió a atacar
 function chased(s: State, f: Foe): boolean {
   const p = s.hero, e = s.t - p.actT, d = dist(f.x, f.y, p.x, p.y);
   if (p.act === A.JUMP) return p.take === f.id && e <= 4;
-  if (p.act !== A.ATK && p.act !== A.DODGE && p.act !== A.GRAB) return false;
+  if (p.act !== A.ATK && p.act !== A.GRAB) return false;
   if (e > 3 || d > 3.6 || d < 1e-6) return false;
   return ((f.x - p.x) * p.dx + (f.y - p.y) * p.dy) / d > 0.5;
 }
@@ -126,25 +126,29 @@ function blink(s: State, c: Cfg, f: Foe) {
 const go = (f: Foe, st: Foe['st'], t: number) => { f.st = st, f.stT = t, f.hitDone = false; };
 
 // El amago del Fintero: el primer aviso no pega; da un saltito de costado y avisa de nuevo, más corto. Si reaccionaste
-// al amago (guardia o paso recién apretados), te lo comiste: la ventana del parry se gastó o el paso está recargando.
+// al amago soltando la GUARDIA (la ventana del parry se gastó al aire) o con el DESPEJE (que esquiva: hero.ts → shove),
+// te lo comiste.
 function feint(s: State, c: Cfg, f: Foe) {
   const p = s.hero, t = s.t, toH = dist(f.x, f.y, p.x, p.y) || 1, w0 = f.stT;
   const ux = (p.x - f.x) / toH, uy = (p.y - f.y) / toH;
+  // Abrió la ventana del parry en el aviso, a menos de 0,35 s de que se resuelva (puede haberse cerrado ya)
+  if (p.cls === 'alfil' && toH < 4 && p.parryT >= w0 && t - p.parryT <= sec(0.35)) fool(s, f, 'guardia');
   f.vx += -uy * f.strafe * 8, f.vy += ux * f.strafe * 8;
   f.wn = 1;
   go(f, 'wind', t);
   ev(s, 'feint', { id: f.id, x: f.x, y: f.y });
-  // Reaccionó al amago: una GUARDIA (sostenida o ya soltada sin parar nada) o un PASO que empezaron en el aviso, a
-  // menos de 0,35 s de que se resuelva (el PASO puede haber terminado: se mira cuándo empezó)
-  const late = (k: number) => k >= w0 && t - k <= sec(0.35);
-  const guarded = (p.act === A.GUARD || (p.act === A.NONE && p.guardLag > t)) && late(p.actT);
-  const dodged = late(p.lastDodgeT);
-  const fooled = p.cls === 'alfil' && (guarded || dodged) && toH < 4 + (dodged ? c.DODGE_D : 0); // el PASO te alejó
-  if (fooled) {
-    s.stats.feints++;
-    ev(s, 'fooled', { x: p.x, y: p.y, id: f.id });
-    note(s, 'b', '?', 'Te comiste el amago del Fintero', 'El primer aviso del Fintero es mentira: esperá el segundo, más corto, y pará ese.');
-  }
+  void c;
+}
+// Te comiste el amago (una vez por amago: el que te hizo morder no cuenta dos veces)
+export function fool(s: State, f: Foe, how: 'guardia' | 'despeje') {
+  const p = s.hero;
+  if (f.fooled === f.stT) return;
+  f.fooled = f.stT;
+  s.stats.feints++;
+  ev(s, 'fooled', { x: p.x, y: p.y, id: f.id });
+  note(s, 'b', '?', 'Te comiste el amago del Fintero', how === 'despeje'
+    ? 'El primer aviso del Fintero es mentira: el DESPEJE no lo corta (lo esquiva) y queda recargando. Esperá el segundo, más corto.'
+    : 'El primer aviso del Fintero es mentira: no sueltes la GUARDIA en el amago; esperá el segundo, más corto, y soltala ahí.');
 }
 
 function bloom(s: State, c: Cfg, f: Foe) {
@@ -184,7 +188,8 @@ function think(s: State, c: Cfg, f: Foe): [number, number] {
         if (v > bd) bd = v, best = [x, y];
       }
       const [sx, sy] = steer(f, best[0], best[1]);
-      return [sx * spd, sy * spd];
+      const v = Math.min(spd, 0.85 * (p.cls === 'alfil' ? c.RUN : c.C_RUN)); // el Alfil es lento: que se la pueda alcanzar
+      return [sx * v, sy * v];
     }
     case 'held': case 'thrown': return [0, 0];
     case 'move': {
@@ -217,7 +222,7 @@ function think(s: State, c: Cfg, f: Foe): [number, number] {
     case 'wind': {
       const wf = windF(c, f);
       if (el < wf * 0.6) aimAt(f, p.x, p.y);
-      // Después del amago, el Fintero entra: se cierra sobre vos en el aviso corto (el PASO lejos no alcanza)
+      // Después del amago, el Fintero entra: se cierra sobre vos en el aviso corto (retroceder no alcanza)
       if (f.wn === 1 && d.melee?.feint && el < wf && toH > d.melee.reach * 0.6 + p.r) return [(p.x - f.x) / toH * 16, (p.y - f.y) / toH * 16];
       if (el >= wf && isFeint(f)) { feint(s, c, f); return [0, 0]; }
       if (el >= wf) {
@@ -291,7 +296,7 @@ export function stepFoes(s: State, c: Cfg) {
       f.st = 'dead', f.stT = t;
       s.dir.blunder = null, s.dir.blunderCd = t + sec(c.BLUNDER_CD);
       ev(s, 'escape', { x: f.x, y: f.y });
-      note(s, 'b', '?', 'Se escapó la pieza colgada', 'Cuando el Contrincante se confía, hay que ir a buscarla: cruzá la pelea con PASO.');
+      note(s, 'b', '?', 'Se escapó la pieza colgada', p.cls === 'caballo' ? 'Cuando el Contrincante se confía, hay que ir a buscarla: saltá de presa en presa hasta ella.' : 'Cuando el Contrincante se confía, hay que ir a buscarla: abrite paso con el DESPEJE y la DIAGONAL.');
       continue;
     }
     const [tvx, tvy] = think(s, c, f);
@@ -306,7 +311,7 @@ export function stepFoes(s: State, c: Cfg) {
     f.x += f.vx / HZ, f.y += f.vy / HZ;
     if (pushOut(f, f.r) && lunging) go(f, 'rec', t);
   }
-  // Separación entre piezas y con el héroe (repartida por masa; el héroe que esquiva, derriba o vuela las atraviesa)
+  // Separación entre piezas y con el héroe (repartida por masa; el héroe que se desliza, derriba o vuela las atraviesa)
   const live = s.foes.filter(grounded);
   for (let i = 0; i < live.length; i++) {
     const a = live[i];
@@ -316,7 +321,7 @@ export function stepFoes(s: State, c: Cfg) {
       const o = (m - d) / d, ma = MASS[a.kind], mb = MASS[b.kind], wa = mb / (ma + mb), wb = ma / (ma + mb);
       a.x -= dx * o * wa, a.y -= dy * o * wa, b.x += dx * o * wb, b.y += dy * o * wb;
     }
-    if (p.act !== A.DODGE && p.act !== A.TAKE && p.act !== A.COUNTER && !(p.act === A.JUMP && t - p.actT < sec(c.JUMP_T))) {
+    if (p.act !== A.DIAG && p.act !== A.TAKE && p.act !== A.COUNTER && p.act !== A.ULT && !(p.act === A.JUMP && t - p.actT < sec(c.JUMP_T))) {
       const dx = p.x - a.x, dy = p.y - a.y, d = Math.hypot(dx, dy), m = a.r + p.r;
       if (d < m && d > 1e-6) {
         const o = (m - d) / d, ma = MASS[a.kind], wa = 1 / (ma + 1), wp = ma / (ma + 1);
@@ -330,22 +335,23 @@ export function stepFoes(s: State, c: Cfg) {
   s.foes = s.foes.filter(f => alive(f) || t - f.stT < HZ);
 }
 
-// Una pieza lanzada por el Caballo: vuela hasta chocar con otra (las dos se golpean, según la masa de la lanzada),
-// con una pared (se estampa) o hasta frenarse
+// Una pieza lanzada por el Caballo (o desviada por el Alfil): vuela hasta chocar con otra (las dos se golpean, según la
+// masa de la lanzada), con una pared (se estampa) o hasta frenarse
+const thrownBy = (s: State, c: Cfg): [string, number] => s.hero.cls === 'alfil' ? ['desvio', c.DESVIO_DMG] : ['lanzamiento', c.THROW_DMG];
 function stepThrown(s: State, c: Cfg, f: Foe) {
-  const t = s.t;
+  const t = s.t, [src, base] = thrownBy(s, c);
   f.x += f.vx / HZ, f.y += f.vy / HZ;
   const v = Math.hypot(f.vx, f.vy);
   for (const o of s.foes) {
     if (o === f || !grounded(o) || dist(o.x, o.y, f.x, f.y) > o.r + f.r) continue;
-    const k = Math.min(1.5, 0.6 + 0.4 * MASS[f.kind]), dmg = c.THROW_DMG * k, ux = f.vx / (v || 1), uy = f.vy / (v || 1);
+    const k = Math.min(1.5, 0.6 + 0.4 * MASS[f.kind]), dmg = base * k, ux = f.vx / (v || 1), uy = f.vy / (v || 1);
     s.stats.throwHits++;
     ev(s, 'impact', { x: o.x, y: o.y, id: o.id, by: f.id });
-    const killedO = hitFoe(s, c, o, dmg, 26, 'lanzamiento', ux * 6, uy * 6, 8);
+    const killedO = hitFoe(s, c, o, dmg, 26, src, ux * 6, uy * 6, 8);
     f.vx *= -0.2, f.vy *= -0.2;
-    const killedF = hitFoe(s, c, f, dmg * 0.7, 26, 'lanzamiento');
+    const killedF = hitFoe(s, c, f, dmg * 0.7, 26, src);
     feed(s, c, c.FEED_BIG, 3);
-    note(s, 'b', killedO || killedF ? '!!' : '!', `Lanzaste un ${NAME[f.kind]} contra un ${NAME[o.kind]}`);
+    note(s, 'b', killedO || killedF ? '!!' : '!', `${src === 'desvio' ? 'Desviaste' : 'Lanzaste'} un ${NAME[f.kind]} contra un ${NAME[o.kind]}`);
     landThrown(s, c, f);
     return;
   }
@@ -354,9 +360,10 @@ function stepThrown(s: State, c: Cfg, f: Foe) {
 }
 // Se estampa contra la pared o un pilar (también si se la lanzó pegada a la pared: caballo.ts → throwIt)
 export function slamThrown(s: State, c: Cfg, f: Foe) {
+  const [src, base] = thrownBy(s, c);
   ev(s, 'slam', { x: f.x, y: f.y, id: f.id });
   s.stats.throwHits++;
-  hitFoe(s, c, f, c.THROW_DMG * 0.6, 20, 'lanzamiento');
+  hitFoe(s, c, f, base * 0.6, 20, src);
   feed(s, c, c.FEED_BIG * 0.5, 1);
   f.vx = f.vy = 0;
   landThrown(s, c, f);

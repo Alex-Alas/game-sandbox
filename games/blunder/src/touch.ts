@@ -1,7 +1,8 @@
 // Controles táctiles (solo entrada y dibujo: la sim recibe lo mismo que del teclado). Joystick FIJO abajo a la
 // izquierda (zurdo: a la derecha): donde se toca es la dirección, medida desde su centro, sin arrastrar. Del otro lado
-// los cuatro botones de la clase. El Alfil: GOLPE (el grande), GUARDIA (mantener), PASO y DERRIBO (contextual: se
-// enciende cuando hay algo que derribar; con la Calma llena muestra los derribos libres). El Caballo: ZARPAZO (el
+// los cuatro botones de la clase. El Alfil: GOLPE (el grande; dice DERRIBO, dorado, si hay algo ROTO al alcance),
+// GUARDIA (mantener; soltar abre el parry), DESPEJE (con su recarga) y JAQUE (la Calma como un arco que se llena; se
+// enciende llena); mientras elige la contra, GOLPE, GUARDIA y DESPEJE dicen CLAVADA, DESVÍO y DIAGONAL. El Caballo: ZARPAZO (el
 // grande), DESGARRO (mantener levanta; soltar lanza hacia el joystick), SALTO (se enciende si hay presa; dorado si la
 // presa está avisando BLANCO: el salto la corta) y FRENESÍ (la carga como un arco; se enciende llena). Deslizar de un
 // botón a otro aprieta el nuevo. Un toque corto nunca se pierde: queda anotado hasta que la sim lo lee (input.ts).
@@ -12,12 +13,15 @@ type Spot = { x: number, y: number, r: number };
 type Kind = 'stick' | Btn;
 const BTN: readonly Btn[] = ['atk', 'guard', 'dodge', 'take'];
 export const LABELS: Record<Cls, Record<Btn, string>> = {
-  alfil: { atk: 'GOLPE', guard: 'GUARDIA', dodge: 'PASO', take: 'DERRIBO' },
+  alfil: { atk: 'GOLPE', guard: 'GUARDIA', dodge: 'DESPEJE', take: 'JAQUE' },
   caballo: { atk: 'ZARPAZO', guard: 'DESGARRO', dodge: 'SALTO', take: 'FRENESÍ' },
 };
+// La contra que sale de cada botón mientras el Alfil elige (después de un parry)
+export const QTE_LABELS: Partial<Record<Btn, string>> = { atk: 'CLAVADA', guard: 'DESVÍO', dodge: 'DIAGONAL' };
 // Lo que el dibujo necesita saber de la partida
 export type TouchState = {
-  cls: Cls, take: number, free: number, guardLag: boolean, dodgeCd: number, // Alfil: take 0 nada, 1 roto, 2 libre
+  cls: Cls, guardLag: boolean, dodgeCd: number,
+  derribo: boolean, qte: boolean, diagOff: boolean, calma: number, // Alfil: ROTO al alcance, eligiendo la contra, sin DIAGONAL (Ancla)
   prey: number, frenzy: number, frenzied: boolean, hold: boolean, // Caballo: prey 0 sin presa, 1 presa, 2 presa que se corta
 };
 
@@ -87,7 +91,7 @@ export function held(b: Btn) { for (const t of touches.values()) if (t.kind === 
 // Dibujo en el lienzo de encima
 export function draw(g: CanvasRenderingContext2D, st: TouchState) {
   if (!shown) return;
-  const { take, free, guardLag, dodgeCd } = st, C = st.cls === 'caballo', LABEL = LABELS[st.cls];
+  const { guardLag, dodgeCd } = st, C = st.cls === 'caballo', LABEL = LABELS[st.cls], Q = !C && st.qte;
   const L = layout(), s = L.stick;
   g.save();
   g.lineWidth = 2;
@@ -100,9 +104,14 @@ export function draw(g: CanvasRenderingContext2D, st: TouchState) {
   for (const b of BTN) {
     const p = L[b], on = held(b);
     let fill = on ? '#f4f1e8cc' : '#000a', ink = on ? '#111' : '#f4f1e8', stroke = '#f4f1e866';
-    if (b === 'take' && !C) {
-      if (take === 0) ink = '#f4f1e855', stroke = '#f4f1e822';
-      else stroke = '#f2c14e', ink = on ? '#111' : '#f2c14e', fill = on ? '#f2c14e' : '#2a2210cc';
+    if (!C) {
+      if (b === 'take' && (st.calma < 1 || Q)) ink = '#f4f1e855', stroke = '#f4f1e822';
+      else if (b === 'take') stroke = '#f2c14e', ink = on ? '#111' : '#f2c14e', fill = on ? '#f2c14e' : '#2a2210cc';
+      if (b === 'atk' && st.derribo && !Q) stroke = '#f2c14e', ink = on ? '#111' : '#f2c14e';
+      if (Q && b !== 'take') { // la contra que sale de cada botón
+        const off = b === 'dodge' && st.diagOff;
+        stroke = off ? '#f4f1e822' : '#7fd8ff', ink = off ? '#f4f1e855' : on ? '#111' : '#7fd8ff', fill = on && !off ? '#7fd8ff' : '#0c1c24cc';
+      }
     }
     if (b === 'take' && C) {
       if (st.frenzy < 1 && !st.frenzied) ink = '#f4f1e855', stroke = '#f4f1e822';
@@ -113,26 +122,22 @@ export function draw(g: CanvasRenderingContext2D, st: TouchState) {
       else if (st.prey === 2) stroke = '#f2c14e', ink = on ? '#111' : '#f2c14e';
       else stroke = '#7fd8ff';
     }
-    if (b === 'guard' && guardLag) ink = '#f4f1e855';
-    g.fillStyle = fill, g.strokeStyle = stroke, g.lineWidth = (b === 'take' && (C ? st.frenzy >= 1 : take)) || (C && b === 'dodge' && st.prey === 2) ? 3 : 2;
+    if (b === 'guard' && guardLag && !Q) ink = '#f4f1e855';
+    g.fillStyle = fill, g.strokeStyle = stroke, g.lineWidth = (b === 'take' && (C ? st.frenzy >= 1 : st.calma >= 1)) || (C && b === 'dodge' && st.prey === 2) || (Q && b !== 'take') ? 3 : 2;
     g.beginPath(); g.arc(p.x, p.y, p.r, 0, Math.PI * 2); g.fill(); g.stroke();
-    if (b === 'dodge' && dodgeCd > 0) { // la recarga del paso como un arco que se vacía
+    if (b === 'dodge' && dodgeCd > 0 && !Q) { // la recarga del DESPEJE o del SALTO como un arco que se vacía
       g.strokeStyle = '#7fd8ff', g.lineWidth = 3;
       g.beginPath(); g.arc(p.x, p.y, p.r - 3, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * dodgeCd); g.stroke();
     }
-    if (C && b === 'take' && st.frenzy > 0 && st.frenzy < 1) { // la carga del FRENESÍ como un arco que se llena
-      g.strokeStyle = '#ff8a3c', g.lineWidth = 3;
-      g.beginPath(); g.arc(p.x, p.y, p.r - 3, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * st.frenzy); g.stroke();
+    const charge = C ? st.frenzy : st.calma; // la carga del FRENESÍ o la Calma (el JAQUE) como un arco que se llena
+    if (b === 'take' && charge > 0 && charge < 1) {
+      g.strokeStyle = C ? '#ff8a3c' : '#7fd8ff', g.lineWidth = 3;
+      g.beginPath(); g.arc(p.x, p.y, p.r - 3, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * charge); g.stroke();
     }
     g.fillStyle = ink;
-    const lbl = C && b === 'guard' && st.hold ? 'LANZAR' : LABEL[b];
+    const lbl = C && b === 'guard' && st.hold ? 'LANZAR' : Q && QTE_LABELS[b] ? QTE_LABELS[b]! : !C && b === 'atk' && st.derribo ? 'DERRIBO' : LABEL[b];
     g.font = `bold ${Math.round(p.r * (b === 'atk' ? 0.34 : 0.3) * (lbl.length > 7 ? 0.85 : 1))}px ui-monospace, monospace`;
     g.fillText(lbl, p.x, p.y);
-    if (b === 'take' && free > 0 && !C) {
-      g.font = `bold ${Math.round(p.r * 0.36)}px ui-monospace, monospace`;
-      g.fillStyle = '#7fd8ff';
-      g.fillText('◆'.repeat(Math.min(free, 6)), p.x, p.y - p.r - 9);
-    }
   }
   g.restore();
 }
