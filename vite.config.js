@@ -27,6 +27,7 @@ export default defineConfig({
         chibolazo: resolve(import.meta.dirname, 'games/chibolazo/index.html'),
         abismo: resolve(import.meta.dirname, 'games/abismo/index.html'),
         chispazo: resolve(import.meta.dirname, 'games/chispazo/index.html'),
+        blunder: resolve(import.meta.dirname, 'games/blunder/index.html'),
         atlasDemo: resolve(import.meta.dirname, 'games/atlas-demo/index.html'),
       },
     },

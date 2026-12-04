@@ -1,0 +1,88 @@
+// Entrada de PC y mando (lo táctil está en touch.ts) → la Input de la sim, con el joystick ya girado al mundo.
+// Teclado: WASD/flechas mueven; J o Z = GOLPE, K o X = GUARDIA, espacio, L o Shift = PASO, E o C = DERRIBO; Esc pausa.
+// Ratón: el cursor apunta; clic izquierdo = GOLPE, derecho = GUARDIA (mantenido). Mando estándar: stick izquierdo mueve,
+// derecho apunta; X = GOLPE, LB/RB/LT = GUARDIA, A = PASO, B = DERRIBO, Start = pausa.
+// Los aprietes quedan anotados hasta que la sim los lee: un toque más corto que un cuadro no se pierde.
+import { NO_INPUT, BTNS, type Input, type Btn } from './sim/state.ts';
+import * as touch from './touch.ts';
+
+const KEYS: Record<Btn, string[]> = {
+  atk: ['KeyJ', 'KeyZ'], guard: ['KeyK', 'KeyX'], dodge: ['Space', 'KeyL', 'ShiftLeft', 'ShiftRight'], take: ['KeyE', 'KeyC'],
+};
+const PAD: Record<Btn, number[]> = { atk: [2], guard: [4, 5, 6], dodge: [0], take: [1] };
+export const KEY_HELP = 'WASD mover · J golpe · K guardia · ESPACIO paso · E derribo · ratón: apuntar, clic izq. golpe, der. guardia';
+
+type View = { stickToWorld(sx: number, sy: number): [number, number], groundAt(px: number, py: number): [number, number] | null };
+
+export class Controls {
+  keys = new Set<string>();
+  mouse = { x: 0, y: 0, l: false, r: false, used: false };
+  tapped: Record<Btn, boolean> = { atk: false, guard: false, dodge: false, take: false };
+  padPrev: boolean[] = [];
+  onPause: () => void = () => {};
+
+  constructor(cv: HTMLElement) {
+    addEventListener('keydown', e => {
+      if (e.repeat || (e.target as HTMLElement).closest?.('input, #menu')) return;
+      if (e.code === 'Escape' || e.code === 'KeyP') { this.onPause(); return; }
+      this.keys.add(e.code);
+      for (const b of BTNS) if (KEYS[b].includes(e.code)) this.tapped[b] = true, e.preventDefault();
+      if (e.code.startsWith('Arrow')) e.preventDefault();
+    });
+    addEventListener('keyup', e => this.keys.delete(e.code));
+    addEventListener('blur', () => { this.keys.clear(); this.mouse.l = this.mouse.r = false; touch.clear(); });
+    cv.addEventListener('pointerdown', e => {
+      if (e.pointerType !== 'mouse') return;
+      this.mouse.used = true;
+      if (e.button === 0) this.mouse.l = true, this.tapped.atk = true;
+      if (e.button === 2) this.mouse.r = true, this.tapped.guard = true;
+    });
+    addEventListener('pointerup', e => { if (e.pointerType === 'mouse') { if (e.button === 0) this.mouse.l = false; if (e.button === 2) this.mouse.r = false; } });
+    addEventListener('pointermove', e => { if (e.pointerType === 'mouse') this.mouse.x = e.clientX, this.mouse.y = e.clientY, this.mouse.used = true; });
+    cv.addEventListener('contextmenu', e => e.preventDefault());
+    touch.bind(cv);
+  }
+
+  private pad(): Gamepad | null {
+    for (const g of navigator.getGamepads?.() ?? []) if (g && g.mapping === 'standard') return g;
+    return null;
+  }
+
+  // Una lectura por paso de la sim
+  read(view: View, hero: { x: number, y: number }): Input {
+    const k = this.keys, inp: Input = { ...NO_INPUT };
+    let sx = (+k.has('KeyD') + +k.has('ArrowRight')) - (+k.has('KeyA') + +k.has('ArrowLeft'));
+    let sy = (+k.has('KeyW') + +k.has('ArrowUp')) - (+k.has('KeyS') + +k.has('ArrowDown'));
+    const [tx, ty] = touch.stick();
+    if (tx || ty) sx = tx, sy = ty;
+    const g = this.pad();
+    let padAim: [number, number] | null = null;
+    if (g) {
+      const dz = (v: number) => Math.abs(v) < 0.18 ? 0 : v;
+      const lx = dz(g.axes[0]), ly = dz(g.axes[1]), rx = dz(g.axes[2] ?? 0), ry = dz(g.axes[3] ?? 0);
+      if (lx || ly) sx = lx, sy = -ly;
+      if (rx || ry) padAim = view.stickToWorld(rx, -ry);
+      const btn = (i: number) => !!g.buttons[i]?.pressed;
+      for (const b of BTNS) {
+        const on = PAD[b].some(btn), was = PAD[b].some(i => this.padPrev[i]);
+        if (on && !was) this.tapped[b] = true;
+      }
+      if (btn(9) && !this.padPrev[9]) this.onPause();
+      this.padPrev = g.buttons.map(b => b.pressed);
+      if (lx || ly || rx || ry) this.mouse.used = false;
+    }
+    if (sx || sy) [inp.mx, inp.my] = view.stickToWorld(sx, sy);
+    if (padAim) [inp.ax, inp.ay] = padAim;
+    else if (this.mouse.used && !touch.visible()) {
+      const q = view.groundAt(this.mouse.x, this.mouse.y);
+      if (q) [inp.ax, inp.ay] = [q[0] - hero.x, q[1] - hero.y];
+    }
+    for (const b of BTNS) {
+      const lvl = KEYS[b].some(c => k.has(c)) || touch.held(b) || (b === 'atk' && this.mouse.l) || (b === 'guard' && this.mouse.r)
+        || (!!g && PAD[b].some(i => !!g.buttons[i]?.pressed));
+      inp[b] = lvl || this.tapped[b] || touch.tapped[b];
+      this.tapped[b] = touch.tapped[b] = false;
+    }
+    return inp;
+  }
+}
