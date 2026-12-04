@@ -1,7 +1,7 @@
 // Bots del Alfil para medir (tools/simrun.mjs) y para el piloto automático. Ven los tiempos exactos de la sim (el
 // «techo de habilidad»). Políticas: full (todos los verbos), y las de un solo verbo, que no deberían limpiar las salas
 // del medio en adelante (GDD §11): golpe (solo GOLPE), guardia (solo GUARDIA: mata con contras y tiros devueltos)
-// y paso (GOLPE + PASO, sin parar nunca).
+// y paso (GOLPE + PASO, sin GUARDIA: nunca para un golpe).
 import type { Cfg } from './params.ts';
 import { A, NO_INPUT, sec, type State, type Input, type Foe } from './state.ts';
 import { KINDS, windF, isRed } from './foes.ts';
