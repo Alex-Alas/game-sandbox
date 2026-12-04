@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+<meta name="theme-color" content="#07070b" />
+<title>BLUNDER!</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; background: #07070b; color: #f4f1e8; font: 13px/1.45 ui-monospace, 'SF Mono', Menlo, monospace; }
+  canvas { display: block; position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; }
+  #ov { pointer-events: none; }
+  [hidden] { display: none !important; }
+  button { font: inherit; color: inherit; background: #1d1c24; border: 1px solid #f4f1e833; border-radius: 6px; padding: 4px 12px; min-height: 34px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  button:hover { border-color: #f4f1e888; }
+  button.big { font-size: 16px; font-weight: bold; letter-spacing: .1em; padding: 8px 22px; background: #f4f1e8; color: #07070b; border-color: #f4f1e8; }
+  button[aria-pressed=true], button[aria-selected=true] { background: #f2c14e; border-color: #f2c14e; color: #07070b; font-weight: bold; }
+  input[type=range] { width: 100%; margin: 0; accent-color: #f2c14e; }
+  input[type=checkbox] { justify-self: start; width: 18px; height: 18px; margin: 0; accent-color: #f2c14e; }
+
+  /* Botones fijos arriba a la derecha (pausa y pantalla completa) */
+  #corner { position: fixed; right: max(8px, env(safe-area-inset-right)); top: 8px; display: flex; gap: 6px; z-index: 5; }
+  #corner button { width: 40px; height: 40px; padding: 0; border-radius: 50%; background: #000a; display: grid; place-items: center; font-size: 15px; }
+  body:not(.ingame) #pausebtn { display: none; }
+
+  /* HUD */
+  #hud { position: fixed; inset: 0; pointer-events: none; }
+  #bars { position: absolute; left: max(30px, calc(env(safe-area-inset-left) + 22px)); top: 8px; width: min(240px, 28vw); }
+  .bar { height: 12px; background: #0009; border: 1px solid #f4f1e844; border-radius: 3px; overflow: hidden; position: relative; }
+  .bar > i { display: block; height: 100%; background: #e9e3d0; transition: width .12s; }
+  #hp.low { background: #ff3b30; }
+  #hptxt { position: absolute; inset: 0; font-size: 10px; line-height: 12px; text-align: center; color: #07070b; mix-blend-mode: difference; filter: invert(1); }
+  .bar.cal { height: 6px; margin-top: 3px; }
+  .bar.cal > i { background: #7fd8ff; }
+  #free { color: #7fd8ff; font-size: 11px; font-weight: bold; margin-top: 2px; min-height: 15px; text-shadow: 0 1px 2px #000; }
+  #eval { position: absolute; left: max(8px, env(safe-area-inset-left)); top: 8px; height: min(46vh, 220px); width: 12px; background: #15141a; border: 1px solid #f4f1e855; border-radius: 3px; overflow: hidden; }
+  #evalfill { position: absolute; left: 0; right: 0; bottom: 0; background: #f4f1e8; transition: height .25s; }
+  #eval::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; border-top: 1px dashed #888; }
+  #evaltxt { position: absolute; left: max(8px, env(safe-area-inset-left)); top: calc(min(46vh, 220px) + 12px); font-size: 11px; font-weight: bold; text-shadow: 0 1px 2px #000; }
+  #eval.behind { box-shadow: 0 0 0 2px #ff3b30aa; animation: pulse 1s infinite alternate; }
+  @keyframes pulse { to { box-shadow: 0 0 0 2px #ff3b3022; } }
+  #topc { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 3px; width: max-content; max-width: calc(100vw - 2 * min(240px, 28vw) - 100px); }
+  #table { font-size: 11px; white-space: nowrap; background: #0008; padding: 2px 10px; border-radius: 4px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  #table em { color: #e07b52; font-style: normal; }
+  #read { font-size: 11px; color: #ff8a80; text-shadow: 0 1px 2px #000; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  #banner { font-weight: bold; font-size: 12px; letter-spacing: .05em; color: #c9c3b2; text-shadow: 0 1px 3px #000; white-space: nowrap; }
+  #blunderbar { font-weight: bold; color: #07070b; background: #f2c14e; padding: 2px 12px; border-radius: 4px; white-space: nowrap; animation: pulse2 .6s infinite alternate; }
+  @keyframes pulse2 { to { filter: brightness(1.25); } }
+  #toast { position: absolute; left: 50%; bottom: 22%; transform: translateX(-50%); background: #000c; border: 1px solid #f4f1e844; border-radius: 6px; padding: 4px 12px; max-width: 70vw; text-align: center; }
+  #stamp { position: absolute; left: 50%; top: 30%; transform: translate(-50%, -50%) rotate(-4deg); text-align: center; animation: stamp .35s cubic-bezier(.2, 1.6, .5, 1); }
+  #stamp b { display: block; font-size: clamp(30px, 8vw, 64px); letter-spacing: .04em; padding: 0 18px; border: 5px solid currentColor; border-radius: 8px; background: #07070bcc; }
+  #stamp span { display: block; margin-top: 6px; font-size: 13px; color: #f4f1e8; text-shadow: 0 1px 3px #000; }
+  #stamp.st-blunder { color: #ff3b30; }
+  #stamp.st-good { color: #f2c14e; }
+  @keyframes stamp { from { transform: translate(-50%, -50%) rotate(-4deg) scale(2.4); opacity: 0; } }
+
+  /* La partida anotada: plegable (tocar el título), con lugar, tamaño, ancho y opacidad configurables */
+  #notes, #ticker { position: fixed; font-size: calc(12px * var(--ns, 1)); }
+  #notes { width: calc(240px * var(--nw, 1)); max-width: 44vw; background: #07070bd0; border: 1px solid #f4f1e833; border-radius: 6px; pointer-events: auto; overflow: hidden; display: flex; flex-direction: column; max-height: calc(100vh - 80px); }
+  body.touch #notes.pos-der { max-height: calc(100vh - 56px - 240px * var(--bs, 1)); }
+  body.touch #notes.pos-izq { max-height: calc(100vh - 66px - 180px * var(--ss, 1)); }
+  .pos-der { right: max(8px, env(safe-area-inset-right)); top: 56px; }
+  .pos-izq { left: max(30px, calc(env(safe-area-inset-left) + 22px)); top: 66px; }
+  .pos-arriba { left: 50%; top: 80px; transform: translateX(-50%); }
+  #notehead { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 0; text-align: left; background: none; border: 0; border-radius: 0; padding: 3px 8px; cursor: pointer; font-weight: bold; letter-spacing: .08em; font-size: .85em; color: #c9c3b2; border-bottom: 1px solid #f4f1e822; }
+  #notehead .cnt { margin-left: auto; font-weight: normal; letter-spacing: 0; }
+  #notehead .chev { transition: transform .15s; }
+  #notes.folded #notehead .chev { transform: rotate(-90deg); }
+  #notes.folded #notelist { display: none; }
+  #notes.folded #notehead { border-bottom: 0; }
+  #notelist { padding: 2px 6px 4px; min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; }
+  .nt { display: grid; grid-template-columns: 2.6em 1.1em 1fr; gap: 3px; align-items: baseline; padding: 1px 0; }
+  .nt .tm { opacity: .45; font-size: .85em; white-space: pre; }
+  .nt .sd { font-style: normal; }
+  .nt .sd.n { color: #8d8478; }
+  .nt.n .tx { color: #b9b2a3; }
+  .nt .tx b { margin-left: .3em; }
+  .nt .why { grid-column: 3; color: #7fd8ff; font-size: .9em; }
+  .a2 { color: #7fd8ff; } .a1 { color: #8fe38f; } .q1 { color: #ffb14e; } .q2 { color: #ff3b30; }
+  #ticker { background: #07070bd0; border: 1px solid #f4f1e833; border-radius: 6px; padding: 3px 8px; max-width: 46vw; pointer-events: none; }
+
+  /* Pantallas */
+  .screen { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #07070bcc; padding: 10px max(10px, env(safe-area-inset-right)) 10px max(10px, env(safe-area-inset-left)); box-sizing: border-box; z-index: 4; }
+  .card { width: min(720px, 100%); max-height: 100%; overflow: auto; background: #111017ee; border: 1px solid #f4f1e833; border-radius: 10px; padding: 14px 18px; box-sizing: border-box; }
+  .card h1 { margin: 0; font-size: clamp(34px, 9vw, 72px); letter-spacing: .02em; line-height: 1; }
+  .card .head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; }
+  .card .head .row2 { margin-top: 0; }
+  @media (max-height: 520px) { .card { padding: 10px 14px; } .card h1 { font-size: 40px; } .stats { font-size: 12px; } .log { max-height: 30vh; } #dead .log { max-height: 22vh; } }
+  .card h2 { margin: 0 0 4px; font-size: 22px; letter-spacing: .08em; }
+  .card h3 { margin: 12px 0 4px; font-size: 11px; letter-spacing: .14em; color: #f2c14e; }
+  .row2 { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 2px 14px; }
+  .stats b { color: #f2c14e; }
+  .log { max-height: 34vh; overflow: auto; background: #07070b; border: 1px solid #f4f1e822; border-radius: 6px; padding: 4px 8px; font-size: 12px; }
+  #title { background: linear-gradient(90deg, #07070bf2 0%, #07070bb0 55%, #07070b30 100%); justify-content: flex-start; }
+  #title .card { background: none; border: 0; width: min(520px, 100%); }
+  #title h1 em { color: #ff3b30; font-style: normal; }
+  #title .tag { color: #c9c3b2; margin: 6px 0 14px; }
+  .cls { border: 1px solid #f4f1e833; border-radius: 8px; padding: 8px 12px; background: #111017cc; }
+  .cls b { letter-spacing: .1em; }
+  .help { font-size: 12px; color: #c9c3b2; }
+  .help .w { color: #f4f1e8; font-weight: bold; } .help .r { color: #ff3b30; font-weight: bold; } .help .g { color: #f2c14e; font-weight: bold; }
+  #dead h1 { color: #ff3b30; transform: rotate(-3deg); display: inline-block; }
+  .analysis { border-left: 3px solid #ff3b30; padding: 4px 10px; margin: 8px 0; background: #ff3b3012; }
+  .analysis .why { color: #7fd8ff; margin-top: 4px; }
+
+  /* AJUSTES (el menú de HYPERFLOWGEON): pestañas arriba, contenido con scroll; cabe en 844×390 acostado */
+  #menu { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #0009; padding: 8px max(8px, env(safe-area-inset-right)) 8px max(8px, env(safe-area-inset-left)); box-sizing: border-box; z-index: 6; }
+  #menu .panel { width: min(640px, 100%); max-height: 100%; display: flex; flex-direction: column; background: #111017; border: 1px solid #f4f1e833; border-radius: 10px; overflow: hidden; }
+  #menu header { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-bottom: 1px solid #f4f1e822; }
+  #menu header b { letter-spacing: .12em; }
+  @media (max-width: 520px) { #menu header b { display: none; } #menu .tab { padding: 4px 7px; } }
+  #menu nav { display: flex; gap: 4px; flex: 1; overflow-x: auto; scrollbar-width: none; }
+  #menu .tab { white-space: nowrap; }
+  #menu .x { width: 34px; padding: 0; }
+  #menu .body { overflow: auto; padding: 4px 12px 12px; flex: 1; overscroll-behavior: contain; }
+  #menu h3 { margin: 12px 0 4px; font-size: 11px; letter-spacing: .12em; color: #f2c14e; text-transform: uppercase; }
+  #menu .hint { opacity: .65; margin: 2px 0 6px; white-space: normal; }
+  #menu .seg { display: flex; gap: 4px; margin-top: 8px; flex-wrap: wrap; }
+  #menu .seg button { flex: 1; }
+  #menu footer { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-top: 1px solid #f4f1e822; }
+  #menu .msg { opacity: .7; }
+  .row { display: grid; grid-template-columns: minmax(9em, 1fr) minmax(7em, 1.3fr) 3.5em; gap: 8px; align-items: center; min-height: 30px; }
+  .row output { text-align: right; opacity: .8; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<canvas id="ov"></canvas>
+
+<div id="hud" hidden>
+  <div id="eval"><div id="evalfill"></div></div><div id="evaltxt">0.0</div>
+  <div id="bars">
+    <div class="bar"><i id="hp"></i><div id="hptxt"></div></div>
+    <div class="bar cal"><i id="calma"></i></div>
+    <div id="free"></div>
+  </div>
+  <div id="topc"><div id="table"></div><div id="read" hidden></div><div id="banner" hidden></div><div id="blunderbar" hidden></div></div>
+  <div id="toast" hidden></div>
+  <div id="stamp" hidden></div>
+</div>
+<div id="notes" hidden><button id="notehead" type="button" aria-controls="notelist" aria-expanded="true"><span class="chev" aria-hidden="true">▾</span>PARTIDA ANOTADA<span class="cnt" id="notecount"></span></button><div id="notelist"></div></div>
+<div id="ticker" hidden></div>
+
+<div id="corner"><button id="pausebtn" title="pausa (Esc)">❚❚</button><button id="fsbtn"></button></div>
+
+<div id="title" class="screen">
+  <div class="card">
+    <h1>BLUNDER<em>!</em></h1>
+    <div class="tag">El Contrincante anota cada jugada tuya. Y cuando va ganando, se confía.</div>
+    <div class="cls"><b>EL ALFIL</b> · paciencia y precisión<div class="help">Para lo <span class="w">BLANCO</span> con la GUARDIA justo al pegar (parry perfecto → contra). Lo <span class="r">ROJO</span> solo se esquiva con el PASO. Lo que se rompe (<span class="g">ROTO</span>) se termina con el DERRIBO.</div></div>
+    <div class="row2"><button class="big" id="play">JUGAR</button><button id="howbtn">CÓMO SE JUEGA</button><button id="setbtn">AJUSTES</button></div>
+    <div id="how" class="help" hidden>
+      <h3>LAS PIEZAS</h3>
+      Peón: lento, golpe blanco · Sabueso: embiste en línea (blanca) · Morterista: círculos <span class="r">ROJOS</span>, castiga quedarse quieto · Brote: matalo antes de que florezca · Flor: barrido <span class="r">ROJO</span> en círculo · Caparazón: el GOLPE rebota; pará su ataque y queda ABIERTO · Tirador: tiros blancos que se devuelven con el parry perfecto.
+      <h3>EL CONTRINCANTE</h3>
+      Tiene una reserva de material y una mesa: repone por jugadas, te fía si vas rápido (lo fiado paga doble) y lee tu hábito para mandarte su contra.
+      <h3>LA REMONTADA</h3>
+      Si vas perdiendo (barra de evaluación abajo) puede cometer un BLUNDER: una pieza colgada para capturar o una corona para llevar a la casilla de promoción. Cuesta, pero paga.
+      <h3>CONTROLES</h3>
+      <span id="keyhelp"></span> · En el teléfono: joystick a la izquierda y los cuatro botones a la derecha.
+    </div>
+  </div>
+</div>
+
+<div id="pause" class="screen" hidden>
+  <div class="card">
+    <div class="head"><h2>PAUSA</h2></div>
+    <div class="row2"><button class="big" id="resume">SEGUIR</button><button id="pset">AJUSTES</button><button id="restart">REINICIAR SALA</button><button id="quit">SALIR AL TÍTULO</button></div>
+    <div id="pnotes"><h3>PARTIDA ANOTADA DE ESTA SALA</h3><div class="log" id="plog"></div></div>
+  </div>
+</div>
+
+<div id="clear" class="screen" hidden>
+  <div class="card">
+    <div class="head"><h2 id="ctitle">SALA LIMPIA</h2><div class="row2"><button class="big" id="next">SIGUIENTE SALA</button><button id="cset">AJUSTES</button></div></div>
+    <div class="stats" id="cstats"></div>
+    <div id="cnotes"><h3>PARTIDA ANOTADA</h3><div class="log" id="clog"></div></div>
+  </div>
+</div>
+
+<div id="dead" class="screen" hidden>
+  <div class="card">
+    <div class="head"><h1>BLUNDER!</h1><div class="row2"><button class="big" id="again">OTRA PARTIDA</button><button id="dtitle">TÍTULO</button><button id="dset">AJUSTES</button></div></div>
+    <h3>ANÁLISIS</h3>
+    <div id="analysis"></div>
+    <div class="stats" id="dstats"></div>
+    <div id="dnotes"><h3>PARTIDA ANOTADA DE LA ÚLTIMA SALA</h3><div class="log" id="dlog"></div></div>
+  </div>
+</div>
+
+<div id="menu" hidden></div>
+<script type="module" src="./src/main.ts"></script>
+</body>
+</html>

@@ -1,0 +1,279 @@
+// BLUNDER! — prueba en gris (F1). Flujo: título (con una partida del bot de fondo) → sala → sala limpia → siguiente
+// sala (la vida se arrastra) … → muerte con el análisis de tu peor jugada. Bucle de paso fijo a 60 Hz con cámara lenta
+// por los eventos 'slow' (parry perfecto, esquiva perfecta, derribo, promoción).
+// URL: ?sala=n (empezar en la sala n), ?seed=s, ?auto=1 o ?bot=full|golpe|guardia|paso (el bot juega por vos).
+import { View } from './render.ts';
+import { Hud, noteHtml, worstNote } from './hud.ts';
+import { Controls, KEY_HELP } from './input.ts';
+import * as touch from './touch.ts';
+import * as audio from './audio.ts';
+import { buildMenu, type Section } from './menu.ts';
+import { initFullscreen, autoFs, fsInGame } from './fullscreen.ts';
+import { ui, S, saveUi, UI_RANGES, UI_DEFAULTS, NOTE_SHOW, NOTE_POS } from './settings.ts';
+import { RANGES, DEFAULTS, type Cfg } from './sim/params.ts';
+import { newState, HZ, sec, type State, type Input, type Stats } from './sim/state.ts';
+import { step } from './sim/sim.ts';
+import { makeBot, POLICIES, type Policy } from './sim/bot.ts';
+import { takeTarget } from './sim/hero.ts';
+
+const $ = (id: string) => document.getElementById(id)!;
+const q = new URLSearchParams(location.search);
+
+// Valores de la sim (AJUSTES; en blunder.cfg se guarda solo lo que difiere de los valores por defecto)
+const cfg: Cfg = { ...DEFAULTS };
+try {
+  const o = JSON.parse(localStorage.getItem('blunder.cfg') ?? '{}') as Partial<Cfg>;
+  for (const k of Object.keys(RANGES) as (keyof Cfg)[]) if (typeof o[k] === 'number') cfg[k] = o[k]!;
+} catch { /* */ }
+const diff = () => Object.fromEntries((Object.keys(RANGES) as (keyof Cfg)[]).filter(k => cfg[k] !== DEFAULTS[k]).map(k => [k, cfg[k]]));
+const saveCfg = () => { try { localStorage.setItem('blunder.cfg', JSON.stringify(diff())); } catch { /* */ } };
+
+const view = new View($('game') as HTMLCanvasElement, ui.SHADOWS > 0.5);
+const ov = $('ov') as HTMLCanvasElement, g = ov.getContext('2d')!;
+const hud = new Hud();
+const ctl = new Controls($('game'));
+$('keyhelp').textContent = KEY_HELP;
+
+type Mode = 'title' | 'play' | 'pause' | 'clear' | 'dead';
+let mode: Mode = 'title';
+const qSeed = q.get('seed');
+let runSeed = qSeed !== null && qSeed !== '' && Number.isFinite(+qSeed) ? +qSeed : (Math.random() * 1e6 | 0); // ?seed=0 también vale
+const startRoom = Math.max(0, (+(q.get('sala') ?? 1) | 0) - 1);
+let s: State = newState(cfg, { seed: 7, room: 1 });
+let roomStart = structuredClone(s);
+let autoBot: ReturnType<typeof makeBot> | null = null;
+let demoBot = makeBot('full');
+const botQ = q.get('bot') ?? (q.get('auto') ? 'full' : '');
+if (POLICIES.includes(botQ as Policy)) autoBot = makeBot(botQ as Policy);
+let slowUntil = 0, overAt = 0;
+
+function show(m: Mode) {
+  mode = m;
+  for (const id of ['title', 'pause', 'clear', 'dead'] as const) $(id).hidden = id !== m;
+  hud.setPlaying(m === 'play' || m === 'pause');
+  fsInGame(m === 'play');
+  if (m !== 'play') touch.clear();
+  else ctl.reset();
+}
+function begin(st: State) {
+  s = st, roomStart = structuredClone(st), slowUntil = 0, overAt = 0;
+  view.parts.forEach(p => { p.life = 0; p.mesh.visible = false; }), view.waves = [];
+  hud.newRoom(st.dir.room);
+}
+function newRun() {
+  runSeed = (runSeed * 1103515245 + 12345) & 0x7fffffff;
+  begin(newState(cfg, { seed: runSeed, room: startRoom }));
+  show('play');
+}
+function nextRoom() {
+  const r = s.dir.room + 1;
+  begin(newState(cfg, { seed: runSeed + r * 7919, room: r, from: s }));
+  show('play');
+}
+function title() {
+  demoBot = makeBot('full');
+  begin(newState(cfg, { seed: (Math.random() * 1e6) | 0, room: 1 + (Math.random() * 2 | 0) }));
+  show('title');
+}
+const pause = () => { if (mode === 'play') { show('pause'); syncLogs(); } else if (mode === 'pause' && menu.isOpen() === false) show('play'); };
+ctl.onPause = () => { if (menu.isOpen()) menu.close(); else pause(); };
+
+// Un paso de la sim con sus efectos
+function tick(inp?: Input) {
+  const bot = mode === 'title' ? demoBot : autoBot;
+  step(s, cfg, inp ?? (bot ? bot(s, cfg) : ctl.read(view, s.hero)));
+  if (!s.ev.length) return;
+  view.onEvents(s.ev);
+  if (mode === 'title') return;
+  hud.onEvents(s, s.ev);
+  audio.play(s.ev);
+  for (const e of s.ev) {
+    if (e.k === 'slow' && ui.SLOWMO) slowUntil = performance.now() + (e.d as number) * 1000;
+    if (e.k === 'clear') hud.bigStamp('SALA LIMPIA', `sala ${s.dir.room + 1}`, 'st-good');
+  }
+}
+
+// Tras terminar la sala o morir, un momento antes de la pantalla
+function checkOver(now: number) {
+  if (!s.over) return;
+  if (mode === 'title') { if (!overAt) overAt = now + 1500; else if (now > overAt) title(); return; }
+  if (mode !== 'play') return;
+  if (!overAt) overAt = now + (s.over === 'dead' ? 1600 : 1300);
+  else if (now > overAt) s.over === 'dead' ? showDead() : showClear();
+}
+
+const dStats = (a: Stats, b: Stats, k: keyof Stats) => (a[k] as number) - (b[k] as number);
+function roomLog(why: boolean) {
+  const ns = s.notes.filter(n => n.room === s.dir.room && (ui.NOTE_BLACK || n.side === 'b'));
+  return ns.length ? ns.map(n => noteHtml(n, why)).join('') : '<div class="help">Todavía nada.</div>';
+}
+// Los registros de pausa, sala limpia y derrota siguen la visibilidad elegida (OCULTA los esconde; el análisis al
+// morir queda) y se rehacen al cambiar los ajustes con la pantalla abierta
+function syncLogs() {
+  const hide = S.notes === 'oculta', html = roomLog(true);
+  for (const id of ['pnotes', 'cnotes', 'dnotes']) $(id).hidden = hide;
+  for (const id of ['plog', 'clog', 'dlog']) $(id).innerHTML = html;
+}
+function showClear() {
+  const st = s.stats, s0 = s.stats0, d = s.dir, p = s.hero;
+  const mine = s.notes.filter(n => n.room === d.room);
+  $('ctitle').textContent = `SALA ${d.room + 1} LIMPIA`;
+  $('cstats').innerHTML = [
+    ['tiempo', `${(s.t / HZ).toFixed(0)} s`], ['vida', `${Math.ceil(p.hp)} / ${p.hpMax}`], ['daño recibido', dStats(st, s0, 'taken').toFixed(0)],
+    ['parries perfectos', dStats(st, s0, 'perfect')], ['esquivas perfectas', dStats(st, s0, 'pdodges')], ['derribos', dStats(st, s0, 'takes')],
+    ['golpes al aire', dStats(st, s0, 'whiffs')], ['blunders (cobrados)', `${dStats(st, s0, 'blunders')} (${dStats(st, s0, 'captures') + dStats(st, s0, 'promos')})`],
+    ['fiado', d.fiado], ['oro', p.gold], ['! / ?', `${mine.filter(n => n.side === 'b' && n.ann.startsWith('!')).length} / ${mine.filter(n => n.side === 'b' && n.ann.startsWith('?')).length}`],
+    ['al empezar la próxima', `+${Math.round(cfg.REST_HEAL * 100)} % de vida`],
+  ].map(([k, v]) => `<div>${k}: <b>${v}</b></div>`).join('');
+  syncLogs();
+  show('clear');
+}
+function showDead() {
+  const st = s.stats, w = worstNote(s.notes), lastHit = [...s.notes].reverse().find(n => n.side === 'b' && n.cost > 0);
+  const an = (title: string, n: typeof w) => n ? `<div class="analysis"><div>${title}: <b>${n.txt}</b> <b class="${n.ann === '??' ? 'q2' : 'q1'}">${n.ann}</b> <span class="help">(−${n.cost} de vida, sala ${n.room + 1}, ${(n.t / HZ).toFixed(0)} s)</span></div>${n.why ? `<div class="why">Lo que pedía: ${n.why}</div>` : ''}</div>` : '';
+  $('analysis').innerHTML = (w ? an('Tu peor jugada', w) : '<div class="analysis">No regalaste nada: te ganaron por desgaste. Derribá antes y cobrá los blunders.</div>') +
+    (lastHit && lastHit !== w ? an('El golpe final', lastHit) : '');
+  $('dstats').innerHTML = [
+    ['llegaste a la sala', s.dir.room + 1], ['salas limpias', st.rooms], ['piezas', st.kills], ['parries perfectos', st.perfect],
+    ['esquivas perfectas', st.pdodges], ['derribos', st.takes], ['blunders (cobrados)', `${st.blunders} (${st.captures + st.promos})`], ['oro', s.hero.gold],
+  ].map(([k, v]) => `<div>${k}: <b>${v}</b></div>`).join('');
+  syncLogs();
+  show('dead');
+}
+
+// AJUSTES
+const simKeys = (a: keyof Cfg, b: keyof Cfg) => { const ks = Object.keys(RANGES) as (keyof Cfg)[]; return ks.slice(ks.indexOf(a), ks.indexOf(b) + 1); };
+const uiKeys = (...ks: (keyof typeof UI_RANGES)[]) => ks;
+const vals = cfg as unknown as Record<string, number>, uvals = ui as unknown as Record<string, number>;
+const resetSim = (ks: readonly string[]) => () => { for (const k of ks) vals[k] = DEFAULTS[k as keyof Cfg]; };
+const resetUi = (ks: readonly string[]) => () => { for (const k of ks) uvals[k] = UI_DEFAULTS[k as keyof typeof UI_DEFAULTS]; };
+const K = {
+  ctl: uiKeys('STICK_SIZE', 'BTN_SIZE', 'STICK_DEAD', 'LEFTY', 'FS_AUTO'),
+  notes: uiKeys('NOTE_LINES', 'NOTE_SIZE', 'NOTE_WIDTH', 'NOTE_OPACITY', 'NOTE_BLACK', 'NOTE_FOLD'),
+  view: uiKeys('CAM_H', 'CAM_ELEV', 'SHADOWS', 'SHAKE', 'SLOWMO', 'DMG_NUMS', 'BARS', 'SOUND'),
+  hero: simKeys('RUN', 'REST_HEAL'), foes: simKeys('FOE_HP', 'OPEN_T'), dir: simKeys('BANK', 'FIADO'), back: simKeys('BEHIND_E', 'REWARD_K'),
+};
+const SECTIONS: Section[] = [
+  { id: 'notes', label: 'PARTIDA ANOTADA', reset: () => { resetUi(K.notes)(); S.notes = 'siempre', S.pos = 'der', S.folded = false; }, fields: [
+    { title: 'Visibilidad', note: 'En partida, tocá el título del panel para plegarlo o desplegarlo.' },
+    { choice: NOTE_SHOW, get: () => S.notes, set: id => { S.notes = id as typeof S.notes; } },
+    { title: 'Lugar' },
+    { choice: NOTE_POS, get: () => S.pos, set: id => { S.pos = id as typeof S.pos; } },
+    { title: 'Tamaño y contenido' },
+    { rows: UI_RANGES, keys: K.notes, vals: uvals },
+  ] },
+  { id: 'ctl', label: 'CONTROLES', reset: resetUi(K.ctl), fields: [
+    { title: 'Teclado, ratón y mando', note: `${KEY_HELP}. Mando: stick izq. mueve, der. apunta; X golpe, LB/RB guardia, A paso, B derribo.` },
+    { title: 'Táctil', note: 'El joystick es fijo: donde tocás es la dirección. Deslizar de un botón a otro aprieta el nuevo.' },
+    { rows: UI_RANGES, keys: K.ctl, vals: uvals },
+  ] },
+  { id: 'view', label: 'VISTA', reset: resetUi(K.view), fields: [{ rows: UI_RANGES, keys: K.view, vals: uvals }] },
+  { id: 'hero', label: 'ALFIL', reset: resetSim(K.hero), fields: [{ title: 'El Alfil (sin calibrar)', note: 'Cambian la sim en vivo. «copiar JSON» lleva los valores a params.ts.' }, { rows: RANGES, keys: K.hero, vals }] },
+  { id: 'foes', label: 'PIEZAS', reset: resetSim(K.foes), fields: [{ rows: RANGES, keys: K.foes, vals }] },
+  { id: 'dir', label: 'CONTRINCANTE', reset: resetSim(K.dir), fields: [{ title: 'Reserva, mesa y ritmo', note: 'La reserva y la mesa se fijan al empezar cada sala.' }, { rows: RANGES, keys: K.dir, vals }] },
+  { id: 'back', label: 'REMONTADA', reset: resetSim(K.back), fields: [{ title: 'Blunders', note: 'Con la evaluación por debajo de «abajo desde» durante «abajo durante», cada 4 s tira la probabilidad.' }, { rows: RANGES, keys: K.back, vals }] },
+];
+{ // toda clave tiene que estar en alguna pestaña
+  const seen = new Set(Object.values(K).flat());
+  for (const k of [...Object.keys(RANGES), ...Object.keys(UI_RANGES)]) if (!seen.has(k as never)) console.warn(`AJUSTES: ${k} no tiene pestaña`);
+}
+let shadowsOn = ui.SHADOWS > 0.5;
+function applyUi() {
+  saveUi(), saveCfg(), hud.layout(), syncLogs();
+  if ((ui.SHADOWS > 0.5) !== shadowsOn) shadowsOn = ui.SHADOWS > 0.5, view.setShadows(shadowsOn);
+  view.viewH = ui.CAM_H, view.elev = ui.CAM_ELEV;
+  view.resize();
+}
+const menu = buildMenu($('menu'), SECTIONS, {
+  changed: applyUi,
+  copy: () => JSON.stringify({ sim: diff(), ui, notas: S }, null, 1),
+  onOpen: () => touch.clear(),
+  onClose: () => { if (mode === 'play') show('pause'); },
+});
+const openMenu = (tab?: string) => { if (mode === 'play') show('pause'); menu.open(tab); };
+
+// Botones de las pantallas
+$('play').onclick = () => { audio.unlock(); autoFs(); newRun(); };
+$('howbtn').onclick = () => { $('how').hidden = !$('how').hidden; };
+$('setbtn').onclick = () => openMenu();
+$('resume').onclick = () => show('play');
+$('pset').onclick = () => openMenu();
+$('restart').onclick = () => { begin(structuredClone(roomStart)); show('play'); };
+$('quit').onclick = () => title();
+$('next').onclick = () => { audio.unlock(); nextRoom(); };
+$('cset').onclick = () => openMenu('notes');
+$('again').onclick = () => { audio.unlock(); autoFs(); newRun(); };
+$('dtitle').onclick = () => title();
+$('dset').onclick = () => openMenu('notes');
+$('pausebtn').onclick = () => pause();
+initFullscreen($('fsbtn') as HTMLButtonElement, m => hud.toast(m, 4));
+addEventListener('pointerdown', () => audio.unlock(), { once: true });
+addEventListener('keydown', () => audio.unlock(), { once: true });
+document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play') pause(); });
+
+function resize() {
+  const dpr = Math.min(2, devicePixelRatio);
+  ov.width = Math.round(innerWidth * dpr), ov.height = Math.round(innerHeight * dpr);
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  view.resize();
+}
+addEventListener('resize', resize);
+view.viewH = ui.CAM_H, view.elev = ui.CAM_ELEV;
+resize();
+
+// Bucle
+let acc = 0, last = performance.now();
+function draw(dt: number) {
+  if (!ui.SHAKE) view.shake = 0;
+  view.sync(s, cfg, dt);
+  view.render();
+  g.clearRect(0, 0, innerWidth, innerHeight);
+  if (mode === 'play' || mode === 'pause') {
+    document.body.classList.toggle('touch', touch.visible());
+    document.body.style.setProperty('--bs', String(ui.BTN_SIZE / 100));
+    document.body.style.setProperty('--ss', String(ui.STICK_SIZE / 100));
+    hud.update(s, cfg);
+    hud.draw(g, s, cfg, view, dt);
+    const p = s.hero, tg = s.over ? null : takeTarget(s, cfg);
+    touch.draw(g, tg ? (tg.st === 'roto' ? 1 : 2) : 0, p.free, s.t < p.guardLag, Math.max(0, (p.dodgeCd - s.t) / Math.max(1, sec(cfg.DODGE_CD))));
+  }
+}
+function frame(now: number) {
+  requestAnimationFrame(frame);
+  const real = Math.min(0.1, (now - last) / 1000);
+  last = now;
+  ctl.pollPause();
+  const running = (mode === 'play' && !menu.isOpen()) || mode === 'title';
+  const scale = now < slowUntil ? 0.35 : 1;
+  if (running) {
+    acc += real * scale;
+    let n = 0;
+    while (acc >= 1 / HZ && n < 8) { tick(); acc -= 1 / HZ; n++; }
+    if (n === 8) acc = 0;
+    checkOver(now);
+  }
+  draw(running ? real * scale : 0);
+}
+title();
+if (q.has('sala') || q.has('auto') || q.has('bot')) newRun();
+requestAnimationFrame(frame);
+
+// Para depurar y para las pruebas con Playwright
+Object.assign(window, {
+  __blunder: {
+    state: () => s, cfg, ui, view, hud, menu,
+    mode: () => mode,
+    start: (room = 0, seed?: number) => { if (seed !== undefined) runSeed = seed; begin(newState(cfg, { seed: seed ?? runSeed, room })); show('play'); },
+    // n cuadros sin rAF (la entrada fija o una función por cuadro) y un dibujo al final
+    advance(n: number, inp?: Partial<Input> | ((k: number) => Partial<Input>)) {
+      for (let k = 0; k < n && !s.over; k++) {
+        const v = typeof inp === 'function' ? inp(k) : inp;
+        tick(v ? { mx: 0, my: 0, ax: 0, ay: 0, atk: false, guard: false, dodge: false, take: false, ...v } : undefined);
+      }
+      draw(Math.min(1, n / HZ));
+      return s;
+    },
+    auto: (on: boolean | Policy = true) => { autoBot = on ? makeBot(on === true ? 'full' : on) : null; },
+    clear: () => showClear(), dead: () => showDead(), title, nextRoom,
+  },
+});
