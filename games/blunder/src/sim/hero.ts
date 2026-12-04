@@ -155,7 +155,7 @@ function stepAlfil(s: State, c: Cfg, inp: Input) {
   // Fin de lo que estaba haciendo
   if (p.act === A.GUARD && !inp.guard) {
     p.act = A.NONE;
-    if (!p.parried) p.guardLag = t + sec(c.PARRY_LAG);
+    if (!p.parried) p.guardLag = t + sec(c.PARRY_LAG), s.stats.lags++;
   }
   if (p.act === A.ATK) {
     const cb = CB[p.combo];

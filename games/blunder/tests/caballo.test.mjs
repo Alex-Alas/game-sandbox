@@ -229,7 +229,8 @@ test('lectura por clase: el Caballo que vive en el aire recibe Anclas; el que to
   assert.equal(counterOf(s, ['erizo']), '', 'el Erizo no sale antes de su sala');
   const a = newState(c, { seed: 7, room: 4 });
   a.stats.frames = 60 * HZ, a.stats.dodges = 30;
-  assert.deepEqual(reading(a)[0], ['ancla'], 'el Alfil que todo lo esquiva también');
+  assert.deepEqual(reading(a)[0], ['fintero', 'ancla'], 'al Alfil que todo lo esquiva, primero el Fintero');
+  assert.equal(counterOf(a, reading(a)[0]), 'fintero');
 });
 
 test('las contras salen desde su sala y se presentan de a una', () => {

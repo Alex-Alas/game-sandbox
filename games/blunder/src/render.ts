@@ -12,7 +12,7 @@ import { COMBO, dodgeF, takeTarget } from './sim/hero.ts';
 import { ZCB, heroHeight, frenzied } from './sim/caballo.ts';
 import { grounded } from './sim/combat.ts';
 
-const C = { white: 0xf4f1e8, red: 0xff3b30, gold: 0xf2c14e, calm: 0x7fd8ff, roto: 0xffd23f, mark: 0x9fb4ff, ink: 0x07070b, fz: 0xff8a3c, fatuo: 0xbfffd0, anchor: 0x6f8cff };
+const C = { white: 0xf4f1e8, red: 0xff3b30, gold: 0xf2c14e, calm: 0x7fd8ff, roto: 0xffd23f, mark: 0x9fb4ff, ink: 0x07070b, fz: 0xff8a3c, fatuo: 0xbfffd0, anchor: 0x6f8cff, feint: 0xd6c8ff };
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 const ang = (dx: number, dy: number) => Math.atan2(dy, dx);
 
@@ -112,6 +112,35 @@ function foeModel(kind: Kind): FoeView {
       tip.rotation.z = 0.5;
       const glow = new THREE.Group(); glow.add(core, tip);
       g.add(glow); top = glow;
+      break;
+    }
+    case 'verdugo': { // grandote encapuchado con un hacha de hoja ancha (adelante, +x)
+      const m = M(0x5a4a4a), hood = M(0x2e2626), ir = M(0x8f939a);
+      g.add(mesh(new THREE.CylinderGeometry(0.42, 0.58, 1.3, 12), m, 0, 0.65));
+      g.add(mesh(new THREE.ConeGeometry(0.34, 0.62, 10), hood, 0, 1.55));
+      const haft = mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.5, 6), M(0x4a3b2c), 0.48, 1.1, 0.25);
+      haft.rotation.z = 0.35;
+      const blade = mesh(new THREE.BoxGeometry(0.5, 0.42, 0.06), ir, 0.25, 1.78, 0.25);
+      blade.rotation.z = 0.35;
+      const axe = new THREE.Group(); axe.add(haft, blade);
+      g.add(axe); top = axe;
+      break;
+    }
+    case 'enjambre': { // un bicho chico de alas cortas (vienen de a muchos)
+      const m = M(0x6b6450), w = M(0xb8b2a0);
+      g.add(mesh(new THREE.SphereGeometry(0.17, 10, 8), m, 0, 0.55), mesh(new THREE.SphereGeometry(0.1, 8, 6), m, 0.16, 0.6));
+      const wing = new THREE.Group();
+      wing.add(mesh(new THREE.BoxGeometry(0.18, 0.02, 0.32), w, -0.02, 0.72, 0.16), mesh(new THREE.BoxGeometry(0.18, 0.02, 0.32), w, -0.02, 0.72, -0.16));
+      g.add(wing); top = wing;
+      break;
+    }
+    case 'fintero': { // flaco, con capa y un puñal adelante
+      const m = M(0x6c6a7e), cape = M(0x3c3a4c);
+      g.add(mesh(new THREE.CylinderGeometry(0.2, 0.32, 1.1, 10), m, 0, 0.55), mesh(new THREE.SphereGeometry(0.19, 12, 10), m, 0, 1.25));
+      const cp = mesh(new THREE.BoxGeometry(0.08, 0.9, 0.62), cape, -0.24, 0.65);
+      cp.rotation.z = -0.15;
+      const knife = mesh(new THREE.BoxGeometry(0.45, 0.05, 0.08), M(0xc9cdd4), 0.42, 0.8, 0.18);
+      g.add(cp, knife); top = knife;
       break;
     }
     case 'ancla': { // bloque pesado con el ancla clavada y la cadena
@@ -316,6 +345,11 @@ export class View {
         case 'frenzy': this.burst(x, y, 30, C.fz, 10, 6, 0.7); this.wave(x, y, 0.4, 3.4, 0.45, C.fz); this.shake = Math.max(this.shake, 0.35); break;
         case 'swat': this.burst(x, y, 6, C.white, 5, 2, 0.25, 0.05); break;
         case 'anchored': this.wave(x, y, 0.3, 1.2, 0.3, C.anchor); break;
+        // Las contras del Alfil
+        case 'feint': this.wave(x, y, 0.3, 1.5, 0.3, C.feint); this.burst(x, y, 6, C.feint, 4, 2, 0.3, 0.06); break;
+        case 'fooled': this.wave(x, y, 0.3, 1.2, 0.3, C.red); break;
+        case 'chain': this.wave(x, y, 0.4, 2.2, 0.3, C.red); this.shake = Math.max(this.shake, 0.1); break;
+        case 'swatted': this.burst(x, y, 6, C.white, 5, 2, 0.25, 0.05); break;
       }
     }
   }
@@ -377,8 +411,8 @@ export class View {
       const perfect = e <= Math.round(c.PARRY_PERFECT * 60);
       this.decals.add('guard', () => G.sector(0.95, 150, 0.62), p.x, p.y, -ang(p.fx, p.fy), perfect ? C.calm : C.white, perfect ? 0.95 : 0.5);
     }
-    // Barrido del golpe (smear)
-    if (p.act === A.ATK) {
+    // Barrido del golpe (smear) del Alfil (el del Caballo es el del ZARPAZO, arriba)
+    if (p.act === A.ATK && p.cls === 'alfil') {
       const cb = COMBO[p.combo];
       if (e >= cb.st - 1 && e < cb.st + cb.ac + 3) {
         const fade = e < cb.st + cb.ac ? 0.85 : 0.85 * (1 - (e - cb.st - cb.ac) / 3);
@@ -490,6 +524,8 @@ export class View {
     if (f.st === 'held') v.g.position.y = 1.35 + 0.05 * Math.sin(t / 4), v.g.rotation.x = 0.5;
     if (f.st === 'thrown') v.g.position.y = 0.7, v.g.rotation.x = el * 0.5;
     if (f.kind === 'fatuo' && v.top) v.top.position.y = 0.12 * Math.sin(t / 9 + f.id);
+    if (f.kind === 'enjambre' && v.top) v.top.position.y = 0.04 * Math.sin(t * 1.7 + f.id * 2), v.g.position.y += 0.08 * Math.sin(t / 5 + f.id);
+    if (f.kind === 'verdugo' && v.top) v.top.position.y = f.st === 'wind' ? 0.35 * Math.min(1, el / windF(c, f)) : f.st === 'act' ? -0.25 : 0; // alza el hacha
     // Aparece creciendo; muere hundiéndose
     let sc = 1;
     if (f.st === 'spawn') sc = Math.min(1, el / 18);

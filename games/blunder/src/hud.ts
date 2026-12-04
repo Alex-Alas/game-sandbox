@@ -107,6 +107,11 @@ export class Hud {
         case 'swat': this.float(x, y, 1.4, 'ROTO EN EL AIRE', '#f4f1e8', false); break;
         case 'anchored': this.float(x, y, 2, 'ANCLADO', '#9fb4ff', true); this.toast(s.hero.cls === 'caballo' ? 'En el campo del Ancla no hay SALTO: salí o rompela' : 'En el campo del Ancla no hay PASO: salí, pará o rompela'); break;
         case 'frenzyReady': this.toast('FRENESÍ listo: E / FRENESÍ'); break;
+        // Las contras del Alfil
+        case 'feint': this.float(x, y, 1.9, 'AMAGO', '#d6c8ff', false); break;
+        case 'fooled': this.float(x, y, 2.2, 'TE LO COMISTE ?', '#ff8a80', true); break;
+        case 'chain': this.float(x, y, 2.2, 'OTRO HACHAZO', '#ff8a80', false); break;
+        case 'swatted': this.float(x, y, 1.3, 'APARTADO', '#c9cdd4', false); break;
         case 'frenzy': this.bigStamp('¡FRENESÍ!', 'sin Hambre, comés el doble y saltás sin recarga', 'st-frenzy'); break;
         case 'reading': this.toast(`El Contrincante te lee: ${e.txt} → ${NAME[e.kind as keyof typeof NAME]}`, 3.2); break;
         case 'jugada': this.banner(`♚ ${e.name} (${e.cost})`); break;

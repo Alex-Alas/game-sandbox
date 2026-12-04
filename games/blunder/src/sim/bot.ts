@@ -5,7 +5,7 @@
 // desgarro (agarrar, lanzar, ejecutar). full juega con la clase del estado.
 import type { Cfg } from './params.ts';
 import { A, NO_INPUT, sec, type State, type Input, type Foe, type Cls } from './state.ts';
-import { KINDS, windF, isRed } from './foes.ts';
+import { KINDS, windF, isRed, isFeint } from './foes.ts';
 import { MASS, anchorAt, dist, grounded, inFront } from './combat.ts';
 import { takeTarget } from './hero.ts';
 import { jumpF, jumpTarget } from './caballo.ts';
@@ -73,6 +73,7 @@ function alfilBot(policy: Policy) {
     // Amenazas: golpes por llegar (en cuántos cuadros pegan), morteros por caer, tiros que vienen
     for (const f of s.foes) {
       if (!grounded(f) || f.st !== 'wind') continue;
+      if (smart && isFeint(f)) continue; // el experto no muerde el amago del Fintero (los de un verbo, sí)
       const d = KINDS[f.kind];
       if (!d.melee && !d.lunge) continue;
       const fd = dist(f.x, f.y, p.x, p.y);

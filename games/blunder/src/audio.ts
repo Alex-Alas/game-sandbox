@@ -72,6 +72,11 @@ export function play(evs: Ev[]) {
       case 'frenzy': tone('sawtooth', 90, 70, 0.6, 0.3); tone('sawtooth', 136, 100, 0.6, 0.2); noise(0.5, 400, 1600, 0.35, 'bandpass', 1); break;
       case 'frenzyReady': arp([392, 523, 659], 0.05, 'sawtooth', 0.08, 0.25); break;
       case 'swat': if (ok('swat', 0.05)) tone('triangle', 1400, 900, 0.1, 0.12); break;
+      // Las contras del Alfil
+      case 'feint': tone('triangle', 520, 700, 0.08, 0.08); noise(0.08, 2500, 1200, 0.12, 'bandpass', 2); break;
+      case 'fooled': tone('square', 300, 150, 0.2, 0.12); break;
+      case 'chain': tone('sawtooth', 140, 90, 0.25, 0.18); noise(0.2, 1200, 300, 0.25); break;
+      case 'swatted': if (ok('swatted', 0.04)) tone('square', 1500, 1100, 0.06, 0.08); break;
       case 'anchored': tone('square', 160, 150, 0.15, 0.12); tone('square', 120, 110, 0.18, 0.12, 0.08); break;
       case 'hit': if (ok('hit', 0.02)) { tone('sine', 180, 60, 0.12, 0.45); noise(0.08, 1800, 300, 0.3); } break;
       case 'clang': if (ok('clang', 0.05)) { tone('square', 1300, 1200, 0.18, 0.08); tone('triangle', 1950, 1900, 0.25, 0.08); } break;

@@ -1,7 +1,9 @@
 // Las piezas (GDD §4): cada una castiga un hábito. Nivel 0 (F1): Peón, Sabueso, Morterista, Brote/Flor, Caparazón,
 // Tirador. Nivel 2, las contras del Caballo (F2), que le preguntan algo también al Alfil: Erizo (pegarle de frente
 // pincha; gira despacio), Fuego Fatuo (se teletransporta si lo perseguís; solo se lo agarra cuando ataca) y Ancla (en su
-// campo no hay SALTO ni PASO). Estados: spawn → move → wind (aviso, la dirección sigue al héroe el 60 % y se traba) →
+// campo no hay SALTO ni PASO). Las contras del Alfil (F2), que también le preguntan al Caballo: Verdugo (hachazos ROJOS,
+// dos seguidos), Enjambre (bichitos que pican de a muchos: el parry rinde poco) y Fintero (el primer aviso es un amago;
+// el golpe de verdad viene después, más corto y de costado). Estados: spawn → move → wind (aviso, la dirección sigue al héroe el 60 % y se traba) →
 // act → rec (el Caparazón: open) → move; roto (postura en cero), flee (la pieza colgada), held (en alto en las manos
 // del Caballo) y thrown (lanzada). Los morteros (círculos ROJOS) y los tiros (BLANCOS, predictivos) viven en s.shells
 // y s.bolts.
@@ -11,7 +13,10 @@ import { pushOut, segClear, SPAWN_PTS, W, H } from './arena.ts';
 import { MASS, NAME, active, alive, attackHero, breakFoe, feed, grounded, hitFoe, inFront, kill, note, dist } from './combat.ts';
 import { rnd, rndRange } from './rng.ts';
 
-type Melee = { range: number, wind: number, act: number, rec: number, dmg: number, reach: number, arc: number, red: boolean, cd: number };
+// chain = hachazos extra encadenados si seguís al alcance; feint = el primer aviso es un amago; wind2 = el aviso de lo que
+// viene después (el segundo hachazo, el golpe de verdad del Fintero)
+type Melee = { range: number, wind: number, act: number, rec: number, dmg: number, reach: number, arc: number, red: boolean, cd: number,
+  chain?: number, feint?: boolean, wind2?: number };
 type Lunge = { range: number, wind: number, act: number, rec: number, dmg: number, len: number, cd: number };
 export type KindDef = {
   hp: number, post: number, r: number, speed: number, mat: number,
@@ -32,13 +37,18 @@ export const KINDS: Record<Kind, KindDef> = {
   erizo: { hp: 45, post: 35, r: 0.5, speed: 2.1, mat: 3, turn: 2.4, melee: { range: 1.7, wind: 0.6, act: 0.12, rec: 0.7, dmg: 12, reach: 1.9, arc: 80, red: false, cd: 0.7 } },
   fatuo: { hp: 18, post: 14, r: 0.35, speed: 3.6, mat: 2, melee: { range: 1.4, wind: 0.5, act: 0.1, rec: 0.7, dmg: 9, reach: 1.6, arc: 110, red: false, cd: 0.6 } },
   ancla: { hp: 70, post: 50, r: 0.6, speed: 1.1, mat: 4, melee: { range: 1.9, wind: 0.85, act: 0.15, rec: 0.9, dmg: 16, reach: 2.2, arc: 360, red: false, cd: 1 } },
+  verdugo: { hp: 80, post: 60, r: 0.6, speed: 2.0, mat: 4, melee: { range: 1.9, wind: 0.8, act: 0.15, rec: 1.1, dmg: 22, reach: 2.4, arc: 120, red: true, cd: 1, chain: 1, wind2: 0.5 } },
+  enjambre: { hp: 8, post: 6, r: 0.25, speed: 4.4, mat: 1, melee: { range: 0.9, wind: 0.3, act: 0.08, rec: 0.45, dmg: 5, reach: 1.1, arc: 120, red: false, cd: 0.5 } },
+  fintero: { hp: 40, post: 30, r: 0.42, speed: 3.0, mat: 3, melee: { range: 1.6, wind: 0.55, act: 0.12, rec: 0.8, dmg: 22, reach: 1.9, arc: 80, red: false, cd: 0.8, feint: true, wind2: 0.28 } },
 };
 // El aviso de una pieza (para el render y el bot): cuántos cuadros dura su preparación
 export const windF = (c: Cfg, f: Foe) => {
-  const d = KINDS[f.kind], w = d.melee?.wind ?? d.lunge?.wind ?? d.mortar?.wind ?? d.shot?.wind ?? 0.5;
+  const d = KINDS[f.kind], m = d.melee, w = (m && f.wn > 0 ? m.wind2 : undefined) ?? m?.wind ?? d.lunge?.wind ?? d.mortar?.wind ?? d.shot?.wind ?? 0.5;
   return Math.max(4, sec(w * c.FOE_WIND));
 };
 export const isRed = (f: Foe) => !!KINDS[f.kind].melee?.red;
+// El aviso que corre es un amago (el Fintero, antes del golpe de verdad)
+export const isFeint = (f: Foe) => f.st === 'wind' && f.wn === 0 && !!KINDS[f.kind].melee?.feint;
 
 export function spawnFoe(s: State, c: Cfg, kind: Kind, x: number, y: number, fiado = 0, reward = 0): Foe {
   const d = KINDS[kind], mul = s.dir.hpMul * c.FOE_HP;
@@ -47,7 +57,7 @@ export function spawnFoe(s: State, c: Cfg, kind: Kind, x: number, y: number, fia
     hp: d.hp * mul, hpMax: d.hp * mul, post: d.post * (kind === 'colgada' ? 1 : Math.sqrt(mul)), postMax: 0, mat: d.mat, fiado,
     st: 'spawn', stT: s.t, dx: 1, dy: 0, tx: x, ty: y, stopT: 0, rotoT: 0,
     cd: s.t + sec(rndRange(s, 0.5, 1.4)), swingHit: 0, hitDone: false, armor: 0.15, openDmg: 0, born: s.t, reward, strafe: rnd(s) < 0.5 ? 1 : -1,
-    blinkT: 0,
+    blinkT: 0, wn: 0,
   };
   f.postMax = f.post;
   // Mira hacia el héroe al aparecer (al Erizo le importa)
@@ -114,6 +124,23 @@ function blink(s: State, c: Cfg, f: Foe) {
 }
 const go = (f: Foe, st: Foe['st'], t: number) => { f.st = st, f.stT = t, f.hitDone = false; };
 
+// El amago del Fintero: el primer aviso no pega; da un saltito de costado y avisa de nuevo, más corto. Si reaccionaste
+// al amago (guardia o paso recién apretados), te lo comiste: la ventana del parry se gastó o el paso está recargando.
+function feint(s: State, f: Foe) {
+  const p = s.hero, t = s.t, toH = dist(f.x, f.y, p.x, p.y) || 1;
+  const ux = (p.x - f.x) / toH, uy = (p.y - f.y) / toH;
+  f.vx += -uy * f.strafe * 8, f.vy += ux * f.strafe * 8;
+  f.wn = 1;
+  go(f, 'wind', t);
+  ev(s, 'feint', { id: f.id, x: f.x, y: f.y });
+  const fooled = p.cls === 'alfil' && (p.act === A.GUARD || p.act === A.DODGE) && t - p.actT <= sec(0.35) && toH < 4;
+  if (fooled) {
+    s.stats.feints++;
+    ev(s, 'fooled', { x: p.x, y: p.y, id: f.id });
+    note(s, 'b', '?', 'Te comiste el amago del Fintero', 'El primer aviso del Fintero es mentira: esperá el segundo, más corto, y pará ese.');
+  }
+}
+
 function bloom(s: State, c: Cfg, f: Foe) {
   const d = KINDS.flor, mul = s.dir.hpMul * c.FOE_HP;
   f.kind = 'flor', f.r = d.r, f.hp = f.hpMax = d.hp * mul, f.post = f.postMax = d.post * Math.sqrt(mul), f.mat = d.mat;
@@ -172,7 +199,11 @@ function think(s: State, c: Cfg, f: Foe): [number, number] {
       }
       const m = d.melee, l = d.lunge;
       const range = (m?.range ?? l!.range) + p.r;
-      if (toH <= range && t >= f.cd && (!l || segClear(f.x, f.y, p.x, p.y, 0.2)) && (!d.turn || inFront(f, p.x, p.y))) { aimAt(f, p.x, p.y); go(f, 'wind', t); return [0, 0]; }
+      if (toH <= range && t >= f.cd && (!l || segClear(f.x, f.y, p.x, p.y, 0.2)) && (!d.turn || inFront(f, p.x, p.y))) { aimAt(f, p.x, p.y); go(f, 'wind', t); f.wn = 0; return [0, 0]; }
+      if (f.kind === 'enjambre' && toH < 3.5) { // el Enjambre te rodea: se acerca girando, cada bicho para su lado
+        const ux = (p.x - f.x) / (toH || 1), uy = (p.y - f.y) / (toH || 1), k = toH < range * 0.8 ? 0 : 0.6;
+        return [(ux * k - uy * f.strafe * 0.8) * spd, (uy * k + ux * f.strafe * 0.8) * spd];
+      }
       if (m && toH < range * 0.7) return [0, 0];
       const [sx, sy] = steer(f, p.x, p.y);
       return [sx * spd, sy * spd];
@@ -180,6 +211,9 @@ function think(s: State, c: Cfg, f: Foe): [number, number] {
     case 'wind': {
       const wf = windF(c, f);
       if (el < wf * 0.6) aimAt(f, p.x, p.y);
+      // Después del amago, el Fintero entra: se cierra sobre vos en el aviso corto (el PASO lejos no alcanza)
+      if (f.wn === 1 && d.melee?.feint && toH > d.melee.reach * 0.6 + p.r) return [(p.x - f.x) / toH * 14, (p.y - f.y) / toH * 14];
+      if (el >= wf && isFeint(f)) { feint(s, f); return [0, 0]; }
       if (el >= wf) {
         go(f, 'act', t);
         if (d.mortar) { // el círculo cae donde está parado el héroe al disparar
@@ -206,7 +240,10 @@ function think(s: State, c: Cfg, f: Foe): [number, number] {
         }
         if (f.st === 'act' && el >= sec(m.act)) {
           if (f.kind === 'caparazon') go(f, 'open', t), f.openDmg = 0, ev(s, 'open', { id: f.id });
-          else go(f, 'rec', t);
+          else if (m.chain && f.wn < m.chain && toH <= m.reach + p.r + 0.8) { // el Verdugo encadena otro hachazo
+            f.wn++, aimAt(f, p.x, p.y), go(f, 'wind', t);
+            ev(s, 'chain', { id: f.id, x: f.x, y: f.y });
+          } else go(f, 'rec', t);
         }
         return [0, 0];
       }

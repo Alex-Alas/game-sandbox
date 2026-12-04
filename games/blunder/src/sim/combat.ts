@@ -7,10 +7,12 @@ import { A, ev, sec, type State, type Foe, type Kind, type Ann, type Cls } from 
 export const NAME: Record<Kind, string> = {
   peon: 'Peón de barro', sabueso: 'Sabueso', morterista: 'Morterista', brote: 'Brote', flor: 'Flor',
   caparazon: 'Caparazón', tirador: 'Tirador', colgada: 'pieza colgada', erizo: 'Erizo', fatuo: 'Fuego Fatuo', ancla: 'Ancla',
+  verdugo: 'Verdugo', enjambre: 'Enjambre', fintero: 'Fintero',
 };
 // Masa (el héroe pesa 1): reparte los empujones; desde 3 el Caballo no la levanta (la desgarra en el lugar)
 export const MASS: Record<Kind, number> = {
   peon: 1, sabueso: 0.8, morterista: 1.6, brote: 99, flor: 3, caparazon: 4, tirador: 1, colgada: 1, erizo: 1.5, fatuo: 0.5, ancla: 4,
+  verdugo: 3.5, enjambre: 0.3, fintero: 0.9,
 };
 export const alive = (f: Foe) => f.st !== 'dead';
 export const active = (f: Foe) => f.st !== 'dead' && f.st !== 'spawn';
@@ -137,6 +139,9 @@ function hurtNote(cls: Cls, src: string, red: boolean, wrong: boolean): [Ann, st
     case 'flor': return ['?', 'Te barrió una Flor', 'Su golpe es ROJO: se esquiva. Y los Brotes se matan antes de que florezcan.'];
     case 'espinas': return ['?', 'Te clavaste las espinas del Erizo', C ? 'De frente pincha (también el pisotón): saltá a una presa de atrás, agarralo por la espalda o tirale otra pieza.' : 'De frente pincha: pasá a su espalda con el PASO (gira despacio) o pará su golpe y contraatacá.'];
     case 'fatuo': return ['?', 'Te quemó un Fuego Fatuo', C ? 'Si lo perseguís se va: esperá a que avise (ahí no se mueve) y saltale encima.' : 'Si lo perseguís se va: esperá su golpe y pará con la GUARDIA (la contra no la esquiva).'];
+    case 'verdugo': return ['?', 'Te alcanzó el hacha del Verdugo', C ? 'Es ROJO: no se corta. Saltá a otra presa y volvé cuando se recupera (tarda).' : 'Es ROJO y encadena dos hachazos: un PASO para cada uno y castigalo mientras se recupera.'];
+    case 'enjambre': return ['?', 'Te picó el Enjambre', C ? 'Son livianos: barrelos con el ZARPAZO o tirale uno contra los otros.' : 'Son muchos y el parry rinde poco: barrelos con el GOLPE o salí del medio con el PASO.'];
+    case 'fintero': return ['?', 'Te pegó un Fintero', C ? 'Saltale encima al primer aviso: lo cortás aunque sea un amago.' : 'El primer aviso es mentira: esperá el segundo, más corto, y pará ese.'];
     case 'ancla': return ['?', 'Te golpeó el Ancla', C ? 'En su campo no se salta: entrá caminando y desgarrale la cadena.' : 'En su campo no hay PASO: pará su golpe (es BLANCO) y derribala.'];
     default: return ['?', `Te pegó un ${nm(src)}`, C ? 'Lo BLANCO se corta: saltale encima mientras avisa.' : 'Lo BLANCO se para (GUARDIA) o se esquiva (PASO).'];
   }
@@ -225,6 +230,14 @@ export function attackHero(s: State, c: Cfg, f: Foe | null, dmg: number, red: bo
     }
   }
   if (p.act === A.GUARD && !red) {
+    if (t - p.actT <= sec(c.PARRY_PERFECT) && f?.kind === 'enjambre') { // el parry rinde poco: lo aparta, sin contra ni Calma casi
+      p.parried = true;
+      s.stats.parries++;
+      f.vx += tx * 7, f.vy += ty * 7, f.stopT = t + 10, f.st = 'rec', f.stT = t, f.hitDone = true;
+      addCalma(s, c, c.CALMA_PARRY * 0.15);
+      ev(s, 'swatted', { x: f.x, y: f.y, id: f.id });
+      return 'perfect';
+    }
     if (t - p.actT <= sec(c.PARRY_PERFECT)) {
       p.parried = true;
       s.stats.parries++, s.stats.perfect++;

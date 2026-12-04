@@ -46,7 +46,7 @@ function playRoom(pol, room, seed) {
     share: Object.fromEntries(Object.entries(st.dmgBy).map(([k, v]) => [k, v / tot])),
     good: s.notes.filter(n => n.side === 'b' && n.ann.startsWith('!')).length, bad: s.notes.filter(n => n.side === 'b' && n.ann.startsWith('?')).length,
     blunders: st.blunders, cobrados: st.captures + st.promos, fiado: s.dir.fiado, msPerStep: (performance.now() - t0) / steps,
-    starved: s.notes.some(n => n.txt === 'Te consumió el Hambre'), thorns: st.thorns, voids: st.voids, cuts: st.cuts, anchored: st.anchored,
+    starved: s.notes.some(n => n.txt === 'Te consumió el Hambre'), thorns: st.thorns, voids: st.voids, cuts: st.cuts, anchored: st.anchored, feints: st.feints,
   };
 }
 
@@ -59,7 +59,7 @@ for (const pol of pols) for (let room = r0 - 1; room < r1; room++) {
   rows.push({
     pol, sala: room + 1, limpia: avg(r => +r.clear), muere: avg(r => +r.dead), seg: avg(r => r.secs), vidaPerdida: avg(r => r.hpLost),
     good: avg(r => r.good), bad: avg(r => r.bad), blunders: avg(r => r.blunders), cobrados: avg(r => r.cobrados), fiado: avg(r => r.fiado),
-    share, ms: avg(r => r.msPerStep), hambre: avg(r => +r.starved), espinas: avg(r => r.thorns), vacio: avg(r => r.voids), cortes: avg(r => r.cuts), anclado: avg(r => r.anchored),
+    share, ms: avg(r => r.msPerStep), hambre: avg(r => +r.starved), espinas: avg(r => r.thorns), vacio: avg(r => r.voids), cortes: avg(r => r.cuts), anclado: avg(r => r.anchored), amagos: avg(r => r.feints),
   });
 }
 if (json) console.log(JSON.stringify(rows, null, 1));
@@ -69,7 +69,7 @@ else {
   console.log('política sala limpia muere   seg vida-  !/?       blunders(cobrados) fiado  contras                      reparto del daño');
   for (const r of rows) {
     const sh = Object.entries(r.share).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${pct(v).trim()}`).join(', ');
-    const co = `esp ${r.espinas.toFixed(1)} vac ${r.vacio.toFixed(1)} anc ${r.anclado.toFixed(1)}` + (cls === 'caballo' ? ` cor ${r.cortes.toFixed(1)} ham ${pct(r.hambre).trim()}` : '');
+    const co = `esp ${r.espinas.toFixed(1)} vac ${r.vacio.toFixed(1)} anc ${r.anclado.toFixed(1)}` + (cls === 'caballo' ? ` cor ${r.cortes.toFixed(1)} ham ${pct(r.hambre).trim()}` : ` ama ${r.amagos.toFixed(1)}`);
     console.log(`${r.pol.padEnd(8)} ${String(r.sala).padStart(4)}  ${pct(r.limpia)}  ${pct(r.muere)} ${r.seg.toFixed(0).padStart(4)} ${pct(r.vidaPerdida)} ${r.good.toFixed(1).padStart(4)}/${r.bad.toFixed(1).padEnd(5)} ${r.blunders.toFixed(1)}(${r.cobrados.toFixed(1)})         ${r.fiado.toFixed(1).padStart(4)}  ${co.padEnd(28)} ${sh}`);
   }
   console.log(`costo del paso: ${(rows.reduce((a, r) => a + r.ms, 0) / rows.length).toFixed(3)} ms`);

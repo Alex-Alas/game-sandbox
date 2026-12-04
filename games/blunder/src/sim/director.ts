@@ -37,11 +37,28 @@ export const JUGADAS: Jugada[] = [
   { id: 'grillete', name: 'Grillete', pcs: ['ancla', 'morterista'], from: 5 },
   { id: 'cerco', name: 'Cerco de espinas', pcs: ['erizo', 'caparazon'], from: 5 },
   { id: 'fatuoancla', name: 'Luz mala', pcs: ['ancla', 'fatuo', 'fatuo'], from: 5 },
+  // Nivel 2: las contras del Alfil (F2). Sala 4 presenta al Verdugo y al Fintero; sala 5, al Enjambre y los combina;
+  // sala 6 los tuerce
+  { id: 'verdugo', name: 'Verdugo suelto', pcs: ['verdugo'], from: 3, intro: true },
+  { id: 'fintero', name: 'Fintero', pcs: ['fintero'], from: 3, intro: true },
+  { id: 'patibulo', name: 'Patíbulo', pcs: ['verdugo', 'peon', 'peon'], from: 3 },
+  { id: 'amagos', name: 'Amagos', pcs: ['fintero', 'fintero'], from: 3 },
+  { id: 'enjambre', name: 'Enjambre', pcs: ['enjambre', 'enjambre', 'enjambre', 'enjambre'], from: 4, intro: true },
+  { id: 'plaga', name: 'Plaga', pcs: ['enjambre', 'enjambre', 'enjambre', 'tirador'], from: 4 },
+  { id: 'cadalso', name: 'Cadalso', pcs: ['verdugo', 'fintero'], from: 4 },
+  { id: 'finta', name: 'Finta y tiro', pcs: ['fintero', 'tirador', 'peon'], from: 4 },
+  { id: 'nube', name: 'Nube', pcs: ['enjambre', 'enjambre', 'enjambre', 'enjambre', 'verdugo'], from: 5 },
+  { id: 'juicio', name: 'Juicio', pcs: ['verdugo', 'verdugo'], from: 5 },
+  { id: 'emboscada', name: 'Emboscada', pcs: ['fintero', 'fintero', 'sabueso'], form: 'flancos', from: 5 },
 ];
-// Las contras de cada clase (§4.3): el Contrincante las pondera ×1,5 para esa clase y ×0,7 para la otra. Las del
-// Alfil (Verdugo, Enjambre, Fintero) llegan después: hasta entonces, las del Caballo también le preguntan al Alfil.
-export const CONTRAS: Record<Cls, Kind[]> = { alfil: [], caballo: ['erizo', 'fatuo', 'ancla'] };
+// Las contras de cada clase (§4.3, DD-26): las de tu clase salen desde su sala y pesan ×1,5; las de la otra salen una
+// sala después y pesan ×0,7 (primero las preguntas que te tocan a vos).
+export const CONTRAS: Record<Cls, Kind[]> = { alfil: ['verdugo', 'enjambre', 'fintero'], caballo: ['erizo', 'fatuo', 'ancla'] };
 export const costOf = (j: Jugada) => j.pcs.reduce((a, k) => a + KINDS[k].mat, 0);
+const otherCls = (cls: Cls): Cls => cls === 'alfil' ? 'caballo' : 'alfil';
+const theirs = (j: Jugada, cls: Cls) => j.pcs.some(k => CONTRAS[otherCls(cls)].includes(k));
+// Desde qué sala puede salir una jugada para esta clase
+export const fromOf = (j: Jugada, cls: Cls) => j.from + (theirs(j, cls) ? 1 : 0);
 
 // Material en la mesa: piezas vivas más las que están por caer
 export const onTable = (s: State) =>
@@ -91,8 +108,8 @@ function placeJugada(s: State, c: Cfg, j: Jugada, lent: number) {
 const seen = (s: State, k: Kind) => (s.stats.seen[k] ?? 0) > 0 || s.marks.some(m => m.kind === k);
 function choose(s: State, budget: number): Jugada | null {
   const d = s.dir, here = new Set<Kind>([...s.foes.filter(active).map(f => f.kind), ...s.marks.map(m => m.kind)]);
-  const cls = s.hero.cls, other: Cls = cls === 'alfil' ? 'caballo' : 'alfil';
-  const opts = JUGADAS.filter(j => j.from <= d.room && costOf(j) <= budget);
+  const cls = s.hero.cls;
+  const opts = JUGADAS.filter(j => fromOf(j, cls) <= d.room && costOf(j) <= budget);
   if (!opts.length) return null;
   const w = opts.map(j => {
     let v = 1;
@@ -102,7 +119,7 @@ function choose(s: State, budget: number): Jugada | null {
     if (j.id === d.last) v *= 0.3;
     v *= 0.5 + costOf(j) / budget;
     if (j.pcs.some(k => CONTRAS[cls].includes(k))) v *= 1.5;
-    else if (j.pcs.some(k => CONTRAS[other].includes(k))) v *= 0.7;
+    else if (theirs(j, cls)) v *= 0.7;
     if (d.counter && j.pcs.includes(d.counter)) {
       const m = j.pcs.filter(k => k === d.counter).length * KINDS[d.counter].mat;
       if (d.counterSpent + m <= d.bankMax / 3) v *= 3;
@@ -126,10 +143,12 @@ export function reading(s: State): [Kind[], string] {
     if (st.jumps > 12 && st.jumps / mins > 22) return [['ancla'], 'vivís en el aire'];
     if (st.jumps > 10 && st.loose / st.jumps > 0.6) return [['fatuo'], 'saltás sin leer'];
     if (tot > 150 && share('desgarro', 'lanzamiento') > 0.5) return [['erizo'], 'todo lo agarrás'];
+    if (st.cuts > 10 && st.cuts / Math.max(1, st.jumps) > 0.5) return [['verdugo'], 'todo lo cortás desde arriba'];
   } else {
     if (tot > 150 && share('golpe') > 0.65) return [['erizo', 'caparazon'], 'abusás del GOLPE'];
-    if (tot > 150 && share('contra', 'reflejo') > 0.6) return [['morterista'], 'todo lo resolvés con la GUARDIA'];
-    if (st.dodges > 12 && st.dodges / mins > 16 && st.parries < st.dodges / 4) return [['ancla'], 'todo lo esquivás con el PASO'];
+    if (tot > 150 && share('contra', 'reflejo') > 0.6) return [['verdugo', 'enjambre', 'morterista'], 'todo lo resolvés con la GUARDIA'];
+    if (st.lags > 8 && st.lags / mins > 6) return [['fintero'], 'apretás la GUARDIA antes de tiempo'];
+    if (st.dodges > 12 && st.dodges / mins > 16 && st.parries < st.dodges / 4) return [['fintero', 'ancla'], 'todo lo esquivás con el PASO'];
     if (st.swings > 30 && st.whiffs / st.swings > 0.35) return [['fatuo'], 'perseguís y pegás al aire'];
   }
   if (st.still / f > 0.35) return [['morterista'], 'te quedás quieto'];
@@ -141,7 +160,7 @@ export function reading(s: State): [Kind[], string] {
 }
 // La primera pieza de la lectura que el Contrincante ya puede jugar en esta sala
 export const counterOf = (s: State, ks: Kind[]): Kind | '' =>
-  ks.find(k => JUGADAS.some(j => j.from <= s.dir.room && j.pcs.includes(k))) ?? '';
+  ks.find(k => JUGADAS.some(j => fromOf(j, s.hero.cls) <= s.dir.room && j.pcs.includes(k))) ?? '';
 
 // El ritmo: material que cayó por segundo en los últimos 20 s, y si vas rápido (te fía)
 function pace(s: State, c: Cfg): [number, boolean] {

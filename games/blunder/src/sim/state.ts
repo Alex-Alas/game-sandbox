@@ -36,7 +36,8 @@ export type Hero = {
   jlost: number, // la presa del salto en vuelo se teletransportó (Fuego Fatuo): su id, o −1
 };
 
-export type Kind = 'peon' | 'sabueso' | 'morterista' | 'brote' | 'flor' | 'caparazon' | 'tirador' | 'colgada' | 'erizo' | 'fatuo' | 'ancla';
+export type Kind = 'peon' | 'sabueso' | 'morterista' | 'brote' | 'flor' | 'caparazon' | 'tirador' | 'colgada' | 'erizo' | 'fatuo' | 'ancla'
+  | 'verdugo' | 'enjambre' | 'fintero';
 // held = en alto en las manos del Caballo; thrown = lanzada (un proyectil hasta que choca o se frena)
 export type St = 'spawn' | 'move' | 'wind' | 'act' | 'rec' | 'open' | 'roto' | 'flee' | 'held' | 'thrown' | 'dead';
 export type Foe = {
@@ -46,6 +47,7 @@ export type Foe = {
   stopT: number, rotoT: number, cd: number, swingHit: number, hitDone: boolean,
   armor: number, openDmg: number, born: number, reward: number, strafe: number,
   blinkT: number, // Fuego Fatuo: desde cuándo puede volver a teletransportarse
+  wn: number, // qué aviso del ataque va: 0 el primero; el Verdugo encadena otro hachazo y el Fintero amaga antes del de verdad
 };
 export type Shell = { x: number, y: number, r: number, t0: number, land: number, dmg: number, owner: number };
 export type Bolt = { x: number, y: number, vx: number, vy: number, dmg: number, owner: number, refl: boolean, born: number };
@@ -67,12 +69,14 @@ export type Stats = {
   // saltos al vacío (el Fuego Fatuo se fue), agarres, lanzamientos que chocaron, frenesís, espinas, anclados
   jumps: number, cuts: number, loose: number, voids: number, grabs: number, throwHits: number, frenzies: number,
   thorns: number, anchored: number, seen: Record<string, number>,
+  // Las contras del Alfil: amagos del Fintero que te comiste y guardias soltadas sin parar nada (la guardia ansiosa)
+  feints: number, lags: number,
 };
 export const newStats = (): Stats => ({
   frames: 0, still: 0, flee: 0, straight: 0, dmgBy: {}, hurtBy: {}, taken: 0,
   parries: 0, perfect: 0, blocks: 0, dodges: 0, pdodges: 0, takes: 0, swings: 0, whiffs: 0,
   windows: 0, blooms: 0, kills: 0, blunders: 0, captures: 0, promos: 0, rooms: 0,
-  jumps: 0, cuts: 0, loose: 0, voids: 0, grabs: 0, throwHits: 0, frenzies: 0, thorns: 0, anchored: 0, seen: {},
+  jumps: 0, cuts: 0, loose: 0, voids: 0, grabs: 0, throwHits: 0, frenzies: 0, thorns: 0, anchored: 0, seen: {}, feints: 0, lags: 0,
 });
 
 export type Blunder = { kind: 'colgada' | 'corona', id: number, until: number, reward: number };

@@ -180,9 +180,13 @@ test('lectura: el hábito más marcado elige el contra', () => {
   s.dir.room = 1;
   assert.equal(counterOf(s, reading(s)[0]), 'caparazon');
   s.dir.room = 3;
-  assert.equal(counterOf(s, reading(s)[0]), 'erizo', 'desde la sala 4, el Erizo');
+  assert.equal(counterOf(s, reading(s)[0]), 'caparazon', 'el Erizo es contra del Caballo: al Alfil le llega una sala después');
+  s.dir.room = 4;
+  assert.equal(counterOf(s, reading(s)[0]), 'erizo', 'desde la sala 5, el Erizo');
   s.stats.dmgBy = { golpe: 10, contra: 300 };
-  assert.deepEqual(reading(s)[0], ['morterista']);
+  assert.deepEqual(reading(s)[0], ['verdugo', 'enjambre', 'morterista']);
+  s.dir.room = 2;
+  assert.equal(counterOf(s, reading(s)[0]), 'morterista', 'antes de la sala 4 no hay Verdugo');
   s.stats.dmgBy = {}, s.stats.flee = 6 * HZ;
   assert.deepEqual(reading(s)[0], ['sabueso']);
 });
