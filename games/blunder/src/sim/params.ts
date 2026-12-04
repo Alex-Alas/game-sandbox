@@ -54,6 +54,7 @@ export const RANGES = {
   REST_HEAL: [0.25, 0, 1, 0.05, 'cura entre salas (× vida; provisorio hasta F3)'],
   // El Caballo
   C_RUN: [6.4, 3, 9, 0.1, 'velocidad (m/s)'],
+  C_ACCEL: [54, 10, 140, 1, 'aceleración (m/s²)'],
   C_HP: [110, 40, 300, 5, 'vida'],
   HUNGER: [2.4, 0, 8, 0.1, 'Hambre: vida que se consume por s (con piezas en la sala)'],
   FEED: [0.6, 0, 8, 0.1, 'Hambre: vida por zarpazo que pega'],

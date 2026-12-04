@@ -1,4 +1,4 @@
-// El Alfil (GDD §3.1, rediseño DD-28 a DD-33): lento a propósito; la pelea viene a él y él la desarma de a una pieza.
+// El Alfil (GDD §3.1, rediseño DD-28 a DD-34): lento a propósito; la pelea viene a él y él la desarma de a una pieza.
 // GOLPE: combo de 3 que se fija solo en una pieza (la fijada, LOCK_R) y apenas se acerca; sobre lo ROTO es el DERRIBO.
 // GUARDIA: sostenida bloquea de frente y, con Calma, pone el mundo en tiempo lento (gasta Calma); soltarla abre la
 // ventana del parry (360°, PARRY_WIN). Un parry cuerpo a cuerpo abre la elección de la contra con el mundo casi

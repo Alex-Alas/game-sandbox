@@ -301,7 +301,7 @@ export function stepCaballo(s: State, c: Cfg, inp: Input) {
   const [mx, my] = inp.mx * inp.mx + inp.my * inp.my > 1 ? norm(inp.mx, inp.my) : [inp.mx, inp.my];
   const moving = mx * mx + my * my > 0.04;
   const run = c.C_RUN * (p.carry ? 0.8 : 1);
-  let tvx = 0, tvy = 0, acc = c.ACCEL * 1.2, set = false;
+  let tvx = 0, tvy = 0, acc = c.C_ACCEL, set = false;
   const e = t - p.actT;
   switch (p.act) {
     case A.NONE:

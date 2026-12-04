@@ -41,22 +41,29 @@ más vistosa. Él anota tu partida, busca tu botón favorito y te lo cobra. Cuan
 | DD-09 | Ir mal | **Sin piedad pasiva** (el «se toma su tiempo para reponer» del pitch se descartó). En su lugar, **blunders**: oportunidades de remontada que se ganan (§6) | usuario | reponer más lento, bajar el daño |
 | DD-10 | Partida anotada | **Existe y es visible por defecto**, con notación de ajedrez (`!`, `!!`, `?`, `??`). **Configurable**: visibilidad (siempre, solo la última jugada, solo entre salas, oculta), lado, tamaño, y se pliega con un toque | usuario | oculta, sin opción |
 | DD-11 | Lectura del Contrincante | Sesga la elección de jugadas hacia el contra de tu estilo dominante, **con tope de 1/3 del material de la sala**, siempre anunciada y siempre con respuesta en otro verbo de tu clase | yo (pitch aprobado) | adaptación oculta |
-| DD-12 | Idioma de los avisos | **BLANCO** se para o se bloquea; **ROJO** solo se esquiva; **MORADO** es un agarre que rompe la guardia (desde el nivel 1). Igual para todas las clases | yo | colores por enemigo |
+| DD-12 | Idioma de los avisos | **BLANCO** se para o se bloquea; **ROJO** solo se esquiva (el Alfil, desde DD-28: salir caminando o cortar el aviso con el DESPEJE); **MORADO** es un agarre que rompe la guardia (desde el nivel 1). Igual para todas las clases | yo | colores por enemigo |
 | DD-13 | Barra de evaluación | La barra de los motores de ajedrez (±, blancas/negras) resume quién va ganando la sala; es lo que decide los blunders. Visible y configurable como la partida anotada | yo | medidor oculto |
 | DD-14 | Disfraz del Peón | El «coronar» del pitch pasa a llamarse **DISFRAZ**: *coronar* y *promoción* quedan para la remontada de la Corona (§6.2) | yo | — |
 | DD-15 | Muerte | La pantalla de fin es el **análisis de la partida**: tu peor blunder (el `??` que más vida costó) con la respuesta que pedía. Enseña el idioma del juego | yo | pantalla de puntaje |
 | DD-16 | Prueba en gris (F1) | **Three.js con cámara ortográfica y primitivas grises** (sin el pipeline de píxel todavía), sim pura en TypeScript a 60 Hz, una sala con salas sucesivas para probar el escalado | yo | Canvas 2D isométrico (habría que rehacer el render para el 3D) |
 | DD-17 | Cura entre salas (provisoria) | Hasta las puertas de F3, al pasar de sala se recupera `REST_HEAL` = 25 % de la vida (la vida se arrastra). Sin eso, la prueba en gris no pasa de la sala 3 | yo | vida llena por sala (no prueba el desgaste) |
-| DD-18 | **Abierta**: el PASO domina | `simrun` (2026-12-04, 6 semillas): el bot `paso` (GOLPE + PASO, sin guardia) limpiaba la sala 3 el 83 % y la 4 el 67 %; con el fiado corregido (la última baja cuenta para el ritmo y fía antes de cerrar la sala) baja a 33 % y 50 % (sala 5: 17 %), todavía por encima de la regla de §11 (> 30 % = dominante). Propuesta: **fatiga del paso** (cada PASO dentro de 1,5 s del anterior suma 0,25 s de recarga; la esquiva perfecta la borra), así la esquiva buena sigue pagando y el spam no. Se decide después de que Alex lo juegue: el paso también es lo que se siente bien. **Datos de F2** (`simrun --clase alfil`, 8 semillas, 2026-12-04): la fatiga está en `DODGE_FATIGUE` (0 = apagada) y casi no mueve nada (con 0,1–0,3 s el bot `paso` pasa de limpiar la sala 3 el 88 % a 75–88 %): **no es la palanca**. Lo que sí lo frena son las contras: el Fintero (DD-26) en la sala 4 (el bot `paso` muerde 3–4 amagos por sala y limpia el 25 %) y el Erizo desde la sala 5 (8 %, 12–17 pinchazos por sala). Opción para cuando Alex lo juegue: adelantar el Fintero a la sala 3 | — | pieza de nivel 1 que castigue la esquiva (llega más tarde) |
+| DD-18 | **Cerrada por DD-28** (el PASO ya no existe): el PASO domina | `simrun` (2026-12-04, 6 semillas): el bot `paso` (GOLPE + PASO, sin guardia) limpiaba la sala 3 el 83 % y la 4 el 67 %; con el fiado corregido (la última baja cuenta para el ritmo y fía antes de cerrar la sala) baja a 33 % y 50 % (sala 5: 17 %), todavía por encima de la regla de §11 (> 30 % = dominante). Propuesta: **fatiga del paso** (cada PASO dentro de 1,5 s del anterior suma 0,25 s de recarga; la esquiva perfecta la borra), así la esquiva buena sigue pagando y el spam no. Se decide después de que Alex lo juegue: el paso también es lo que se siente bien. **Datos de F2** (`simrun --clase alfil`, 8 semillas, 2026-12-04): la fatiga está en `DODGE_FATIGUE` (0 = apagada) y casi no mueve nada (con 0,1–0,3 s el bot `paso` pasa de limpiar la sala 3 el 88 % a 75–88 %): **no es la palanca**. Lo que sí lo frena son las contras: el Fintero (DD-26) en la sala 4 (el bot `paso` muerde 3–4 amagos por sala y limpia el 25 %) y el Erizo desde la sala 5 (8 %, 12–17 pinchazos por sala). Opción para cuando Alex lo juegue: adelantar el Fintero a la sala 3 | — | pieza de nivel 1 que castigue la esquiva (llega más tarde) |
 | DD-19 | Los verbos del Caballo (F2) | Mismas cuatro ranuras que el Alfil. **ZARPAZO**: combo de 4 rápido (el cuarto rastrilla). **SALTO**: solo cae sobre una presa a `JUMP_R` (pasa por encima de las demás, invulnerable en el vuelo); caer sobre un aviso BLANCO lo **corta** (la pieza queda ROTA), sobre uno ROJO no (superarmadura: el golpe te encuentra al caer; el pisotón le saca vida y postura pero no lo rompe mientras avisa o golpea). El aviso del Morterista también es ROJO (como se dibuja): no se corta. **DESGARRO**: agarra lo de adelante; lo liviano se levanta y se lanza al soltar (o solo a los `HOLD_T` s) contra el resto; lo pesado se desgarra en el lugar; al Caparazón lo da vuelta (abierto); lo ROTO, la pieza colgada y el Brote se ejecutan. **FRENESÍ**: con la carga llena (sube con cada golpe), un rugido que empuja y `FRENZY_T` s sin Hambre, comiendo el doble y saltando sin recarga | yo (para que Alex lo confirme) | SALTO libre a cualquier punto (sería la esquiva que el Caballo no tiene) |
 | DD-20 | Hambre | La vida se consume `HUNGER`/s mientras haya piezas (o cruces) en la sala, salvo en FRENESÍ; cada golpe la devuelve: `FEED` el zarpazo, `FEED_BIG` el pisotón, el lanzamiento y el desgarro (× 1,5 el corte y la ejecución). Bajados de 1,4 / 6 a **0,6 / 3,5**: con los primeros, el bot `desgarro` se curaba más de lo que perdía | yo | vida por proximidad sin golpe (Ultrakill) |
 | DD-21 | Lo que ataca no se levanta | Una pieza en aviso o golpe se **zafa** del DESGARRO (se anota `?` con la respuesta: cortarla con el SALTO o esperar la recuperación). Y lo lanzado cae caminando, sin aturdir. Sin las dos, levantar-lanzar encadenaba piezas que nunca contestaban y el bot de un solo verbo `desgarro` limpiaba la sala 3 | yo | aturdir al caer |
-| DD-22 | Contras del Caballo (§4.3) | **Erizo**: de frente (±70°) pinchan GOLPE, ZARPAZO, SALTO (cuenta desde dónde saltaste) y DESGARRO: `THORN` de daño y le entra ×0,25; de espaldas ×1,5; roto no pincha; gira despacio hacia vos (2,4 rad/s), así hay que rodearlo. **Fuego Fatuo**: si lo perseguís (saltarle, o golpe, paso o agarre hacia él) mientras no se comprometió a atacar, se teletransporta a 5–8,5 m (cada `BLINK_CD` s) y el salto cae al vacío (aterrizaje largo, anotado `?`); quieto en su aviso, se lo salta. **Ancla**: campo de `ANCHOR_R` m; adentro no se salta, no se salta hacia lo que está adentro y el Alfil no esquiva; golpe BLANCO en 360°; se desgarra en el lugar y rota apaga el campo | yo (de §4.3) | — |
+| DD-22 | Contras del Caballo (§4.3) | **Erizo**: de frente (±70°) pinchan GOLPE, ZARPAZO, SALTO (cuenta desde dónde saltaste) y DESGARRO: `THORN` de daño y le entra ×0,25; de espaldas ×1,5; roto no pincha; gira despacio hacia vos (2,4 rad/s), así hay que rodearlo. **Fuego Fatuo**: si lo perseguís (saltarle, o golpe o agarre hacia él; con el Alfil de antes, también el PASO) mientras no se comprometió a atacar, se teletransporta a 5–8,5 m (cada `BLINK_CD` s) y el salto cae al vacío (aterrizaje largo, anotado `?`); quieto en su aviso, se lo salta. **Ancla**: campo de `ANCHOR_R` m; adentro no se salta, no se salta hacia lo que está adentro y el Alfil no hace la DIAGONAL (antes de DD-28: no esquivaba); golpe BLANCO en 360°; se desgarra en el lugar y rota apaga el campo | yo (de §4.3) | — |
 | DD-23 | Un solo Contrincante para las dos clases | Las contras entran con jugadas **de presentación** (`intro`): la primera vez que una pieza aparece, aparece sola (×40; las combinaciones que la traerían antes, ×0,01). Después, las contras de tu clase pesan ×1,5 y las de la otra ×0,7, y estas salen **una sala después** (`fromOf`; DD-27). La lectura (§5.1) y la evaluación (§6.1) miran el recurso de la clase; las notas y el análisis hablan con sus verbos | yo | un director por clase |
 | DD-24 | Elegir clase | Dos botones en el título; se recuerda en `blunder.cls` (y `?clase=`). La clase viaja con la run: elegir otra empieza una nueva | yo | elegir al entrar a cada sala |
 | DD-25 | **Abierta**: el techo del Caballo | `simrun --clase caballo` (12 semillas, 2026-12-04): el bot `full` limpia las salas 1–6 el 100 % perdiendo 2–5 % de la vida en las 1–5; nunca va abajo (0 blunders). Con las contras del Alfil (DD-26, DD-27) baja a 92 % en las salas 5 y 6, perdiendo 10–13 % (con el bot que ya no levanta piezas que atacan ni se clava espinas por el imán del golpe; antes, 67 % y 48 % en la 6). Por §11 (menos del 10 % = faltan preguntas simultáneas) el Caballo pide más presión en las salas de nivel 0, que se diseñaron para el Alfil. Pero el bot corta cada aviso BLANCO en el cuadro justo, cosa que una persona no hace: **se decide después de que Alex lo juegue**. Palancas en orden: `JUMP_R` (7 → 6), más Hambre, que el SALTO no sea invulnerable al aterrizar | — | — |
-| DD-26 | Contras del Alfil (§4.3) | **Verdugo** (contra la GUARDIA): hachazo ROJO de 2,4 m y, si seguís al alcance, otro (aviso más corto); recuperación larga para castigarlo. **Fintero** (contra la reacción ansiosa): su primer aviso es un **amago** que no pega (se lo ve igual: es mentira a propósito), da un saltito de costado y **entra** con el golpe de verdad (a 16 m/s, solo mientras dura el aviso: el golpe sale cuando el aviso se llena), con un aviso corto (0,28 s) y fuerte (22, un contragolpe). Reaccionar al amago se anota `?` (la ventana del parry se gastó o el PASO está recargando; el PASO lejos no alcanza porque entra). **Enjambre** (contra el parry): bichitos de 1 de material que vienen de a 4 y te rodean; el parry perfecto solo los aparta (sin contra y con el 15 % de la Calma), el GOLPE los mata. Al Caballo le preguntan otra cosa: el Verdugo no se corta (ROJO) y es pesado; el Fintero se corta igual en el amago; el Enjambre es comida | yo (de §4.3) | Fintero que amague al azar (no se aprende) |
+| DD-26 | Contras del Alfil (§4.3) | **Verdugo** (contra la GUARDIA): hachazo ROJO de 2,4 m y, si seguís al alcance, otro (aviso más corto); recuperación larga para castigarlo. **Fintero** (contra la reacción ansiosa): su primer aviso es un **amago** que no pega (se lo ve igual: es mentira a propósito), da un saltito de costado y **entra** con el golpe de verdad (a 16 m/s, solo mientras dura el aviso: el golpe sale cuando el aviso se llena), con un aviso corto (0,28 s) y fuerte (22, un contragolpe). Reaccionar al amago se anota `?` (soltaste la guardia y la ventana del parry se gastó, o el DESPEJE quedó recargando; DD-34). **Enjambre** (contra el parry): bichitos de 1 de material que vienen de a 4 y te rodean; el parry perfecto solo los aparta (sin contra y con el 15 % de la Calma), el GOLPE los mata. Al Caballo le preguntan otra cosa: el Verdugo no se corta (ROJO) y es pesado; el Fintero se corta igual en el amago; el Enjambre es comida | yo (de §4.3) | Fintero que amague al azar (no se aprende) |
 | DD-27 | Primero tus preguntas | Las contras de la otra clase salen una sala después que las tuyas: la sala 4 presenta las dos contras de tu clase, la 5 la tercera y dos de la otra. Sin esto el Alfil veía en la sala 4 el Erizo, el Fuego Fatuo, el Verdugo y el Fintero juntos, y el `full` perdía 55–71 % de la vida en las salas 4–6 (ahora 25–47 %) | yo | bajar el peso de la otra clase (×0,4 casi no cambiaba nada) |
+| DD-28 | El Alfil sin esquiva (rediseño pedido por Alex el 2026-12-04) | El PASO se va: un dash que entra y sale de la pelea con tanta facilidad (y que se recarga tan rápido) es una carta demasiado cómoda. El Alfil es **lento a propósito** (`RUN` 4) y espera que la pelea venga a él: el GOLPE **se fija solo** en una pieza a `LOCK_R` (torcido hacia donde apuntás; la fijada de antes pesa menos, así no salta de una a otra) y apenas se acerca; sobre lo ROTO, el GOLPE es el DERRIBO. Las cuatro ranuras quedan GOLPE, GUARDIA, DESPEJE y JAQUE (DD-29 a DD-33) | usuario (pedido) + yo (los detalles, para que Alex los confirme) | fatiga del paso y adelantar el Fintero (DD-18) |
+| DD-29 | Tiempo lento y parry al soltar | GUARDIA sostenida: bloqueo frontal (`BLOCK_CHIP`) y, pasados `BT_DELAY` s y con Calma, **tiempo lento**: el mundo a `BT_SCALE` (×0,3) gastando `BT_DRAIN` de Calma por segundo real; sin Calma, tiempo normal. **Soltarla** abre la ventana del parry (`PARRY_WIN` s, 360°, a lo Dead Cells): lo BLANCO que pegue adentro se para y los tiros vuelven. Soltarla sin parar nada deja `PARRY_LAG` sin guardia («al aire»). En guardia la Calma no vuelve sola: con 0 de Calma, regenerar encendía el tiempo lento cuadro por medio. El cliente multiplica el paso real por `s.scale` | usuario (idea) + yo (números) | parry al apretar (el de antes), tiempo lento en un botón propio |
+| DD-30 | La contra elegida | Un parry cuerpo a cuerpo deja el mundo casi quieto (`QTE_SCALE` ×0,1) durante `QTE_T` s reales y tres botones cambian de nombre (a lo Sifu): **CLAVADA** (GOLPE: `CLAVADA_DMG` y `CLAVADA_POST`, rompe casi todo), **DESVÍO** (GUARDIA: la pieza sale despedida a `DESVIO_V` contra la más cercana a `DESVIO_R` y les pega a las dos; lo pesado no vuela: pierde `DESVIO_POST` de postura) y **DIAGONAL** (DESPEJE: se desliza a su espalda pasándola por `DIAG_D` y la corta; es el único reposicionamiento del Alfil). Si no elegís, una contra floja (`COUNTER_DMG`, `COUNTER_POST`). En el campo del Ancla no hay DIAGONAL | usuario (idea) + yo | contra automática (la de antes) |
+| DD-31 | DESPEJE | Barrido de 360° a `DESPEJE_R`: aparta todo (`DESPEJE_V` ÷ masa), quita `DESPEJE_POST`, **corta los avisos** que estén cargando (BLANCO y ROJO: la pieza pierde el golpe y queda recuperándose; también la embestida en curso) y rompe los tiros que no son tuyos. Recarga `DESPEJE_CD` (6 s): es la herramienta para abrir espacio y la respuesta a lo ROJO que antes daba el PASO. El amago del Fintero lo engaña (DD-34) | usuario («algún recurso para apartar») + yo | empujón frontal, empujón sin cortar avisos |
+| DD-32 | JAQUE (la ulti) | Con la Calma llena: salta de pieza en pieza (hasta `JAQUE_N` = 5, cada salto a `JAQUE_R`, invulnerable), `JAQUE_DMG` a cada una; lo que ya estaba ROTO cae, lo demás queda ROTO (cadena de DERRIBOS servida) y la pieza colgada queda capturada. Gasta toda la Calma | usuario («un movimiento especial flashy») + yo | derribos libres con la Calma llena (lo de antes) |
+| DD-33 | La Calma, recurso principal | Empieza la sala en `CALMA_START` (0,3) o en la que traías, si era más. Sube con el parry (`CALMA_PARRY`), la contra elegida (`CALMA_COUNTER`) y el DERRIBO (`CALMA_TAKE`); baja al recibir (`CALMA_HURT`), al pegar al aire (`CALMA_WHIFF`), en tiempo lento y con el JAQUE; vuelve sola (`CALMA_REGEN`) hasta `CALMA_REGEN_MAX` si no estás en guardia y no te pegaron hace 2 s. Se gasta en dos cosas que compiten: tiempo lento ahora o JAQUE cuando esté llena | usuario (idea) + yo | — |
+| DD-34 | Las contras con el Alfil nuevo | El **Fintero** engaña también al DESPEJE (no lo corta: lo esquiva y lo deja recargando) y a la guardia soltada durante el amago, en sus últimos 0,35 s (aunque la ventana ya se haya cerrado: te lo comiste); una guardia soltada antes de que empiece el aviso no cuenta. El **Ancla** apaga la DIAGONAL, no el parry. El **Enjambre** sigue igual: el parry solo los aparta, sin contra elegida. La **pieza colgada** huye a 0,85 × la velocidad del Alfil (si no, no se la alcanzaba). La lectura nueva (§5.1): guardias soltadas al aire, tiempo lento y despejes a ciegas | yo | — |
 
 ## 2. Mundo y tono
 
@@ -71,33 +78,43 @@ Actos (cada uno con una paleta de las referencias del usuario): **Criptas** (ant
 
 Cada clase es un verbo central, un recurso propio y una interfaz con truco. Joystick fijo + hasta 4 botones.
 
-### 3.1 El Alfil — RESPONDER (F1)
+### 3.1 El Alfil — RESPONDER (F1; rediseñado en F2, DD-28 a DD-34)
 
-Pega poco y mal si ataca primero; su daño de verdad sale de contestar.
+Lento a propósito: no va a la pelea, la espera y la desarma de a una pieza. Pega poco si ataca primero; su daño de
+verdad sale de contestar.
 
 | Botón | Qué hace |
 | --- | --- |
-| GOLPE | Combo de 3 (el tercero más pesado), con imán suave hacia la pieza más cercana en la dirección del joystick. Golpear al aire con piezas cerca baja la Calma |
-| GUARDIA | Mantener. En los primeros `PARRY_PERFECT` s es **parry perfecto** (360°): contraataque automático e invulnerable (`COUNTER_DMG`, `COUNTER_POST`) y los proyectiles vuelven. Después, guardia frontal que deja pasar `BLOCK_CHIP` del daño. Lo ROJO no se para. Soltarla sin haber parado nada deja `PARRY_LAG` sin poder volver a guardia (contra el machaque) |
-| PASO | Esquiva corta (`DODGE_D` en `DODGE_T`), invulnerable `DODGE_INV`, atraviesa piezas. Si un ataque la habría alcanzado en los primeros `DODGE_PERFECT` s: **esquiva perfecta** (cámara lenta y Calma) |
-| DERRIBO | Solo aparece con una pieza **rota** (postura en cero) a `TAKE_RANGE`: ejecución invulnerable. Con **derribos libres** (Calma llena) funciona sobre cualquier pieza: las chicas mueren y las pesadas quedan rotas |
+| GOLPE | Combo de 3 (el tercero más pesado) que **se fija solo** en una pieza a `LOCK_R` (torcido hacia donde apuntás) y apenas se acerca. Sobre una pieza **ROTA** a `TAKE_RANGE` es el **DERRIBO** (ejecución invulnerable). Golpear al aire con piezas cerca baja la Calma |
+| GUARDIA | Mantener: bloqueo frontal (pasa `BLOCK_CHIP` del daño) y, con Calma, **tiempo lento** (el mundo a `BT_SCALE`, gasta `BT_DRAIN` de Calma por segundo real). **Soltar** abre la ventana del parry (`PARRY_WIN`, 360°): lo BLANCO se para y los tiros vuelven. Lo ROJO no se para. Soltarla sin parar nada deja `PARRY_LAG` sin guardia |
+| DESPEJE | Barrido de 360° a `DESPEJE_R`: aparta todo (÷ masa), quita postura, **corta los avisos** (también los ROJOS) y rompe los tiros. Recarga `DESPEJE_CD` |
+| JAQUE | Con la Calma llena: salta de pieza en pieza (hasta `JAQUE_N`), invulnerable; lo ROTO cae y lo demás queda ROTO. Gasta toda la Calma |
 
-**Calma** (0–1): sube con parry perfecto, esquiva perfecta y derribo; baja al recibir daño y al golpear al aire. Llena,
-da `FREE_TAKES` derribos libres: la cadena de contras de las películas.
+**La contra elegida** (DD-30): un parry cuerpo a cuerpo deja el mundo casi quieto (`QTE_SCALE`) durante `QTE_T` s
+reales y GOLPE, GUARDIA y DESPEJE pasan a ser **CLAVADA** (mucho daño y postura), **DESVÍO** (la pieza sale despedida
+contra otra) y **DIAGONAL** (se desliza a su espalda cortándola). Si no elegís, una contra floja.
 
-Bucle buscado: **leer → parar → romper → derribar.**
+**Calma** (0–1, DD-33): empieza en `CALMA_START` o en la que traías; sube con el parry, la contra elegida y el DERRIBO;
+baja al recibir, al pegar al aire, en tiempo lento y con el JAQUE; vuelve sola hasta `CALMA_REGEN_MAX` fuera de la
+guardia. Se gasta en tiempo lento ahora o en el JAQUE cuando esté llena.
+
+Interfaz: el triángulo sobre la pieza fijada, el anillo del parry que se cierra al soltar, la viñeta fría del tiempo
+lento, las tres contras alrededor del héroe (y en los botones táctiles, celestes), GOLPE que dice DERRIBO en dorado y
+JAQUE con el arco de la Calma (dorado cuando está lleno).
+
+Bucle buscado: **esperar → leer en tiempo lento → soltar a tiempo → elegir la contra → derribar → JAQUE.**
 
 ### 3.2 El Caballo — EMBESTIR (F2)
 
-El opuesto del Alfil: sin esquiva ni guardia, se defiende atacando. Lo que el Alfil para, el Caballo lo **corta** desde
+El opuesto del Alfil: no espera ni para, se defiende atacando. Lo que el Alfil para, el Caballo lo **corta** desde
 arriba. Decisiones en DD-19 a DD-21; código en `src/sim/caballo.ts`.
 
 | Botón (ranura) | Qué hace |
 | --- | --- |
 | ZARPAZO (GOLPE) | Combo de 4 rápido (3 cuadros de arranque, encadena desde el 6), con avance; el cuarto rastrilla (×1,8 daño, ×2,2 postura). Come `FEED` por golpe que entra |
 | DESGARRO (GUARDIA) | Agarra lo que está adelante a `GRAB_R`. Liviano y quieto: lo **levanta** (mantener) y lo **lanza** al soltar (o solo a los `HOLD_T` s) hacia la mira a `THROW_V`: choca con la primera pieza (`THROW_DMG` a las dos). Pesado: lo desgarra en el lugar (postura). Caparazón cerrado: lo da vuelta (abierto 1,5 veces más). ROTO, pieza colgada o Brote: **ejecución** (cadena si van seguidas). Lo que está atacando se zafa (DD-21); el Erizo de frente pincha |
-| SALTO (PASO) | Solo hacia una **presa**: la pieza más cercana hacia la mira a `JUMP_R` con la recta libre (pasa por encima de las demás); sin presa no salta. Invulnerable en el vuelo (`JUMP_T`), pisotón al caer (`JUMP_DMG`, ×1,4 sobre lo que se recupera o está abierto). Sobre un aviso **BLANCO** lo **corta**: la pieza queda ROTA (lista para el DESGARRO) y cámara lenta. Sobre **ROJO** no corta. Recarga `JUMP_CD`, aterrizaje `JUMP_LAG` |
-| FRENESÍ (DERRIBO) | Con la carga llena (`FRENZY_GAIN` por golpe): rugido invulnerable que empuja, y `FRENZY_T` s sin Hambre, con el pisotón ×1,4, comiendo el doble y saltando sin recarga |
+| SALTO (DESPEJE) | Solo hacia una **presa**: la pieza más cercana hacia la mira a `JUMP_R` con la recta libre (pasa por encima de las demás); sin presa no salta. Invulnerable en el vuelo (`JUMP_T`), pisotón al caer (`JUMP_DMG`, ×1,4 sobre lo que se recupera o está abierto). Sobre un aviso **BLANCO** lo **corta**: la pieza queda ROTA (lista para el DESGARRO) y cámara lenta. Sobre **ROJO** no corta. Recarga `JUMP_CD`, aterrizaje `JUMP_LAG` |
+| FRENESÍ (JAQUE) | Con la carga llena (`FRENZY_GAIN` por golpe): rugido invulnerable que empuja, y `FRENZY_T` s sin Hambre, con el pisotón ×1,4, comiendo el doble y saltando sin recarga |
 
 **Hambre** (DD-20): la vida baja `HUNGER`/s mientras haya piezas en la sala; cada golpe la devuelve. El Caballo no puede
 esperar: si no pega, se consume (se anota `?`). Interfaz: el anillo de la presa bajo la pieza a tiro (dorado si se la
@@ -129,8 +146,8 @@ dirección del ataque sigue al héroe el 60 % del aviso y después se traba (as�
 | Pieza | Material | Pregunta (castiga…) | Respuesta del Alfil |
 | --- | --- | --- | --- |
 | Peón de barro | 1 | nada: enseña el idioma (golpe BLANCO de frente) | parar → derribar |
-| Sabueso | 2 | **huir en círculos**: corre más que vos y embiste (BLANCO, 4 m) | parar la embestida o esquivarla de costado |
-| Morterista | 3 | **quedarse quieto**: tira círculos ROJOS donde estás parado; sus morteros también lastiman a las piezas | moverse (PASO), usarlo de cebo |
+| Sabueso | 2 | **huir en círculos**: corre más que vos y embiste (BLANCO, 4 m) | parar la embestida o cortarla con el DESPEJE |
+| Morterista | 3 | **quedarse quieto**: tira círculos ROJOS donde estás parado; sus morteros también lastiman a las piezas | salir del círculo caminando (el Alfil es lento: leerlo temprano), usarlo de cebo |
 | Brote | 1 (+2 de interés) | **ignorar enemigos**: si no lo matás en `BLOOM_T` s florece en una Flor (golpe ROJO en área) | priorizarlo |
 | Caparazón | 3 | **dejar pasar ventanas**: blindado (×0,15) salvo `OPEN_T` s después de atacar; si en la apertura no le hacés daño, se endurece | parar su golpe (abre más tiempo) y castigar |
 | Tirador | 2 | **correr en línea recta**: apunta a donde vas a estar (BLANCO) | cambiar de dirección o parar el tiro (vuelve) |
@@ -144,7 +161,7 @@ esconde detrás de la masa: cruzar la pelea), y el primer agarre MORADO.
 
 | Clase | Contras |
 | --- | --- |
-| Alfil | Verdugo (golpes ROJOS), Enjambre (cien golpecitos: el parry rinde poco), Fintero (amaga: castiga la guardia ansiosa) |
+| Alfil | Verdugo (golpes ROJOS), Enjambre (cien golpecitos: el parry rinde poco), Fintero (amaga: castiga soltar la guardia o despejar antes de tiempo) |
 | Caballo | Erizo (pegarle de frente lastima), Fuego Fatuo (se teletransporta al saltarlo), Ancla (campo que cancela saltos) |
 | Peón | Farolero (lleva luz), Perro de rastro (ignora señuelos), Centinela (espalda blindada) |
 | Torre | Arponero (te saca de tu lugar), Rodeadores (atacan por la espalda), Ácido (corroe el escudo) |
@@ -156,10 +173,10 @@ las tuyas (DD-27). En F2 están las del Caballo (DD-22) y las del Alfil (DD-26):
 | --- | --- | --- | --- | --- |
 | Erizo | 3 | **pegarle de frente** (ZARPAZO, SALTO y DESGARRO pinchan) | rodearlo y saltar desde su espalda o zarpazo por detrás; cortarle el aviso no vale (de frente pincha igual) | parar su golpe (la contra no pincha) y derribarlo; rodearlo |
 | Fuego Fatuo | 2 | **saltar sin leer / perseguir** (se teletransporta) | quedarse quieto, que venga, y saltarle cuando avisa (ahí no se mueve) | dejar que ataque y parar; no perseguirlo |
-| Ancla | 4 | **vivir en el aire** (campo sin SALTO ni PASO; golpe BLANCO en 360°) | salir del campo o pelear adentro a ZARPAZO y desgarrarla (rota se apaga) | pelear adentro con la guardia; romperla |
-| Verdugo | 4 | **pararlo todo** (hachazos ROJOS, dos seguidos si seguís al alcance) | no se corta: saltar a otra presa y volver cuando se recupera; es pesado (se desgarra en el lugar) | un PASO por hachazo (o salir del alcance tras el primero) y castigarlo en la recuperación larga |
-| Fintero | 3 | **reaccionar al primer aviso** (amaga y después entra) | saltarle en el amago: lo corta igual | esperar el segundo aviso, más corto, y pararlo |
-| Enjambre | 1 c/u | **depender del parry** (de a 4, te rodean; el parry solo los aparta) | comida: ZARPAZO o tirarle uno contra los otros | barrerlos con el GOLPE, salir del medio con el PASO |
+| Ancla | 4 | **vivir en el aire** (campo sin SALTO ni DIAGONAL; golpe BLANCO en 360°) | salir del campo o pelear adentro a ZARPAZO y desgarrarla (rota se apaga) | pelear adentro con la guardia y la CLAVADA o el DESVÍO; romperla |
+| Verdugo | 4 | **pararlo todo** (hachazos ROJOS, dos seguidos si seguís al alcance) | no se corta: saltar a otra presa y volver cuando se recupera; es pesado (se desgarra en el lugar) | cortarle el hachazo con el DESPEJE (o salir del alcance tras el primero) y castigarlo en la recuperación larga |
+| Fintero | 3 | **reaccionar al primer aviso** (amaga y después entra) | saltarle en el amago: lo corta igual | no soltar la guardia en el amago: esperar el segundo aviso, más corto, y soltarla ahí |
+| Enjambre | 1 c/u | **depender del parry** (de a 4, te rodean; el parry solo los aparta) | comida: ZARPAZO o tirarle uno contra los otros | barrerlos con el GOLPE, apartarlos con el DESPEJE |
 
 ### 4.4 Matriz verbo × contra
 
@@ -167,10 +184,10 @@ las tuyas (DD-27). En F2 están las del Caballo (DD-22) y las del Alfil (DD-26):
 
 | Verbo | Lo que resuelve | Su costo | Lo que lo niega |
 | --- | --- | --- | --- |
-| GOLPE | rematar, castigar ventanas | Calma al aire, daño bajo | Caparazón cerrado, Erizo de frente |
-| GUARDIA | todo lo BLANCO, proyectiles | `PARRY_LAG`, no sirve contra ROJO | Morterista, Flor, Verdugo (ROJO), Fintero (el amago gasta la ventana), Enjambre (el parry rinde poco) |
-| PASO | lo ROJO, reposicionarse | recarga, no hace daño | Sabueso (te alcanza), Tirador (te lee), Ancla (no hay paso en su campo), Fintero (el PASO al amago no alcanza: entra) |
-| DERRIBO | rematar lo roto, cadenas | necesita postura en cero o Calma llena | piezas que no se rompen fácil (élites) |
+| GOLPE | rematar, castigar ventanas, el DERRIBO | Calma al aire, daño bajo, poco alcance (es lento) | Caparazón cerrado, Erizo de frente, Fuego Fatuo (se va) |
+| GUARDIA | todo lo BLANCO y los tiros (parry al soltar, tiempo lento, contra elegida) | `PARRY_LAG` al aire, gasta Calma, no sirve contra ROJO | Morterista, Flor, Verdugo (ROJO), Fintero (el amago gasta la ventana), Enjambre (el parry solo aparta), Ancla (sin DIAGONAL) |
+| DESPEJE | lo ROJO, abrir espacio, cortar embestidas y tiros | recarga larga, no hace daño | Fintero (el amago lo gasta), Morterista (sus círculos no son avisos de una pieza al lado), lo que viene de lejos |
+| JAQUE | limpiar un cerco, cadenas de DERRIBOS, capturar la colgada | toda la Calma | que la Calma se te vaya en tiempo lento o en golpes recibidos |
 
 **Caballo**
 
@@ -216,15 +233,16 @@ clase antes (DD-27):
 ### 5.1 La partida anotada
 
 Notación de ajedrez: las jugadas del Contrincante numeradas (`7. Pinza (5)`), las tuyas con su anotación:
-`!` parry perfecto, esquiva perfecta, derribo, reflejo, castigo en ventana; `!!` cadena de derribos, reflejo que mata,
-mortero que mata a una pieza, captura, promoción; `?` golpe BLANCO recibido (se podía parar), mortero recibido, tiro
+`!` parry, contra elegida (CLAVADA, DESVÍO, DIAGONAL), DESPEJE que corta avisos, derribo, reflejo, castigo en ventana;
+`!!` cadena de derribos, JAQUE, reflejo que mata, mortero que mata a una pieza, captura, promoción; `?` golpe BLANCO recibido (se podía parar), mortero recibido, tiro
 recibido; `??` parar algo ROJO, dejar florecer un Brote, dejar endurecer un Caparazón.
 
 **Lectura** (`reading` en `director.ts`), con lo acumulado en la run. Primero lo de tu clase:
 
-- Alfil: más del 65 % del daño con GOLPE → Erizo o Caparazón; más del 60 % con la guardia → Verdugo, Enjambre o
-  Morterista; más de 6 guardias por minuto soltadas sin parar nada → Fintero; más de 16 pasos por minuto con pocos
-  parries → Fintero o Ancla; más del 35 % de golpes al aire → Fuego Fatuo.
+- Alfil (DD-34): más del 65 % del daño con GOLPE → Erizo o Caparazón; más del 60 % con la guardia (contras y
+  reflejos) → Verdugo, Enjambre o Morterista; más de 6 guardias por minuto soltadas al aire → Fintero; más del 30 %
+  del tiempo en tiempo lento → Morterista o Enjambre; más de 6 DESPEJES por minuto que casi nunca cortan nada →
+  Fintero; más del 35 % de golpes al aire → Fuego Fatuo.
 - Caballo: más del 65 % del daño con ZARPAZO → Erizo o Caparazón; más de 22 saltos por minuto → Ancla; más del 60 %
   de saltos a lo que no es BLANCO (sin cortar) → Fuego Fatuo; más del 50 % con DESGARRO y lanzamientos → Erizo; más
   de la mitad de los saltos cortan → Verdugo (lo ROJO no se corta).
@@ -234,7 +252,7 @@ Después lo de todos: quieto más del 35 % del tiempo → Morterista; huyendo m�
 juega la primera que ya tiene en esa sala (`counterOf`). Cuando cambia, se anota («Lectura: vivís en el aire → Ancla»)
 y sale un aviso. Notas del Caballo: `!` corte, ejecución, Caparazón dado vuelta, FRENESÍ; `!!` cadena de ejecuciones,
 lanzamiento que mata; `?` espinas, Fuego Fatuo perdido, pieza que se zafó, Hambre, golpes recibidos (con la respuesta del Caballo);
-`??` saltar sobre algo ROJO. Apretar SALTO o PASO en el campo del Ancla no se anota: lo avisa un cartel.
+`??` saltar sobre algo ROJO. Apretar SALTO o elegir la DIAGONAL en el campo del Ancla no se anota: lo avisa un cartel.
 
 ## 6. La remontada (blunders)
 
@@ -244,9 +262,8 @@ fácil, pero hay que ir a buscarla, cuesta más que pelear normal y paga en prop
 
 ### 6.1 La evaluación
 
-Cada ¼ s: `6·(vida − 0,6) + 2,5·(0,6 − mesa llena) + 1,5·ritmo relativo − 4·(daño de los últimos 10 s) + 0,6·Calma +
-0,4·derribos libres`, suavizada y en ±9,9 (con el Caballo, los dos últimos términos son `0,6·carga de FRENESÍ +
-1,2` si está en FRENESÍ). Se muestra como la barra de los motores de ajedrez.
+Cada ¼ s: `6·(vida − 0,6) + 2,5·(0,6 − mesa llena) + 1,5·ritmo relativo − 4·(daño de los últimos 10 s) + 0,8·Calma`,
+suavizada y en ±9,9 (con el Caballo, el último término es `0,6·carga de FRENESÍ + 1,2` si está en FRENESÍ). Se muestra como la barra de los motores de ajedrez.
 
 ### 6.2 El Contrincante se confía
 
@@ -254,11 +271,12 @@ Si la evaluación está por debajo de `BEHIND_E` durante `BEHIND_T` s y pasaron 
 jugada nueva (o cada 4 s) tira la suerte: probabilidad `BLUNDER_P + 0,1·(desventaja)`, tope 0,85. Si sale, **BLUNDER??**
 y una de dos oportunidades (la desventaja también agranda la escolta: más esfuerzo, más premio):
 
-- **Pieza colgada** (la emboscada): aparece lejos una pieza con corona que **huye** y se escapa a los `HANG_T` s,
-  escoltada por 1–4 Peones (y un Caparazón si vas muy mal). Hay que cruzar la pelea para alcanzarla. Capturarla cura
+- **Pieza colgada** (la emboscada): aparece lejos una pieza con corona que **huye** (del Alfil, a 0,85 × su velocidad)
+  y se escapa a los `HANG_T` s, escoltada por 1–4 Peones (y un Caparazón si vas muy mal). Hay que cruzar la pelea para
+  alcanzarla: el DERRIBO, el DESGARRO o un JAQUE que la alcance la capturan. Capturarla cura
   `REWARD_HEAL + REWARD_K·desventaja` (tope 50 %), media Calma y oro.
 - **La Corona** (la urna): cae una corona en un extremo y se marca la casilla de promoción del otro lado. Llevarla te
-  deja sin GOLPE ni DERRIBO y al 80 % de velocidad (guardia y paso sí; el Caballo solo puede saltar, y su pisotón no
+  deja sin GOLPE ni JAQUE y al 80 % de velocidad (GUARDIA y DESPEJE sí; el Caballo solo puede saltar, y su pisotón no
   pega); si te pegan se te cae. Tiene `CROWN_T` s.
   **¡PROMOCIÓN!**: cura más que la pieza colgada, el Contrincante pierde el 35 % de la reserva que le queda (sala más
   corta) y una onda rompe la postura de todas las piezas a 7 m (cadena de derribos servida).
@@ -304,17 +322,19 @@ jefe toma examen de su acto. Final: la mesa del Contrincante, que juega con tu v
 - El joystick llega a la sim ya girado al mundo (la sim no sabe de la cámara).
 - Render de F1: `OrthographicCamera` isométrica (azimut 45°, elevación `CAM_ELEV`), primitivas grises, avisos en el piso,
   barras y números en un lienzo 2D encima. El pipeline de píxel de GRISÚ entra en F5.
-- `tools/simrun.mjs`: bots por política y por clase (`--clase alfil`: `full`, `golpe`, `guardia`, `paso`; `--clase
+- `tools/simrun.mjs`: bots por política y por clase (`--clase alfil`: `full`, `golpe`, `guardia`, `despeje`; `--clase
   caballo`: `full`, `zarpazo`, `salto`, `desgarro`) por varias semillas y salas; `--set CLAVE=v` prueba valores sin
   tocar `params.ts`. Columnas de las contras: pinchazos (esp), saltos al vacío (vac), botones apretados en el campo del
-  Ancla (anc) y, con el Caballo, cortes (cor) y muertes de Hambre (ham); con el Alfil, amagos que se comió (ama).
+  Ancla (anc) y, con el Caballo, cortes (cor) y muertes de Hambre (ham); con el Alfil, amagos que se comió (ama) y
+  una segunda línea con el tiempo lento, las contras elegidas, los DESPEJES (y cuántos avisos cortaron), los JAQUES,
+  las guardias al aire y qué piezas le pegan más.
 
 ## 11. Pruebas y métricas (plan de playtest)
 
 Por sala: tiempo, daño recibido, reparto de daño por verbo, `!`/`?`, muertes, blunders ofrecidos y cobrados.
 
 **Regla del bot de un botón**: ningún bot de un solo verbo debe limpiar de forma confiable la sala 3 en adelante. Trigger:
-si `golpe`, `guardia` o `paso` limpian la sala 3 en más del 30 % de las semillas, ese verbo es dominante → pieza nueva o
+si `golpe`, `guardia` o `despeje` (el Alfil) limpian la sala 3 en más del 30 % de las semillas, ese verbo es dominante → pieza nueva o
 costo nuevo (volver a §4.4) y se anota como decisión.
 
 **Techo de habilidad**: el bot `full` (timing perfecto) debería limpiar las salas 1–5 recibiendo menos del 40 % de la
@@ -333,24 +353,31 @@ Porcentaje de semillas en que el bot limpia la sala y, para el `full`, vida perd
 | Caballo `zarpazo` | 75 % | 17 % | 8 % | 0 % | 0 % | 0 % |
 | Caballo `salto` | 0 % | 8 % | 8 % | 0 % | 0 % | 0 % |
 | Caballo `desgarro` | 33 % | 33 % | **33 %** | 0 % | 0 % | 0 % |
-| Alfil `full` | 100 % · 15 % | 100 % · 21 % | 92 % · 39 % | 100 % · 25 % | 83 % · 40 % | 92 % · 47 % |
-| Alfil `golpe` | 100 % | 42 % | 17 % | 0 % | 0 % | 0 % |
-| Alfil `guardia` | 17 % | 8 % | 8 % | 0 % | 0 % | 0 % |
-| Alfil `paso` | 100 % | 83 % | **92 %** | 25 % | 8 % | 0 % |
+| Alfil `full` (DD-28) | 100 % · 12 % | 100 % · 18 % | 83 % · 46 % | 100 % · 14 % | 100 % · 41 % | 92 % · 33 % |
+| Alfil `golpe` (DD-28) | 67 % | 8 % | 0 % | 0 % | 0 % | 0 % |
+| Alfil `guardia` (DD-28) | 67 % | 42 % | 25 % | 0 % | 0 % | 0 % |
+| Alfil `despeje` (DD-28) | 83 % | 8 % | 0 % | 0 % | 0 % | 0 % |
+
+Antes del rediseño (con el PASO): `full` 100 % · 15 %, 100 % · 21 %, 92 % · 39 %, 100 % · 25 %, 83 % · 40 %, 92 % · 47 %;
+`golpe` 100/42/17/0/0/0 %; `guardia` 17/8/8/0/0/0 %; `paso` 100/83/**92**/25/8/0 %.
 
 Lectura de los datos:
 
 - **Regla del bot de un botón** (> 30 % en la sala 3 = dominante): el Caballo la cumple salvo `desgarro`, justo en el
-  borde (33 %, 4 de 12). El Alfil sigue con DD-18 abierta (`paso`, 92 %). Desde la sala 4 ningún bot de un verbo limpia
-  nada salvo el `paso` del Alfil (25 % en la sala 4, con el Fintero recién presentado, y 8 % en la 5); desde la 6,
-  ninguno de ninguna clase. Los bots que pegan de frente se clavan las espinas del Erizo 10–40 veces por sala.
+  borde (33 %, 4 de 12). El Alfil rediseñado la cumple: ninguno de sus bots de un verbo pasa del 25 % en la sala 3 (el
+  de solo GUARDIA, que desvía todo lo que para), y desde la sala 4 ninguno limpia nada. El bot `despeje` es GOLPE +
+  DESPEJE: casi no despeja (0,3–1,3 por sala) porque no lee los avisos, y por eso se parece al `golpe`. Los bots que pegan de frente se clavan las espinas del Erizo 10–40 veces por sala.
 - **Techo**: el Caballo `full` pierde muy poco en todas las salas (1–13 %; DD-25, abierta): desde que el bot no
   levanta piezas que atacan ni se clava espinas por el imán del golpe, ni las contras del Alfil lo apuran. El Alfil
-  `full` llega al 40–47 % en las salas 5–6 por el escalado (vida y daño de las piezas por sala): queda para F3, cuando
-  las Tuercas suban al héroe sala a sala. Antes de DD-27 perdía 55–71 % en las salas 4–6.
-- **Amagos**: los bots que reaccionan al primer aviso (`guardia`, `paso`) se comen 3–4 amagos por sala en la sala 4
-  (cuentan también los PASOS que terminaron antes de que el amago se resuelva); el `full`, que espera el segundo,
-  0,3–0,8 (amagos que coinciden con parar a otra pieza). Antes de la revisión del PR el Fintero seguía persiguiendo
+  `full` rediseñado pierde 12–18 % en las salas 1, 2 y 4, y 33–46 % en la 3 (morteros y tiros: el Alfil es lento y
+  el bot no usa el tiempo lento) y en las 5–6 (el Verdugo es lo que más le pega). Con el PASO, 15–47 %. Por partida
+  usa la contra elegida 7–11 veces (sobre todo DESVÍO y DIAGONAL), el DESPEJE 2–4 veces (corta 2,4–3,9 avisos: a
+  veces más de uno por despeje) y el JAQUE 1,3–2,6 veces; el 40–62 % de su daño sigue siendo el GOLPE. El bot
+  tiene timing perfecto y nunca entra en tiempo lento (0 s): cuánto tiempo lento usa una persona y cuánta Calma le
+  queda para el JAQUE se mide jugando.
+- **Amagos**: el bot `guardia`, que suelta la guardia en el primer aviso, se come 4–6 amagos por sala en las salas
+  4–6 (el Fintero es lo que más le pega); el `full`, que espera el segundo, 0,5–0,8 (amagos que coinciden con parar
+  a otra pieza). Con el PASO, los bots `guardia` y `paso` se comían 3–4. Antes de la revisión del PR el Fintero seguía persiguiendo
   con el aviso ya lleno (el golpe salía hasta 11 cuadros tarde); ahora entra a 16 m/s solo mientras dura el aviso y el
   golpe sale al llenarse. Con el golpe de verdad a 14 de daño el bot `paso` limpiaba la sala 4 el 67 %; a 18, el 42 %;
   a 22, el 33 % (el `full` casi no cambia: 27 → 30 %).
@@ -364,8 +391,8 @@ Lectura de los datos:
 | Fase | Contenido | Estado |
 | --- | --- | --- |
 | F0 | Este documento | hecho |
-| F1 | Prueba en gris: una sala (con salas sucesivas para el escalado), El Alfil, las 6 piezas de nivel 0, el Contrincante (reserva, mesa, jugadas, fiado, lectura), la partida anotada configurable, la evaluación, los blunders (pieza colgada y corona), el análisis al morir, táctil + teclado + mando, bots y simrun | jugable, sin calibrar (falta que Alex la juegue; DD-18 abierta) |
-| F2 | El Caballo (el opuesto) y sus contras: probar que el mismo Contrincante sirve a los dos | jugable, sin calibrar: El Caballo (4 verbos, Hambre, FRENESÍ), Erizo, Fuego Fatuo y Ancla, jugadas de presentación, lectura y evaluación por clase, elegir clase en el título, bots y simrun por clase (DD-19 a DD-24, DD-26 y DD-27 para que Alex las confirme; DD-25 abierta). También las contras del Alfil (Verdugo, Fintero, Enjambre; DD-26) y que cada clase vea primero las suyas (DD-27) |
+| F1 | Prueba en gris: una sala (con salas sucesivas para el escalado), El Alfil, las 6 piezas de nivel 0, el Contrincante (reserva, mesa, jugadas, fiado, lectura), la partida anotada configurable, la evaluación, los blunders (pieza colgada y corona), el análisis al morir, táctil + teclado + mando, bots y simrun | jugable, sin calibrar (falta que Alex la juegue; DD-18 cerrada por el rediseño del Alfil, DD-28 a DD-34) |
+| F2 | El Caballo (el opuesto) y sus contras: probar que el mismo Contrincante sirve a los dos | jugable, sin calibrar: El Caballo (4 verbos, Hambre, FRENESÍ), Erizo, Fuego Fatuo y Ancla, jugadas de presentación, lectura y evaluación por clase, elegir clase en el título, bots y simrun por clase (DD-19 a DD-24, DD-26 y DD-27 para que Alex las confirme; DD-25 abierta). También las contras del Alfil (Verdugo, Fintero, Enjambre; DD-26) y que cada clase vea primero las suyas (DD-27). El Alfil rediseñado sin PASO (tiempo lento, parry al soltar, contra elegida, DESPEJE, JAQUE; DD-28 a DD-34, para que Alex las confirme jugando) |
 | F3 | La run: puertas, Tuercas, Gambitos, nivel 1, un jefe, contrajuego y enroque | — |
 | F4 | El Peón (con luz real) y La Torre | — |
 | F5 | Arte 3D pixelado (pipeline de GRISÚ), sonido, portada | — |
