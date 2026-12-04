@@ -12,10 +12,16 @@ export const NO_INPUT: Input = { mx: 0, my: 0, ax: 0, ay: 0, atk: false, guard: 
 export type Btn = 'atk' | 'guard' | 'dodge' | 'take';
 export const BTNS: readonly Btn[] = ['atk', 'guard', 'dodge', 'take'];
 
-export const A = { NONE: 0, ATK: 1, GUARD: 2, DODGE: 3, TAKE: 4, COUNTER: 5, HURT: 6 } as const;
+// Los cuatro botones son ranuras: cada clase les pone su verbo (Alfil: GOLPE, GUARDIA, PASO, DERRIBO; Caballo:
+// ZARPAZO, DESGARRO, SALTO, FRENESÍ). Las acciones del Caballo: JUMP (vuelo + aterrizaje), GRAB (arranque del
+// desgarro), HOLD (con una pieza en alto), THROW (la suelta) y ROAR (el arranque del frenesí).
+export const A = { NONE: 0, ATK: 1, GUARD: 2, DODGE: 3, TAKE: 4, COUNTER: 5, HURT: 6, JUMP: 7, GRAB: 8, HOLD: 9, THROW: 10, ROAR: 11 } as const;
 export type Act = typeof A[keyof typeof A];
+export type Cls = 'alfil' | 'caballo';
+export const CLASSES: readonly Cls[] = ['alfil', 'caballo'];
 
 export type Hero = {
+  cls: Cls,
   x: number, y: number, vx: number, vy: number, fx: number, fy: number, r: number,
   hp: number, hpMax: number, calma: number, free: number,
   act: Act, actT: number, combo: number, swing: number, hitAny: boolean,
@@ -23,16 +29,23 @@ export type Hero = {
   invT: number, stopT: number, guardLag: number, parried: boolean, dodgeCd: number, perfectDone: boolean, lastTakeT: number,
   prev: Record<Btn, boolean>, buf: { k: Btn, t: number } | null,
   carry: boolean, runDx: number, runDy: number, runT: number, gold: number,
+  lastDodgeT: number, fatigue: number, // el PASO cansado (DD-18, apagado por defecto)
+  // El Caballo: carga del FRENESÍ (0–1) y hasta cuándo dura, la presa del SALTO (−1 = ninguna; la calcula la sim
+  // cada cuadro para el dibujo y los botones), la pieza en alto, dónde cae el salto y cuándo comió por última vez
+  frenzy: number, frenzyT: number, prey: number, grab: number, jx: number, jy: number, fedT: number, landT: number,
+  jlost: number, // la presa del salto en vuelo se teletransportó (Fuego Fatuo): su id, o −1
 };
 
-export type Kind = 'peon' | 'sabueso' | 'morterista' | 'brote' | 'flor' | 'caparazon' | 'tirador' | 'colgada';
-export type St = 'spawn' | 'move' | 'wind' | 'act' | 'rec' | 'open' | 'roto' | 'flee' | 'dead';
+export type Kind = 'peon' | 'sabueso' | 'morterista' | 'brote' | 'flor' | 'caparazon' | 'tirador' | 'colgada' | 'erizo' | 'fatuo' | 'ancla';
+// held = en alto en las manos del Caballo; thrown = lanzada (un proyectil hasta que choca o se frena)
+export type St = 'spawn' | 'move' | 'wind' | 'act' | 'rec' | 'open' | 'roto' | 'flee' | 'held' | 'thrown' | 'dead';
 export type Foe = {
   id: number, kind: Kind, x: number, y: number, vx: number, vy: number, r: number,
   hp: number, hpMax: number, post: number, postMax: number, mat: number, fiado: number,
   st: St, stT: number, dx: number, dy: number, tx: number, ty: number,
   stopT: number, rotoT: number, cd: number, swingHit: number, hitDone: boolean,
   armor: number, openDmg: number, born: number, reward: number, strafe: number,
+  blinkT: number, // Fuego Fatuo: desde cuándo puede volver a teletransportarse
 };
 export type Shell = { x: number, y: number, r: number, t0: number, land: number, dmg: number, owner: number };
 export type Bolt = { x: number, y: number, vx: number, vy: number, dmg: number, owner: number, refl: boolean, born: number };
@@ -50,11 +63,16 @@ export type Stats = {
   parries: number, perfect: number, blocks: number, dodges: number, pdodges: number, takes: number,
   swings: number, whiffs: number, windows: number, blooms: number, kills: number,
   blunders: number, captures: number, promos: number, rooms: number,
+  // El Caballo y las contras: saltos, cortes (salto sobre un aviso BLANCO), saltos a piezas sueltas (sin leer),
+  // saltos al vacío (el Fuego Fatuo se fue), agarres, lanzamientos que chocaron, frenesís, espinas, anclados
+  jumps: number, cuts: number, loose: number, voids: number, grabs: number, throwHits: number, frenzies: number,
+  thorns: number, anchored: number, seen: Record<string, number>,
 };
 export const newStats = (): Stats => ({
   frames: 0, still: 0, flee: 0, straight: 0, dmgBy: {}, hurtBy: {}, taken: 0,
   parries: 0, perfect: 0, blocks: 0, dodges: 0, pdodges: 0, takes: 0, swings: 0, whiffs: 0,
   windows: 0, blooms: 0, kills: 0, blunders: 0, captures: 0, promos: 0, rooms: 0,
+  jumps: 0, cuts: 0, loose: 0, voids: 0, grabs: 0, throwHits: 0, frenzies: 0, thorns: 0, anchored: 0, seen: {},
 });
 
 export type Blunder = { kind: 'colgada' | 'corona', id: number, until: number, reward: number };
@@ -76,26 +94,28 @@ export type State = {
 
 export const ev = (s: State, k: string, o: Record<string, unknown> = {}) => { s.ev.push({ k, ...o }); };
 
-export function newHero(c: Cfg): Hero {
+export function newHero(c: Cfg, cls: Cls = 'alfil'): Hero {
+  const hp = cls === 'caballo' ? c.C_HP : c.HP;
   return {
-    x: START[0], y: START[1], vx: 0, vy: 0, fx: 1, fy: 0, r: 0.38,
-    hp: c.HP, hpMax: c.HP, calma: 0, free: 0,
+    cls, x: START[0], y: START[1], vx: 0, vy: 0, fx: 1, fy: 0, r: cls === 'caballo' ? 0.42 : 0.38,
+    hp, hpMax: hp, calma: 0, free: 0,
     act: A.NONE, actT: 0, combo: 0, swing: 0, hitAny: false,
     dx: 1, dy: 0, sx: 0, sy: 0, take: -1,
     invT: 0, stopT: 0, guardLag: 0, parried: false, dodgeCd: 0, perfectDone: false, lastTakeT: -999,
     prev: { atk: false, guard: false, dodge: false, take: false }, buf: null,
-    carry: false, runDx: 0, runDy: 0, runT: 0, gold: 0,
+    carry: false, runDx: 0, runDy: 0, runT: 0, gold: 0, lastDodgeT: -999, fatigue: 0,
+    frenzy: 0, frenzyT: 0, prey: -1, grab: -1, jx: 0, jy: 0, fedT: -999, landT: -999, jlost: -1,
   };
 }
 
-// Una sala nueva. Lo que sigue de la run (vida, oro, estadísticas, notas) se pasa en `from`.
-export function newState(c: Cfg, o: { seed?: number, room?: number, from?: State } = {}): State {
+// Una sala nueva. Lo que sigue de la run (clase, vida, oro, carga del frenesí, estadísticas, notas) se pasa en `from`.
+export function newState(c: Cfg, o: { seed?: number, room?: number, from?: State, cls?: Cls } = {}): State {
   const room = o.room ?? 0, seed = o.seed ?? 1;
   const bank = Math.round(c.BANK * Math.pow(c.BANK_G, room));
-  const hero = newHero(c);
+  const hero = newHero(c, o.from?.hero.cls ?? o.cls ?? 'alfil');
   const stats = o.from ? o.from.stats : newStats();
   if (o.from) { // la vida se arrastra; REST_HEAL es provisorio hasta las puertas de F3
-    hero.hpMax = o.from.hero.hpMax, hero.gold = o.from.hero.gold;
+    hero.hpMax = o.from.hero.hpMax, hero.gold = o.from.hero.gold, hero.frenzy = o.from.hero.frenzy;
     hero.hp = Math.min(hero.hpMax, o.from.hero.hp + Math.round(hero.hpMax * c.REST_HEAL));
   }
   return {

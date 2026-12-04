@@ -1,16 +1,24 @@
 // Entrada de PC y mando (lo táctil está en touch.ts) → la Input de la sim, con el joystick ya girado al mundo.
-// Teclado: WASD/flechas mueven; J o Z = GOLPE, K o X = GUARDIA, espacio, L o Shift = PASO, E o C = DERRIBO; Esc pausa.
-// Ratón: el cursor apunta; clic izquierdo = GOLPE, derecho = GUARDIA (mantenido). Mando estándar: stick izquierdo mueve,
-// derecho apunta; X = GOLPE, LB/RB/LT = GUARDIA, A = PASO, B = DERRIBO, Start = pausa.
+// Los cuatro botones son ranuras (el verbo lo pone la clase): J o Z = GOLPE/ZARPAZO, K o X = GUARDIA/DESGARRO,
+// espacio, L o Shift = PASO/SALTO, E o C = DERRIBO/FRENESÍ; WASD/flechas mueven; Esc pausa. Ratón: el cursor apunta
+// (también el SALTO y el lanzamiento); clic izquierdo = la primera ranura, derecho = la segunda (mantenido). Mando
+// estándar: stick izquierdo mueve, derecho apunta; X, LB/RB/LT, A y B son las cuatro ranuras; Start = pausa.
 // Los aprietes quedan anotados hasta que la sim los lee: un toque más corto que un cuadro no se pierde.
-import { NO_INPUT, BTNS, type Input, type Btn } from './sim/state.ts';
+import { NO_INPUT, BTNS, type Input, type Btn, type Cls } from './sim/state.ts';
 import * as touch from './touch.ts';
 
 const KEYS: Record<Btn, string[]> = {
   atk: ['KeyJ', 'KeyZ'], guard: ['KeyK', 'KeyX'], dodge: ['Space', 'KeyL', 'ShiftLeft', 'ShiftRight'], take: ['KeyE', 'KeyC'],
 };
 const PAD: Record<Btn, number[]> = { atk: [2], guard: [4, 5, 6], dodge: [0], take: [1] };
-export const KEY_HELP = 'WASD mover · J golpe · K guardia · ESPACIO paso · E derribo · ratón: apuntar, clic izq. golpe, der. guardia';
+export const KEY_HELPS: Record<Cls, string> = {
+  alfil: 'WASD mover · J golpe · K guardia · ESPACIO paso · E derribo · ratón: apuntar, clic izq. golpe, der. guardia',
+  caballo: 'WASD mover · J zarpazo · K desgarro (mantener levanta, soltar lanza) · ESPACIO salto · E frenesí · ratón: apuntar (también el salto), clic izq. zarpazo, der. desgarro',
+};
+export const PAD_HELPS: Record<Cls, string> = {
+  alfil: 'Mando: stick izq. mueve, der. apunta; X golpe, LB/RB guardia, A paso, B derribo.',
+  caballo: 'Mando: stick izq. mueve, der. apunta; X zarpazo, LB/RB desgarro, A salto, B frenesí.',
+};
 
 type View = { stickToWorld(sx: number, sy: number): [number, number], groundAt(px: number, py: number): [number, number] | null };
 

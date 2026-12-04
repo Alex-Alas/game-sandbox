@@ -1,8 +1,8 @@
-// HUD: vida, Calma y derribos libres, la barra de evaluación, la mesa y la reserva del Contrincante, la partida anotada
+// HUD: vida (con el Hambre del Caballo), Calma y derribos libres (el Caballo: la carga del FRENESÍ), la barra de evaluación, la mesa y la reserva del Contrincante, la partida anotada
 // (plegable, con visibilidad, lugar, tamaño y opacidad en AJUSTES → PARTIDA ANOTADA), sellos grandes (BLUNDER??,
 // ¡PROMOCIÓN!) y, en el lienzo 2D de encima, barras de las piezas, números de daño y flechas a lo que queda fuera.
 import type { Cfg } from './sim/params.ts';
-import { A, HZ, type State, type Note, type Ev, type Foe } from './sim/state.ts';
+import { A, HZ, type State, type Note, type Ev, type Foe, type Cls } from './sim/state.ts';
 import { active, NAME } from './sim/combat.ts';
 import { onTable } from './sim/director.ts';
 import { ui, S, saveUi } from './settings.ts';
@@ -11,9 +11,9 @@ const $ = (id: string) => document.getElementById(id)!;
 const esc = (t: string) => t.replace(/[&<>]/g, c => c === '&' ? '&amp;' : c === '<' ? '&lt;' : '&gt;');
 const ANN_CLS: Record<string, string> = { '!!': 'a2', '!': 'a1', '?': 'q1', '??': 'q2' };
 
-// Una línea de la partida anotada en HTML
-export function noteHtml(n: Note, why = false) {
-  const side = n.side === 'n' ? '<i class="sd n">♚</i>' : '<i class="sd b">♗</i>';
+// Una línea de la partida anotada en HTML (tu pieza: ♗ el Alfil, ♘ el Caballo; ♚ el Contrincante)
+export function noteHtml(n: Note, why = false, cls: Cls = 'alfil') {
+  const side = n.side === 'n' ? '<i class="sd n">♚</i>' : `<i class="sd b">${cls === 'caballo' ? '♘' : '♗'}</i>`;
   const ann = n.ann ? `<b class="${ANN_CLS[n.ann]}">${n.ann}</b>` : '';
   const sec = (n.t / HZ).toFixed(0).padStart(3, ' ');
   return `<div class="nt ${n.side}"><span class="tm">${sec}s</span>${side}<span class="tx">${esc(n.txt)}${ann}</span>` +
@@ -94,6 +94,20 @@ export class Hud {
         case 'escape': this.toast('La pieza colgada se escapó ?'); break;
         case 'crownLost': this.toast('La corona se perdió ?'); break;
         case 'calma': this.toast(`CALMA: ${s.hero.free} derribos libres ◆`); break;
+        // El Caballo y las contras
+        case 'cut': this.float(x, y, 2.3, '¡CORTE!', '#f2c14e', true); break;
+        case 'land': if (e.void) this.float(x, y, 2, 'AL VACÍO ?', '#8d939e', false); break;
+        case 'thorns': this.float(x, y, 2.1, 'ESPINAS ?', '#ff8a80', true); break;
+        case 'blink': this.float(e.x0 as number, e.y0 as number, 1.8, 'SE FUE', '#bfffd0', false); break;
+        case 'slip': this.float(x, y, 2, 'SE ZAFA ?', '#ffb14e', false); break;
+        case 'impact': this.float(x, y, 2.2, '¡LANZADO!', '#f2c14e', true); break;
+        case 'flip': this.float(x, y, 2, 'DADO VUELTA', '#f4f1e8', true); break;
+        case 'tear': this.float(x, y, 2, e.kind === 'ancla' ? 'CADENA ARRANCADA' : 'DESGARRO', '#f4f1e8', true); break;
+        case 'rip': this.float(x, y, 2, e.chain ? 'CADENA !!' : 'DESGARRO !', '#f2c14e', true); break;
+        case 'swat': this.float(x, y, 1.4, 'ROTO EN EL AIRE', '#f4f1e8', false); break;
+        case 'anchored': this.float(x, y, 2, 'ANCLADO', '#9fb4ff', true); this.toast(s.hero.cls === 'caballo' ? 'En el campo del Ancla no hay SALTO: salí o rompela' : 'En el campo del Ancla no hay PASO: salí, pará o rompela'); break;
+        case 'frenzyReady': this.toast('FRENESÍ listo: E / FRENESÍ'); break;
+        case 'frenzy': this.bigStamp('¡FRENESÍ!', 'sin Hambre, comés el doble y saltás sin recarga', 'st-frenzy'); break;
         case 'reading': this.toast(`El Contrincante te lee: ${e.txt} → ${NAME[e.kind as keyof typeof NAME]}`, 3.2); break;
         case 'jugada': this.banner(`♚ ${e.name} (${e.cost})`); break;
       }
@@ -111,8 +125,15 @@ export class Hud {
     this.hp.style.width = `${(p.hp / p.hpMax) * 100}%`;
     this.hp.classList.toggle('low', p.hp / p.hpMax < 0.3);
     this.hpTxt.textContent = `${Math.ceil(p.hp)} / ${p.hpMax}`;
-    this.calma.style.width = `${Math.min(1, p.calma) * 100}%`;
-    this.free.textContent = p.free ? `DERRIBOS LIBRES ${'◆'.repeat(p.free)}` : (p.carry ? '♛ LLEVÁS LA CORONA: sin GOLPE' : '');
+    const C = p.cls === 'caballo', fz = C && s.t < p.frenzyT;
+    this.calma.style.width = `${Math.min(1, fz ? (p.frenzyT - s.t) / (c.FRENZY_T * HZ) : C ? p.frenzy : p.calma) * 100}%`;
+    this.calma.parentElement!.classList.toggle('fr', C);
+    // El Hambre: la barra late cuando se está consumiendo y hace rato que no comés
+    this.hp.classList.toggle('hunger', C && !fz && !s.over && s.t - p.fedT > 2.5 * HZ && (s.foes.some(active) || s.marks.length > 0));
+    this.free.className = C ? 'fr' : '';
+    this.free.textContent = p.carry ? (C ? '♛ LLEVÁS LA CORONA: solo SALTO' : '♛ LLEVÁS LA CORONA: sin GOLPE') :
+      C ? (fz ? `FRENESÍ ${((p.frenzyT - s.t) / HZ).toFixed(1)} s` : p.frenzy >= 1 ? 'FRENESÍ LISTO' : '') :
+      p.free ? `DERRIBOS LIBRES ${'◆'.repeat(p.free)}` : '';
     // Evaluación: blancas abajo, como la barra de los motores de ajedrez (+ = vas ganando)
     const e = d.eval, k = 0.5 + 0.5 * Math.tanh(e / 4);
     this.evalFill.style.height = `${k * 100}%`;
@@ -137,10 +158,10 @@ export class Hud {
       this.lastNote = last, this.lastLen = s.notes.length, this.dirty = false;
       const mine = s.notes.filter(n => n.room === d.room && (ui.NOTE_BLACK || n.side === 'b'));
       const lines = mine.slice(-Math.round(ui.NOTE_LINES));
-      this.list.innerHTML = lines.map(n => noteHtml(n)).join('');
+      this.list.innerHTML = lines.map(n => noteHtml(n, false, s.hero.cls)).join('');
       $('notecount').textContent = `${mine.filter(n => n.ann === '!' || n.ann === '!!').length}! · ${mine.filter(n => n.ann.startsWith('?')).length}?`;
       if (S.notes === 'ultima' && fresh && last && this.playing && (ui.NOTE_BLACK || last.side === 'b') && last.room === d.room) {
-        this.ticker.innerHTML = noteHtml(last), this.ticker.hidden = false, this.tickT = now + 3500;
+        this.ticker.innerHTML = noteHtml(last, false, s.hero.cls), this.ticker.hidden = false, this.tickT = now + 3500;
       }
     }
     if (now > this.tickT) this.ticker.hidden = true;
@@ -220,7 +241,7 @@ export class Hud {
     if (f.st === 'roto') {
       g.font = 'bold 12px ui-monospace, monospace';
       g.fillStyle = '#ffd23f';
-      g.fillText('ROTO · DERRIBO', x, y - 6);
+      g.fillText(s.hero.cls === 'caballo' ? 'ROTO · DESGARRO' : 'ROTO · DERRIBO', x, y - 6);
     } else if (f.st === 'open') {
       g.font = 'bold 11px ui-monospace, monospace';
       g.fillStyle = '#f4f1e8';

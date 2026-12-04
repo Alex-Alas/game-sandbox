@@ -28,6 +28,10 @@
   .bar { height: 12px; background: #0009; border: 1px solid #f4f1e844; border-radius: 3px; overflow: hidden; position: relative; }
   .bar > i { display: block; height: 100%; background: #e9e3d0; transition: width .12s; }
   #hp.low { background: #ff3b30; }
+  #hp.hunger { animation: hunger .5s infinite alternate; }
+  @keyframes hunger { to { background: #c0503a; } }
+  .bar.cal.fr > i { background: #ff8a3c; }
+  #free.fr { color: #ff8a3c; }
   #hptxt { position: absolute; inset: 0; font-size: 10px; line-height: 12px; text-align: center; color: #07070b; mix-blend-mode: difference; filter: invert(1); }
   .bar.cal { height: 6px; margin-top: 3px; }
   .bar.cal > i { background: #7fd8ff; }
@@ -51,6 +55,7 @@
   #stamp span { display: block; margin-top: 6px; font-size: 13px; color: #f4f1e8; text-shadow: 0 1px 3px #000; }
   #stamp.st-blunder { color: #ff3b30; }
   #stamp.st-good { color: #f2c14e; }
+  #stamp.st-frenzy { color: #ff8a3c; }
   @keyframes stamp { from { transform: translate(-50%, -50%) rotate(-4deg) scale(2.4); opacity: 0; } }
 
   /* La partida anotada: plegable (tocar el título), con lugar, tamaño, ancho y opacidad configurables */
@@ -95,8 +100,11 @@
   #title .card { background: none; border: 0; width: min(520px, 100%); }
   #title h1 em { color: #ff3b30; font-style: normal; }
   #title .tag { color: #c9c3b2; margin: 6px 0 14px; }
-  .cls { border: 1px solid #f4f1e833; border-radius: 8px; padding: 8px 12px; background: #111017cc; }
+  .clsrow { display: grid; gap: 6px; }
+  .cls { display: block; width: 100%; text-align: left; border: 1px solid #f4f1e833; border-radius: 8px; padding: 8px 12px; background: #111017cc; opacity: .6; }
+  .cls[aria-checked=true] { opacity: 1; border-color: #f2c14e; box-shadow: 0 0 0 1px #f2c14e66; }
   .cls b { letter-spacing: .1em; }
+  .cls .help { margin-top: 2px; }
   .help { font-size: 12px; color: #c9c3b2; }
   .help .w { color: #f4f1e8; font-weight: bold; } .help .r { color: #ff3b30; font-weight: bold; } .help .g { color: #f2c14e; font-weight: bold; }
   #dead h1 { color: #ff3b30; transform: rotate(-3deg); display: inline-block; }
@@ -147,17 +155,23 @@
   <div class="card">
     <h1>BLUNDER<em>!</em></h1>
     <div class="tag">El Contrincante anota cada jugada tuya. Y cuando va ganando, se confía.</div>
-    <div class="cls"><b>EL ALFIL</b> · paciencia y precisión<div class="help">Para lo <span class="w">BLANCO</span> con la GUARDIA justo al pegar (parry perfecto → contra). Lo <span class="r">ROJO</span> solo se esquiva con el PASO. Lo que se rompe (<span class="g">ROTO</span>) se termina con el DERRIBO.</div></div>
+    <div class="clsrow" role="radiogroup" aria-label="Clase">
+      <button class="cls" id="cls-alfil" type="button" role="radio" aria-checked="true"><b>♗ EL ALFIL</b> · paciencia y precisión<div class="help">Para lo <span class="w">BLANCO</span> con la GUARDIA justo al pegar (parry perfecto → contra). Lo <span class="r">ROJO</span> solo se esquiva con el PASO. Lo que se rompe (<span class="g">ROTO</span>) se termina con el DERRIBO.</div></button>
+      <button class="cls" id="cls-caballo" type="button" role="radio" aria-checked="false"><b>♘ EL CABALLO</b> · embestir<div class="help">Sin guardia ni esquiva: se defiende atacando. El SALTO cae sobre una presa: si avisa <span class="w">BLANCO</span>, la CORTA; si es <span class="r">ROJO</span>, saltá a otra. El DESGARRO levanta y lanza lo liviano, da vuelta lo pesado y ejecuta lo <span class="g">ROTO</span>. El Hambre te consume: comé pegando.</div></button>
+    </div>
     <div class="row2"><button class="big" id="play">JUGAR</button><button id="howbtn">CÓMO SE JUEGA</button><button id="setbtn">AJUSTES</button></div>
     <div id="how" class="help" hidden>
       <h3>LAS PIEZAS</h3>
-      Peón: lento, golpe blanco · Sabueso: embiste en línea (blanca) · Morterista: círculos <span class="r">ROJOS</span>, castiga quedarse quieto · Brote: matalo antes de que florezca · Flor: barrido <span class="r">ROJO</span> en círculo · Caparazón: el GOLPE rebota; pará su ataque y queda ABIERTO · Tirador: tiros blancos que se devuelven con el parry perfecto.
+      Peón: lento, golpe blanco · Sabueso: embiste en línea (blanca) · Morterista: círculos <span class="r">ROJOS</span>, castiga quedarse quieto · Brote: matalo antes de que florezca · Flor: barrido <span class="r">ROJO</span> en círculo · Caparazón: el golpe rebota; pará su ataque (o dalo vuelta con el DESGARRO) y queda ABIERTO · Tirador: tiros blancos que se devuelven con el parry perfecto (el ZARPAZO los rompe).
+      <h3>LAS CONTRAS (desde la sala 4)</h3>
+      Erizo: púas adelante; pegarle de frente pincha y casi no le entra: por la espalda, con la contra o tirándole algo · Fuego Fatuo: si lo perseguís se teletransporta; esperá a que avise y ahí pegale · Ancla (sala 5): en su campo no hay SALTO ni PASO; rompela y se apaga.
       <h3>EL CONTRINCANTE</h3>
       Tiene una reserva de material y una mesa: repone por jugadas, te fía si vas rápido (lo fiado paga doble) y lee tu hábito para mandarte su contra.
       <h3>LA REMONTADA</h3>
       Si vas perdiendo (barra de evaluación abajo) puede cometer un BLUNDER: una pieza colgada para capturar o una corona para llevar a la casilla de promoción. Cuesta, pero paga.
       <h3>CONTROLES</h3>
       <span id="keyhelp"></span> · En el teléfono: joystick a la izquierda y los cuatro botones a la derecha.
+      <div data-cls="caballo" hidden>El Caballo: el SALTO va hacia el joystick (o adelante, o a la más cercana); el aro dorado marca una presa que se corta. Mantené DESGARRO para levantar y soltalo para lanzar hacia donde apuntás.</div>
     </div>
   </div>
 </div>

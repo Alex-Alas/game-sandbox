@@ -1,20 +1,23 @@
-// BLUNDER! — prueba en gris (F1). Flujo: título (con una partida del bot de fondo) → sala → sala limpia → siguiente
-// sala (la vida se arrastra) … → muerte con el análisis de tu peor jugada. Bucle de paso fijo a 60 Hz con cámara lenta
-// por los eventos 'slow' (parry perfecto, esquiva perfecta, derribo, promoción).
-// URL: ?sala=n (empezar en la sala n), ?seed=s, ?auto=1 o ?bot=full|golpe|guardia|paso (el bot juega por vos).
+// BLUNDER! — prueba en gris (F1–F2). Flujo: título (elegir clase, con una partida del bot de fondo) → sala → sala limpia
+// → siguiente sala (la vida se arrastra) … → muerte con el análisis de tu peor jugada. Bucle de paso fijo a 60 Hz con
+// cámara lenta por los eventos 'slow' (parry perfecto, esquiva perfecta, derribo, corte, frenesí, promoción).
+// URL: ?clase=alfil|caballo, ?sala=n (empezar en la sala n), ?seed=s, ?auto=1 o ?bot=<política> (el bot juega por vos:
+// full, y las de un solo verbo de cada clase: golpe|guardia|paso, zarpazo|salto|desgarro).
 import { View } from './render.ts';
 import { Hud, noteHtml, worstNote } from './hud.ts';
-import { Controls, KEY_HELP } from './input.ts';
+import { Controls, KEY_HELPS, PAD_HELPS } from './input.ts';
 import * as touch from './touch.ts';
 import * as audio from './audio.ts';
 import { buildMenu, type Section } from './menu.ts';
 import { initFullscreen, autoFs, fsInGame } from './fullscreen.ts';
 import { ui, S, saveUi, UI_RANGES, UI_DEFAULTS, NOTE_SHOW, NOTE_POS } from './settings.ts';
 import { RANGES, DEFAULTS, type Cfg } from './sim/params.ts';
-import { newState, HZ, sec, type State, type Input, type Stats } from './sim/state.ts';
+import { newState, HZ, sec, A, CLASSES, type State, type Input, type Stats, type Cls } from './sim/state.ts';
 import { step } from './sim/sim.ts';
-import { makeBot, POLICIES, type Policy } from './sim/bot.ts';
+import { makeBot, POLICIES, policyClass, type Policy } from './sim/bot.ts';
 import { takeTarget } from './sim/hero.ts';
+import { frenzied } from './sim/caballo.ts';
+import { isRed } from './sim/foes.ts';
 
 const $ = (id: string) => document.getElementById(id)!;
 const q = new URLSearchParams(location.search);
@@ -32,7 +35,11 @@ const view = new View($('game') as HTMLCanvasElement, ui.SHADOWS > 0.5);
 const ov = $('ov') as HTMLCanvasElement, g = ov.getContext('2d')!;
 const hud = new Hud();
 const ctl = new Controls($('game'));
-$('keyhelp').textContent = KEY_HELP;
+
+// La clase: ?clase= manda; si no, la última elegida (blunder.cls)
+let cls: Cls = 'alfil';
+try { const v = localStorage.getItem('blunder.cls'); if (CLASSES.includes(v as Cls)) cls = v as Cls; } catch { /* */ }
+if (CLASSES.includes(q.get('clase') as Cls)) cls = q.get('clase') as Cls;
 
 type Mode = 'title' | 'play' | 'pause' | 'clear' | 'dead';
 let mode: Mode = 'title';
@@ -44,7 +51,7 @@ let roomStart = structuredClone(s);
 let autoBot: ReturnType<typeof makeBot> | null = null;
 let demoBot = makeBot('full');
 const botQ = q.get('bot') ?? (q.get('auto') ? 'full' : '');
-if (POLICIES.includes(botQ as Policy)) autoBot = makeBot(botQ as Policy);
+if (POLICIES.includes(botQ as Policy)) { autoBot = makeBot(botQ as Policy); cls = policyClass(botQ as Policy) ?? cls; }
 let slowUntil = 0, overAt = 0;
 
 function show(m: Mode) {
@@ -62,8 +69,17 @@ function begin(st: State) {
 }
 function newRun() {
   runSeed = (runSeed * 1103515245 + 12345) & 0x7fffffff;
-  begin(newState(cfg, { seed: runSeed, room: startRoom }));
+  begin(newState(cfg, { seed: runSeed, room: startRoom, cls }));
   show('play');
+}
+// Elegir clase (en el título): cambia los textos, los botones y la partida de fondo
+function setCls(c: Cls, demo = true) {
+  cls = c;
+  try { localStorage.setItem('blunder.cls', c); } catch { /* */ }
+  for (const k of CLASSES) $('cls-' + k).setAttribute('aria-checked', String(k === c));
+  $('keyhelp').textContent = KEY_HELPS[c];
+  for (const el of document.querySelectorAll<HTMLElement>('[data-cls]')) el.hidden = el.dataset.cls !== c;
+  if (demo && mode === 'title') title();
 }
 function nextRoom() {
   const r = s.dir.room + 1;
@@ -72,7 +88,7 @@ function nextRoom() {
 }
 function title() {
   demoBot = makeBot('full');
-  begin(newState(cfg, { seed: (Math.random() * 1e6) | 0, room: 1 + (Math.random() * 2 | 0) }));
+  begin(newState(cfg, { seed: (Math.random() * 1e6) | 0, room: 1 + (Math.random() * 2 | 0), cls }));
   show('title');
 }
 const pause = () => { if (mode === 'play') { show('pause'); syncLogs(); } else if (mode === 'pause' && menu.isOpen() === false) show('play'); };
@@ -105,7 +121,7 @@ function checkOver(now: number) {
 const dStats = (a: Stats, b: Stats, k: keyof Stats) => (a[k] as number) - (b[k] as number);
 function roomLog(why: boolean) {
   const ns = s.notes.filter(n => n.room === s.dir.room && (ui.NOTE_BLACK || n.side === 'b'));
-  return ns.length ? ns.map(n => noteHtml(n, why)).join('') : '<div class="help">Todavía nada.</div>';
+  return ns.length ? ns.map(n => noteHtml(n, why, s.hero.cls)).join('') : '<div class="help">Todavía nada.</div>';
 }
 // Los registros de pausa, sala limpia y derrota siguen la visibilidad elegida (OCULTA los esconde; el análisis al
 // morir queda) y se rehacen al cambiar los ajustes con la pantalla abierta
@@ -118,10 +134,14 @@ function showClear() {
   const st = s.stats, s0 = s.stats0, d = s.dir, p = s.hero;
   const mine = s.notes.filter(n => n.room === d.room);
   $('ctitle').textContent = `SALA ${d.room + 1} LIMPIA`;
+  const verbs = p.cls === 'caballo'
+    ? [['saltos', dStats(st, s0, 'jumps')], ['cortes', dStats(st, s0, 'cuts')], ['saltos al vacío', dStats(st, s0, 'voids')], ['lanzamientos que pegaron', dStats(st, s0, 'throwHits')],
+      ['desgarros', dStats(st, s0, 'takes')], ['frenesís', dStats(st, s0, 'frenzies')], ['espinas', dStats(st, s0, 'thorns')]]
+    : [['parries perfectos', dStats(st, s0, 'perfect')], ['esquivas perfectas', dStats(st, s0, 'pdodges')], ['derribos', dStats(st, s0, 'takes')], ['espinas', dStats(st, s0, 'thorns')]];
   $('cstats').innerHTML = [
     ['tiempo', `${(s.t / HZ).toFixed(0)} s`], ['vida', `${Math.ceil(p.hp)} / ${p.hpMax}`], ['daño recibido', dStats(st, s0, 'taken').toFixed(0)],
-    ['parries perfectos', dStats(st, s0, 'perfect')], ['esquivas perfectas', dStats(st, s0, 'pdodges')], ['derribos', dStats(st, s0, 'takes')],
-    ['golpes al aire', dStats(st, s0, 'whiffs')], ['blunders (cobrados)', `${dStats(st, s0, 'blunders')} (${dStats(st, s0, 'captures') + dStats(st, s0, 'promos')})`],
+    ...verbs, ['golpes al aire', dStats(st, s0, 'whiffs')], ['anclado', dStats(st, s0, 'anchored')],
+    ['blunders (cobrados)', `${dStats(st, s0, 'blunders')} (${dStats(st, s0, 'captures') + dStats(st, s0, 'promos')})`],
     ['fiado', d.fiado], ['oro', p.gold], ['! / ?', `${mine.filter(n => n.side === 'b' && n.ann.startsWith('!')).length} / ${mine.filter(n => n.side === 'b' && n.ann.startsWith('?')).length}`],
     ['al empezar la próxima', `+${Math.round(cfg.REST_HEAL * 100)} % de vida`],
   ].map(([k, v]) => `<div>${k}: <b>${v}</b></div>`).join('');
@@ -131,11 +151,15 @@ function showClear() {
 function showDead() {
   const st = s.stats, w = worstNote(s.notes), lastHit = [...s.notes].reverse().find(n => n.side === 'b' && n.cost > 0);
   const an = (title: string, n: typeof w) => n ? `<div class="analysis"><div>${title}: <b>${n.txt}</b> <b class="${n.ann === '??' ? 'q2' : 'q1'}">${n.ann}</b> <span class="help">(−${n.cost} de vida, sala ${n.room + 1}, ${(n.t / HZ).toFixed(0)} s)</span></div>${n.why ? `<div class="why">Lo que pedía: ${n.why}</div>` : ''}</div>` : '';
-  $('analysis').innerHTML = (w ? an('Tu peor jugada', w) : '<div class="analysis">No regalaste nada: te ganaron por desgaste. Derribá antes y cobrá los blunders.</div>') +
+  const C = s.hero.cls === 'caballo';
+  const none = C ? 'No regalaste nada: te ganaron por desgaste. Cortá más (saltá sobre lo BLANCO) y cobrá los blunders.' : 'No regalaste nada: te ganaron por desgaste. Derribá antes y cobrá los blunders.';
+  $('analysis').innerHTML = (w ? an('Tu peor jugada', w) : `<div class="analysis">${none}</div>`) +
     (lastHit && lastHit !== w ? an('El golpe final', lastHit) : '');
   $('dstats').innerHTML = [
-    ['llegaste a la sala', s.dir.room + 1], ['salas limpias', st.rooms], ['piezas', st.kills], ['parries perfectos', st.perfect],
-    ['esquivas perfectas', st.pdodges], ['derribos', st.takes], ['blunders (cobrados)', `${st.blunders} (${st.captures + st.promos})`], ['oro', s.hero.gold],
+    ['llegaste a la sala', s.dir.room + 1], ['salas limpias', st.rooms], ['piezas', st.kills],
+    ...(C ? [['cortes', st.cuts], ['saltos al vacío', st.voids], ['lanzamientos que pegaron', st.throwHits], ['desgarros', st.takes], ['frenesís', st.frenzies]]
+      : [['parries perfectos', st.perfect], ['esquivas perfectas', st.pdodges], ['derribos', st.takes]]),
+    ['espinas', st.thorns], ['blunders (cobrados)', `${st.blunders} (${st.captures + st.promos})`], ['oro', s.hero.gold],
   ].map(([k, v]) => `<div>${k}: <b>${v}</b></div>`).join('');
   syncLogs();
   show('dead');
@@ -151,7 +175,7 @@ const K = {
   ctl: uiKeys('STICK_SIZE', 'BTN_SIZE', 'STICK_DEAD', 'LEFTY', 'FS_AUTO'),
   notes: uiKeys('NOTE_LINES', 'NOTE_SIZE', 'NOTE_WIDTH', 'NOTE_OPACITY', 'NOTE_BLACK', 'NOTE_FOLD'),
   view: uiKeys('CAM_H', 'CAM_ELEV', 'SHADOWS', 'SHAKE', 'SLOWMO', 'DMG_NUMS', 'BARS', 'SOUND'),
-  hero: simKeys('RUN', 'REST_HEAL'), foes: simKeys('FOE_HP', 'OPEN_T'), dir: simKeys('BANK', 'FIADO'), back: simKeys('BEHIND_E', 'REWARD_K'),
+  hero: simKeys('RUN', 'REST_HEAL'), cab: simKeys('C_RUN', 'FRENZY_T'), foes: simKeys('FOE_HP', 'ANCHOR_R'), dir: simKeys('BANK', 'FIADO'), back: simKeys('BEHIND_E', 'REWARD_K'),
 };
 const SECTIONS: Section[] = [
   { id: 'notes', label: 'PARTIDA ANOTADA', reset: () => { resetUi(K.notes)(); S.notes = 'siempre', S.pos = 'der', S.folded = false; }, fields: [
@@ -163,13 +187,15 @@ const SECTIONS: Section[] = [
     { rows: UI_RANGES, keys: K.notes, vals: uvals },
   ] },
   { id: 'ctl', label: 'CONTROLES', reset: resetUi(K.ctl), fields: [
-    { title: 'Teclado, ratón y mando', note: `${KEY_HELP}. Mando: stick izq. mueve, der. apunta; X golpe, LB/RB guardia, A paso, B derribo.` },
+    { title: 'El Alfil: teclado, ratón y mando', note: `${KEY_HELPS.alfil}. ${PAD_HELPS.alfil}` },
+    { title: 'El Caballo: teclado, ratón y mando', note: `${KEY_HELPS.caballo}. ${PAD_HELPS.caballo}` },
     { title: 'Táctil', note: 'El joystick es fijo: donde tocás es la dirección. Deslizar de un botón a otro aprieta el nuevo.' },
     { rows: UI_RANGES, keys: K.ctl, vals: uvals },
   ] },
   { id: 'view', label: 'VISTA', reset: resetUi(K.view), fields: [{ rows: UI_RANGES, keys: K.view, vals: uvals }] },
-  { id: 'hero', label: 'ALFIL', reset: resetSim(K.hero), fields: [{ title: 'El Alfil (sin calibrar)', note: 'Cambian la sim en vivo. «copiar JSON» lleva los valores a params.ts.' }, { rows: RANGES, keys: K.hero, vals }] },
-  { id: 'foes', label: 'PIEZAS', reset: resetSim(K.foes), fields: [{ rows: RANGES, keys: K.foes, vals }] },
+  { id: 'hero', label: 'ALFIL', reset: resetSim(K.hero), fields: [{ title: 'El Alfil (sin calibrar)', note: 'Cambian la sim en vivo. «copiar JSON» lleva los valores a params.ts. La fatiga del PASO (DD-18) empieza apagada.' }, { rows: RANGES, keys: K.hero, vals }] },
+  { id: 'cab', label: 'CABALLO', reset: resetSim(K.cab), fields: [{ title: 'El Caballo (sin calibrar)', note: 'El Hambre consume la vida con piezas en la sala; cada golpe la devuelve. La vida y la recarga del SALTO se fijan al empezar la sala.' }, { rows: RANGES, keys: K.cab, vals }] },
+  { id: 'foes', label: 'PIEZAS', reset: resetSim(K.foes), fields: [{ title: 'Nivel 0 y las contras', note: 'Erizo, Fuego Fatuo y Ancla salen desde la sala 4 (el Ancla, desde la 5).' }, { rows: RANGES, keys: K.foes, vals }] },
   { id: 'dir', label: 'CONTRINCANTE', reset: resetSim(K.dir), fields: [{ title: 'Reserva, mesa y ritmo', note: 'La reserva y la mesa se fijan al empezar cada sala.' }, { rows: RANGES, keys: K.dir, vals }] },
   { id: 'back', label: 'REMONTADA', reset: resetSim(K.back), fields: [{ title: 'Blunders', note: 'Con la evaluación por debajo de «abajo desde» durante «abajo durante», cada 4 s tira la probabilidad.' }, { rows: RANGES, keys: K.back, vals }] },
 ];
@@ -194,6 +220,7 @@ const openMenu = (tab?: string) => { if (mode === 'play') show('pause'); menu.op
 
 // Botones de las pantallas
 $('play').onclick = () => { audio.unlock(); autoFs(); newRun(); };
+for (const k of CLASSES) $('cls-' + k).onclick = () => setCls(k);
 $('howbtn').onclick = () => { $('how').hidden = !$('how').hidden; };
 $('setbtn').onclick = () => openMenu();
 $('resume').onclick = () => show('play');
@@ -234,8 +261,14 @@ function draw(dt: number) {
     document.body.style.setProperty('--ss', String(ui.STICK_SIZE / 100));
     hud.update(s, cfg);
     hud.draw(g, s, cfg, view, dt);
-    const p = s.hero, tg = s.over ? null : takeTarget(s, cfg);
-    touch.draw(g, tg ? (tg.st === 'roto' ? 1 : 2) : 0, p.free, s.t < p.guardLag, Math.max(0, (p.dodgeCd - s.t) / Math.max(1, sec(cfg.DODGE_CD))));
+    const p = s.hero, tg = s.over ? null : takeTarget(s, cfg), C = p.cls === 'caballo';
+    const prey = C && p.prey >= 0 && s.t >= p.dodgeCd ? s.foes.find(f => f.id === p.prey) : undefined;
+    touch.draw(g, {
+      cls: p.cls, take: tg ? (tg.st === 'roto' ? 1 : 2) : 0, free: p.free, guardLag: s.t < p.guardLag,
+      dodgeCd: Math.max(0, (p.dodgeCd - s.t) / Math.max(1, sec(C ? cfg.JUMP_CD : cfg.DODGE_CD))),
+      prey: prey ? (prey.st === 'wind' && !isRed(prey) && prey.kind !== 'erizo' ? 2 : 1) : 0,
+      frenzy: p.frenzy, frenzied: frenzied(s), hold: p.act === A.HOLD,
+    });
   }
 }
 function frame(now: number) {
@@ -254,6 +287,7 @@ function frame(now: number) {
   }
   draw(running ? real * scale : 0);
 }
+setCls(cls, false);
 title();
 if (q.has('sala') || q.has('auto') || q.has('bot')) newRun();
 requestAnimationFrame(frame);
@@ -263,7 +297,8 @@ Object.assign(window, {
   __blunder: {
     state: () => s, cfg, ui, view, hud, menu,
     mode: () => mode,
-    start: (room = 0, seed?: number) => { if (seed !== undefined) runSeed = seed; begin(newState(cfg, { seed: seed ?? runSeed, room })); show('play'); },
+    start: (room = 0, seed?: number, c?: Cls) => { if (c) setCls(c, false); if (seed !== undefined) runSeed = seed; begin(newState(cfg, { seed: seed ?? runSeed, room, cls })); show('play'); },
+    cls: (c?: Cls) => { if (c) setCls(c); return cls; },
     // n cuadros sin rAF (la entrada fija o una función por cuadro) y un dibujo al final
     advance(n: number, inp?: Partial<Input> | ((k: number) => Partial<Input>)) {
       for (let k = 0; k < n && !s.over; k++) {
@@ -273,7 +308,7 @@ Object.assign(window, {
       draw(Math.min(1, n / HZ));
       return s;
     },
-    auto: (on: boolean | Policy = true) => { autoBot = on ? makeBot(on === true ? 'full' : on) : null; },
+    auto: (on: boolean | Policy = true) => { autoBot = on ? makeBot(on === true ? 'full' : on) : null; },  // una política de la otra clase no juega bien
     clear: () => showClear(), dead: () => showDead(), title, nextRoom,
   },
 });

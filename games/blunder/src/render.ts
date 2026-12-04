@@ -1,14 +1,18 @@
-// Render de la prueba en gris (F1): Three.js con cámara ortográfica isométrica fija, primitivas grises, la sala como
+// Render de la prueba en gris (F1–F2): Three.js con cámara ortográfica isométrica fija, primitivas grises, la sala como
 // maqueta flotando en negro y los avisos pintados en el piso con el idioma del juego (BLANCO se para, ROJO se esquiva).
-// Solo dibuja: lee el estado de la sim y sus eventos. El pipeline de 3D pixelado de GRISÚ llega en F5.
+// Las dos clases (el Alfil y el Caballo, que salta en arco y marca su presa) y las contras (el Erizo con sus púas
+// adelante, el Fuego Fatuo que flota y el Ancla con su campo en el piso). Solo dibuja: lee el estado de la sim y sus
+// eventos. El pipeline de 3D pixelado de GRISÚ llega en F5.
 import * as THREE from 'three';
 import { W, H, PILLARS } from './sim/arena.ts';
 import { A, type State, type Foe, type Kind, type Ev } from './sim/state.ts';
 import type { Cfg } from './sim/params.ts';
 import { KINDS, windF, isRed } from './sim/foes.ts';
 import { COMBO, dodgeF, takeTarget } from './sim/hero.ts';
+import { ZCB, heroHeight, frenzied } from './sim/caballo.ts';
+import { grounded } from './sim/combat.ts';
 
-const C = { white: 0xf4f1e8, red: 0xff3b30, gold: 0xf2c14e, calm: 0x7fd8ff, roto: 0xffd23f, mark: 0x9fb4ff, ink: 0x07070b };
+const C = { white: 0xf4f1e8, red: 0xff3b30, gold: 0xf2c14e, calm: 0x7fd8ff, roto: 0xffd23f, mark: 0x9fb4ff, ink: 0x07070b, fz: 0xff8a3c, fatuo: 0xbfffd0, anchor: 0x6f8cff };
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 const ang = (dx: number, dy: number) => Math.atan2(dy, dx);
 
@@ -91,6 +95,34 @@ function foeModel(kind: Kind): FoeView {
     case 'flor': { const m = M(0x8a5e7a); g.add(mesh(new THREE.CylinderGeometry(0.2, 0.35, 1.2, 10), m, 0, 0.6)); for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2, p = mesh(new THREE.BoxGeometry(0.7, 0.08, 0.3), M(0xb06a8e), Math.cos(a) * 0.4, 1.25, Math.sin(a) * 0.4); p.rotation.y = -a; g.add(p); } break; }
     case 'caparazon': { const m = M(0x57606b); g.add(mesh(new THREE.CylinderGeometry(0.55, 0.6, 0.35, 16), m, 0, 0.18)); const dome = mesh(new THREE.SphereGeometry(0.62, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), M(0x4a525c), 0, 0.3); g.add(dome); top = dome; break; }
     case 'tirador': { const m = M(0x7a6d5b); g.add(mesh(new THREE.BoxGeometry(0.4, 1.3, 0.4), m, 0, 0.65), mesh(new THREE.BoxGeometry(0.15, 0.12, 0.9), M(0x5a4f42), 0.25, 1.0)); break; }
+    case 'erizo': { // cúpula baja con las púas solo adelante (+x): por la espalda es liso
+      const m = M(0x6b5f55), sp = M(0xcfc6b4);
+      g.add(mesh(new THREE.SphereGeometry(0.5, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), m, 0, 0.05));
+      for (let i = -2; i <= 2; i++) for (let j = 0; j < 2; j++) {
+        const a = i * 0.32, h = 0.2 + j * 0.25, cone = mesh(new THREE.ConeGeometry(0.06, 0.42, 5), sp, Math.cos(a) * 0.42, h, Math.sin(a) * 0.42);
+        cone.rotation.z = -Math.PI / 2 + 0.25 * j, cone.rotation.y = -a;
+        g.add(cone);
+      }
+      break;
+    }
+    case 'fatuo': { // una llama que flota
+      const m = M(0x9fd9b0);
+      const core = mesh(new THREE.SphereGeometry(0.26, 14, 10), m, 0, 0.75);
+      const tip = mesh(new THREE.ConeGeometry(0.18, 0.45, 10), m, -0.12, 1.05);
+      tip.rotation.z = 0.5;
+      const glow = new THREE.Group(); glow.add(core, tip);
+      g.add(glow); top = glow;
+      break;
+    }
+    case 'ancla': { // bloque pesado con el ancla clavada y la cadena
+      const m = M(0x4c5563), ir = M(0x353b45);
+      g.add(mesh(new THREE.BoxGeometry(0.95, 0.75, 0.95), m, 0, 0.38));
+      g.add(mesh(new THREE.CylinderGeometry(0.07, 0.07, 1.1, 8), ir, 0, 1.2));
+      const arm = mesh(new THREE.TorusGeometry(0.32, 0.06, 6, 16, Math.PI), ir, 0, 0.95);
+      arm.rotation.z = Math.PI;
+      g.add(arm, mesh(new THREE.TorusGeometry(0.12, 0.04, 6, 12), ir, 0, 1.82));
+      break;
+    }
   }
   return { g, body, top, flash: 0, born: 0 };
 }
@@ -104,7 +136,7 @@ export class View {
   viewH = 12; elev = 52; az = 45;
   target = new THREE.Vector3(W / 2, 0, H / 2);
   shake = 0;
-  hero = new THREE.Group(); heroBody: THREE.MeshStandardMaterial; heroCrown: THREE.Group; ghosts: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>[] = [];
+  hero = new THREE.Group(); alfil = new THREE.Group(); caballo = new THREE.Group(); heroBody: THREE.MeshStandardMaterial; heroCrown: THREE.Group; ghosts: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>[] = [];
   pips: THREE.Mesh[] = [];
   foes = new Map<number, FoeView>();
   balls: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>[] = [];
@@ -129,10 +161,23 @@ export class View {
     this.scene.add(sun, sun.target);
     for (const [x, z] of [[4, 0.5], [W - 4, 0.5], [0.5, H / 2]]) { const l = new THREE.PointLight(0xffa860, 6, 9, 1.6); l.position.set(x, 2.2, z); this.scene.add(l); }
     this.buildRoom();
-    // El héroe: el Alfil (cuerpo claro, mitra en punta, nariz que marca a dónde mira)
+    // El héroe: el Alfil (cuerpo claro, mitra en punta, nariz que marca a dónde mira) o el Caballo (la cabeza de la
+    // pieza de ajedrez: cuello inclinado, hocico hacia adelante, orejas y crin oscura)
     const hm = this.heroBody = new THREE.MeshStandardMaterial({ color: 0xe8e2d0, roughness: 0.7 });
-    this.hero.add(mesh(new THREE.CylinderGeometry(0.28, 0.38, 0.95, 16), hm, 0, 0.48), mesh(new THREE.SphereGeometry(0.24, 16, 12), hm, 0, 1.18),
+    this.alfil.add(mesh(new THREE.CylinderGeometry(0.28, 0.38, 0.95, 16), hm, 0, 0.48), mesh(new THREE.SphereGeometry(0.24, 16, 12), hm, 0, 1.18),
       mesh(new THREE.ConeGeometry(0.2, 0.42, 14), hm, 0, 1.52), mesh(new THREE.BoxGeometry(0.2, 0.12, 0.14), mat(0x3a3440), 0.3, 0.95));
+    {
+      const dark = mat(0x3a3440), neck = mesh(new THREE.BoxGeometry(0.42, 0.85, 0.36), hm, 0.02, 0.9);
+      neck.rotation.z = -0.35;
+      const head = mesh(new THREE.BoxGeometry(0.62, 0.3, 0.32), hm, 0.28, 1.28);
+      head.rotation.z = -0.25;
+      const mane = mesh(new THREE.BoxGeometry(0.12, 0.8, 0.12), dark, -0.18, 1.05);
+      mane.rotation.z = -0.35;
+      this.caballo.add(mesh(new THREE.CylinderGeometry(0.36, 0.44, 0.36, 18), hm, 0, 0.18), neck, head, mane,
+        mesh(new THREE.ConeGeometry(0.07, 0.2, 6), hm, 0.08, 1.52, 0.1), mesh(new THREE.ConeGeometry(0.07, 0.2, 6), hm, 0.08, 1.52, -0.1),
+        mesh(new THREE.BoxGeometry(0.08, 0.08, 0.36), dark, 0.42, 1.34));
+    }
+    this.hero.add(this.alfil, this.caballo);
     this.heroCrown = crownMesh(), this.heroCrown.position.y = 1.95, this.heroCrown.visible = false;
     this.hero.add(this.heroCrown);
     for (let k = 0; k < 6; k++) { const p = mesh(new THREE.OctahedronGeometry(0.09), new THREE.MeshBasicMaterial({ color: C.calm })); p.visible = false; this.pips.push(p); this.hero.add(p); }
@@ -254,6 +299,23 @@ export class View {
         case 'promo': this.burst(x, y, 40, C.gold, 12, 8, 1); this.wave(x, y, 0.5, 7, 0.7, C.gold); this.shake = Math.max(this.shake, 0.4); break;
         case 'escape': case 'crownLost': this.wave(x, y, 0.4, 2, 0.5, 0x8a8f99); break;
         case 'dead': this.burst(x, y, 30, C.red, 6, 6, 1, 0.12); this.shake = 0.5; break;
+        // El Caballo y las contras
+        case 'jump': this.burst(x, y, 8, 0x8a8478, 3, 1.5, 0.35, 0.08); break;
+        case 'land': if (e.void) this.wave(x, y, 0.3, 1.4, 0.35, 0x8a8f99); else { this.burst(x, y, 10, 0x8a8478, 5, 2, 0.4, 0.1); this.shake = Math.max(this.shake, 0.12); } break;
+        case 'cut': this.burst(x, y, 22, C.gold, 10, 5, 0.6); this.wave(x, y, 0.4, 2.6, 0.4, C.gold); this.shake = Math.max(this.shake, 0.25); break;
+        case 'thorns': this.burst(x, y, 12, 0xcfc6b4, 8, 3, 0.35, 0.06); this.wave(x, y, 0.3, 1.2, 0.25, C.red); break;
+        case 'blink': this.wave(e.x0 as number, e.y0 as number, 0.2, 1.4, 0.4, C.fatuo); this.wave(x, y, 1.4, 0.2, 0.4, C.fatuo); this.burst(e.x0 as number, e.y0 as number, 10, C.fatuo, 3, 4, 0.5, 0.07); break;
+        case 'slip': this.burst(x, y, 6, 0x9aa0aa, 4, 2, 0.3, 0.07); break;
+        case 'grab': this.burst(x, y, 6, C.white, 3, 4, 0.3, 0.07); break;
+        case 'grabMiss': this.burst(x, y, 4, 0x8a8478, 2, 1, 0.25, 0.06); break;
+        case 'impact': this.burst(x, y, 20, C.gold, 9, 5, 0.5, 0.11); this.wave(x, y, 0.3, 2, 0.35, C.white); this.shake = Math.max(this.shake, 0.3); break;
+        case 'slam': this.burst(x, y, 12, 0x9aa0aa, 6, 3, 0.4, 0.1); this.shake = Math.max(this.shake, 0.15); break;
+        case 'rip': this.burst(x, y, 24, C.gold, 10, 6, 0.6); this.wave(x, y, 0.4, 2.8, 0.4, C.gold); this.shake = Math.max(this.shake, 0.25); break;
+        case 'tear': this.burst(x, y, 14, 0x9aa0aa, 6, 4, 0.5, 0.1); this.wave(x, y, 0.3, 1.8, 0.35, C.anchor); break;
+        case 'flip': this.wave(x, y, 0.3, 1.8, 0.35, C.white); this.burst(x, y, 10, 0xbfc6d0, 6, 5, 0.4, 0.08); break;
+        case 'frenzy': this.burst(x, y, 30, C.fz, 10, 6, 0.7); this.wave(x, y, 0.4, 3.4, 0.45, C.fz); this.shake = Math.max(this.shake, 0.35); break;
+        case 'swat': this.burst(x, y, 6, C.white, 5, 2, 0.25, 0.05); break;
+        case 'anchored': this.wave(x, y, 0.3, 1.2, 0.3, C.anchor); break;
       }
     }
   }
@@ -273,14 +335,35 @@ export class View {
     this.cam.updateMatrixWorld();
 
     // Héroe
-    const e = t - p.actT;
-    this.hero.position.set(p.x, 0, p.y);
+    const e = t - p.actT, CB = p.cls === 'caballo', fz = CB && frenzied(s), hh = CB ? heroHeight(s, c) : 0;
+    this.alfil.visible = !CB, this.caballo.visible = CB;
+    this.hero.position.set(p.x, hh, p.y);
     this.hero.rotation.y = -ang(p.fx, p.fy);
-    const inv = t < p.invT && p.act !== A.DODGE && p.act !== A.TAKE && p.act !== A.COUNTER;
+    const inv = t < p.invT && p.act !== A.DODGE && p.act !== A.TAKE && p.act !== A.COUNTER && p.act !== A.JUMP && p.act !== A.ROAR;
     this.hero.visible = !(inv && Math.floor(t / 4) % 2 === 0) || s.over === 'dead';
-    this.heroBody.emissive.setHex(p.act === A.COUNTER || p.act === A.TAKE ? C.gold : p.act === A.HURT ? C.red : 0x000000);
-    this.heroBody.emissiveIntensity = p.act === A.HURT ? 0.6 : 0.4;
-    this.hero.scale.set(1, p.act === A.GUARD ? 0.92 : 1, 1);
+    this.heroBody.emissive.setHex(p.act === A.COUNTER || p.act === A.TAKE ? C.gold : p.act === A.HURT ? C.red : fz || p.act === A.ROAR ? C.fz : 0x000000);
+    this.heroBody.emissiveIntensity = p.act === A.HURT ? 0.6 : fz ? 0.35 + 0.2 * Math.sin(t / 3) : 0.4;
+    this.hero.scale.set(1, p.act === A.GUARD ? 0.92 : p.act === A.HOLD ? 0.94 : 1, 1);
+    if (CB) {
+      // La sombra en el piso mientras vuela y la marca de dónde cae
+      if (hh > 0.02) this.decals.add('disc', () => G.disc(), p.x, p.y, 0, C.ink, 0.45, 0.45 - hh * 0.12, 0.45 - hh * 0.12);
+      if (p.act === A.JUMP && hh > 0) this.decals.add('ring0.08', () => G.ring(0.08), p.jx, p.jy, 0, fz ? C.fz : C.calm, 0.8, 0.6, 0.6);
+      // La presa del SALTO: dorada si avisa BLANCO (saltarle encima la corta), celeste si no
+      const prey = p.prey >= 0 && t >= p.dodgeCd && (p.act === A.NONE || p.act === A.ATK) ? s.foes.find(f => f.id === p.prey) : undefined;
+      if (prey) {
+        const cut = prey.st === 'wind' && !isRed(prey) && prey.kind !== 'erizo';
+        this.decals.add('ring0.12', () => G.ring(0.12), prey.x, prey.y, t / 15, cut ? C.gold : C.calm, cut ? 0.95 : 0.55, prey.r + 0.4, prey.r + 0.4);
+      }
+      // ZARPAZO: barrido de 160°; el cuarto rastrilla más lejos
+      if (p.act === A.ATK) {
+        const cb = ZCB[p.combo], last = p.combo === 3;
+        if (e >= cb.st - 1 && e < cb.st + cb.ac + 3) {
+          const fade = e < cb.st + cb.ac ? 0.85 : 0.85 * (1 - (e - cb.st - cb.ac) / 3);
+          this.decals.add('claw' + p.combo, () => G.sector(c.Z_REACH * (last ? 1.15 : 1), 160, 0.3), p.x, p.y, -ang(p.dx, p.dy) + (p.combo % 2 ? 0.15 : -0.15), last ? C.gold : C.white, fade, 1, 1, 0.3);
+        }
+      }
+      if (p.act === A.GRAB && e < 10) this.decals.add('grab', () => G.sector(c.GRAB_R, 70, 0.3), p.x, p.y, -ang(p.dx, p.dy), C.white, 0.5 * (1 - e / 10), 1, 1, 0.3);
+    }
     if (s.over === 'dead') this.hero.rotation.z = Math.min(Math.PI / 2, (t - s.overT) / 20);
     else this.hero.rotation.z = 0;
     this.heroCrown.visible = p.carry, this.heroCrown.rotation.y += dt * 3;
@@ -305,11 +388,11 @@ export class View {
     // Estela del paso y del derribo
     this.trail.unshift([p.x, p.y]);
     this.trail.length = 12;
-    const ghosting = p.act === A.DODGE && e < dodgeF(c) + 4 || p.act === A.TAKE || p.act === A.COUNTER && e < 6;
+    const ghosting = p.act === A.DODGE && e < dodgeF(c) + 4 || p.act === A.TAKE || p.act === A.COUNTER && e < 6 || p.act === A.JUMP && hh > 0;
     this.ghosts.forEach((g, i) => {
       const q = this.trail[(i + 1) * 2];
       g.visible = ghosting && !!q;
-      if (q) g.position.set(q[0], 0.7, q[1]), g.material.opacity = 0.35 * (1 - i / 4), g.material.color.setHex(p.act === A.TAKE ? C.gold : C.calm);
+      if (q) g.position.set(q[0], 0.7 + hh * 0.6, q[1]), g.material.opacity = 0.35 * (1 - i / 4), g.material.color.setHex(p.act === A.TAKE ? C.gold : fz ? C.fz : C.calm);
     });
     // Alcance del derribo y su objetivo
     const tgt = s.over ? null : takeTarget(s, c);
@@ -332,6 +415,13 @@ export class View {
     }
     for (const [id, v] of this.foes) if (!seen.has(id)) { disposeModel(this.root, v.g); this.foes.delete(id); }
 
+    // El campo de cada Ancla: ahí no hay SALTO ni PASO (apagado mientras está ROTA)
+    for (const f of s.foes) {
+      if (f.kind !== 'ancla' || !grounded(f) || f.st === 'roto') continue;
+      const inside = Math.hypot(p.x - f.x, p.y - f.y) <= c.ANCHOR_R;
+      this.decals.add('ring0.03', () => G.ring(0.03), f.x, f.y, 0, C.anchor, inside ? 0.85 : 0.5, c.ANCHOR_R, c.ANCHOR_R);
+      this.decals.add('disc', () => G.disc(), f.x, f.y, 0, C.anchor, inside ? 0.12 : 0.06, c.ANCHOR_R, c.ANCHOR_R);
+    }
     // Cruces donde van a caer piezas
     for (const m of s.marks) {
       const k = Math.min(1, (t - m.t0) / Math.max(1, m.at - m.t0)), col = m.kind === 'colgada' ? C.gold : C.mark, pulse = 0.55 + 0.35 * Math.sin(t / 4);
@@ -395,6 +485,11 @@ export class View {
     const t = s.t, d = KINDS[f.kind], el = t - f.stT;
     v.g.position.set(f.x, 0, f.y);
     v.g.rotation.y = -ang(f.dx, f.dy);
+    v.g.rotation.x = 0;
+    // En las manos del Caballo va en alto; lanzada, gira en el aire
+    if (f.st === 'held') v.g.position.y = 1.35 + 0.05 * Math.sin(t / 4), v.g.rotation.x = 0.5;
+    if (f.st === 'thrown') v.g.position.y = 0.7, v.g.rotation.x = el * 0.5;
+    if (f.kind === 'fatuo' && v.top) v.top.position.y = 0.12 * Math.sin(t / 9 + f.id);
     // Aparece creciendo; muere hundiéndose
     let sc = 1;
     if (f.st === 'spawn') sc = Math.min(1, el / 18);
@@ -410,6 +505,7 @@ export class View {
     if (f.st === 'act') em = red ? C.red : C.white, ei = 1.2;
     if (f.st === 'roto') em = C.roto, ei = 0.5 + 0.4 * Math.sin(t / 3);
     if (f.kind === 'colgada') em = C.gold, ei = 0.5;
+    if (f.kind === 'fatuo' && f.st !== 'wind' && f.st !== 'act') em = C.fatuo, ei = 0.5 + 0.2 * Math.sin(t / 5);
     if (v.flash > 0) em = C.white, ei = Math.max(ei, v.flash);
     for (const m of v.body) m.emissive.setHex(em), m.emissiveIntensity = ei;
     if (f.kind === 'caparazon' && v.top) { // la cúpula se levanta abierta; más dura, más oscura
