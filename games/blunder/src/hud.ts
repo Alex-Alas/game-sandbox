@@ -79,7 +79,7 @@ export class Hud {
     for (const e of evs) {
       const x = e.x as number, y = e.y as number;
       switch (e.k) {
-        case 'hit': if (ui.DMG_NUMS) this.float(x, y, 1.6, e.armor ? `${e.dmg}` : `${e.dmg}`, e.armor ? '#8d939e' : '#f4f1e8', false); break;
+        case 'hit': if (ui.DMG_NUMS) this.float(x, y, 1.6, `${e.dmg}`, e.armor ? '#8d939e' : '#f4f1e8', false); break; // blindado: gris
         case 'hurt': if (ui.DMG_NUMS) this.float(x, y, 2, `-${e.dmg}`, '#ff3b30', true); break;
         case 'block': if (ui.DMG_NUMS && (e.dmg as number) > 0) this.float(x, y, 2, `-${e.dmg}`, '#c8ccd4', false); break;
         case 'parry': this.float(x, y, 2.3, 'PARRY !', '#7fd8ff', true); break;
