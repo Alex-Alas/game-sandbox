@@ -1,5 +1,6 @@
 // Arnés de BLUNDER! en Node: juega salas con los bots y resume (GDD §11). Sin opciones corre las cuatro políticas de
-// la clase en las salas 1–5 con 8 semillas. node games/blunder/tools/simrun.mjs [--clase alfil|caballo
+// la clase en las salas 1–5 con 8 semillas. Para el Alfil suma una línea con el tiempo lento (s de sim), las contras
+// elegidas, los DESPEJES, los JAQUES, los parries al aire y quién le pega más. node games/blunder/tools/simrun.mjs [--clase alfil|caballo
 // --pol full,golpe --salas 1-5 --semillas 8 --seg 240 --set CLAVE=v,CLAVE=v --json]
 import { cfgOf } from '../src/sim/params.ts';
 import { newState, HZ, CLASSES } from '../src/sim/state.ts';
@@ -47,6 +48,7 @@ function playRoom(pol, room, seed) {
     good: s.notes.filter(n => n.side === 'b' && n.ann.startsWith('!')).length, bad: s.notes.filter(n => n.side === 'b' && n.ann.startsWith('?')).length,
     blunders: st.blunders, cobrados: st.captures + st.promos, fiado: s.dir.fiado, msPerStep: (performance.now() - t0) / steps,
     starved: s.notes.some(n => n.txt === 'Te consumió el Hambre'), thorns: st.thorns, voids: st.voids, cuts: st.cuts, anchored: st.anchored, feints: st.feints,
+    bt: st.bt / HZ, qte: st.qte, shoves: st.shoves, interrupts: st.interrupts, jaques: st.jaques, lags: st.lags, hurtBy: st.hurtBy,
   };
 }
 
@@ -54,12 +56,15 @@ const rows = [];
 for (const pol of pols) for (let room = r0 - 1; room < r1; room++) {
   const rs = Array.from({ length: seeds }, (_, k) => playRoom(pol, room, k + 1));
   const avg = f => rs.reduce((a, r) => a + f(r), 0) / rs.length;
-  const share = {};
+  const share = {}, qte = {}, hurt = {};
   for (const r of rs) for (const [k, v] of Object.entries(r.share)) share[k] = (share[k] ?? 0) + v / rs.length;
+  for (const r of rs) for (const [k, v] of Object.entries(r.qte)) qte[k] = (qte[k] ?? 0) + v / rs.length;
+  for (const r of rs) for (const [k, v] of Object.entries(r.hurtBy)) hurt[k] = (hurt[k] ?? 0) + v / rs.length;
   rows.push({
     pol, sala: room + 1, limpia: avg(r => +r.clear), muere: avg(r => +r.dead), seg: avg(r => r.secs), vidaPerdida: avg(r => r.hpLost),
     good: avg(r => r.good), bad: avg(r => r.bad), blunders: avg(r => r.blunders), cobrados: avg(r => r.cobrados), fiado: avg(r => r.fiado),
     share, ms: avg(r => r.msPerStep), hambre: avg(r => +r.starved), espinas: avg(r => r.thorns), vacio: avg(r => r.voids), cortes: avg(r => r.cuts), anclado: avg(r => r.anchored), amagos: avg(r => r.feints),
+    lento: avg(r => r.bt), qte, hurt, despejes: avg(r => r.shoves), cortados: avg(r => r.interrupts), jaques: avg(r => r.jaques), aire: avg(r => r.lags),
   });
 }
 if (json) console.log(JSON.stringify(rows, null, 1));
@@ -71,6 +76,11 @@ else {
     const sh = Object.entries(r.share).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${pct(v).trim()}`).join(', ');
     const co = `esp ${r.espinas.toFixed(1)} vac ${r.vacio.toFixed(1)} anc ${r.anclado.toFixed(1)}` + (cls === 'caballo' ? ` cor ${r.cortes.toFixed(1)} ham ${pct(r.hambre).trim()}` : ` ama ${r.amagos.toFixed(1)}`);
     console.log(`${r.pol.padEnd(8)} ${String(r.sala).padStart(4)}  ${pct(r.limpia)}  ${pct(r.muere)} ${r.seg.toFixed(0).padStart(4)} ${pct(r.vidaPerdida)} ${r.good.toFixed(1).padStart(4)}/${r.bad.toFixed(1).padEnd(5)} ${r.blunders.toFixed(1)}(${r.cobrados.toFixed(1)})         ${r.fiado.toFixed(1).padStart(4)}  ${co.padEnd(28)} ${sh}`);
+    if (cls === 'alfil') { // el Alfil: tiempo lento, contras elegidas, DESPEJE (avisos cortados), JAQUES y lo que más le pega
+      const q = ['clavada', 'desvio', 'diagonal', 'contra'].map(k => (r.qte[k] ?? 0).toFixed(1)).join('/');
+      const hb = Object.entries(r.hurt).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => `${k} ${v.toFixed(0)}`).join(', ');
+      console.log(`${''.padEnd(14)}lento ${r.lento.toFixed(1)} s · cla/des/dia/sin ${q} · despeje ${r.despejes.toFixed(1)} (cortó ${r.cortados.toFixed(1)}) · jaque ${r.jaques.toFixed(1)} · al aire ${r.aire.toFixed(1)} · le pegan: ${hb}`);
+    }
   }
   console.log(`costo del paso: ${(rows.reduce((a, r) => a + r.ms, 0) / rows.length).toFixed(3)} ms`);
 }

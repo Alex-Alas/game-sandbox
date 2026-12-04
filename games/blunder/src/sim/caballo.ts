@@ -1,5 +1,5 @@
 // El Caballo (GDD §3.2): EMBESTIR. Sin esquiva ni guardia: se defiende atacando.
-// SALTO (ranura PASO) solo cae sobre una presa a JUMP_R (pasa por encima de las demás, invulnerable en el vuelo);
+// SALTO (tercera ranura, la del DESPEJE) solo cae sobre una presa a JUMP_R (pasa por encima de las demás, invulnerable en el vuelo);
 // caer sobre un aviso BLANCO lo CORTA (la pieza queda ROTA), sobre uno ROJO no (superarmadura: hay que saltar a otra).
 // ZARPAZO (ranura GOLPE): combo de 4 rápido. DESGARRO (ranura GUARDIA): agarra lo de adelante; lo liviano lo levanta
 // (mantener) y lo lanza al soltar contra el resto; lo pesado lo desgarra en el lugar (al Caparazón lo da vuelta, al

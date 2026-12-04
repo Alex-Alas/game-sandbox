@@ -1,5 +1,6 @@
 // Pruebas de las contras del Alfil (F2, GDD §4.3): Verdugo (hachazos ROJOS encadenados), Fintero (el primer aviso es
-// un amago) y Enjambre (el parry rinde poco), y cómo el Contrincante reparte las contras entre las dos clases.
+// un amago: soltar la GUARDIA o DESPEJAR ahí se paga) y Enjambre (el parry rinde poco), y cómo el Contrincante reparte
+// las contras entre las dos clases.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cfgOf } from '../src/sim/params.ts';
@@ -35,14 +36,14 @@ test('Verdugo: hachazo ROJO que encadena otro si seguís al alcance; pararlo es 
   assert.ok(s2.notes.some(n => n.ann === '??' && n.txt.includes('ROJO')), 'parar lo ROJO es un ??');
 });
 
-test('Fintero: reaccionar al amago se paga; el golpe de verdad se para', () => {
-  // Ansioso: guardia al final del primer aviso, que es un amago
+test('Fintero: soltar la GUARDIA en el amago se paga; el golpe de verdad se para', () => {
+  // Ansioso: sostiene la guardia en el primer aviso, que es un amago, y la suelta al final
   const s = lab(), p = s.hero, f = spawnFoe(s, c, 'fintero', p.x + 1.5, p.y);
   ready(s, f);
   until(s, () => f.st === 'wind');
   assert.ok(isFeint(f), 'el primer aviso es un amago');
-  const press = f.stT + windF(c, f) - 2;
-  const evs = run(s, 90, (s) => ({ ...NO_INPUT, guard: s.t >= press && s.t < press + 12 }));
+  const rel = f.stT + windF(c, f) - 2;
+  const evs = run(s, 90, (s) => ({ ...NO_INPUT, guard: s.t < rel }));
   assert.ok(evs.some(e => e.k === 'feint'));
   assert.equal(s.stats.feints, 1, 'se comió el amago');
   assert.ok(!evs.some(e => e.k === 'parry'), 'el amago no se para');
@@ -54,33 +55,38 @@ test('Fintero: reaccionar al amago se paga; el golpe de verdad se para', () => {
   ready(s2, f2);
   until(s2, () => f2.st === 'wind' && f2.wn === 1);
   assert.ok(windF(c, f2) < windF(c, { ...f2, wn: 0 }), 'el de verdad avisa más corto');
-  const press2 = f2.stT + windF(c, f2) - 2;
-  const evs2 = run(s2, 60, (s) => ({ ...NO_INPUT, guard: s.t >= press2 }));
-  assert.ok(evs2.some(e => e.k === 'parry'), 'parry perfecto al de verdad');
+  const rel2 = f2.stT + windF(c, f2) - 4;
+  const evs2 = run(s2, 30, (s) => ({ ...NO_INPUT, guard: s.t < rel2 }));
+  assert.ok(evs2.some(e => e.k === 'parry'), 'parry al de verdad');
+  assert.ok(evs2.some(e => e.k === 'qte'), 'y elige la contra');
   assert.equal(p2.hp, p2.hpMax);
   assert.equal(s2.stats.feints, 0);
 });
 
-test('Fintero: el PASO lejos al amago no alcanza, porque después entra', () => {
+test('Fintero: el DESPEJE en el amago no corta nada (lo esquiva) y queda recargando', () => {
   const s = lab(), p = s.hero, f = spawnFoe(s, c, 'fintero', p.x + 1.5, p.y);
   ready(s, f);
   until(s, () => f.st === 'wind');
-  const press = f.stT + windF(c, f) - 4;
-  run(s, 90, (s) => ({ ...NO_INPUT, mx: s.t >= press ? -1 : 0, dodge: s.t >= press && s.t < press + 2 }));
+  const press = f.stT + windF(c, f) - 12;
+  const evs = run(s, 90, (s) => ({ ...NO_INPUT, dodge: s.t === press }));
+  assert.ok(evs.some(e => e.k === 'fooled' && e.id === f.id));
   assert.equal(s.stats.feints, 1);
-  assert.ok(p.hp < p.hpMax, 'lo alcanzó igual');
+  assert.equal(s.stats.interrupts, 0, 'no le cortó nada');
+  assert.ok(p.hp < p.hpMax, 'el golpe de verdad entró');
+  assert.ok(s.notes.some(n => n.ann === '?' && n.txt.includes('amago')));
 });
 
 test('Enjambre: el parry lo aparta sin contra y casi sin Calma; el GOLPE lo mata', () => {
   const s = lab(), p = s.hero, f = spawnFoe(s, c, 'enjambre', p.x + 0.9, p.y);
   ready(s, f);
   until(s, () => f.st === 'wind');
-  const press = f.stT + windF(c, f) - 2;
-  const evs = run(s, 20, (s) => ({ ...NO_INPUT, guard: s.t >= press }));
+  p.calma = 0;
+  const rel = f.stT + windF(c, f) - 3;
+  const evs = run(s, 20, (s) => ({ ...NO_INPUT, guard: s.t < rel }));
   assert.ok(evs.some(e => e.k === 'swatted'), 'lo apartó');
-  assert.ok(!evs.some(e => e.k === 'parry'), 'no es un parry de los buenos');
-  assert.notEqual(p.act, A.COUNTER, 'sin contraataque');
-  assert.ok(p.calma < c.CALMA_PARRY * 0.2, 'casi sin Calma');
+  assert.ok(!evs.some(e => e.k === 'parry' || e.k === 'qte'), 'no es un parry de los buenos: no hay contra que elegir');
+  assert.ok(p.act !== A.COUNTER && p.act !== A.QTE, 'sin contraataque');
+  assert.ok(p.calma < c.CALMA_PARRY * 0.3, 'casi sin Calma');
   assert.equal(p.hp, p.hpMax);
   assert.ok(f.st !== 'dead');
 
@@ -148,18 +154,18 @@ test('el Contrincante no estrena una contra en una jugada mixta: primero su pres
   }
 });
 
-test('Fintero: un PASO en el amago cuenta aunque termine antes de que el amago se resuelva', () => {
+test('Fintero: soltar la GUARDIA en el amago cuenta aunque la ventana se cierre antes de que se resuelva', () => {
   const s = lab(), p = s.hero, f = spawnFoe(s, c, 'fintero', p.x + 1.5, p.y);
   ready(s, f);
   until(s, () => f.st === 'wind');
-  const press = f.stT + windF(c, f) - 20; // ~0,33 s antes: el PASO ya terminó cuando se resuelve
-  const evs = run(s, 40, (s) => ({ ...NO_INPUT, mx: s.t >= press ? -1 : 0, dodge: s.t >= press && s.t < press + 2 }));
+  const rel = f.stT + windF(c, f) - 18; // ~0,3 s antes: la ventana ya se cerró cuando se resuelve
+  const evs = run(s, 40, (s) => ({ ...NO_INPUT, guard: s.t < rel }));
   assert.ok(evs.some(e => e.k === 'feint'));
   assert.equal(s.stats.feints, 1, 'se comió el amago');
-  // Un PASO de antes del aviso no cuenta
+  // Una guardia soltada antes del aviso no cuenta
   const s2 = lab(), p2 = s2.hero, f2 = spawnFoe(s2, c, 'fintero', p2.x + 4, p2.y);
   ready(s2, f2);
-  run(s2, 2, (s, k) => ({ ...NO_INPUT, mx: 1, dodge: k === 0 }));
+  run(s2, 4, (s, k) => ({ ...NO_INPUT, guard: k < 3 }));
   until(s2, () => f2.st === 'wind');
   run(s2, 40);
   assert.equal(s2.stats.feints, 0);

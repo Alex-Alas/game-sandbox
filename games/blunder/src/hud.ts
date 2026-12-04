@@ -1,9 +1,11 @@
-// HUD: vida (con el Hambre del Caballo), Calma y derribos libres (el Caballo: la carga del FRENESÍ), la barra de evaluación, la mesa y la reserva del Contrincante, la partida anotada
+// HUD: vida (con el Hambre del Caballo), Calma (llena: JAQUE; el Caballo: la carga del FRENESÍ), la barra de evaluación, la mesa y la reserva del Contrincante, la partida anotada
 // (plegable, con visibilidad, lugar, tamaño y opacidad en AJUSTES → PARTIDA ANOTADA), sellos grandes (BLUNDER??,
-// ¡PROMOCIÓN!) y, en el lienzo 2D de encima, barras de las piezas, números de daño y flechas a lo que queda fuera.
+// ¡PROMOCIÓN!, ¡JAQUE!) y, en el lienzo 2D de encima, barras de las piezas, números de daño, flechas a lo que queda
+// fuera y lo del Alfil: la pieza fijada, el tiempo lento (viñeta), la ventana del parry y la elección de la contra.
 import type { Cfg } from './sim/params.ts';
 import { A, HZ, type State, type Note, type Ev, type Foe, type Cls } from './sim/state.ts';
-import { active, NAME } from './sim/combat.ts';
+import { active, anchorAt, NAME, qteF } from './sim/combat.ts';
+import { visible as touchShown } from './touch.ts';
 import { onTable } from './sim/director.ts';
 import { ui, S, saveUi } from './settings.ts';
 
@@ -83,7 +85,6 @@ export class Hud {
         case 'hurt': if (ui.DMG_NUMS) this.float(x, y, 2, `-${e.dmg}`, '#ff3b30', true); break;
         case 'block': if (ui.DMG_NUMS && (e.dmg as number) > 0) this.float(x, y, 2, `-${e.dmg}`, '#c8ccd4', false); break;
         case 'parry': this.float(x, y, 2.3, 'PARRY !', '#7fd8ff', true); break;
-        case 'pdodge': this.float(x, y, 2.3, 'ESQUIVA !', '#7fd8ff', true); break;
         case 'takedown': this.float(x, y, 2, e.chain ? 'CADENA !!' : 'DERRIBO !', '#f2c14e', true); break;
         case 'harden': this.float(x, y, 2, 'SE CIERRA ??', '#8d939e', false); break;
         case 'bloom': this.float(x, y, 2.2, 'FLORECIÓ', '#d07aa6', true); break;
@@ -93,7 +94,14 @@ export class Hud {
         case 'promo': this.bigStamp('¡PROMOCIÓN! !!', `+${e.heal} de vida · −${e.cut} de material`, 'st-good'); break;
         case 'escape': this.toast('La pieza colgada se escapó ?'); break;
         case 'crownLost': this.toast('La corona se perdió ?'); break;
-        case 'calma': this.toast(`CALMA: ${s.hero.free} derribos libres ◆`); break;
+        case 'calma': this.toast(touchShown() ? 'Calma llena: JAQUE listo' : 'Calma llena: JAQUE listo (E)'); break;
+        // El Alfil: la contra elegida, el DESPEJE, el JAQUE
+        case 'counter': this.float(x, y, 2.3, e.kind === 'clavada' ? 'CLAVADA !' : e.kind === 'desvio' ? 'DESVÍO !' : 'CONTRA', e.kind === 'contra' ? '#c9cdd4' : '#7fd8ff', e.kind !== 'contra'); break;
+        case 'diagCut': this.float(x, y, 2.3, (e.n as number) > 0 ? `DIAGONAL ×${(e.n as number) + 1}` : 'DIAGONAL !', '#7fd8ff', true); break;
+        case 'interrupt': this.float(x, y, 2.1, 'CORTADO !', '#f2c14e', true); break;
+        case 'parryMiss': this.float(x, y, 1.9, 'AL AIRE', '#8d939e', false); break;
+        case 'bt': if (e.out) this.float(s.hero.x, s.hero.y, 0.4, 'SIN CALMA', '#8d939e', false); break;
+        case 'jaque': this.bigStamp('¡JAQUE!', `${(e.ids as number[]).length} ${(e.ids as number[]).length === 1 ? 'pieza' : 'piezas'}`, 'st-good'); break;
         // El Caballo y las contras
         case 'cut': this.float(x, y, 2.3, '¡CORTE!', '#f2c14e', true); break;
         case 'land': if (e.void) this.float(x, y, 2, 'AL VACÍO ?', '#8d939e', false); break;
@@ -105,7 +113,7 @@ export class Hud {
         case 'tear': this.float(x, y, 2, e.kind === 'ancla' ? 'CADENA ARRANCADA' : 'DESGARRO', '#f4f1e8', true); break;
         case 'rip': this.float(x, y, 2, e.chain ? 'CADENA !!' : 'DESGARRO !', '#f2c14e', true); break;
         case 'swat': this.float(x, y, 1.4, 'ROTO EN EL AIRE', '#f4f1e8', false); break;
-        case 'anchored': this.float(x, y, 2, 'ANCLADO', '#9fb4ff', true); this.toast(s.hero.cls === 'caballo' ? 'En el campo del Ancla no hay SALTO: salí o rompela' : 'En el campo del Ancla no hay PASO: salí, pará o rompela'); break;
+        case 'anchored': this.float(x, y, 2, 'ANCLADO', '#9fb4ff', true); this.toast(s.hero.cls === 'caballo' ? 'En el campo del Ancla no hay SALTO: salí o rompela' : 'En el campo del Ancla no hay DIAGONAL: elegí CLAVADA o DESVÍO'); break;
         case 'frenzyReady': this.toast('FRENESÍ listo: E / FRENESÍ'); break;
         // Las contras del Alfil
         case 'feint': this.float(x, y, 1.9, 'AMAGO', '#d6c8ff', false); break;
@@ -133,12 +141,14 @@ export class Hud {
     const C = p.cls === 'caballo', fz = C && s.t < p.frenzyT;
     this.calma.style.width = `${Math.min(1, fz ? (p.frenzyT - s.t) / (c.FRENZY_T * HZ) : C ? p.frenzy : p.calma) * 100}%`;
     this.calma.parentElement!.classList.toggle('fr', C);
+    this.calma.parentElement!.classList.toggle('full', !C && p.calma >= 1);
+    this.calma.parentElement!.classList.toggle('bt', !C && p.bt);
     // El Hambre: la barra late cuando se está consumiendo y hace rato que no comés
     this.hp.classList.toggle('hunger', C && !fz && !s.over && s.t - p.fedT > 2.5 * HZ && (s.foes.some(active) || s.marks.length > 0));
-    this.free.className = C ? 'fr' : '';
-    this.free.textContent = p.carry ? (C ? '♛ LLEVÁS LA CORONA: solo SALTO' : '♛ LLEVÁS LA CORONA: sin GOLPE') :
+    this.free.className = C ? 'fr' : p.calma >= 1 ? 'full' : '';
+    this.free.textContent = p.carry ? (C ? '♛ LLEVÁS LA CORONA: solo SALTO' : '♛ LLEVÁS LA CORONA: sin GOLPE ni JAQUE') :
       C ? (fz ? `FRENESÍ ${((p.frenzyT - s.t) / HZ).toFixed(1)} s` : p.frenzy >= 1 ? 'FRENESÍ LISTO' : '') :
-      p.free ? `DERRIBOS LIBRES ${'◆'.repeat(p.free)}` : '';
+      p.calma >= 1 ? 'JAQUE LISTO' : p.bt ? 'TIEMPO LENTO' : '';
     // Evaluación: blancas abajo, como la barra de los motores de ajedrez (+ = vas ganando)
     const e = d.eval, k = 0.5 + 0.5 * Math.tanh(e / 4);
     this.evalFill.style.height = `${k * 100}%`;
@@ -222,17 +232,49 @@ export class Hud {
       return true;
     });
     g.globalAlpha = 1;
-    // El héroe: la ventana del parry perfecto como un anillo que se cierra (enseña el tiempo exacto)
-    const p = s.hero;
-    if (p.act === A.GUARD) {
-      const e = s.t - p.actT, pf = Math.round(c.PARRY_PERFECT * HZ);
-      if (e <= pf) {
-        const [hx, hy] = view.project(p.x, 1.2, p.y);
-        g.strokeStyle = '#7fd8ff', g.lineWidth = 3;
-        g.beginPath(); g.arc(hx, hy, 34 * (1 - e / (pf + 1)) + 8, 0, Math.PI * 2); g.stroke();
+    if (s.hero.cls === 'alfil') this.alfil(g, s, c, view);
+    g.restore();
+  }
+
+  // El Alfil: la pieza fijada, el tiempo lento, la ventana del parry (un anillo que se cierra: el tiempo exacto) y la
+  // elección de la contra (las tres, con su tecla, y el tiempo que queda)
+  private alfil(g: CanvasRenderingContext2D, s: State, c: Cfg, view: View) {
+    const p = s.hero, W = innerWidth, H = innerHeight, e = s.t - p.actT;
+    if (p.bt || p.act === A.QTE) { // viñeta fría
+      const gr = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.75);
+      gr.addColorStop(0, '#7fd8ff00'), gr.addColorStop(1, p.act === A.QTE ? '#7fd8ff40' : '#7fd8ff28');
+      g.fillStyle = gr, g.fillRect(0, 0, W, H);
+    }
+    const lf = !s.over && (p.act === A.NONE || p.act === A.ATK || p.act === A.GUARD || p.act === A.PARRY) ? s.foes.find(f => f.id === p.lock && active(f)) : undefined;
+    if (lf) { // la fijada: un triangulito sobre la cabeza
+      const [fx, fy] = view.project(lf.x, 1.95 + lf.r, lf.y);
+      g.fillStyle = '#f4f1e8cc';
+      g.beginPath(); g.moveTo(fx, fy + 6); g.lineTo(fx - 6, fy - 4); g.lineTo(fx + 6, fy - 4); g.fill();
+    }
+    const [hx, hy] = view.project(p.x, 1.2, p.y);
+    if (p.act === A.PARRY) {
+      const k = Math.min(1, e / Math.max(1, c.PARRY_WIN * HZ));
+      g.strokeStyle = '#7fd8ff', g.lineWidth = 3;
+      g.beginPath(); g.arc(hx, hy, 40 * (1 - k) + 8, 0, Math.PI * 2); g.stroke();
+    }
+    if (p.act === A.QTE) {
+      const k = Math.min(1, e / qteF(c)), keys = !touchShown(), off = !!anchorAt(s, c, p.x, p.y);
+      g.strokeStyle = '#7fd8ff', g.lineWidth = 3;
+      g.beginPath(); g.arc(hx, hy, 30, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - k)); g.stroke();
+      const opts: [string, number, number, boolean][] = [
+        [keys ? 'J · CLAVADA' : 'CLAVADA', -100, -14, false],
+        [keys ? 'K · DESVÍO' : 'DESVÍO', 100, -14, false],
+        [keys ? 'ESP · DIAGONAL' : 'DIAGONAL', 0, 64, off],
+      ];
+      g.font = 'bold 14px ui-monospace, monospace';
+      for (const [txt, dx, dy, dim] of opts) {
+        const x = hx + dx, y = hy + dy;
+        g.lineWidth = 4, g.strokeStyle = '#000d';
+        g.strokeText(txt, x, y);
+        g.fillStyle = dim ? '#f4f1e855' : '#7fd8ff';
+        g.fillText(txt, x, y);
       }
     }
-    g.restore();
   }
 
   private foeBars(g: CanvasRenderingContext2D, s: State, c: Cfg, f: Foe, x: number, y: number) {

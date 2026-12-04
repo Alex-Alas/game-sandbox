@@ -1,6 +1,7 @@
-// Pruebas de la sim de BLUNDER! (node --test): determinismo, el idioma de los avisos (BLANCO se para, ROJO no),
-// esquiva, derribo y Calma, las preguntas de las piezas (Brote, Caparazón), el Contrincante (mesa, cruces, fiado,
-// lectura) y la remontada (blunders: pieza colgada y corona).
+// Pruebas de la sim de BLUNDER! (node --test): determinismo, el idioma de los avisos (BLANCO se para, ROJO no), el
+// Alfil (parry al soltar la GUARDIA, la elección de la contra, el tiempo lento, DESPEJE, DERRIBO y JAQUE), las
+// preguntas de las piezas (Brote, Caparazón), el Contrincante (mesa, cruces, fiado, lectura) y la remontada (blunders:
+// pieza colgada y corona).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cfgOf } from '../src/sim/params.ts';
@@ -9,7 +10,8 @@ import { step } from '../src/sim/sim.ts';
 import { spawnFoe, windF, KINDS } from '../src/sim/foes.ts';
 import { onTable, reading, counterOf } from '../src/sim/director.ts';
 import { makeBot, POLICIES } from '../src/sim/bot.ts';
-import { dist, kill } from '../src/sim/combat.ts';
+import { dist, kill, qteF } from '../src/sim/combat.ts';
+import { DIAG_F, DIAG_REC, ULT_STEP, ULT_END } from '../src/sim/hero.ts';
 
 const c = cfgOf();
 // Una sala sin Contrincante (reserva 0): las piezas se ponen a mano
@@ -20,6 +22,14 @@ function lab(o = {}) {
 }
 const run = (s, n, f = () => NO_INPUT) => { const evs = []; for (let k = 0; k < n; k++) { step(s, c, typeof f === 'function' ? f(s, k) : f); evs.push(...s.ev); } return evs; };
 const ready = (s, f) => { while (f.st === 'spawn') step(s, c); };
+// Sostener la GUARDIA desde el aviso y soltarla justo antes del golpe (lead cuadros): el parry. Termina al abrirse la
+// elección de la contra (o a los 3 s).
+const parry = (s, f, lead = 4) => {
+  while (f.st !== 'wind') step(s, c);
+  const rel = f.stT + windF(c, f) - lead, evs = [];
+  for (let k = 0; k < 3 * HZ && s.hero.act !== A.QTE; k++) { step(s, c, { ...NO_INPUT, guard: s.t < rel }); evs.push(...s.ev); }
+  return evs;
+};
 
 test('determinista y el estado va y viene por JSON', () => {
   const play = () => { const s = newState(c, { seed: 3, room: 2 }), bot = makeBot('full'); for (let k = 0; k < 30 * HZ; k++) step(s, c, bot(s, c)); return s; };
@@ -32,17 +42,77 @@ test('determinista y el estado va y viene por JSON', () => {
   assert.equal(back.t, a.t);
 });
 
-test('BLANCO: la GUARDIA a tiempo es parry perfecto, contraataca y rompe al Peón', () => {
+test('BLANCO: soltar la GUARDIA justo antes del golpe es parry; el mundo casi se detiene y la CLAVADA rompe al Peón', () => {
   const s = lab(), p = s.hero, f = spawnFoe(s, c, 'peon', p.x + 1.4, p.y);
   ready(s, f);
-  while (f.st !== 'wind') step(s, c);
-  // la sim resuelve el golpe un cuadro después de que termina el aviso: apretar con margen dentro de la ventana
-  const press = f.stT + windF(c, f) - 2;
-  const evs = run(s, 60, (s) => ({ ...NO_INPUT, guard: s.t >= press }));
+  const evs = parry(s, f);
   assert.ok(evs.some(e => e.k === 'parry'), 'hubo parry');
+  assert.ok(evs.some(e => e.k === 'qte' && e.id === f.id), 'se abre la elección de la contra');
+  assert.equal(p.act, A.QTE);
+  assert.equal(s.scale, c.QTE_SCALE, 'el mundo casi quieto mientras elegís');
   assert.equal(p.hp, p.hpMax, 'no recibió daño');
-  assert.equal(f.st, 'roto', 'la contra le rompió la postura');
-  assert.ok(s.notes.some(n => n.ann === '!' && n.txt.includes('GUARDIA perfecta')));
+  assert.ok(s.notes.some(n => n.ann === '!' && n.txt.startsWith('Parry')));
+  const hp = f.hp;
+  const evs2 = run(s, 30, (s, k) => ({ ...NO_INPUT, atk: k === 0 }));
+  assert.ok(evs2.some(e => e.k === 'counter' && e.kind === 'clavada'));
+  assert.ok(f.hp < hp);
+  assert.equal(f.st, 'roto', 'la CLAVADA le rompió la postura');
+  assert.equal(s.stats.qte.clavada, 1);
+  assert.equal(s.scale, 1, 'y el tiempo vuelve');
+  assert.equal(p.hp, p.hpMax);
+});
+
+test('la contra sin elegir: se va sola, más floja', () => {
+  const s = lab(), p = s.hero, f = spawnFoe(s, c, 'peon', p.x + 1.4, p.y);
+  ready(s, f);
+  parry(s, f);
+  const evs = run(s, qteF(c) + 2);
+  assert.ok(evs.some(e => e.k === 'counter' && e.kind === 'contra'));
+  assert.notEqual(f.st, 'roto', 'no le rompe la postura');
+  assert.equal(s.stats.qte.contra, 1);
+  assert.equal(p.hp, p.hpMax);
+});
+
+test('DESVÍO: el Peón sale despedido contra la pieza de al lado', () => {
+  const s = lab(), p = s.hero, f = spawnFoe(s, c, 'peon', p.x + 1.4, p.y), g = spawnFoe(s, c, 'peon', p.x + 1.6, p.y + 3);
+  ready(s, f), ready(s, g);
+  g.cd = 1e9;
+  parry(s, f);
+  const evs = run(s, 40, (s, k) => ({ ...NO_INPUT, guard: k === 0 }));
+  assert.ok(evs.some(e => e.k === 'counter' && e.kind === 'desvio' && e.to === g.id), 'apuntó a la otra pieza');
+  assert.ok(evs.some(e => e.k === 'hit' && e.id === g.id && e.src === 'desvio'), 'le pegó con el Peón');
+  assert.ok(g.hp < g.hpMax);
+  assert.equal(p.hp, p.hpMax);
+});
+
+test('DIAGONAL: se desliza a la espalda de la pieza y la corta', () => {
+  const s = lab(), p = s.hero, f = spawnFoe(s, c, 'peon', p.x + 1.4, p.y);
+  ready(s, f);
+  parry(s, f);
+  const x0 = p.x, y0 = p.y, fx = f.x, fy = f.y;
+  const evs = run(s, DIAG_F + DIAG_REC + 2, (s, k) => ({ ...NO_INPUT, dodge: k === 0 }));
+  assert.ok(evs.some(e => e.k === 'diag'));
+  assert.ok(evs.some(e => e.k === 'diagCut' && e.id === f.id), 'cortó al llegar');
+  assert.ok((p.x - fx) * (fx - x0) + (p.y - fy) * (fy - y0) > 0, 'quedó del otro lado de la pieza');
+  assert.ok(f.hp < f.hpMax);
+  assert.equal(p.hp, p.hpMax);
+});
+
+test('GUARDIA sostenida: tiempo lento que gasta Calma por segundo real; sin Calma, tiempo normal', () => {
+  const s = lab(), p = s.hero;
+  p.calma = 0.5;
+  run(s, sec(c.BT_DELAY) + 1, () => ({ ...NO_INPUT, guard: true }));
+  assert.equal(s.scale, c.BT_SCALE, 'tiempo lento');
+  const a = p.calma;
+  run(s, 6, () => ({ ...NO_INPUT, guard: true }));
+  assert.ok(Math.abs(a - p.calma - 6 * c.BT_DRAIN / (c.BT_SCALE * HZ)) < 1e-9, 'gasta BT_DRAIN por segundo real');
+  run(s, 4 * HZ, () => ({ ...NO_INPUT, guard: true }));
+  assert.equal(p.calma, 0);
+  assert.equal(p.act, A.GUARD, 'la guardia sigue');
+  assert.equal(s.scale, 1, 'sin Calma no hay tiempo lento');
+  run(s, HZ, () => ({ ...NO_INPUT, guard: true }));
+  assert.equal(p.calma, 0, 'en guardia la Calma no vuelve');
+  assert.ok(s.stats.bt > 0);
 });
 
 test('BLANCO: la guardia tarde bloquea de frente y deja pasar un poco', () => {
@@ -54,7 +124,7 @@ test('BLANCO: la guardia tarde bloquea de frente y deja pasar un poco', () => {
   assert.ok(p.hp < p.hpMax && p.hp > p.hpMax - 10);
 });
 
-test('ROJO: la Flor no se para (??) y el PASO a tiempo la esquiva perfecto', () => {
+test('ROJO: la Flor no se para (??) ni con la GUARDIA ni con el parry; el DESPEJE en el aviso la corta', () => {
   const s = lab(), p = s.hero, f = spawnFoe(s, c, 'flor', p.x + 1.5, p.y);
   ready(s, f);
   while (f.st !== 'wind') step(s, c);
@@ -62,13 +132,21 @@ test('ROJO: la Flor no se para (??) y el PASO a tiempo la esquiva perfecto', () 
   assert.ok(p.hp < p.hpMax);
   assert.ok(s.notes.some(n => n.ann === '??' && n.txt.includes('ROJO')), 'parar lo rojo es un ??');
 
+  // la ventana del parry tampoco: lo ROJO no se para
+  const s1 = lab(), p1 = s1.hero, f1 = spawnFoe(s1, c, 'flor', p1.x + 1.5, p1.y);
+  ready(s1, f1);
+  const evs1 = parry(s1, f1);
+  assert.ok(!evs1.some(e => e.k === 'parry'));
+  assert.ok(p1.hp < p1.hpMax);
+  assert.ok(s1.notes.some(n => n.ann === '??' && n.txt.includes('ROJO')));
+
   const s2 = lab(), p2 = s2.hero, f2 = spawnFoe(s2, c, 'flor', p2.x + 1.5, p2.y);
   ready(s2, f2);
   while (f2.st !== 'wind') step(s2, c);
-  const press = f2.stT + windF(c, f2) - 2;
-  const evs = run(s2, 60, (s) => ({ ...NO_INPUT, mx: s.t >= press ? -1 : 0, dodge: s.t >= press }));
+  const evs = run(s2, 30, (s, k) => ({ ...NO_INPUT, dodge: k === 0 }));
+  assert.ok(evs.some(e => e.k === 'interrupt' && e.id === f2.id), 'el DESPEJE le cortó el aviso');
+  assert.equal(s2.stats.interrupts, 1);
   assert.equal(p2.hp, p2.hpMax);
-  assert.ok(evs.some(e => e.k === 'pdodge'), 'esquiva perfecta');
 });
 
 test('mortero: castiga quedarse quieto y se esquiva moviéndose', () => {
@@ -101,35 +179,52 @@ test('Caparazón: blindado salvo después de atacar; si no lo castigás, se endu
   const s2 = lab(), p2 = s2.hero, g = spawnFoe(s2, c, 'caparazon', p2.x + 1.8, p2.y);
   ready(s2, g);
   const a0 = g.armor;
-  run(s2, 6 * HZ, () => ({ ...NO_INPUT, dodge: false }));
+  run(s2, 6 * HZ);
   assert.ok(g.armor < a0, 'se endureció');
   assert.ok(s2.stats.windows >= 1);
 });
 
-test('DERRIBO: ejecuta lo roto; con la Calma llena, cualquier pieza', () => {
+test('DERRIBO: el GOLPE sobre lo ROTO lo ejecuta', () => {
   const s = lab(), p = s.hero, f = spawnFoe(s, c, 'peon', p.x + 2, p.y);
   ready(s, f);
   f.st = 'roto', f.rotoT = s.t + 120;
-  const evs = run(s, 30, (s, k) => ({ ...NO_INPUT, take: k === 0 }));
+  const evs = run(s, 30, (s, k) => ({ ...NO_INPUT, atk: k === 0 }));
   assert.ok(evs.some(e => e.k === 'takedown'));
   assert.equal(f.st, 'dead');
-  const s2 = lab(), p2 = s2.hero, g = spawnFoe(s2, c, 'tirador', p2.x + 2.5, p2.y);
-  ready(s2, g);
-  p2.calma = 0.99;
-  run(s2, 1, () => NO_INPUT);
-  p2.calma = 1.2; // la próxima suma la desborda
-  run(s2, 1, () => NO_INPUT);
-  s2.hero.calma = 0; s2.hero.free = 3;
-  run(s2, 30, (s, k) => ({ ...NO_INPUT, take: k === 0 }));
-  assert.equal(g.st, 'dead');
-  assert.equal(s2.hero.free, 2);
+  assert.equal(s.stats.swings, 0, 'no fue un GOLPE común');
 });
 
-test('GUARDIA soltada sin parar nada: espera antes de volver a guardia', () => {
+test('JAQUE: con la Calma llena salta de pieza en pieza y las deja ROTAS (o caídas)', () => {
+  const s = lab(), p = s.hero;
+  const fs = [spawnFoe(s, c, 'peon', p.x + 2, p.y), spawnFoe(s, c, 'tirador', p.x + 4, p.y + 2), spawnFoe(s, c, 'caparazon', p.x - 2.5, p.y)];
+  for (const f of fs) ready(s, f);
+  p.calma = 0.9;
+  run(s, 2, (s, k) => ({ ...NO_INPUT, take: k === 0 }));
+  assert.notEqual(p.act, A.ULT, 'sin la Calma llena no hay JAQUE');
+  run(s, 10);
+  p.calma = 1;
+  const evs = run(s, fs.length * ULT_STEP + ULT_END + 4, (s, k) => ({ ...NO_INPUT, take: k === 0 }));
+  const j = evs.find(e => e.k === 'jaque');
+  assert.ok(j && j.ids.length === 3, 'las tres piezas');
+  for (const f of fs) assert.ok(f.st === 'roto' || f.st === 'dead', `${f.kind}: ${f.st}`);
+  assert.equal(fs[2].st, 'roto', 'también el Caparazón cerrado queda ROTO');
+  assert.equal(evs.filter(e => e.k === 'jaqueHit').length, 3);
+  assert.ok(p.calma < 0.05, 'gastó toda la Calma (vuelve sola, de a poco)');
+  assert.equal(p.hp, p.hpMax);
+  assert.ok(s.notes.some(n => n.ann === '!!' && n.txt.startsWith('¡JAQUE!')));
+});
+
+test('GUARDIA soltada sin parar nada: la ventana del parry se pierde y espera antes de volver a guardia', () => {
   const s = lab(), p = s.hero;
   run(s, 5, () => ({ ...NO_INPUT, guard: true }));
   assert.equal(p.act, A.GUARD);
-  run(s, 1);
+  const evs = run(s, 1);
+  assert.ok(evs.some(e => e.k === 'parryOpen'));
+  assert.equal(p.act, A.PARRY, 'soltarla abre la ventana');
+  const evs2 = run(s, sec(c.PARRY_WIN));
+  assert.ok(evs2.some(e => e.k === 'parryMiss'));
+  assert.equal(p.act, A.NONE);
+  assert.equal(s.stats.lags, 1);
   run(s, 3, () => ({ ...NO_INPUT, guard: true }));
   assert.notEqual(p.act, A.GUARD);
   run(s, sec(c.PARRY_LAG) + 10, () => NO_INPUT);
@@ -137,14 +232,14 @@ test('GUARDIA soltada sin parar nada: espera antes de volver a guardia', () => {
   assert.equal(p.act, A.GUARD);
 });
 
-test('tiro: el Tirador apunta adelante y el parry perfecto lo devuelve', () => {
+test('tiro: el Tirador apunta adelante y el parry (soltar la GUARDIA justo antes) lo devuelve', () => {
   const s = lab(), p = s.hero, f = spawnFoe(s, c, 'tirador', p.x + 7, p.y);
-  let pressed = false;
+  let released = false;
   const evs = run(s, 6 * HZ, (s) => {
     const b = s.bolts.find(b => !b.refl);
     const hit = b ? (dist(b.x, b.y, p.x, p.y) - p.r - 0.3) / Math.hypot(b.vx, b.vy) * HZ : 99;
-    if (!pressed && hit <= 3) { pressed = true; return { ...NO_INPUT, guard: true }; }
-    return { ...NO_INPUT, guard: pressed && s.t % 200 < 150 };
+    if (hit <= 4) released = true;
+    return { ...NO_INPUT, guard: !released };
   });
   assert.ok(evs.some(e => e.k === 'reflect'), 'devolvió el tiro');
   assert.ok(f.hp < f.hpMax || f.st === 'dead');
@@ -206,8 +301,8 @@ test('remontada: yendo mal, el Contrincante se confía; capturar la pieza colgad
   const s = found, f = s.foes.find(f => f.id === s.dir.blunder.id), hp = s.hero.hp;
   assert.ok(s.notes.some(n => n.ann === '??' && n.txt.startsWith('BLUNDER')));
   while (f.st === 'spawn') step(s, c);
-  s.hero.x = f.x - 1, s.hero.y = f.y, s.hero.free = 1;
-  run(s, 30, (s, k) => ({ ...NO_INPUT, take: k === 0 }));
+  s.hero.x = f.x - 1, s.hero.y = f.y, s.hero.calma = 1; // el JAQUE la captura de una
+  run(s, 60, (s, k) => ({ ...NO_INPUT, take: k === 0 }));
   assert.equal(f.st, 'dead');
   assert.ok(s.hero.hp > hp, 'curó');
   assert.equal(s.dir.blunder, null);
@@ -238,15 +333,6 @@ test('bots: el completo limpia la sala 1 y el de solo GOLPE no pasa de la 2', ()
   const play = (pol, room, seed) => { const s = newState(c, { seed, room }), bot = makeBot(pol); while (!s.over && s.t < 200 * HZ) step(s, c, bot(s, c)); return s.over; };
   assert.equal(play('full', 0, 1), 'clear');
   assert.equal(play('golpe', 2, 1), 'dead');
-});
-
-test('DERRIBO libre a un Caparazón cerrado: la armadura se come el daño, pero queda ROTO', () => {
-  const s = lab(), p = s.hero, f = spawnFoe(s, c, 'caparazon', p.x + 2, p.y);
-  ready(s, f);
-  p.free = 1;
-  run(s, 30, (s, k) => ({ ...NO_INPUT, take: k === 0 }));
-  assert.equal(p.free, 0);
-  assert.equal(f.st, 'roto', 'el derribo libre rompe a la pesada');
 });
 
 test('fiado: cada pieza guarda solo lo prestado y paga el doble solo de eso', () => {

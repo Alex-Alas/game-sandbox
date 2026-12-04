@@ -82,8 +82,23 @@ export function play(evs: Ev[]) {
       case 'clang': if (ok('clang', 0.05)) { tone('square', 1300, 1200, 0.18, 0.08); tone('triangle', 1950, 1900, 0.25, 0.08); } break;
       case 'parry': tone('triangle', 1568, 1568, 0.35, 0.3); tone('sine', 2349, 2349, 0.5, 0.15, 0.03); noise(0.12, 6000, 2000, 0.25, 'highpass'); break;
       case 'block': tone('square', 420, 300, 0.1, 0.12); noise(0.1, 1200, 300, 0.25); break;
-      case 'pdodge': noise(0.3, 400, 3000, 0.25, 'bandpass', 2); tone('sine', 1046, 1568, 0.3, 0.12, 0.05); break;
-      case 'dodge': if (ok('dodge', 0.05)) noise(0.16, 700, 2400, 0.16, 'bandpass', 1.5); break;
+      // El Alfil: tiempo lento, contras, DESPEJE y JAQUE
+      case 'bt': if (e.on) { tone('sine', 420, 140, 0.45, 0.12); noise(0.4, 1800, 300, 0.12, 'lowpass'); } else tone('sine', 160, 380, 0.25, 0.08); break;
+      case 'qte': tone('sine', 2093, 2093, 0.6, 0.1); tone('triangle', 1046, 1046, 0.6, 0.06); break;
+      case 'counter':
+        if (e.kind === 'clavada') { tone('sine', 140, 45, 0.3, 0.5); noise(0.15, 5000, 1500, 0.3, 'highpass'); }
+        else if (e.kind === 'desvio') { noise(0.25, 600, 2600, 0.25, 'bandpass', 1.5); tone('triangle', 784, 1175, 0.2, 0.12); }
+        else { tone('sine', 160, 60, 0.15, 0.35); noise(0.08, 2000, 400, 0.2); }
+        break;
+      case 'diag': noise(0.18, 900, 4200, 0.22, 'bandpass', 1.8); break;
+      case 'diagCut': tone('triangle', 1318, 1318, 0.25, 0.18); noise(0.15, 7000, 2500, 0.25, 'highpass'); break;
+      case 'parryMiss': tone('triangle', 330, 260, 0.12, 0.06); break;
+      case 'shoveStart': noise(0.1, 300, 900, 0.12, 'bandpass', 1); break;
+      case 'shove': tone('sine', 110, 45, 0.3, 0.45); noise(0.3, 1400, 120, 0.4); break;
+      case 'interrupt': if (ok('interrupt', 0.04)) { tone('square', 880, 660, 0.12, 0.1); tone('triangle', 1318, 1318, 0.2, 0.1, 0.04); } break;
+      case 'fizz': if (ok('fizz', 0.04)) noise(0.12, 5000, 1500, 0.15, 'highpass'); break;
+      case 'jaque': arp([392, 523, 659, 784], 0.04, 'sawtooth', 0.1, 0.3); noise(0.4, 600, 3000, 0.2, 'bandpass', 1.5); break;
+      case 'jaqueHit': tone('sine', e.last ? 90 : 130, 35, e.last ? 0.5 : 0.25, 0.5); noise(0.2, 3000, 300, 0.35); tone('triangle', e.last ? 1568 : 988 + 110 * (e.i as number), e.last ? 1568 : 988, 0.2, 0.12); break;
       case 'hurt': tone('sawtooth', 220, 70, 0.25, 0.25); noise(0.2, 900, 120, 0.4); break;
       case 'kill': if (ok('kill', 0.03)) { noise(0.25, 1400, 80, 0.4); tone('sine', 140, 40, 0.25, 0.4); } break;
       case 'roto': tone('triangle', 660, 990, 0.15, 0.18); break;

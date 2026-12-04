@@ -12,10 +12,16 @@ export const NO_INPUT: Input = { mx: 0, my: 0, ax: 0, ay: 0, atk: false, guard: 
 export type Btn = 'atk' | 'guard' | 'dodge' | 'take';
 export const BTNS: readonly Btn[] = ['atk', 'guard', 'dodge', 'take'];
 
-// Los cuatro botones son ranuras: cada clase les pone su verbo (Alfil: GOLPE, GUARDIA, PASO, DERRIBO; Caballo:
-// ZARPAZO, DESGARRO, SALTO, FRENESÍ). Las acciones del Caballo: JUMP (vuelo + aterrizaje), GRAB (arranque del
-// desgarro), HOLD (con una pieza en alto), THROW (la suelta) y ROAR (el arranque del frenesí).
-export const A = { NONE: 0, ATK: 1, GUARD: 2, DODGE: 3, TAKE: 4, COUNTER: 5, HURT: 6, JUMP: 7, GRAB: 8, HOLD: 9, THROW: 10, ROAR: 11 } as const;
+// Los cuatro botones son ranuras: cada clase les pone su verbo (Alfil: GOLPE, GUARDIA, DESPEJE, JAQUE; Caballo:
+// ZARPAZO, DESGARRO, SALTO, FRENESÍ). Las acciones del Alfil: GUARD (guardia sostenida: bloqueo y tiempo lento),
+// PARRY (la ventana que abre soltarla), QTE (el parry entró: se elige la contra con el mundo casi quieto), COUNTER
+// (la contra: CLAVADA, DESVÍO o la de sin elegir), DIAG (la DIAGONAL: se desliza a la espalda), TAKE (el DERRIBO, que
+// sale del GOLPE sobre lo ROTO), SHOVE (el DESPEJE) y ULT (el JAQUE). Las del Caballo: JUMP (vuelo + aterrizaje), GRAB
+// (arranque del desgarro), HOLD (con una pieza en alto), THROW (la suelta) y ROAR (el arranque del frenesí).
+export const A = {
+  NONE: 0, ATK: 1, GUARD: 2, TAKE: 4, COUNTER: 5, HURT: 6, JUMP: 7, GRAB: 8, HOLD: 9, THROW: 10, ROAR: 11,
+  PARRY: 12, QTE: 13, DIAG: 14, SHOVE: 15, ULT: 16,
+} as const;
 export type Act = typeof A[keyof typeof A];
 export type Cls = 'alfil' | 'caballo';
 export const CLASSES: readonly Cls[] = ['alfil', 'caballo'];
@@ -23,13 +29,17 @@ export const CLASSES: readonly Cls[] = ['alfil', 'caballo'];
 export type Hero = {
   cls: Cls,
   x: number, y: number, vx: number, vy: number, fx: number, fy: number, r: number,
-  hp: number, hpMax: number, calma: number, free: number,
+  hp: number, hpMax: number, calma: number,
   act: Act, actT: number, combo: number, swing: number, hitAny: boolean,
   dx: number, dy: number, sx: number, sy: number, take: number,
-  invT: number, stopT: number, guardLag: number, parried: boolean, dodgeCd: number, perfectDone: boolean, lastTakeT: number,
+  invT: number, stopT: number, guardLag: number, parried: boolean, lastTakeT: number,
+  dodgeCd: number, // la recarga de la ranura dodge: el DESPEJE del Alfil, el SALTO del Caballo
   prev: Record<Btn, boolean>, buf: { k: Btn, t: number } | null,
   carry: boolean, runDx: number, runDy: number, runT: number, gold: number,
-  lastDodgeT: number, fatigue: number, // el PASO cansado (DD-18, apagado por defecto)
+  // El Alfil: la pieza fijada (−1 = ninguna; la calcula la sim cada cuadro), si está en tiempo lento, cuándo abrió la
+  // última ventana de parry y cuándo dio el último DESPEJE (el Fintero los mira), la pieza de la contra que se elige y
+  // las del JAQUE en orden, qué contra eligió y cuánto se acerca el GOLPE que arranca (m). La DIAGONAL cae en (jx, jy).
+  lock: number, bt: boolean, parryT: number, shoveT: number, qte: number, ult: number[], cnt: string, lunge: number,
   // El Caballo: carga del FRENESÍ (0–1) y hasta cuándo dura, la presa del SALTO (−1 = ninguna; la calcula la sim
   // cada cuadro para el dibujo y los botones), la pieza en alto, dónde cae el salto y cuándo comió por última vez
   frenzy: number, frenzyT: number, prey: number, grab: number, jx: number, jy: number, fedT: number, landT: number,
@@ -48,6 +58,7 @@ export type Foe = {
   armor: number, openDmg: number, born: number, reward: number, strafe: number,
   blinkT: number, // Fuego Fatuo: desde cuándo puede volver a teletransportarse
   wn: number, // qué aviso del ataque va: 0 el primero; el Verdugo encadena otro hachazo y el Fintero amaga antes del de verdad
+  fooled: number, // el Fintero: el aviso (su stT) en que ya te comiste el amago
 };
 export type Shell = { x: number, y: number, r: number, t0: number, land: number, dmg: number, owner: number };
 export type Bolt = { x: number, y: number, vx: number, vy: number, dmg: number, owner: number, refl: boolean, born: number };
@@ -62,21 +73,25 @@ export type Note = { t: number, side: 'b' | 'n', ann: Ann, txt: string, why?: st
 export type Stats = {
   frames: number, still: number, flee: number, straight: number,
   dmgBy: Record<string, number>, hurtBy: Record<string, number>, taken: number,
-  parries: number, perfect: number, blocks: number, dodges: number, pdodges: number, takes: number,
+  parries: number, perfect: number, blocks: number, takes: number,
   swings: number, whiffs: number, windows: number, blooms: number, kills: number,
   blunders: number, captures: number, promos: number, rooms: number,
   // El Caballo y las contras: saltos, cortes (salto sobre un aviso BLANCO), saltos a piezas sueltas (sin leer),
   // saltos al vacío (el Fuego Fatuo se fue), agarres, lanzamientos que chocaron, frenesís, espinas, anclados
   jumps: number, cuts: number, loose: number, voids: number, grabs: number, throwHits: number, frenzies: number,
   thorns: number, anchored: number, seen: Record<string, number>,
-  // Las contras del Alfil: amagos del Fintero que te comiste y guardias soltadas sin parar nada (la guardia ansiosa)
+  // Las contras del Alfil: amagos del Fintero que te comiste y ventanas de parry abiertas al aire (la guardia ansiosa)
   feints: number, lags: number,
+  // El Alfil: cuadros en tiempo lento, contras por tipo (clavada, desvio, diagonal, contra = sin elegir), DESPEJES,
+  // avisos que cortó el DESPEJE (interrupts) y JAQUES
+  bt: number, qte: Record<string, number>, shoves: number, interrupts: number, jaques: number,
 };
 export const newStats = (): Stats => ({
   frames: 0, still: 0, flee: 0, straight: 0, dmgBy: {}, hurtBy: {}, taken: 0,
-  parries: 0, perfect: 0, blocks: 0, dodges: 0, pdodges: 0, takes: 0, swings: 0, whiffs: 0,
+  parries: 0, perfect: 0, blocks: 0, takes: 0, swings: 0, whiffs: 0,
   windows: 0, blooms: 0, kills: 0, blunders: 0, captures: 0, promos: 0, rooms: 0,
   jumps: 0, cuts: 0, loose: 0, voids: 0, grabs: 0, throwHits: 0, frenzies: 0, thorns: 0, anchored: 0, seen: {}, feints: 0, lags: 0,
+  bt: 0, qte: {}, shoves: 0, interrupts: 0, jaques: 0,
 });
 
 export type Blunder = { kind: 'colgada' | 'corona', id: number, until: number, reward: number };
@@ -94,6 +109,7 @@ export type State = {
   hero: Hero, foes: Foe[], shells: Shell[], bolts: Bolt[], marks: Mark[], crown: Crown | null,
   dir: Dir, notes: Note[], stats: Stats, stats0: Stats, ev: Ev[], nextId: number, swingId: number,
   over: '' | 'dead' | 'clear', overT: number,
+  scale: number, // a qué velocidad corre el mundo (el tiempo lento del Alfil): el cliente lo aplica al reloj
 };
 
 export const ev = (s: State, k: string, o: Record<string, unknown> = {}) => { s.ev.push({ k, ...o }); };
@@ -102,12 +118,13 @@ export function newHero(c: Cfg, cls: Cls = 'alfil'): Hero {
   const hp = cls === 'caballo' ? c.C_HP : c.HP;
   return {
     cls, x: START[0], y: START[1], vx: 0, vy: 0, fx: 1, fy: 0, r: cls === 'caballo' ? 0.42 : 0.38,
-    hp, hpMax: hp, calma: 0, free: 0,
+    hp, hpMax: hp, calma: cls === 'alfil' ? c.CALMA_START : 0,
     act: A.NONE, actT: 0, combo: 0, swing: 0, hitAny: false,
     dx: 1, dy: 0, sx: 0, sy: 0, take: -1,
-    invT: 0, stopT: 0, guardLag: 0, parried: false, dodgeCd: 0, perfectDone: false, lastTakeT: -999,
+    invT: 0, stopT: 0, guardLag: 0, parried: false, lastTakeT: -999, dodgeCd: 0,
     prev: { atk: false, guard: false, dodge: false, take: false }, buf: null,
-    carry: false, runDx: 0, runDy: 0, runT: 0, gold: 0, lastDodgeT: -999, fatigue: 0,
+    carry: false, runDx: 0, runDy: 0, runT: 0, gold: 0,
+    lock: -1, bt: false, parryT: -999, shoveT: -999, qte: -1, ult: [], cnt: '', lunge: 0,
     frenzy: 0, frenzyT: 0, prey: -1, grab: -1, jx: 0, jy: 0, fedT: -999, landT: -999, jlost: -1,
   };
 }
@@ -120,6 +137,7 @@ export function newState(c: Cfg, o: { seed?: number, room?: number, from?: State
   const stats = o.from ? o.from.stats : newStats();
   if (o.from) { // la vida se arrastra; REST_HEAL es provisorio hasta las puertas de F3
     hero.hpMax = o.from.hero.hpMax, hero.gold = o.from.hero.gold, hero.frenzy = o.from.hero.frenzy;
+    hero.calma = Math.max(hero.calma, o.from.hero.calma); // la Calma no baja de la de arranque
     hero.hp = Math.min(hero.hpMax, o.from.hero.hp + Math.round(hero.hpMax * c.REST_HEAL));
   }
   return {
@@ -131,6 +149,6 @@ export function newState(c: Cfg, o: { seed?: number, room?: number, from?: State
       counter: o.from?.dir.counter ?? '', reading: o.from?.dir.reading ?? '', counterSpent: 0, fast: false,
     },
     notes: o.from ? o.from.notes.slice(-120) : [], stats, stats0: structuredClone(stats), ev: [],
-    nextId: 1, swingId: 0, over: '', overT: 0,
+    nextId: 1, swingId: 0, over: '', overT: 0, scale: 1,
   };
 }

@@ -8,7 +8,7 @@ import { W, H, PILLARS } from './sim/arena.ts';
 import { A, type State, type Foe, type Kind, type Ev } from './sim/state.ts';
 import type { Cfg } from './sim/params.ts';
 import { KINDS, windF, isRed } from './sim/foes.ts';
-import { COMBO, dodgeF, takeTarget } from './sim/hero.ts';
+import { COMBO, takeTarget } from './sim/hero.ts';
 import { ZCB, heroHeight, frenzied } from './sim/caballo.ts';
 import { grounded } from './sim/combat.ts';
 
@@ -209,7 +209,7 @@ export class View {
     this.hero.add(this.alfil, this.caballo);
     this.heroCrown = crownMesh(), this.heroCrown.position.y = 1.95, this.heroCrown.visible = false;
     this.hero.add(this.heroCrown);
-    for (let k = 0; k < 6; k++) { const p = mesh(new THREE.OctahedronGeometry(0.09), new THREE.MeshBasicMaterial({ color: C.calm })); p.visible = false; this.pips.push(p); this.hero.add(p); }
+    for (let k = 0; k < 6; k++) { const p = mesh(new THREE.OctahedronGeometry(0.09), new THREE.MeshBasicMaterial({ color: C.gold })); p.visible = false; this.pips.push(p); this.hero.add(p); }
     this.root.add(this.hero);
     for (let k = 0; k < 4; k++) {
       const g = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.38, 1.4, 10), new THREE.MeshBasicMaterial({ color: C.calm, transparent: true, opacity: 0.3, depthWrite: false }));
@@ -315,7 +315,17 @@ export class View {
         case 'parry': this.burst(x, y, 18, C.calm, 9, 4, 0.5); this.wave(x, y, 0.4, 2.2, 0.35, C.calm); this.shake = Math.max(this.shake, 0.18); break;
         case 'block': this.burst(x, y, 8, 0xc8ccd4, 5, 2, 0.3); this.shake = Math.max(this.shake, 0.08); break;
         case 'hurt': this.burst(x, y, 14, C.red, 6, 4, 0.5); this.shake = Math.max(this.shake, 0.3); break;
-        case 'pdodge': this.wave(x, y, 0.3, 1.8, 0.4, C.calm); break;
+        // El Alfil: la contra, el DESPEJE y el JAQUE
+        case 'qte': this.wave(x, y, 1.6, 0.4, 0.3, C.calm); break;
+        case 'counter': this.burst(x, y, 14, e.kind === 'contra' ? C.white : C.calm, 8, 4, 0.45); if (e.kind === 'desvio') this.wave(x, y, 0.3, 1.6, 0.3, C.calm); this.shake = Math.max(this.shake, 0.15); break;
+        case 'diagCut': this.burst(x, y, 20, C.calm, 10, 5, 0.5); this.wave(x, y, 0.3, 1.8, 0.35, C.calm); this.shake = Math.max(this.shake, 0.2); break;
+        case 'parryMiss': this.wave(x, y, 0.8, 0.3, 0.25, 0x8a8f99); break;
+        case 'shoveStart': this.wave(x, y, 1.6, 0.4, 0.12, C.white); break;
+        case 'shove': this.wave(x, y, 0.4, e.r as number, 0.3, C.white); this.burst(x, y, 16, 0xbfc6d0, 7, 2, 0.35, 0.08); this.shake = Math.max(this.shake, 0.12); break;
+        case 'interrupt': this.burst(x, y, 12, C.gold, 7, 3, 0.4); this.wave(x, y, 0.3, 1.3, 0.3, C.gold); break;
+        case 'fizz': this.burst(x, y, 6, C.white, 4, 2, 0.25, 0.06); break;
+        case 'jaque': this.wave(x, y, 0.5, 5, 0.5, C.gold); this.shake = Math.max(this.shake, 0.2); break;
+        case 'jaqueHit': this.burst(x, y, e.last ? 30 : 18, C.gold, 10, 6, 0.6); this.wave(x, y, 0.4, e.last ? 3.2 : 2, 0.35, C.gold); this.shake = Math.max(this.shake, e.last ? 0.4 : 0.22); break;
         case 'kill': this.burst(x, y, 16, 0x8d8478, 6, 5, 0.7, 0.14); break;
         case 'roto': this.wave(x, y, 0.3, 1.4, 0.4, C.roto); break;
         case 'takedown': this.burst(x, y, 24, C.gold, 10, 6, 0.6); this.wave(x, y, 0.4, 2.8, 0.4, C.gold); this.shake = Math.max(this.shake, 0.25); break;
@@ -373,9 +383,9 @@ export class View {
     this.alfil.visible = !CB, this.caballo.visible = CB;
     this.hero.position.set(p.x, hh, p.y);
     this.hero.rotation.y = -ang(p.fx, p.fy);
-    const inv = t < p.invT && p.act !== A.DODGE && p.act !== A.TAKE && p.act !== A.COUNTER && p.act !== A.JUMP && p.act !== A.ROAR;
+    const inv = t < p.invT && p.act !== A.DIAG && p.act !== A.ULT && p.act !== A.QTE && p.act !== A.TAKE && p.act !== A.COUNTER && p.act !== A.JUMP && p.act !== A.ROAR;
     this.hero.visible = !(inv && Math.floor(t / 4) % 2 === 0) || s.over === 'dead';
-    this.heroBody.emissive.setHex(p.act === A.COUNTER || p.act === A.TAKE ? C.gold : p.act === A.HURT ? C.red : fz || p.act === A.ROAR ? C.fz : 0x000000);
+    this.heroBody.emissive.setHex(p.act === A.COUNTER || p.act === A.TAKE || p.act === A.ULT ? C.gold : p.act === A.QTE || p.act === A.DIAG ? C.calm : p.act === A.HURT ? C.red : fz || p.act === A.ROAR ? C.fz : 0x000000);
     this.heroBody.emissiveIntensity = p.act === A.HURT ? 0.6 : fz ? 0.35 + 0.2 * Math.sin(t / 3) : 0.4;
     this.hero.scale.set(1, p.act === A.GUARD ? 0.92 : p.act === A.HOLD ? 0.94 : 1, 1);
     if (CB) {
@@ -401,15 +411,30 @@ export class View {
     if (s.over === 'dead') this.hero.rotation.z = Math.min(Math.PI / 2, (t - s.overT) / 20);
     else this.hero.rotation.z = 0;
     this.heroCrown.visible = p.carry, this.heroCrown.rotation.y += dt * 3;
+    // La Calma llena (el JAQUE listo): cinco piezas doradas que giran
+    const pips = !CB && p.calma >= 1 && p.act !== A.ULT ? 5 : 0;
     this.pips.forEach((m, i) => {
-      m.visible = i < p.free;
-      const a = t / 30 + i / Math.max(1, p.free) * Math.PI * 2;
+      m.visible = i < pips;
+      const a = t / 30 + i / Math.max(1, pips) * Math.PI * 2;
       m.position.set(Math.cos(a) * 0.6, 1.4, Math.sin(a) * 0.6);
     });
-    // Guardia: el arco delante (celeste en la ventana perfecta)
-    if (p.act === A.GUARD) {
-      const perfect = e <= Math.round(c.PARRY_PERFECT * 60);
-      this.decals.add('guard', () => G.sector(0.95, 150, 0.62), p.x, p.y, -ang(p.fx, p.fy), perfect ? C.calm : C.white, perfect ? 0.95 : 0.5);
+    // Guardia: el arco delante (celeste con el tiempo lento); al soltarla, la ventana del parry es un anillo que se
+    // cierra (360°); eligiendo la contra, un anillo quieto
+    if (p.act === A.GUARD) this.decals.add('guard', () => G.sector(0.95, 150, 0.62), p.x, p.y, -ang(p.fx, p.fy), p.bt ? C.calm : C.white, p.bt ? 0.8 : 0.5);
+    if (p.act === A.PARRY) {
+      const r = 1.4 - 0.7 * Math.min(1, e / Math.max(1, c.PARRY_WIN * 60));
+      this.decals.add('ring0.12', () => G.ring(0.12), p.x, p.y, 0, C.calm, 0.9, r, r);
+    }
+    if (p.act === A.QTE) this.decals.add('ring0.08', () => G.ring(0.08), p.x, p.y, t / 10, C.calm, 0.9, 1.1, 1.1);
+    // La pieza fijada (el GOLPE va a ella): un aro fino blanco
+    if (!CB && !s.over && (p.act === A.NONE || p.act === A.ATK || p.act === A.GUARD || p.act === A.PARRY)) {
+      const lf = s.foes.find(f => f.id === p.lock && grounded(f));
+      if (lf && lf.st !== 'roto') this.decals.add('ring0.06', () => G.ring(0.06), lf.x, lf.y, 0, C.white, 0.45, lf.r + 0.3, lf.r + 0.3);
+    }
+    // El JAQUE: las piezas que faltan, marcadas en dorado
+    if (p.act === A.ULT) for (const id of p.ult) {
+      const f = s.foes.find(o => o.id === id && grounded(o));
+      if (f && f.st !== 'roto') this.decals.add('ring0.12', () => G.ring(0.12), f.x, f.y, -t / 8, C.gold, 0.85, f.r + 0.45, f.r + 0.45);
     }
     // Barrido del golpe (smear) del Alfil (el del Caballo es el del ZARPAZO, arriba)
     if (p.act === A.ATK && p.cls === 'alfil') {
@@ -419,14 +444,14 @@ export class View {
         this.decals.add('smear' + p.combo, () => G.sector(c.ATK_REACH * (p.combo === 2 ? 1.15 : 1), 150, 0.35), p.x, p.y, -ang(p.dx, p.dy), p.combo === 2 ? C.gold : C.white, fade, 1, 1, 0.35);
       }
     }
-    // Estela del paso y del derribo
+    // Estela de la DIAGONAL, el JAQUE, el derribo, la contra y el salto
     this.trail.unshift([p.x, p.y]);
     this.trail.length = 12;
-    const ghosting = p.act === A.DODGE && e < dodgeF(c) + 4 || p.act === A.TAKE || p.act === A.COUNTER && e < 6 || p.act === A.JUMP && hh > 0;
+    const ghosting = p.act === A.DIAG || p.act === A.ULT || p.act === A.TAKE || p.act === A.COUNTER && e < 6 || p.act === A.JUMP && hh > 0;
     this.ghosts.forEach((g, i) => {
       const q = this.trail[(i + 1) * 2];
       g.visible = ghosting && !!q;
-      if (q) g.position.set(q[0], 0.7 + hh * 0.6, q[1]), g.material.opacity = 0.35 * (1 - i / 4), g.material.color.setHex(p.act === A.TAKE ? C.gold : fz ? C.fz : C.calm);
+      if (q) g.position.set(q[0], 0.7 + hh * 0.6, q[1]), g.material.opacity = 0.35 * (1 - i / 4), g.material.color.setHex(p.act === A.TAKE || p.act === A.ULT ? C.gold : fz ? C.fz : C.calm);
     });
     // Alcance del derribo y su objetivo
     const tgt = s.over ? null : takeTarget(s, c);
@@ -449,7 +474,7 @@ export class View {
     }
     for (const [id, v] of this.foes) if (!seen.has(id)) { disposeModel(this.root, v.g); this.foes.delete(id); }
 
-    // El campo de cada Ancla: ahí no hay SALTO ni PASO (apagado mientras está ROTA)
+    // El campo de cada Ancla: ahí no hay SALTO ni DIAGONAL (apagado mientras está ROTA)
     for (const f of s.foes) {
       if (f.kind !== 'ancla' || !grounded(f) || f.st === 'roto') continue;
       const inside = Math.hypot(p.x - f.x, p.y - f.y) <= c.ANCHOR_R;

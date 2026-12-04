@@ -20,6 +20,12 @@ function lab(o = {}) {
 }
 const run = (s, n, f = () => NO_INPUT) => { const evs = []; for (let k = 0; k < n; k++) { step(s, c, typeof f === 'function' ? f(s, k) : f); evs.push(...s.ev); } return evs; };
 const ready = (s, f) => { while (f.st === 'spawn') step(s, c); };
+// El parry del Alfil: sostener la GUARDIA en el aviso y soltarla justo antes del golpe (hasta que se abre la contra)
+const parry = (s, f, lead = 4) => {
+  while (f.st !== 'wind') step(s, c);
+  const rel = f.stT + windF(c, f) - lead;
+  for (let k = 0; k < 3 * HZ && s.hero.act !== A.QTE; k++) step(s, c, { ...NO_INPUT, guard: s.t < rel });
+};
 const toward = (s, f) => { const dx = f.x - s.hero.x, dy = f.y - s.hero.y, l = Math.hypot(dx, dy); return [dx / l, dy / l]; };
 
 test('el Caballo arranca con su vida y su clase pasa de sala en sala', () => {
@@ -167,15 +173,17 @@ test('Erizo: de frente pincha y casi no le entra; por la espalda es blando', () 
   assert.ok(back.thorns === 0 && back.lost > front.lost * 4, `espalda ${back.lost} contra frente ${front.lost}`);
 });
 
-test('Erizo: la contra del Alfil (parry perfecto) no pincha', () => {
+test('Erizo: la CLAVADA del Alfil (después del parry) no pincha', () => {
   const s = newState(c, { seed: 7 });
   s.dir.bank = 0.5, s.dir.bankMax = 0, s.dir.nextRefill = 1e9, s.dir.blunderCd = 1e9;
   const p = s.hero, f = spawnFoe(s, c, 'erizo', p.x + 1.4, p.y);
   ready(s, f);
-  while (f.st !== 'wind') step(s, c);
-  const press = f.stT + windF(c, f) - 2;
-  const evs = run(s, 40, (s) => ({ ...NO_INPUT, guard: s.t >= press }));
-  assert.ok(evs.some(e => e.k === 'parry'));
+  parry(s, f);
+  assert.equal(p.act, A.QTE);
+  const hp = f.hp;
+  const evs = run(s, 30, (s, k) => ({ ...NO_INPUT, atk: k === 0 }));
+  assert.ok(evs.some(e => e.k === 'counter' && e.kind === 'clavada'));
+  assert.ok(f.hp < hp);
   assert.equal(s.stats.thorns, 0);
   assert.equal(p.hp, p.hpMax);
 });
@@ -197,7 +205,7 @@ test('Fuego Fatuo: perseguirlo lo teletransporta; comprometido (avisando) se le 
   assert.ok(g.hp < hp, 'le pegó');
 });
 
-test('Ancla: en su campo no hay SALTO ni PASO; ROTA lo apaga', () => {
+test('Ancla: en su campo no hay SALTO ni DIAGONAL; ROTA lo apaga', () => {
   const s = lab(), p = s.hero, a = spawnFoe(s, c, 'ancla', p.x + 2.5, p.y), f = spawnFoe(s, c, 'peon', p.x - 3, p.y);
   ready(s, a), ready(s, f);
   a.cd = f.cd = 1e9;
@@ -207,15 +215,19 @@ test('Ancla: en su campo no hay SALTO ni PASO; ROTA lo apaga', () => {
   breakFoe(s, c, a);
   const evs2 = run(s, 4, (s, k) => ({ ...NO_INPUT, ax: -1, dodge: k === 0 }));
   assert.ok(evs2.some(e => e.k === 'jump'), 'con el Ancla ROTA se salta');
-  // el Alfil tampoco da el PASO
+  // el Alfil no puede elegir la DIAGONAL en el campo: sigue eligiendo (y la CLAVADA sí sale)
   const t = newState(c, { seed: 7 });
   t.dir.bank = 0.5, t.dir.bankMax = 0, t.dir.nextRefill = 1e9, t.dir.blunderCd = 1e9;
-  const b = spawnFoe(t, c, 'ancla', t.hero.x + 2.5, t.hero.y);
+  const b = spawnFoe(t, c, 'ancla', t.hero.x + 1.5, t.hero.y);
   ready(t, b);
-  b.cd = 1e9;
-  run(t, 4, (s, k) => ({ ...NO_INPUT, mx: -1, dodge: k === 0 }));
-  assert.notEqual(t.hero.act, A.DODGE);
+  parry(t, b);
+  assert.equal(t.hero.act, A.QTE);
+  const e1 = run(t, 2, (s, k) => ({ ...NO_INPUT, dodge: k === 0 }));
+  assert.ok(e1.some(e => e.k === 'anchored'));
   assert.equal(t.stats.anchored, 1);
+  assert.equal(t.hero.act, A.QTE, 'la DIAGONAL no salió');
+  const e2 = run(t, 3, (s, k) => ({ ...NO_INPUT, atk: k === 0 }));
+  assert.ok(e2.some(e => e.k === 'counter' && e.kind === 'clavada'));
 });
 
 test('lectura por clase: el Caballo que vive en el aire recibe Anclas; el que todo lo agarra, Erizos', () => {
@@ -228,9 +240,11 @@ test('lectura por clase: el Caballo que vive en el aire recibe Anclas; el que to
   s.dir.room = 1;
   assert.equal(counterOf(s, ['erizo']), '', 'el Erizo no sale antes de su sala');
   const a = newState(c, { seed: 7, room: 4 });
-  a.stats.frames = 60 * HZ, a.stats.dodges = 30;
-  assert.deepEqual(reading(a)[0], ['fintero', 'ancla'], 'al Alfil que todo lo esquiva, primero el Fintero');
+  a.stats.frames = 60 * HZ, a.stats.shoves = 12, a.stats.interrupts = 1;
+  assert.deepEqual(reading(a)[0], ['fintero'], 'al Alfil que despeja a ciegas, el Fintero');
   assert.equal(counterOf(a, reading(a)[0]), 'fintero');
+  a.stats.shoves = 0, a.stats.bt = 30 * HZ;
+  assert.deepEqual(reading(a)[0], ['morterista', 'enjambre'], 'al que vive en tiempo lento, lo que no se para');
 });
 
 test('las contras salen desde su sala y se presentan de a una', () => {

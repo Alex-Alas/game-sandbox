@@ -1,8 +1,9 @@
 // BLUNDER! — prueba en gris (F1–F2). Flujo: título (elegir clase, con una partida del bot de fondo) → sala → sala limpia
 // → siguiente sala (la vida se arrastra) … → muerte con el análisis de tu peor jugada. Bucle de paso fijo a 60 Hz con
-// cámara lenta por los eventos 'slow' (parry perfecto, esquiva perfecta, derribo, corte, frenesí, promoción).
+// el tiempo lento del Alfil (s.scale: la GUARDIA sostenida y la elección de la contra; es del juego, no se apaga) y
+// cámara lenta por los eventos 'slow' (parry a un tiro, derribo, JAQUE, corte, frenesí, promoción; AJUSTES → VISTA).
 // URL: ?clase=alfil|caballo, ?sala=n (empezar en la sala n), ?seed=s, ?auto=1 o ?bot=<política> (el bot juega por vos:
-// full, y las de un solo verbo de cada clase: golpe|guardia|paso, zarpazo|salto|desgarro).
+// full, y las de un solo verbo de cada clase: golpe|guardia|despeje, zarpazo|salto|desgarro).
 import { View } from './render.ts';
 import { Hud, noteHtml, worstNote } from './hud.ts';
 import { Controls, KEY_HELPS, PAD_HELPS } from './input.ts';
@@ -16,6 +17,7 @@ import { newState, HZ, sec, A, CLASSES, type State, type Input, type Stats, type
 import { step } from './sim/sim.ts';
 import { makeBot, POLICIES, policyClass, type Policy } from './sim/bot.ts';
 import { takeTarget } from './sim/hero.ts';
+import { anchorAt } from './sim/combat.ts';
 import { frenzied } from './sim/caballo.ts';
 import { isRed } from './sim/foes.ts';
 
@@ -120,6 +122,8 @@ function checkOver(now: number) {
 }
 
 const dStats = (a: Stats, b: Stats, k: keyof Stats) => (a[k] as number) - (b[k] as number);
+// Las contras elegidas (CLAVADA, DESVÍO, DIAGONAL; sin la floja de no elegir)
+const chosen = (st: Stats) => (st.qte.clavada ?? 0) + (st.qte.desvio ?? 0) + (st.qte.diagonal ?? 0);
 function roomLog(why: boolean) {
   const ns = s.notes.filter(n => n.room === s.dir.room && (ui.NOTE_BLACK || n.side === 'b'));
   return ns.length ? ns.map(n => noteHtml(n, why, s.hero.cls)).join('') : '<div class="help">Todavía nada.</div>';
@@ -138,7 +142,9 @@ function showClear() {
   const verbs = p.cls === 'caballo'
     ? [['saltos', dStats(st, s0, 'jumps')], ['cortes', dStats(st, s0, 'cuts')], ['saltos al vacío', dStats(st, s0, 'voids')], ['lanzamientos que pegaron', dStats(st, s0, 'throwHits')],
       ['desgarros', dStats(st, s0, 'takes')], ['frenesís', dStats(st, s0, 'frenzies')], ['espinas', dStats(st, s0, 'thorns')]]
-    : [['parries perfectos', dStats(st, s0, 'perfect')], ['esquivas perfectas', dStats(st, s0, 'pdodges')], ['derribos', dStats(st, s0, 'takes')], ['espinas', dStats(st, s0, 'thorns')]];
+    : [['parries', dStats(st, s0, 'perfect')], ['contras elegidas', chosen(st) - chosen(s0)], ['parries al aire', dStats(st, s0, 'lags')],
+      ['despejes (avisos cortados)', `${dStats(st, s0, 'shoves')} (${dStats(st, s0, 'interrupts')})`], ['derribos', dStats(st, s0, 'takes')], ['jaques', dStats(st, s0, 'jaques')],
+      ['tiempo lento', `${(dStats(st, s0, 'bt') / HZ).toFixed(1)} s`], ['espinas', dStats(st, s0, 'thorns')]];
   $('cstats').innerHTML = [
     ['tiempo', `${(s.t / HZ).toFixed(0)} s`], ['vida', `${Math.ceil(p.hp)} / ${p.hpMax}`], ['daño recibido', dStats(st, s0, 'taken').toFixed(0)],
     ...verbs, ['golpes al aire', dStats(st, s0, 'whiffs')], ['anclado', dStats(st, s0, 'anchored')],
@@ -153,13 +159,13 @@ function showDead() {
   const st = s.stats, w = worstNote(s.notes), lastHit = [...s.notes].reverse().find(n => n.side === 'b' && n.cost > 0);
   const an = (title: string, n: typeof w) => n ? `<div class="analysis"><div>${title}: <b>${n.txt}</b> <b class="${n.ann === '??' ? 'q2' : 'q1'}">${n.ann}</b> <span class="help">(−${n.cost} de vida, sala ${n.room + 1}, ${(n.t / HZ).toFixed(0)} s)</span></div>${n.why ? `<div class="why">Lo que pedía: ${n.why}</div>` : ''}</div>` : '';
   const C = s.hero.cls === 'caballo';
-  const none = C ? 'No regalaste nada: te ganaron por desgaste. Cortá más (saltá sobre lo BLANCO) y cobrá los blunders.' : 'No regalaste nada: te ganaron por desgaste. Derribá antes y cobrá los blunders.';
+  const none = C ? 'No regalaste nada: te ganaron por desgaste. Cortá más (saltá sobre lo BLANCO) y cobrá los blunders.' : 'No regalaste nada: te ganaron por desgaste. Esperá el golpe, pará y elegí la contra; derribá lo ROTO y cobrá los blunders.';
   $('analysis').innerHTML = (w ? an('Tu peor jugada', w) : `<div class="analysis">${none}</div>`) +
     (lastHit && lastHit !== w ? an('El golpe final', lastHit) : '');
   $('dstats').innerHTML = [
     ['llegaste a la sala', s.dir.room + 1], ['salas limpias', st.rooms], ['piezas', st.kills],
     ...(C ? [['cortes', st.cuts], ['saltos al vacío', st.voids], ['lanzamientos que pegaron', st.throwHits], ['desgarros', st.takes], ['frenesís', st.frenzies]]
-      : [['parries perfectos', st.perfect], ['esquivas perfectas', st.pdodges], ['derribos', st.takes]]),
+      : [['parries', st.perfect], ['contras elegidas', chosen(st)], ['despejes (avisos cortados)', `${st.shoves} (${st.interrupts})`], ['derribos', st.takes], ['jaques', st.jaques]]),
     ['espinas', st.thorns], ['blunders (cobrados)', `${st.blunders} (${st.captures + st.promos})`], ['oro', s.hero.gold],
   ].map(([k, v]) => `<div>${k}: <b>${v}</b></div>`).join('');
   syncLogs();
@@ -194,7 +200,7 @@ const SECTIONS: Section[] = [
     { rows: UI_RANGES, keys: K.ctl, vals: uvals },
   ] },
   { id: 'view', label: 'VISTA', reset: resetUi(K.view), fields: [{ rows: UI_RANGES, keys: K.view, vals: uvals }] },
-  { id: 'hero', label: 'ALFIL', reset: resetSim(K.hero), fields: [{ title: 'El Alfil (sin calibrar)', note: 'Cambian la sim en vivo. «copiar JSON» lleva los valores a params.ts. La fatiga del PASO (DD-18) empieza apagada.' }, { rows: RANGES, keys: K.hero, vals }] },
+  { id: 'hero', label: 'ALFIL', reset: resetSim(K.hero), fields: [{ title: 'El Alfil (sin calibrar)', note: 'Cambian la sim en vivo. «copiar JSON» lleva los valores a params.ts. GUARDIA sostenida = tiempo lento (gasta Calma por segundo real); soltarla abre el parry; tras el parry, la contra se elige con el mundo casi quieto.' }, { rows: RANGES, keys: K.hero, vals }] },
   { id: 'cab', label: 'CABALLO', reset: resetSim(K.cab), fields: [{ title: 'El Caballo (sin calibrar)', note: 'El Hambre consume la vida con piezas en la sala; cada golpe la devuelve. La vida y la recarga del SALTO se fijan al empezar la sala.' }, { rows: RANGES, keys: K.cab, vals }] },
   { id: 'foes', label: 'PIEZAS', reset: resetSim(K.foes), fields: [{ title: 'Nivel 0 y las contras', note: 'Las contras de tu clase salen desde la sala 4 y las de la otra una sala después. Con el Caballo: Erizo y Fuego Fatuo desde la 4, Ancla desde la 5; Verdugo y Fintero desde la 5, Enjambre desde la 6. Con el Alfil, al revés.' }, { rows: RANGES, keys: K.foes, vals }] },
   { id: 'dir', label: 'CONTRINCANTE', reset: resetSim(K.dir), fields: [{ title: 'Reserva, mesa y ritmo', note: 'La reserva y la mesa se fijan al empezar cada sala.' }, { rows: RANGES, keys: K.dir, vals }] },
@@ -262,11 +268,12 @@ function draw(dt: number) {
     document.body.style.setProperty('--ss', String(ui.STICK_SIZE / 100));
     hud.update(s, cfg);
     hud.draw(g, s, cfg, view, dt);
-    const p = s.hero, tg = s.over ? null : takeTarget(s, cfg), C = p.cls === 'caballo';
+    const p = s.hero, C = p.cls === 'caballo';
     const prey = C && p.prey >= 0 && s.t >= p.dodgeCd ? s.foes.find(f => f.id === p.prey) : undefined;
     touch.draw(g, {
-      cls: p.cls, take: tg ? (tg.st === 'roto' ? 1 : 2) : 0, free: p.free, guardLag: s.t < p.guardLag,
-      dodgeCd: Math.max(0, (p.dodgeCd - s.t) / Math.max(1, sec(C ? cfg.JUMP_CD : cfg.DODGE_CD))),
+      cls: p.cls, guardLag: s.t < p.guardLag,
+      dodgeCd: Math.max(0, (p.dodgeCd - s.t) / Math.max(1, sec(C ? cfg.JUMP_CD : cfg.DESPEJE_CD))),
+      derribo: !C && !s.over && !!takeTarget(s, cfg), qte: p.act === A.QTE, diagOff: p.act === A.QTE && !!anchorAt(s, cfg, p.x, p.y), calma: C ? 0 : p.calma,
       prey: prey ? (prey.st === 'wind' && !isRed(prey) && prey.kind !== 'erizo' ? 2 : 1) : 0,
       frenzy: p.frenzy, frenzied: frenzied(s), hold: p.act === A.HOLD,
     });
@@ -278,11 +285,15 @@ function frame(now: number) {
   last = now;
   ctl.pollPause();
   const running = (mode === 'play' && !menu.isOpen()) || mode === 'title';
-  const scale = now < slowUntil ? 0.35 : 1;
+  // El tiempo lento del Alfil manda (s.scale, del último paso); la cámara lenta de los eventos, si es más lenta
+  const scale = Math.min(s.scale, now < slowUntil ? 0.35 : 1);
   if (running) {
     acc += real * scale;
     let n = 0;
-    while (acc >= 1 / HZ && n < 8) { tick(); acc -= 1 / HZ; n++; }
+    while (acc >= 1 / HZ && n < 8) {
+      tick(); acc -= 1 / HZ; n++;
+      if (s.scale < scale - 1e-6) { acc = 0; break; } // entró en tiempo lento: lo que sobraba de este cuadro no corre a velocidad normal
+    }
     if (n === 8) acc = 0;
     checkOver(now);
   }

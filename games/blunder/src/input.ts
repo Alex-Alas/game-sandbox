@@ -1,6 +1,6 @@
 // Entrada de PC y mando (lo táctil está en touch.ts) → la Input de la sim, con el joystick ya girado al mundo.
 // Los cuatro botones son ranuras (el verbo lo pone la clase): J o Z = GOLPE/ZARPAZO, K o X = GUARDIA/DESGARRO,
-// espacio, L o Shift = PASO/SALTO, E o C = DERRIBO/FRENESÍ; WASD/flechas mueven; Esc pausa. Ratón: el cursor apunta
+// espacio, L o Shift = DESPEJE/SALTO, E o C = JAQUE/FRENESÍ; WASD/flechas mueven; Esc pausa. Ratón: el cursor apunta
 // (también el SALTO y el lanzamiento); clic izquierdo = la primera ranura, derecho = la segunda (mantenido). Mando
 // estándar: stick izquierdo mueve, derecho apunta; X, LB/RB/LT, A y B son las cuatro ranuras; Start = pausa.
 // Los aprietes quedan anotados hasta que la sim los lee: un toque más corto que un cuadro no se pierde.
@@ -12,11 +12,11 @@ const KEYS: Record<Btn, string[]> = {
 };
 const PAD: Record<Btn, number[]> = { atk: [2], guard: [4, 5, 6], dodge: [0], take: [1] };
 export const KEY_HELPS: Record<Cls, string> = {
-  alfil: 'WASD mover · J golpe · K guardia · ESPACIO paso · E derribo · ratón: apuntar, clic izq. golpe, der. guardia',
+  alfil: 'WASD mover · J golpe (sobre lo ROTO, derribo) · K guardia (mantener = tiempo lento; soltar justo antes del golpe = parry) · ESPACIO despeje · E jaque · tras el parry: J clavada, K desvío, ESPACIO diagonal · ratón: apuntar, clic izq. golpe, der. guardia',
   caballo: 'WASD mover · J zarpazo · K desgarro (mantener levanta, soltar lanza) · ESPACIO salto · E frenesí · ratón: apuntar (también el salto), clic izq. zarpazo, der. desgarro',
 };
 export const PAD_HELPS: Record<Cls, string> = {
-  alfil: 'Mando: stick izq. mueve, der. apunta; X golpe, LB/RB guardia, A paso, B derribo.',
+  alfil: 'Mando: stick izq. mueve, der. apunta; X golpe, LB/RB guardia, A despeje, B jaque; tras el parry: X clavada, LB/RB desvío, A diagonal.',
   caballo: 'Mando: stick izq. mueve, der. apunta; X zarpazo, LB/RB desgarro, A salto, B frenesí.',
 };
 
@@ -28,15 +28,15 @@ export class Controls {
   tapped: Record<Btn, boolean> = { atk: false, guard: false, dodge: false, take: false };
   padPrev: boolean[] = [];
   startPrev = false;
-  ptrFocus: Element | null = null; // el botón que tomó el foco con un clic: sobre él Espacio sigue siendo PASO
+  ptrFocus: Element | null = null; // el botón que tomó el foco con un clic: sobre él Espacio sigue siendo la tercera ranura
   onPause: () => void = () => {};
 
   constructor(cv: HTMLElement) {
     addEventListener('keydown', e => {
       const t = e.target as HTMLElement;
       if (e.repeat || t.closest?.('input, #menu')) return;
-      // Espacio y Enter sobre un botón con foco lo activan (no son PASO), salvo que el foco haya llegado con un clic:
-      // así Tab, lectores de pantalla y otras ayudas lo usan, y quien pliega el panel con el ratón no pierde el PASO.
+      // Espacio y Enter sobre un botón con foco lo activan (no son DESPEJE/SALTO), salvo que el foco haya llegado con un
+      // clic: así Tab, lectores de pantalla y otras ayudas lo usan, y quien pliega el panel con el ratón no lo pierde.
       // (:focus-visible no sirve acá: la tecla misma lo enciende antes de que llegue el keydown)
       const btn = t.closest?.('button');
       if ((e.code === 'Space' || e.code === 'Enter') && btn && btn !== this.ptrFocus) return;
