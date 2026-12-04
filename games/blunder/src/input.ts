@@ -20,24 +20,26 @@ export class Controls {
   tapped: Record<Btn, boolean> = { atk: false, guard: false, dodge: false, take: false };
   padPrev: boolean[] = [];
   startPrev = false;
-  tabbed = false; // el foco llegó con el teclado (Tab) y no con un clic o un toque
+  ptrFocus: Element | null = null; // el botón que tomó el foco con un clic: sobre él Espacio sigue siendo PASO
   onPause: () => void = () => {};
 
   constructor(cv: HTMLElement) {
     addEventListener('keydown', e => {
       const t = e.target as HTMLElement;
-      if (e.code === 'Tab') this.tabbed = true;
       if (e.repeat || t.closest?.('input, #menu')) return;
-      // Espacio y Enter sobre un botón al que se llegó con Tab lo activan (no son PASO); tras un clic siguen siendo del juego.
+      // Espacio y Enter sobre un botón con foco lo activan (no son PASO), salvo que el foco haya llegado con un clic:
+      // así Tab, lectores de pantalla y otras ayudas lo usan, y quien pliega el panel con el ratón no pierde el PASO.
       // (:focus-visible no sirve acá: la tecla misma lo enciende antes de que llegue el keydown)
-      if ((e.code === 'Space' || e.code === 'Enter') && this.tabbed && t.closest?.('button')) return;
+      const btn = t.closest?.('button');
+      if ((e.code === 'Space' || e.code === 'Enter') && btn && btn !== this.ptrFocus) return;
       if (e.code === 'Escape' || e.code === 'KeyP') { this.onPause(); return; }
       this.keys.add(e.code);
       for (const b of BTNS) if (KEYS[b].includes(e.code)) this.tapped[b] = true, e.preventDefault();
       if (e.code.startsWith('Arrow')) e.preventDefault();
     });
     addEventListener('keyup', e => this.keys.delete(e.code));
-    addEventListener('pointerdown', () => { this.tabbed = false; }, true);
+    addEventListener('pointerdown', e => { this.ptrFocus = (e.target as Element).closest?.('button') ?? null; }, true);
+    addEventListener('focusin', e => { if (e.target !== this.ptrFocus) this.ptrFocus = null; });
     addEventListener('blur', () => { this.keys.clear(); this.mouse.l = this.mouse.r = false; touch.clear(); });
     cv.addEventListener('pointerdown', e => {
       if (e.pointerType !== 'mouse') return;
