@@ -147,8 +147,7 @@ export function anchoredPress(s: State, c: Cfg, inp: Input, k: Btn) {
 function stepAlfil(s: State, c: Cfg, inp: Input) {
   const p = s.hero, t = s.t;
   anchoredPress(s, c, inp, 'dodge');
-  for (const k of BTNS) if (inp[k] && !p.prev[k]) p.buf = { k, t };
-  p.prev = { atk: inp.atk, guard: inp.guard, dodge: inp.dodge, take: inp.take };
+  readButtons(s, inp);
   if (t < p.stopT) return;
   const el = t - p.actT, df = dodgeF(c);
 
@@ -190,6 +189,7 @@ function stepAlfil(s: State, c: Cfg, inp: Input) {
         if (d > reach + f.r || (d > 0.3 && (dx * p.dx + dy * p.dy) / d < cosA)) continue;
         f.swingHit = p.swing, p.hitAny = true;
         hitFoe(s, c, f, c.ATK_DMG * cb.dm, c.ATK_POST * cb.pm, 'golpe', p.dx * 3 * cb.dm, p.dy * 3 * cb.dm, p.combo === 2 ? 7 : 4);
+        if (p.act !== A.ATK) break; // lo pincharon (o murió): el golpe no sigue
         if (p.combo === 2 && p.stopT <= t) p.stopT = t + 3, p.actT += 3; // pausa de golpe sin comerse cuadros del golpe
       }
     }

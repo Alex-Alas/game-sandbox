@@ -72,10 +72,11 @@ function newRun() {
   begin(newState(cfg, { seed: runSeed, room: startRoom, cls }));
   show('play');
 }
-// Elegir clase (en el título): cambia los textos, los botones y la partida de fondo
-function setCls(c: Cls, demo = true) {
+// Elegir clase (en el título): cambia los textos, los botones y la partida de fondo. Solo se recuerda (blunder.cls)
+// lo que se elige en el título: la clase de un enlace (?clase=, ?bot=) vale para esa visita
+function setCls(c: Cls, demo = true, save = true) {
   cls = c;
-  try { localStorage.setItem('blunder.cls', c); } catch { /* */ }
+  if (save) try { localStorage.setItem('blunder.cls', c); } catch { /* */ }
   for (const k of CLASSES) $('cls-' + k).setAttribute('aria-checked', String(k === c));
   $('keyhelp').textContent = KEY_HELPS[c];
   for (const el of document.querySelectorAll<HTMLElement>('[data-cls]')) el.hidden = el.dataset.cls !== c;
@@ -195,7 +196,7 @@ const SECTIONS: Section[] = [
   { id: 'view', label: 'VISTA', reset: resetUi(K.view), fields: [{ rows: UI_RANGES, keys: K.view, vals: uvals }] },
   { id: 'hero', label: 'ALFIL', reset: resetSim(K.hero), fields: [{ title: 'El Alfil (sin calibrar)', note: 'Cambian la sim en vivo. «copiar JSON» lleva los valores a params.ts. La fatiga del PASO (DD-18) empieza apagada.' }, { rows: RANGES, keys: K.hero, vals }] },
   { id: 'cab', label: 'CABALLO', reset: resetSim(K.cab), fields: [{ title: 'El Caballo (sin calibrar)', note: 'El Hambre consume la vida con piezas en la sala; cada golpe la devuelve. La vida y la recarga del SALTO se fijan al empezar la sala.' }, { rows: RANGES, keys: K.cab, vals }] },
-  { id: 'foes', label: 'PIEZAS', reset: resetSim(K.foes), fields: [{ title: 'Nivel 0 y las contras', note: 'Erizo, Fuego Fatuo y Ancla salen desde la sala 4 (el Ancla, desde la 5).' }, { rows: RANGES, keys: K.foes, vals }] },
+  { id: 'foes', label: 'PIEZAS', reset: resetSim(K.foes), fields: [{ title: 'Nivel 0 y las contras', note: 'Las contras de tu clase salen desde la sala 4 y las de la otra una sala después. Con el Caballo: Erizo y Fuego Fatuo desde la 4, Ancla desde la 5; Verdugo y Fintero desde la 5, Enjambre desde la 6. Con el Alfil, al revés.' }, { rows: RANGES, keys: K.foes, vals }] },
   { id: 'dir', label: 'CONTRINCANTE', reset: resetSim(K.dir), fields: [{ title: 'Reserva, mesa y ritmo', note: 'La reserva y la mesa se fijan al empezar cada sala.' }, { rows: RANGES, keys: K.dir, vals }] },
   { id: 'back', label: 'REMONTADA', reset: resetSim(K.back), fields: [{ title: 'Blunders', note: 'Con la evaluación por debajo de «abajo desde» durante «abajo durante», cada 4 s tira la probabilidad.' }, { rows: RANGES, keys: K.back, vals }] },
 ];
@@ -287,7 +288,7 @@ function frame(now: number) {
   }
   draw(running ? real * scale : 0);
 }
-setCls(cls, false);
+setCls(cls, false, false);
 title();
 if (q.has('sala') || q.has('auto') || q.has('bot')) newRun();
 requestAnimationFrame(frame);
@@ -297,7 +298,7 @@ Object.assign(window, {
   __blunder: {
     state: () => s, cfg, ui, view, hud, menu,
     mode: () => mode,
-    start: (room = 0, seed?: number, c?: Cls) => { if (c) setCls(c, false); if (seed !== undefined) runSeed = seed; begin(newState(cfg, { seed: seed ?? runSeed, room, cls })); show('play'); },
+    start: (room = 0, seed?: number, c?: Cls) => { if (c) setCls(c, false, false); if (seed !== undefined) runSeed = seed; begin(newState(cfg, { seed: seed ?? runSeed, room, cls })); show('play'); },
     cls: (c?: Cls) => { if (c) setCls(c); return cls; },
     // n cuadros sin rAF (la entrada fija o una función por cuadro) y un dibujo al final
     advance(n: number, inp?: Partial<Input> | ((k: number) => Partial<Input>)) {

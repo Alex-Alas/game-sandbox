@@ -47,16 +47,16 @@ más vistosa. Él anota tu partida, busca tu botón favorito y te lo cobra. Cuan
 | DD-15 | Muerte | La pantalla de fin es el **análisis de la partida**: tu peor blunder (el `??` que más vida costó) con la respuesta que pedía. Enseña el idioma del juego | yo | pantalla de puntaje |
 | DD-16 | Prueba en gris (F1) | **Three.js con cámara ortográfica y primitivas grises** (sin el pipeline de píxel todavía), sim pura en TypeScript a 60 Hz, una sala con salas sucesivas para probar el escalado | yo | Canvas 2D isométrico (habría que rehacer el render para el 3D) |
 | DD-17 | Cura entre salas (provisoria) | Hasta las puertas de F3, al pasar de sala se recupera `REST_HEAL` = 25 % de la vida (la vida se arrastra). Sin eso, la prueba en gris no pasa de la sala 3 | yo | vida llena por sala (no prueba el desgaste) |
-| DD-18 | **Abierta**: el PASO domina | `simrun` (2026-12-04, 6 semillas): el bot `paso` (GOLPE + PASO, sin guardia) limpiaba la sala 3 el 83 % y la 4 el 67 %; con el fiado corregido (la última baja cuenta para el ritmo y fía antes de cerrar la sala) baja a 33 % y 50 % (sala 5: 17 %), todavía por encima de la regla de §11 (> 30 % = dominante). Propuesta: **fatiga del paso** (cada PASO dentro de 1,5 s del anterior suma 0,25 s de recarga; la esquiva perfecta la borra), así la esquiva buena sigue pagando y el spam no. Se decide después de que Alex lo juegue: el paso también es lo que se siente bien. **Datos de F2** (`simrun --clase alfil`, 8 semillas, 2026-12-04): la fatiga está en `DODGE_FATIGUE` (0 = apagada) y casi no mueve nada (con 0,1–0,3 s el bot `paso` pasa de limpiar la sala 3 el 88 % a 75–88 %): **no es la palanca**. Lo que sí lo frena son las contras: el Fintero (DD-26) en la sala 4 (el bot `paso` muerde 4–5 amagos por sala y limpia el 33 %) y el Erizo desde la sala 5 (0 %, 12–17 pinchazos por sala). Opción para cuando Alex lo juegue: adelantar el Fintero a la sala 3 | — | pieza de nivel 1 que castigue la esquiva (llega más tarde) |
-| DD-19 | Los verbos del Caballo (F2) | Mismas cuatro ranuras que el Alfil. **ZARPAZO**: combo de 4 rápido (el cuarto rastrilla). **SALTO**: solo cae sobre una presa a `JUMP_R` (pasa por encima de las demás, invulnerable en el vuelo); caer sobre un aviso BLANCO lo **corta** (la pieza queda ROTA), sobre uno ROJO no (superarmadura: el golpe te encuentra al caer). **DESGARRO**: agarra lo de adelante; lo liviano se levanta y se lanza al soltar (o solo a los `HOLD_T` s) contra el resto; lo pesado se desgarra en el lugar; al Caparazón lo da vuelta (abierto); lo ROTO, la pieza colgada y el Brote se ejecutan. **FRENESÍ**: con la carga llena (sube con cada golpe), un rugido que empuja y `FRENZY_T` s sin Hambre, comiendo el doble y saltando sin recarga | yo (para que Alex lo confirme) | SALTO libre a cualquier punto (sería la esquiva que el Caballo no tiene) |
+| DD-18 | **Abierta**: el PASO domina | `simrun` (2026-12-04, 6 semillas): el bot `paso` (GOLPE + PASO, sin guardia) limpiaba la sala 3 el 83 % y la 4 el 67 %; con el fiado corregido (la última baja cuenta para el ritmo y fía antes de cerrar la sala) baja a 33 % y 50 % (sala 5: 17 %), todavía por encima de la regla de §11 (> 30 % = dominante). Propuesta: **fatiga del paso** (cada PASO dentro de 1,5 s del anterior suma 0,25 s de recarga; la esquiva perfecta la borra), así la esquiva buena sigue pagando y el spam no. Se decide después de que Alex lo juegue: el paso también es lo que se siente bien. **Datos de F2** (`simrun --clase alfil`, 8 semillas, 2026-12-04): la fatiga está en `DODGE_FATIGUE` (0 = apagada) y casi no mueve nada (con 0,1–0,3 s el bot `paso` pasa de limpiar la sala 3 el 88 % a 75–88 %): **no es la palanca**. Lo que sí lo frena son las contras: el Fintero (DD-26) en la sala 4 (el bot `paso` muerde 3–4 amagos por sala y limpia el 25 %) y el Erizo desde la sala 5 (8 %, 12–17 pinchazos por sala). Opción para cuando Alex lo juegue: adelantar el Fintero a la sala 3 | — | pieza de nivel 1 que castigue la esquiva (llega más tarde) |
+| DD-19 | Los verbos del Caballo (F2) | Mismas cuatro ranuras que el Alfil. **ZARPAZO**: combo de 4 rápido (el cuarto rastrilla). **SALTO**: solo cae sobre una presa a `JUMP_R` (pasa por encima de las demás, invulnerable en el vuelo); caer sobre un aviso BLANCO lo **corta** (la pieza queda ROTA), sobre uno ROJO no (superarmadura: el golpe te encuentra al caer; el pisotón le saca vida y postura pero no lo rompe mientras avisa o golpea). El aviso del Morterista también es ROJO (como se dibuja): no se corta. **DESGARRO**: agarra lo de adelante; lo liviano se levanta y se lanza al soltar (o solo a los `HOLD_T` s) contra el resto; lo pesado se desgarra en el lugar; al Caparazón lo da vuelta (abierto); lo ROTO, la pieza colgada y el Brote se ejecutan. **FRENESÍ**: con la carga llena (sube con cada golpe), un rugido que empuja y `FRENZY_T` s sin Hambre, comiendo el doble y saltando sin recarga | yo (para que Alex lo confirme) | SALTO libre a cualquier punto (sería la esquiva que el Caballo no tiene) |
 | DD-20 | Hambre | La vida se consume `HUNGER`/s mientras haya piezas (o cruces) en la sala, salvo en FRENESÍ; cada golpe la devuelve: `FEED` el zarpazo, `FEED_BIG` el pisotón, el lanzamiento y el desgarro (× 1,5 el corte y la ejecución). Bajados de 1,4 / 6 a **0,6 / 3,5**: con los primeros, el bot `desgarro` se curaba más de lo que perdía | yo | vida por proximidad sin golpe (Ultrakill) |
 | DD-21 | Lo que ataca no se levanta | Una pieza en aviso o golpe se **zafa** del DESGARRO (se anota `?` con la respuesta: cortarla con el SALTO o esperar la recuperación). Y lo lanzado cae caminando, sin aturdir. Sin las dos, levantar-lanzar encadenaba piezas que nunca contestaban y el bot de un solo verbo `desgarro` limpiaba la sala 3 | yo | aturdir al caer |
 | DD-22 | Contras del Caballo (§4.3) | **Erizo**: de frente (±70°) pinchan GOLPE, ZARPAZO, SALTO (cuenta desde dónde saltaste) y DESGARRO: `THORN` de daño y le entra ×0,25; de espaldas ×1,5; roto no pincha; gira despacio hacia vos (2,4 rad/s), así hay que rodearlo. **Fuego Fatuo**: si lo perseguís (saltarle, o golpe, paso o agarre hacia él) mientras no se comprometió a atacar, se teletransporta a 5–8,5 m (cada `BLINK_CD` s) y el salto cae al vacío (aterrizaje largo, anotado `?`); quieto en su aviso, se lo salta. **Ancla**: campo de `ANCHOR_R` m; adentro no se salta, no se salta hacia lo que está adentro y el Alfil no esquiva; golpe BLANCO en 360°; se desgarra en el lugar y rota apaga el campo | yo (de §4.3) | — |
 | DD-23 | Un solo Contrincante para las dos clases | Las contras entran con jugadas **de presentación** (`intro`): la primera vez que una pieza aparece, aparece sola (×40; las combinaciones que la traerían antes, ×0,01). Después, las contras de tu clase pesan ×1,5 y las de la otra ×0,7, y estas salen **una sala después** (`fromOf`; DD-27). La lectura (§5.1) y la evaluación (§6.1) miran el recurso de la clase; las notas y el análisis hablan con sus verbos | yo | un director por clase |
 | DD-24 | Elegir clase | Dos botones en el título; se recuerda en `blunder.cls` (y `?clase=`). La clase viaja con la run: elegir otra empieza una nueva | yo | elegir al entrar a cada sala |
-| DD-25 | **Abierta**: el techo del Caballo | `simrun --clase caballo` (12 semillas, 2026-12-04): el bot `full` limpia las salas 1–6 el 100 % perdiendo 2–5 % de la vida en las 1–5; nunca va abajo (0 blunders). Con las contras del Alfil en la sala 6 (DD-26, DD-27) baja a 67 % y pierde 38 %. Por §11 (menos del 10 % = faltan preguntas simultáneas) el Caballo pide más presión en las salas de nivel 0, que se diseñaron para el Alfil. Pero el bot corta cada aviso BLANCO en el cuadro justo, cosa que una persona no hace: **se decide después de que Alex lo juegue**. Palancas en orden: `JUMP_R` (7 → 6), más Hambre, que el SALTO no sea invulnerable al aterrizar | — | — |
-| DD-26 | Contras del Alfil (§4.3) | **Verdugo** (contra la GUARDIA): hachazo ROJO de 2,4 m y, si seguís al alcance, otro (aviso más corto); recuperación larga para castigarlo. **Fintero** (contra la reacción ansiosa): su primer aviso es un **amago** que no pega (se lo ve igual: es mentira a propósito), da un saltito de costado y **entra** con el golpe de verdad, con un aviso corto (0,28 s) y fuerte (22, un contragolpe). Reaccionar al amago se anota `?` (la ventana del parry se gastó o el PASO está recargando; el PASO lejos no alcanza porque entra). **Enjambre** (contra el parry): bichitos de 1 de material que vienen de a 4 y te rodean; el parry perfecto solo los aparta (sin contra y con el 15 % de la Calma), el GOLPE los mata. Al Caballo le preguntan otra cosa: el Verdugo no se corta (ROJO) y es pesado; el Fintero se corta igual en el amago; el Enjambre es comida | yo (de §4.3) | Fintero que amague al azar (no se aprende) |
-| DD-27 | Primero tus preguntas | Las contras de la otra clase salen una sala después que las tuyas: la sala 4 presenta las dos contras de tu clase, la 5 la tercera y dos de la otra. Sin esto el Alfil veía en la sala 4 el Erizo, el Fuego Fatuo, el Verdugo y el Fintero juntos, y el `full` perdía 55–71 % de la vida en las salas 4–6 (ahora 30–49 %) | yo | bajar el peso de la otra clase (×0,4 casi no cambiaba nada) |
+| DD-25 | **Abierta**: el techo del Caballo | `simrun --clase caballo` (12 semillas, 2026-12-04): el bot `full` limpia las salas 1–6 el 100 % perdiendo 2–5 % de la vida en las 1–5; nunca va abajo (0 blunders). Con las contras del Alfil (DD-26, DD-27) baja a 92 % en las salas 5 y 6, perdiendo 10–13 % (con el bot que ya no levanta piezas que atacan ni se clava espinas por el imán del golpe; antes, 67 % y 48 % en la 6). Por §11 (menos del 10 % = faltan preguntas simultáneas) el Caballo pide más presión en las salas de nivel 0, que se diseñaron para el Alfil. Pero el bot corta cada aviso BLANCO en el cuadro justo, cosa que una persona no hace: **se decide después de que Alex lo juegue**. Palancas en orden: `JUMP_R` (7 → 6), más Hambre, que el SALTO no sea invulnerable al aterrizar | — | — |
+| DD-26 | Contras del Alfil (§4.3) | **Verdugo** (contra la GUARDIA): hachazo ROJO de 2,4 m y, si seguís al alcance, otro (aviso más corto); recuperación larga para castigarlo. **Fintero** (contra la reacción ansiosa): su primer aviso es un **amago** que no pega (se lo ve igual: es mentira a propósito), da un saltito de costado y **entra** con el golpe de verdad (a 16 m/s, solo mientras dura el aviso: el golpe sale cuando el aviso se llena), con un aviso corto (0,28 s) y fuerte (22, un contragolpe). Reaccionar al amago se anota `?` (la ventana del parry se gastó o el PASO está recargando; el PASO lejos no alcanza porque entra). **Enjambre** (contra el parry): bichitos de 1 de material que vienen de a 4 y te rodean; el parry perfecto solo los aparta (sin contra y con el 15 % de la Calma), el GOLPE los mata. Al Caballo le preguntan otra cosa: el Verdugo no se corta (ROJO) y es pesado; el Fintero se corta igual en el amago; el Enjambre es comida | yo (de §4.3) | Fintero que amague al azar (no se aprende) |
+| DD-27 | Primero tus preguntas | Las contras de la otra clase salen una sala después que las tuyas: la sala 4 presenta las dos contras de tu clase, la 5 la tercera y dos de la otra. Sin esto el Alfil veía en la sala 4 el Erizo, el Fuego Fatuo, el Verdugo y el Fintero juntos, y el `full` perdía 55–71 % de la vida en las salas 4–6 (ahora 25–47 %) | yo | bajar el peso de la otra clase (×0,4 casi no cambiaba nada) |
 
 ## 2. Mundo y tono
 
@@ -186,7 +186,8 @@ las tuyas (DD-27). En F2 están las del Caballo (DD-22) y las del Alfil (DD-26):
 Por pieza: **aparece sola** con aviso claro → **se combina** con una conocida → **se tuerce** (más rápida, de a varias,
 en el rol contrario, con afijo) → **examen** del jefe del acto. En F1, las salas sucesivas abren las piezas de a poco:
 sala 1 Peón, Brote y Sabueso; sala 2 + Caparazón y Tirador; sala 3 + Morterista y todas las jugadas. Las contras (F2),
-con su presentación sola primero (DD-23) y las de tu clase antes (DD-27):
+con su presentación sola primero (DD-23: una contra que todavía no se vio no sale en una jugada mixta) y las de tu
+clase antes (DD-27):
 
 | Sala | Alfil | Caballo |
 | --- | --- | --- |
@@ -322,34 +323,37 @@ vida por sala; si recibe menos del 10 %, faltan preguntas simultáneas.
 Triggers de remontada: si los blunders se cobran más del 70 % de las veces, son gratis (subir escolta o bajar `HANG_T`);
 menos del 20 %, son imposibles.
 
-### 11.1 Datos de F2 (2026-12-04, `simrun`, 12 semillas, cada sala por separado con la vida llena)
+### 11.1 Datos de F2 (2026-12-04, `simrun`, 12 semillas, cada sala por separado con la vida llena; con los arreglos de la revisión del PR #55)
 
 Porcentaje de semillas en que el bot limpia la sala y, para el `full`, vida perdida:
 
 | Bot | Sala 1 | 2 | 3 | 4 | 5 | 6 |
 | --- | --- | --- | --- | --- | --- | --- |
-| Caballo `full` | 100 % · 4 % | 100 % · 3 % | 100 % · 5 % | 100 % · 2 % | 100 % · 3 % | 67 % · 38 % |
+| Caballo `full` | 100 % · 1 % | 100 % · 3 % | 100 % · 2 % | 100 % · 4 % | 92 % · 13 % | 92 % · 10 % |
 | Caballo `zarpazo` | 75 % | 17 % | 8 % | 0 % | 0 % | 0 % |
 | Caballo `salto` | 0 % | 8 % | 8 % | 0 % | 0 % | 0 % |
-| Caballo `desgarro` | 42 % | 33 % | **33 %** | 0 % | 0 % | 0 % |
-| Alfil `full` | 100 % · 15 % | 100 % · 21 % | 92 % · 39 % | 100 % · 30 % | 92 % · 44 % | 83 % · 49 % |
+| Caballo `desgarro` | 33 % | 33 % | **33 %** | 0 % | 0 % | 0 % |
+| Alfil `full` | 100 % · 15 % | 100 % · 21 % | 92 % · 39 % | 100 % · 25 % | 83 % · 40 % | 92 % · 47 % |
 | Alfil `golpe` | 100 % | 42 % | 17 % | 0 % | 0 % | 0 % |
 | Alfil `guardia` | 17 % | 8 % | 8 % | 0 % | 0 % | 0 % |
-| Alfil `paso` | 100 % | 83 % | **92 %** | **33 %** | 0 % | 0 % |
+| Alfil `paso` | 100 % | 83 % | **92 %** | 25 % | 8 % | 0 % |
 
 Lectura de los datos:
 
 - **Regla del bot de un botón** (> 30 % en la sala 3 = dominante): el Caballo la cumple salvo `desgarro`, justo en el
   borde (33 %, 4 de 12). El Alfil sigue con DD-18 abierta (`paso`, 92 %). Desde la sala 4 ningún bot de un verbo limpia
-  nada salvo el `paso` del Alfil en la sala 4 (33 %, con el Fintero recién presentado); desde la 5, ninguno de ninguna
-  clase. Los bots que pegan de frente se clavan las espinas del Erizo 10–40 veces por sala.
-- **Techo**: el Caballo `full` pierde muy poco hasta la sala 5 (DD-25, abierta); en la 6, con las contras del Alfil,
-  pierde 38 % y no limpia una de cada tres. El Alfil `full` pasa del 40 % en las salas 5–6 por el escalado (vida y
-  daño de las piezas por sala): queda para F3, cuando las Tuercas suban al héroe sala a sala. Antes de DD-27 perdía
-  55–71 % en las salas 4–6.
-- **Amagos**: los bots que reaccionan al primer aviso (`guardia`, `paso`) se comen 4–5 amagos por sala en la sala 4; el
-  `full`, que espera el segundo, 0,3–0,5 (amagos que coinciden con parar a otra pieza). Con el golpe de verdad a 14 de
-  daño el bot `paso` limpiaba la sala 4 el 67 %; a 18, el 42 %; a 22, el 33 % (el `full` casi no cambia: 27 → 30 %).
+  nada salvo el `paso` del Alfil (25 % en la sala 4, con el Fintero recién presentado, y 8 % en la 5); desde la 6,
+  ninguno de ninguna clase. Los bots que pegan de frente se clavan las espinas del Erizo 10–40 veces por sala.
+- **Techo**: el Caballo `full` pierde muy poco en todas las salas (1–13 %; DD-25, abierta): desde que el bot no
+  levanta piezas que atacan ni se clava espinas por el imán del golpe, ni las contras del Alfil lo apuran. El Alfil
+  `full` llega al 40–47 % en las salas 5–6 por el escalado (vida y daño de las piezas por sala): queda para F3, cuando
+  las Tuercas suban al héroe sala a sala. Antes de DD-27 perdía 55–71 % en las salas 4–6.
+- **Amagos**: los bots que reaccionan al primer aviso (`guardia`, `paso`) se comen 3–4 amagos por sala en la sala 4
+  (cuentan también los PASOS que terminaron antes de que el amago se resuelva); el `full`, que espera el segundo,
+  0,3–0,8 (amagos que coinciden con parar a otra pieza). Antes de la revisión del PR el Fintero seguía persiguiendo
+  con el aviso ya lleno (el golpe salía hasta 11 cuadros tarde); ahora entra a 16 m/s solo mientras dura el aviso y el
+  golpe sale al llenarse. Con el golpe de verdad a 14 de daño el bot `paso` limpiaba la sala 4 el 67 %; a 18, el 42 %;
+  a 22, el 33 % (el `full` casi no cambia: 27 → 30 %).
 - **Hambre**: los bots de un verbo del Caballo mueren de Hambre en hasta un tercio de las salas; el `full`, nunca. Es la
   presión que se buscaba: pegar con un solo verbo no alcanza para comer.
 - **Blunders**: el Caballo `full` casi nunca va abajo (0–0,4 ofrecidos por sala); el Alfil `full`, 0–0,1. Los triggers

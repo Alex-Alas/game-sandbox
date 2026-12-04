@@ -275,3 +275,82 @@ test('bots del Caballo: el completo limpia la sala 1; los de un solo verbo no li
   assert.equal(play('salto', 2, 2), 'dead');
   assert.equal(play('desgarro', 2, 1), 'dead');
 });
+
+// Revisión del PR #55
+test('SALTO sobre un aviso ROJO con poca postura: le saca vida pero no lo rompe (superarmadura)', () => {
+  const s = lab(), p = s.hero, f = spawnFoe(s, c, 'flor', p.x + 2, p.y);
+  ready(s, f);
+  while (f.st !== 'wind') step(s, c);
+  f.post = 5; // un pisotón normal la rompería
+  const hp0 = f.hp, press = f.stT + windF(c, f) - jumpF(c) - 4;
+  while (s.t < press) step(s, c);
+  const evs = run(s, jumpF(c) + 6, (s, k) => ({ ...NO_INPUT, ax: 1, dodge: k === 0 }));
+  assert.ok(evs.some(e => e.k === 'land' && e.id === f.id), 'cayó encima');
+  assert.ok(f.hp < hp0, 'le sacó vida');
+  assert.ok(!evs.some(e => e.k === 'roto' && e.id === f.id), 'no quedó ROTA');
+  assert.ok(f.st === 'wind' || f.st === 'act', 'el barrido sigue');
+});
+
+test('DESGARRO a quemarropa contra la pared: el choque cuenta igual', () => {
+  const s = lab(), p = s.hero;
+  p.x = p.r + 0.05;
+  const a = spawnFoe(s, c, 'peon', p.x + 1.1, p.y);
+  ready(s, a);
+  a.cd = 1e9;
+  run(s, 10, () => ({ ...NO_INPUT, ax: 1, guard: true }));
+  assert.equal(a.st, 'held');
+  const ha = a.hp;
+  const evs = run(s, 3, () => ({ ...NO_INPUT, ax: -1 }));
+  assert.ok(evs.some(e => e.k === 'throw'));
+  assert.ok(evs.some(e => e.k === 'slam' && e.id === a.id), 'se estampó');
+  assert.ok(a.hp < ha, 'le dolió');
+  assert.notEqual(a.st, 'thrown');
+});
+
+test('soltar después de sostener no se saltea la recuperación del lanzamiento', () => {
+  const s = lab(), p = s.hero;
+  const a = spawnFoe(s, c, 'peon', p.x + 1.1, p.y);
+  ready(s, a);
+  a.cd = 1e9;
+  run(s, 25, () => ({ ...NO_INPUT, ax: 1, guard: true })); // ~15 cuadros sosteniendo
+  assert.equal(p.act, A.HOLD);
+  step(s, c, { ...NO_INPUT, ax: 1, atk: true }); // suelta y aprieta ZARPAZO en el mismo cuadro
+  assert.equal(p.act, A.THROW, 'primero el lanzamiento');
+  run(s, 6, () => ({ ...NO_INPUT, ax: 1 }));
+  assert.equal(p.act, A.ATK, 'el ZARPAZO del búfer sale cuando el lanzamiento se puede cancelar');
+});
+
+test('una partida guardada a mitad de una acción (sosteniendo una pieza) sigue igual al restaurarla', () => {
+  const s = lab(), p = s.hero;
+  const a = spawnFoe(s, c, 'peon', p.x + 1.1, p.y), b = spawnFoe(s, c, 'sabueso', p.x + 1.1, p.y + 5);
+  ready(s, a), ready(s, b);
+  run(s, 10, () => ({ ...NO_INPUT, ax: 1, guard: true }));
+  assert.equal(p.act, A.HOLD);
+  const r = JSON.parse(JSON.stringify(s));
+  const inp = (s, k) => ({ ...NO_INPUT, ax: 0, ay: 1, guard: k < 5, atk: k === 20 || k === 34, mx: k > 40 ? 1 : 0 });
+  const ea = run(s, 120, inp), eb = run(r, 120, inp);
+  assert.deepEqual(JSON.parse(JSON.stringify(eb)), JSON.parse(JSON.stringify(ea)), 'mismos eventos');
+  assert.deepEqual(JSON.parse(JSON.stringify(r)), JSON.parse(JSON.stringify(s)), 'mismo estado');
+  assert.ok(ea.some(e => e.k === 'throw'), 'la acción guardada siguió');
+});
+
+test('el GOLPE del Alfil que se clava en las espinas no sigue a la pieza de al lado', () => {
+  const s = newState(c, { seed: 7 });
+  s.dir.bank = 0.5, s.dir.bankMax = 0, s.dir.nextRefill = 1e9, s.dir.blunderCd = 1e9;
+  const p = s.hero, e = spawnFoe(s, c, 'erizo', p.x + 1.2, p.y), m = spawnFoe(s, c, 'peon', p.x + 1.1, p.y + 0.7);
+  ready(s, e), ready(s, m);
+  e.cd = m.cd = 1e9;
+  const hp = m.hp;
+  run(s, 10, (s, k) => { e.dx = -1, e.dy = 0; return { ...NO_INPUT, ax: 1, atk: k === 0 }; });
+  assert.equal(s.stats.thorns, 1, 'se pinchó');
+  assert.equal(m.hp, hp, 'el golpe se cortó ahí');
+});
+
+test('el aviso del Morterista es ROJO: el SALTO no lo corta', () => {
+  const s = lab(), p = s.hero, f = spawnFoe(s, c, 'morterista', p.x + 4, p.y);
+  ready(s, f);
+  while (f.st !== 'wind') step(s, c);
+  const evs = run(s, jumpF(c) + 20, (s, k) => ({ ...NO_INPUT, ax: 1, dodge: k === 0 }));
+  assert.ok(evs.some(e => e.k === 'land' && e.id === f.id), 'cayó encima');
+  assert.ok(!evs.some(e => e.k === 'cut'), 'no lo cortó');
+});

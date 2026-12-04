@@ -46,7 +46,8 @@ export const windF = (c: Cfg, f: Foe) => {
   const d = KINDS[f.kind], m = d.melee, w = (m && f.wn > 0 ? m.wind2 : undefined) ?? m?.wind ?? d.lunge?.wind ?? d.mortar?.wind ?? d.shot?.wind ?? 0.5;
   return Math.max(4, sec(w * c.FOE_WIND));
 };
-export const isRed = (f: Foe) => !!KINDS[f.kind].melee?.red;
+// El aviso es ROJO (solo se esquiva): el golpe ROJO y el del Morterista (sus círculos). El SALTO no lo corta.
+export const isRed = (f: Foe) => !!(KINDS[f.kind].melee?.red || KINDS[f.kind].mortar);
 // El aviso que corre es un amago (el Fintero, antes del golpe de verdad)
 export const isFeint = (f: Foe) => f.st === 'wind' && f.wn === 0 && !!KINDS[f.kind].melee?.feint;
 
@@ -126,14 +127,19 @@ const go = (f: Foe, st: Foe['st'], t: number) => { f.st = st, f.stT = t, f.hitDo
 
 // El amago del Fintero: el primer aviso no pega; da un saltito de costado y avisa de nuevo, más corto. Si reaccionaste
 // al amago (guardia o paso recién apretados), te lo comiste: la ventana del parry se gastó o el paso está recargando.
-function feint(s: State, f: Foe) {
-  const p = s.hero, t = s.t, toH = dist(f.x, f.y, p.x, p.y) || 1;
+function feint(s: State, c: Cfg, f: Foe) {
+  const p = s.hero, t = s.t, toH = dist(f.x, f.y, p.x, p.y) || 1, w0 = f.stT;
   const ux = (p.x - f.x) / toH, uy = (p.y - f.y) / toH;
   f.vx += -uy * f.strafe * 8, f.vy += ux * f.strafe * 8;
   f.wn = 1;
   go(f, 'wind', t);
   ev(s, 'feint', { id: f.id, x: f.x, y: f.y });
-  const fooled = p.cls === 'alfil' && (p.act === A.GUARD || p.act === A.DODGE) && t - p.actT <= sec(0.35) && toH < 4;
+  // Reaccionó al amago: una GUARDIA (sostenida o ya soltada sin parar nada) o un PASO que empezaron en el aviso, a
+  // menos de 0,35 s de que se resuelva (el PASO puede haber terminado: se mira cuándo empezó)
+  const late = (k: number) => k >= w0 && t - k <= sec(0.35);
+  const guarded = (p.act === A.GUARD || (p.act === A.NONE && p.guardLag > t)) && late(p.actT);
+  const dodged = late(p.lastDodgeT);
+  const fooled = p.cls === 'alfil' && (guarded || dodged) && toH < 4 + (dodged ? c.DODGE_D : 0); // el PASO te alejó
   if (fooled) {
     s.stats.feints++;
     ev(s, 'fooled', { x: p.x, y: p.y, id: f.id });
@@ -212,8 +218,8 @@ function think(s: State, c: Cfg, f: Foe): [number, number] {
       const wf = windF(c, f);
       if (el < wf * 0.6) aimAt(f, p.x, p.y);
       // Después del amago, el Fintero entra: se cierra sobre vos en el aviso corto (el PASO lejos no alcanza)
-      if (f.wn === 1 && d.melee?.feint && toH > d.melee.reach * 0.6 + p.r) return [(p.x - f.x) / toH * 14, (p.y - f.y) / toH * 14];
-      if (el >= wf && isFeint(f)) { feint(s, f); return [0, 0]; }
+      if (f.wn === 1 && d.melee?.feint && el < wf && toH > d.melee.reach * 0.6 + p.r) return [(p.x - f.x) / toH * 16, (p.y - f.y) / toH * 16];
+      if (el >= wf && isFeint(f)) { feint(s, c, f); return [0, 0]; }
       if (el >= wf) {
         go(f, 'act', t);
         if (d.mortar) { // el círculo cae donde está parado el héroe al disparar
@@ -293,7 +299,8 @@ export function stepFoes(s: State, c: Cfg) {
     const lunging = f.st === 'act' && !!KINDS[f.kind].lunge;
     if (lunging) f.vx = tvx, f.vy = tvy;
     else { // aceleración hacia la velocidad deseada (los empujones se frenan)
-      const k = f.st === 'roto' || f.st === 'rec' ? 6 : 10;
+      // el Fintero entra de golpe en el aviso de verdad (con 10 llegaba tarde y el golpe salía después del aviso)
+      const k = f.st === 'roto' || f.st === 'rec' ? 6 : f.st === 'wind' && f.wn > 0 && KINDS[f.kind].melee?.feint ? 30 : 10;
       f.vx += (tvx - f.vx) * Math.min(1, k / HZ), f.vy += (tvy - f.vy) * Math.min(1, k / HZ);
     }
     f.x += f.vx / HZ, f.y += f.vy / HZ;
@@ -342,16 +349,17 @@ function stepThrown(s: State, c: Cfg, f: Foe) {
     landThrown(s, c, f);
     return;
   }
-  if (pushOut(f, f.r)) { // contra la pared o un pilar: se estampa
-    ev(s, 'slam', { x: f.x, y: f.y, id: f.id });
-    s.stats.throwHits++;
-    hitFoe(s, c, f, c.THROW_DMG * 0.6, 20, 'lanzamiento');
-    feed(s, c, c.FEED_BIG * 0.5, 1);
-    f.vx = f.vy = 0;
-    landThrown(s, c, f);
-    return;
-  }
+  if (pushOut(f, f.r)) { slamThrown(s, c, f); return; } // contra la pared o un pilar: se estampa
   if (t - f.stT > sec(0.75)) f.vx *= 0.3, f.vy *= 0.3, landThrown(s, c, f);
+}
+// Se estampa contra la pared o un pilar (también si se la lanzó pegada a la pared: caballo.ts → throwIt)
+export function slamThrown(s: State, c: Cfg, f: Foe) {
+  ev(s, 'slam', { x: f.x, y: f.y, id: f.id });
+  s.stats.throwHits++;
+  hitFoe(s, c, f, c.THROW_DMG * 0.6, 20, 'lanzamiento');
+  feed(s, c, c.FEED_BIG * 0.5, 1);
+  f.vx = f.vy = 0;
+  landThrown(s, c, f);
 }
 // Cae y sigue (un instante de golpe, sin quedar aturdida: si no, lanzar en cadena trababa la sala) o ROTA si el
 // choque le acabó la postura

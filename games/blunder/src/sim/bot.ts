@@ -7,7 +7,7 @@ import type { Cfg } from './params.ts';
 import { A, NO_INPUT, sec, type State, type Input, type Foe, type Cls } from './state.ts';
 import { KINDS, windF, isRed, isFeint } from './foes.ts';
 import { MASS, anchorAt, dist, grounded, inFront } from './combat.ts';
-import { takeTarget } from './hero.ts';
+import { aimOf, autoAim, takeTarget } from './hero.ts';
 import { jumpF, jumpTarget } from './caballo.ts';
 import { segClear } from './arena.ts';
 
@@ -145,7 +145,7 @@ function alfilBot(policy: Policy) {
     else if (useAtk && target && !inp.guard && !(smart && soon)) {
       const closed = target.kind === 'caparazon' && target.st !== 'open' && target.st !== 'roto';
       // El experto no le pega al Erizo de frente ni persigue al Fuego Fatuo (espera que se comprometa)
-      const wait = smart && (spiky(target, p.x, p.y) || (target.kind === 'fatuo' && target.st === 'move') || pricks(s, inp.ax, inp.ay, c.ATK_REACH * 1.15, 75));
+      const wait = smart && (spiky(target, p.x, p.y) || (target.kind === 'fatuo' && target.st === 'move') || pricks(s, ...autoAim(s, c, ...aimOf(p, inp)), c.ATK_REACH * 1.15, 75));
       if (dist(target.x, target.y, p.x, p.y) <= c.ATK_REACH + target.r && !(smart && closed) && !wait) inp.atk = !p.prev.atk;
     }
     return inp;
@@ -253,10 +253,10 @@ function caballoBot(policy: Policy) {
     const others = s.foes.some(f => grounded(f) && f !== target && dist(f.x, f.y, target!.x, target!.y) < 9);
     const grabIt = useG && fd <= c.GRAB_R + target.r - 0.15 && (policy === 'desgarro' || (!front &&
       (target.st === 'roto' || target.kind === 'colgada' || target.kind === 'brote' || (target.kind === 'caparazon' && target.st !== 'open') ||
-        target.kind === 'ancla' || (MASS[target.kind] < 3 && others && !moving))));
+        target.kind === 'ancla' || (MASS[target.kind] < 3 && others && !moving && target.st !== 'wind' && target.st !== 'act')))); // lo que ataca se zafa
     if (grabIt && soon > 10) { inp.guard = !p.prev.guard; return inp; }
     // 6) ZARPAZO a lo que está al alcance (al Erizo, por la espalda; al Fuego Fatuo, cuando se comprometió)
-    const zIt = useZ && fd <= c.Z_REACH + target.r - 0.1 && !(smart && (front || moving || pricks(s, tx, ty, c.Z_REACH * 1.15, 80))) && !(smart && target.kind === 'caparazon' && target.st !== 'open' && target.st !== 'roto');
+    const zIt = useZ && fd <= c.Z_REACH + target.r - 0.1 && !(smart && (front || moving || pricks(s, ...autoAim(s, c, tx, ty), c.Z_REACH * 1.15, 80))) && !(smart && target.kind === 'caparazon' && target.st !== 'open' && target.st !== 'roto');
     if (zIt && (soon > 14 || !smart)) { inp.atk = !p.prev.atk; }
     // 7) SALTO para acercarse (a lo que no lo espera de frente)
     else if (jumpReady && fd > (useZ || useG ? 2.6 : 0) && jumpable(target) && !(smart && (front || moving)) && soon > 12) { jumpTo(target); return inp; }

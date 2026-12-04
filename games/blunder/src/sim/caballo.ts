@@ -10,7 +10,7 @@ import type { Cfg } from './params.ts';
 import { A, HZ, ev, sec, type State, type Input, type Btn, type Foe } from './state.ts';
 import { pushOut, segClear } from './arena.ts';
 import { MASS, NAME, active, anchorAt, breakFoe, dist, feed, grounded, hitFoe, inFront, kill, note, thorns } from './combat.ts';
-import { isRed } from './foes.ts';
+import { isRed, slamThrown } from './foes.ts';
 import { aimOf, anchoredPress, autoAim, norm, readButtons } from './hero.ts';
 
 const BUF = 8;
@@ -136,7 +136,10 @@ function land(s: State, c: Cfg) {
   const cut = f.st === 'wind' && !isRed(f) && f.kind !== 'erizo';
   const punish = f.st === 'rec' || f.st === 'open' || f.st === 'roto';
   const fr = frenzied(s) ? 1.4 : 1;
-  const killed = hitFoe(s, c, f, c.JUMP_DMG * (punish ? 1.4 : 1) * fr, c.JUMP_POST * (punish ? 1.5 : 1), 'salto', p.dx * 4, p.dy * 4, 6, [p.sx, p.sy]);
+  // Superarmadura de lo ROJO (DD-19): el pisotón le saca vida y postura, pero no lo rompe mientras avisa o golpea
+  const armored = isRed(f) && (f.st === 'wind' || f.st === 'act');
+  const post = c.JUMP_POST * (punish ? 1.5 : 1);
+  const killed = hitFoe(s, c, f, c.JUMP_DMG * (punish ? 1.4 : 1) * fr, armored ? Math.min(post, Math.max(0, f.post - 1)) : post, 'salto', p.dx * 4, p.dy * 4, 6, [p.sx, p.sy]);
   if (f.kind === 'caparazon' && f.st !== 'open' && f.st !== 'roto' && f.st !== 'dead') p.stopT = t + sec(0.25); // rebota
   if (cut && !killed && f.st !== 'roto' && f.st !== 'dead') breakFoe(s, c, f);
   if (cut) {
@@ -212,8 +215,10 @@ function throwIt(s: State, c: Cfg, inp: Input) {
   f.st = 'thrown', f.stT = t, f.dx = ax, f.dy = ay, f.swingHit = 0;
   f.x = p.x + ax * (p.r + f.r + 0.15), f.y = p.y + ay * (p.r + f.r + 0.15);
   f.vx = ax * c.THROW_V, f.vy = ay * c.THROW_V;
-  pushOut(f, f.r);
   ev(s, 'throw', { x: f.x, y: f.y, id: f.id, dx: ax, dy: ay });
+  // Pegada a la pared o a un pilar: la corrección le frena la velocidad hacia el muro, así que el choque va acá
+  const vx = f.vx, vy = f.vy;
+  if (pushOut(f, f.r) && (f.vx !== vx || f.vy !== vy)) slamThrown(s, c, f);
 }
 
 export function stepCaballo(s: State, c: Cfg, inp: Input) {
@@ -231,7 +236,7 @@ export function stepCaballo(s: State, c: Cfg, inp: Input) {
     }
   }
   const [jdx, jdy, strict] = jumpDir(p, inp);
-  const prey = jumpTarget(s, c, jdx, jdy, strict);
+  let prey = jumpTarget(s, c, jdx, jdy, strict);
   p.prey = prey ? prey.id : -1;
   if (t < p.stopT) return;
   const el = t - p.actT, jf = jumpF(c);
@@ -255,11 +260,12 @@ export function stepCaballo(s: State, c: Cfg, inp: Input) {
     if (!f || f.st !== 'held') p.act = A.NONE, p.grab = -1;
     else if (!inp.guard || el >= sec(c.HOLD_T)) throwIt(s, c, inp);
   }
-  if (p.act === A.THROW && el >= THROW_F) p.act = A.NONE;
+  if (p.act === A.THROW && t - p.actT >= THROW_F) p.act = A.NONE; // actT vigente: throwIt pudo empezarlo recién
   if (p.act === A.ROAR && el >= ROAR_F) p.act = A.NONE;
   if (p.act === A.HURT && el >= HURT_F) p.act = A.NONE;
 
-  // Lo que espera en el búfer
+  // Lo que espera en el búfer (si el aterrizaje mató a la presa elegida, se busca otra)
+  if (prey && !grounded(prey)) prey = jumpTarget(s, c, jdx, jdy, strict), p.prey = prey ? prey.id : -1;
   if (p.buf) {
     if (t - p.buf.t > BUF) p.buf = null;
     else if (canStart(s, c, p.buf.k, prey)) { start(s, c, p.buf.k, inp, prey); p.buf = null; }

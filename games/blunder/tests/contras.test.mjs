@@ -6,7 +6,7 @@ import { cfgOf } from '../src/sim/params.ts';
 import { newState, NO_INPUT, HZ, A } from '../src/sim/state.ts';
 import { step } from '../src/sim/sim.ts';
 import { spawnFoe, windF, isFeint } from '../src/sim/foes.ts';
-import { JUGADAS, CONTRAS, fromOf } from '../src/sim/director.ts';
+import { JUGADAS, CONTRAS, fromOf, choose } from '../src/sim/director.ts';
 import { makeBot } from '../src/sim/bot.ts';
 
 const c = cfgOf();
@@ -88,6 +88,7 @@ test('Enjambre: el parry lo aparta sin contra y casi sin Calma; el GOLPE lo mata
   ready(s2, m);
   const evs2 = run(s2, 40, (s, k) => ({ ...NO_INPUT, ax: m.x - p2.x, ay: m.y - p2.y, atk: k % 14 === 0 }));
   assert.ok(evs2.some(e => e.k === 'hit' && e.id === m.id), 'el GOLPE le pega');
+  assert.equal(m.st, 'dead', 'y lo mata');
 });
 
 test('el Contrincante: primero las contras de tu clase; las de la otra, una sala después', () => {
@@ -115,4 +116,51 @@ test('el Contrincante: primero las contras de tu clase; las de la otra, una sala
 test('determinista con las contras del Alfil', () => {
   const play = () => { const s = newState(c, { seed: 5, room: 5, cls: 'alfil' }), bot = makeBot('full'); for (let k = 0; k < 40 * HZ && !s.over; k++) step(s, c, bot(s, c)); return s; };
   assert.deepEqual(JSON.parse(JSON.stringify(play())), JSON.parse(JSON.stringify(play())));
+});
+
+// Revisión del PR #55
+test('Fintero: si retrocedés, el aviso de verdad dura lo que dice (no se alarga persiguiéndote)', () => {
+  const s = lab(), p = s.hero, f = spawnFoe(s, c, 'fintero', p.x + 1.5, p.y);
+  ready(s, f);
+  until(s, () => f.st === 'wind');
+  const back = () => ({ ...NO_INPUT, mx: -1 });
+  while (!(f.st === 'wind' && f.wn === 1)) step(s, c, back());
+  const t0 = f.stT, wf = windF(c, f);
+  while (f.st === 'wind' && s.t - t0 < 3 * wf) step(s, c, back());
+  assert.equal(f.st, 'act');
+  assert.equal(f.stT - t0, wf, 'el golpe sale cuando se llena el aviso');
+});
+
+test('el Contrincante no estrena una contra en una jugada mixta: primero su presentación', () => {
+  for (const cls of ['alfil', 'caballo']) {
+    const s = newState(c, { seed: 3, room: 5, cls });
+    const contras = [...CONTRAS.alfil, ...CONTRAS.caballo];
+    for (const j of JUGADAS) for (const k of j.pcs) if (!contras.includes(k)) s.stats.seen[k] = 1;
+    let intros = 0;
+    for (let i = 0; i < 3000; i++) {
+      const j = choose(s, 99);
+      assert.ok(j, 'hay jugada');
+      const fresh = j.pcs.filter(k => contras.includes(k));
+      if (j.intro) intros++;
+      else assert.equal(fresh.length, 0, `${cls}: ${j.name} trae una contra sin presentar`);
+    }
+    assert.ok(intros > 0, 'las presentaciones salen');
+  }
+});
+
+test('Fintero: un PASO en el amago cuenta aunque termine antes de que el amago se resuelva', () => {
+  const s = lab(), p = s.hero, f = spawnFoe(s, c, 'fintero', p.x + 1.5, p.y);
+  ready(s, f);
+  until(s, () => f.st === 'wind');
+  const press = f.stT + windF(c, f) - 20; // ~0,33 s antes: el PASO ya terminó cuando se resuelve
+  const evs = run(s, 40, (s) => ({ ...NO_INPUT, mx: s.t >= press ? -1 : 0, dodge: s.t >= press && s.t < press + 2 }));
+  assert.ok(evs.some(e => e.k === 'feint'));
+  assert.equal(s.stats.feints, 1, 'se comió el amago');
+  // Un PASO de antes del aviso no cuenta
+  const s2 = lab(), p2 = s2.hero, f2 = spawnFoe(s2, c, 'fintero', p2.x + 4, p2.y);
+  ready(s2, f2);
+  run(s2, 2, (s, k) => ({ ...NO_INPUT, mx: 1, dodge: k === 0 }));
+  until(s2, () => f2.st === 'wind');
+  run(s2, 40);
+  assert.equal(s2.stats.feints, 0);
 });

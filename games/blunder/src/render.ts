@@ -393,10 +393,10 @@ export class View {
         const cb = ZCB[p.combo], last = p.combo === 3;
         if (e >= cb.st - 1 && e < cb.st + cb.ac + 3) {
           const fade = e < cb.st + cb.ac ? 0.85 : 0.85 * (1 - (e - cb.st - cb.ac) / 3);
-          this.decals.add('claw' + p.combo, () => G.sector(c.Z_REACH * (last ? 1.15 : 1), 160, 0.3), p.x, p.y, -ang(p.dx, p.dy) + (p.combo % 2 ? 0.15 : -0.15), last ? C.gold : C.white, fade, 1, 1, 0.3);
+          this.decals.add(`claw${p.combo}:${c.Z_REACH}`, () => G.sector(c.Z_REACH * (last ? 1.15 : 1), 160, 0.3), p.x, p.y, -ang(p.dx, p.dy) + (p.combo % 2 ? 0.15 : -0.15), last ? C.gold : C.white, fade, 1, 1, 0.3);
         }
       }
-      if (p.act === A.GRAB && e < 10) this.decals.add('grab', () => G.sector(c.GRAB_R, 70, 0.3), p.x, p.y, -ang(p.dx, p.dy), C.white, 0.5 * (1 - e / 10), 1, 1, 0.3);
+      if (p.act === A.GRAB && e < 10) this.decals.add(`grab:${c.GRAB_R}`, () => G.sector(c.GRAB_R, 70, 0.3), p.x, p.y, -ang(p.dx, p.dy), C.white, 0.5 * (1 - e / 10), 1, 1, 0.3);
     }
     if (s.over === 'dead') this.hero.rotation.z = Math.min(Math.PI / 2, (t - s.overT) / 20);
     else this.hero.rotation.z = 0;
@@ -536,12 +536,12 @@ export class View {
     // Brillo: aviso (blanco o rojo, creciendo), roto (amarillo que late), golpeado (destello)
     v.flash = Math.max(0, v.flash - dt * 6);
     let em = 0x000000, ei = 0;
-    const red = isRed(f) || !!d.mortar;
+    const red = isRed(f);
     if (f.st === 'wind') em = red ? C.red : C.white, ei = 0.2 + 0.8 * Math.min(1, el / windF(c, f));
     if (f.st === 'act') em = red ? C.red : C.white, ei = 1.2;
     if (f.st === 'roto') em = C.roto, ei = 0.5 + 0.4 * Math.sin(t / 3);
     if (f.kind === 'colgada') em = C.gold, ei = 0.5;
-    if (f.kind === 'fatuo' && f.st !== 'wind' && f.st !== 'act') em = C.fatuo, ei = 0.5 + 0.2 * Math.sin(t / 5);
+    if (f.kind === 'fatuo' && f.st !== 'wind' && f.st !== 'act' && f.st !== 'roto') em = C.fatuo, ei = 0.5 + 0.2 * Math.sin(t / 5);
     if (v.flash > 0) em = C.white, ei = Math.max(ei, v.flash);
     for (const m of v.body) m.emissive.setHex(em), m.emissiveIntensity = ei;
     if (f.kind === 'caparazon' && v.top) { // la cúpula se levanta abierta; más dura, más oscura

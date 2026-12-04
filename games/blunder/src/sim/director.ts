@@ -106,15 +106,18 @@ function placeJugada(s: State, c: Cfg, j: Jugada, lent: number) {
 }
 
 const seen = (s: State, k: Kind) => (s.stats.seen[k] ?? 0) > 0 || s.marks.some(m => m.kind === k);
-function choose(s: State, budget: number): Jugada | null {
+// Las piezas que tienen presentación (una jugada intro de esa pieza sola)
+const INTRO = new Set<Kind>(JUGADAS.filter(j => j.intro).map(j => j.pcs[0]));
+export function choose(s: State, budget: number): Jugada | null {
   const d = s.dir, here = new Set<Kind>([...s.foes.filter(active).map(f => f.kind), ...s.marks.map(m => m.kind)]);
   const cls = s.hero.cls;
-  const opts = JUGADAS.filter(j => fromOf(j, cls) <= d.room && costOf(j) <= budget);
+  // Una pieza con presentación que todavía no se vio sale primero sola: las mixtas que la traen esperan (§4.5)
+  const opts = JUGADAS.filter(j => fromOf(j, cls) <= d.room && costOf(j) <= budget && (j.intro || !j.pcs.some(k => INTRO.has(k) && !seen(s, k))));
   if (!opts.length) return null;
   const w = opts.map(j => {
     let v = 1;
     for (const k of new Set(j.pcs)) if (!here.has(k)) v += 1;
-    if (j.pcs.some(k => !seen(s, k))) v *= j.intro ? 40 : 0.01; // primero sola, después combinada
+    if (j.pcs.some(k => !seen(s, k))) v *= j.intro ? 40 : 0.01; // primero sola, después combinada (las sin presentación, casi nunca)
     else if (j.intro) v *= 0.15; // ya presentada: casi no se repite sola
     if (j.id === d.last) v *= 0.3;
     v *= 0.5 + costOf(j) / budget;
