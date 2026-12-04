@@ -18,9 +18,9 @@ for (const p of pols) if (!POLICIES.includes(p)) fail(`política desconocida «$
 const salas = arg('salas', '1-5'), m = /^(\d+)(?:-(\d+))?$/.exec(salas);
 if (!m) fail(`--salas espera n o a-b, no «${salas}»`);
 const r0 = +m[1], r1 = +(m[2] ?? m[1]);
-if (r0 < 1 || r1 < r0) fail(`--salas: rango inválido «${salas}»`);
+if (!Number.isSafeInteger(r0) || !Number.isSafeInteger(r1) || r0 < 1 || r1 < r0) fail(`--salas: rango inválido «${salas}»`);
 const seeds = +arg('semillas', 8), maxSec = +arg('seg', 240), json = process.argv.includes('--json');
-if (!Number.isInteger(seeds) || seeds < 1) fail('--semillas espera un entero ≥ 1');
+if (!Number.isSafeInteger(seeds) || seeds < 1) fail('--semillas espera un entero ≥ 1');
 if (!Number.isFinite(maxSec) || maxSec <= 0) fail('--seg espera un número > 0');
 const c = cfgOf();
 
