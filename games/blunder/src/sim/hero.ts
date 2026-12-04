@@ -4,8 +4,9 @@
 import type { Cfg } from './params.ts';
 import { A, BTNS, HZ, ev, sec, type State, type Input, type Btn, type Foe } from './state.ts';
 import { pushOut } from './arena.ts';
-import { active, addCalma, breakFoe, dist, hitFoe, kill, note, NAME } from './combat.ts';
+import { active, addCalma, anchorAt, breakFoe, dist, grounded, hitFoe, kill, note, NAME } from './combat.ts';
 import { heavy } from './foes.ts';
+import { stepCaballo } from './caballo.ts';
 
 const BUF = 8;
 // Combo del GOLPE: arranque, activo, total, desde cuándo encadena, multiplicadores y avance (m/s)
@@ -18,14 +19,15 @@ export const COMBO = CB;
 const HURT_F = 14, COUNTER_F = 12, TAKE_DASH = 8, TAKE_F = 20, DODGE_REC = 6;
 export const dodgeF = (c: Cfg) => Math.max(4, sec(c.DODGE_T));
 
-const norm = (x: number, y: number): [number, number] => { const l = Math.hypot(x, y); return l > 1e-6 ? [x / l, y / l] : [0, 0]; };
+export const norm = (x: number, y: number): [number, number] => { const l = Math.hypot(x, y); return l > 1e-6 ? [x / l, y / l] : [0, 0]; };
 
 // La pieza que derribaría DERRIBO ahora (la rota más cercana; con derribos libres, cualquiera)
 export function takeTarget(s: State, c: Cfg): Foe | null {
   const p = s.hero;
+  if (p.cls !== 'alfil') return null;
   let best: Foe | null = null, bd = 1e9;
   for (const f of s.foes) {
-    if (!active(f)) continue;
+    if (!grounded(f)) continue;
     const d = dist(p.x, p.y, f.x, f.y) - f.r;
     if (d > c.TAKE_RANGE) continue;
     const score = d - (f.st === 'roto' ? 100 : 0);
@@ -34,12 +36,12 @@ export function takeTarget(s: State, c: Cfg): Foe | null {
   return best;
 }
 
-// El GOLPE se tuerce hacia la pieza más cercana en la dirección pedida (imán suave)
-function autoAim(s: State, c: Cfg, dx: number, dy: number): [number, number] {
+// El GOLPE (y el ZARPAZO) se tuerce hacia la pieza más cercana en la dirección pedida (imán suave)
+export function autoAim(s: State, c: Cfg, dx: number, dy: number): [number, number] {
   const p = s.hero;
   let best: Foe | null = null, bd = 1e9;
   for (const f of s.foes) {
-    if (!active(f)) continue;
+    if (!grounded(f)) continue;
     const ex = f.x - p.x, ey = f.y - p.y, d = Math.hypot(ex, ey);
     if (d > c.AUTO_AIM + f.r || d < 1e-6) continue;
     const cos = (ex * dx + ey * dy) / d;
@@ -50,7 +52,7 @@ function autoAim(s: State, c: Cfg, dx: number, dy: number): [number, number] {
   return best ? norm(best.x - p.x, best.y - p.y) : [dx, dy];
 }
 
-function aimOf(p: State['hero'], inp: Input): [number, number] {
+export function aimOf(p: State['hero'], inp: Input): [number, number] {
   if (inp.ax * inp.ax + inp.ay * inp.ay > 1e-4) return norm(inp.ax, inp.ay);
   if (inp.mx * inp.mx + inp.my * inp.my > 0.04) return norm(inp.mx, inp.my);
   return [p.fx, p.fy];
@@ -62,7 +64,7 @@ function canStart(s: State, c: Cfg, k: Btn): boolean {
   switch (k) {
     case 'atk': return p.act === A.NONE || (p.act === A.ATK && el >= cb.ch && p.combo < 2) || (p.act === A.DODGE && el >= df);
     case 'guard': return s.t >= p.guardLag && (p.act === A.NONE || (p.act === A.ATK && el >= cb.st + cb.ac) || (p.act === A.DODGE && el >= df));
-    case 'dodge': return s.t >= p.dodgeCd && (p.act === A.NONE || p.act === A.GUARD || (p.act === A.ATK && el >= cb.st + cb.ac));
+    case 'dodge': return s.t >= p.dodgeCd && !anchorAt(s, c, p.x, p.y) && (p.act === A.NONE || p.act === A.GUARD || (p.act === A.ATK && el >= cb.st + cb.ac));
     case 'take': return !!takeTarget(s, c) && (p.act === A.NONE || p.act === A.GUARD || p.act === A.ATK || p.act === A.DODGE);
   }
 }
@@ -87,7 +89,10 @@ function start(s: State, c: Cfg, k: Btn, inp: Input) {
     case 'dodge': {
       const [mx, my] = inp.mx * inp.mx + inp.my * inp.my > 0.04 ? norm(inp.mx, inp.my) : [-p.fx, -p.fy];
       p.act = A.DODGE, p.actT = t, p.dx = mx, p.dy = my;
-      p.dodgeCd = t + sec(c.DODGE_CD), p.invT = Math.max(p.invT, t + sec(c.DODGE_INV)), p.perfectDone = false;
+      // DD-18 (apagado con DODGE_FATIGUE = 0): cada PASO a menos de 1,5 s del anterior suma recarga; la esquiva
+      // perfecta la borra
+      p.fatigue = t - p.lastDodgeT < sec(1.5) ? p.fatigue + c.DODGE_FATIGUE : 0, p.lastDodgeT = t;
+      p.dodgeCd = t + sec(c.DODGE_CD + p.fatigue), p.invT = Math.max(p.invT, t + sec(c.DODGE_INV)), p.perfectDone = false;
       s.stats.dodges++;
       ev(s, 'dodge', { x: p.x, y: p.y, dx: mx, dy: my });
       break;
@@ -123,16 +128,33 @@ function execute(s: State, c: Cfg) {
 }
 
 export function stepHero(s: State, c: Cfg, inp: Input) {
+  if (s.hero.cls === 'caballo') stepCaballo(s, c, inp);
+  else stepAlfil(s, c, inp);
+  habits(s);
+}
+
+// Los aprietes nuevos van al búfer; con el PASO anclado, el aviso (una vez por apretón)
+export function readButtons(s: State, inp: Input) {
   const p = s.hero, t = s.t;
   for (const k of BTNS) if (inp[k] && !p.prev[k]) p.buf = { k, t };
   p.prev = { atk: inp.atk, guard: inp.guard, dodge: inp.dodge, take: inp.take };
+}
+export function anchoredPress(s: State, c: Cfg, inp: Input, k: Btn) {
+  const p = s.hero;
+  if (inp[k] && !p.prev[k] && anchorAt(s, c, p.x, p.y)) { s.stats.anchored++; ev(s, 'anchored', { x: p.x, y: p.y }); }
+}
+
+function stepAlfil(s: State, c: Cfg, inp: Input) {
+  const p = s.hero, t = s.t;
+  anchoredPress(s, c, inp, 'dodge');
+  readButtons(s, inp);
   if (t < p.stopT) return;
   const el = t - p.actT, df = dodgeF(c);
 
   // Fin de lo que estaba haciendo
   if (p.act === A.GUARD && !inp.guard) {
     p.act = A.NONE;
-    if (!p.parried) p.guardLag = t + sec(c.PARRY_LAG);
+    if (!p.parried) p.guardLag = t + sec(c.PARRY_LAG), s.stats.lags++;
   }
   if (p.act === A.ATK) {
     const cb = CB[p.combo];
@@ -167,6 +189,7 @@ export function stepHero(s: State, c: Cfg, inp: Input) {
         if (d > reach + f.r || (d > 0.3 && (dx * p.dx + dy * p.dy) / d < cosA)) continue;
         f.swingHit = p.swing, p.hitAny = true;
         hitFoe(s, c, f, c.ATK_DMG * cb.dm, c.ATK_POST * cb.pm, 'golpe', p.dx * 3 * cb.dm, p.dy * 3 * cb.dm, p.combo === 2 ? 7 : 4);
+        if (p.act !== A.ATK) break; // lo pincharon (o murió): el golpe no sigue
         if (p.combo === 2 && p.stopT <= t) p.stopT = t + 3, p.actT += 3; // pausa de golpe sin comerse cuadros del golpe
       }
     }
@@ -222,9 +245,11 @@ export function stepHero(s: State, c: Cfg, inp: Input) {
   }
   if (p.act !== A.TAKE) p.x += p.vx / HZ, p.y += p.vy / HZ;
   pushOut(p, p.r);
+}
 
-  // Hábitos que lee el Contrincante (solo con piezas en la sala)
-  const st = s.stats;
+// Hábitos que lee el Contrincante (solo con piezas en la sala), para las dos clases
+function habits(s: State) {
+  const p = s.hero, st = s.stats;
   if (s.foes.some(active)) {
     st.frames++;
     const sp = Math.hypot(p.vx, p.vy);
@@ -234,7 +259,7 @@ export function stepHero(s: State, c: Cfg, inp: Input) {
       if (vx * p.runDx + vy * p.runDy > 0.985) p.runT++; else p.runT = 0, p.runDx = vx, p.runDy = vy;
       if (p.runT > 90) st.straight++;
       let nf: Foe | null = null, nd = 6;
-      for (const f of s.foes) if (active(f)) { const d = dist(f.x, f.y, p.x, p.y); if (d < nd) nd = d, nf = f; }
+      for (const f of s.foes) if (grounded(f)) { const d = dist(f.x, f.y, p.x, p.y); if (d < nd) nd = d, nf = f; }
       if (nf && ((p.x - nf.x) * p.vx + (p.y - nf.y) * p.vy) / (nd || 1) > 3) st.flee++;
     } else p.runT = 0;
   }

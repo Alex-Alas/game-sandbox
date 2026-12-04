@@ -3,7 +3,7 @@
 export type Row = [number, number, number, number, string];
 
 export const RANGES = {
-  // El Alfil
+  // El Alfil (y REST_HEAL, que vale para las dos clases)
   RUN: [5.6, 3, 9, 0.1, 'velocidad (m/s)'],
   ACCEL: [45, 10, 120, 1, 'aceleración (m/s²)'],
   HP: [100, 40, 300, 5, 'vida'],
@@ -18,6 +18,7 @@ export const RANGES = {
   DODGE_INV: [0.18, 0, 0.4, 0.01, 'paso: invulnerable (s)'],
   DODGE_CD: [0.45, 0, 1.5, 0.05, 'paso: recarga (s)'],
   DODGE_PERFECT: [0.12, 0, 0.3, 0.01, 'esquiva perfecta (s)'],
+  DODGE_FATIGUE: [0, 0, 0.5, 0.05, 'paso: fatiga por paso seguido (s; 0 = apagada, DD-18)'],
   ATK_DMG: [10, 1, 40, 1, 'golpe: daño'],
   ATK_POST: [6, 0, 40, 1, 'golpe: postura'],
   ATK_REACH: [1.7, 0.8, 3, 0.1, 'golpe: alcance (m)'],
@@ -32,6 +33,27 @@ export const RANGES = {
   FREE_TAKES: [3, 1, 6, 1, 'derribos libres con la Calma llena'],
   HURT_INV: [0.7, 0.2, 2, 0.05, 'invulnerable tras recibir (s)'],
   REST_HEAL: [0.25, 0, 1, 0.05, 'cura entre salas (× vida; provisorio hasta F3)'],
+  // El Caballo
+  C_RUN: [6.4, 3, 9, 0.1, 'velocidad (m/s)'],
+  C_HP: [110, 40, 300, 5, 'vida'],
+  HUNGER: [2.4, 0, 8, 0.1, 'Hambre: vida que se consume por s (con piezas en la sala)'],
+  FEED: [0.6, 0, 8, 0.1, 'Hambre: vida por zarpazo que pega'],
+  FEED_BIG: [3.5, 0, 20, 0.5, 'Hambre: vida por pisotón, lanzamiento o desgarro'],
+  Z_DMG: [6, 1, 30, 1, 'zarpazo: daño'],
+  Z_POST: [4, 0, 30, 1, 'zarpazo: postura'],
+  Z_REACH: [1.5, 0.8, 3, 0.1, 'zarpazo: alcance (m)'],
+  JUMP_R: [7, 3, 12, 0.5, 'salto: alcance (m)'],
+  JUMP_T: [0.34, 0.15, 0.7, 0.01, 'salto: vuelo (s)'],
+  JUMP_CD: [0.55, 0, 2, 0.05, 'salto: recarga (s)'],
+  JUMP_LAG: [0.14, 0, 0.6, 0.01, 'salto: aterrizaje (s)'],
+  JUMP_DMG: [14, 0, 60, 1, 'salto: daño del pisotón'],
+  JUMP_POST: [14, 0, 80, 1, 'salto: postura del pisotón'],
+  GRAB_R: [1.5, 0.8, 3, 0.1, 'desgarro: alcance (m)'],
+  HOLD_T: [1.2, 0.3, 3, 0.1, 'desgarro: se lanza solo a los (s)'],
+  THROW_V: [15, 5, 30, 0.5, 'desgarro: velocidad del lanzamiento (m/s)'],
+  THROW_DMG: [24, 0, 80, 1, 'desgarro: daño del choque'],
+  FRENZY_GAIN: [0.022, 0, 0.2, 0.002, 'frenesí: carga por golpe'],
+  FRENZY_T: [5, 1, 12, 0.5, 'frenesí: dura (s)'],
   // Las piezas
   FOE_HP: [1, 0.3, 3, 0.05, 'vida (×)'],
   FOE_DMG: [1, 0.3, 3, 0.05, 'daño (×)'],
@@ -39,6 +61,9 @@ export const RANGES = {
   FOE_WIND: [1, 0.5, 2, 0.05, 'aviso (×)'],
   BLOOM_T: [8, 3, 20, 0.5, 'Brote: florece a los (s)'],
   OPEN_T: [1.4, 0.4, 3, 0.1, 'Caparazón: abierto (s)'],
+  THORN: [8, 0, 30, 1, 'Erizo: espinas al pegarle de frente'],
+  BLINK_CD: [1.6, 0.4, 5, 0.1, 'Fuego Fatuo: entre teletransportes (s)'],
+  ANCHOR_R: [4.2, 2, 8, 0.1, 'Ancla: radio del campo (m)'],
   // El Contrincante
   BANK: [30, 5, 200, 1, 'reserva de la sala 1'],
   BANK_G: [1.12, 1, 1.5, 0.01, 'reserva × por sala'],

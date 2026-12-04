@@ -1,15 +1,17 @@
 // El Contrincante (GDD §5–§6): gasta el material de la reserva en jugadas cuando la mesa baja del umbral, avisa con
 // cruces dónde caen las piezas, fía si vas rápido, lee tu partida (el contra de tu hábito pesa ×3, con tope de 1/3 del
-// material) y, cuando vas perdiendo, se confía y comete un BLUNDER: la pieza colgada o la corona.
+// material), pondera las contras de tu clase y, cuando vas perdiendo, se confía y comete un BLUNDER: la pieza colgada
+// o la corona. Es el mismo para las dos clases: lo que cambia es qué lee y qué pondera.
 import type { Cfg } from './params.ts';
-import { A, HZ, sec, ev, type State, type Kind } from './state.ts';
+import { A, HZ, sec, ev, type State, type Kind, type Cls } from './state.ts';
 import { SPAWN_PTS, W, H } from './arena.ts';
 import { KINDS, spawnFoe } from './foes.ts';
-import { active, dist, note, NAME } from './combat.ts';
+import { active, dist, grounded, note, NAME } from './combat.ts';
 import { rnd } from './rng.ts';
 
-export type Jugada = { id: string, name: string, pcs: Kind[], form?: 'flancos', from: number };
-// from = desde qué sala (0 = la primera) puede salir: así cada pieza se presenta antes de combinarse (§4.5)
+// from = desde qué sala (0 = la primera) puede salir; intro = la jugada que presenta una pieza sola. Una pieza que
+// todavía no se vio en la run sale primero en su presentación y recién después combinada (§4.5).
+export type Jugada = { id: string, name: string, pcs: Kind[], form?: 'flancos', from: number, intro?: boolean };
 export const JUGADAS: Jugada[] = [
   { id: 'suelto', name: 'Peón suelto', pcs: ['peon'], from: 0 },
   { id: 'avanzada', name: 'Avanzada', pcs: ['peon', 'peon', 'peon'], from: 0 },
@@ -22,8 +24,41 @@ export const JUGADAS: Jugada[] = [
   { id: 'bateria', name: 'Batería', pcs: ['morterista', 'peon', 'peon'], from: 2 },
   { id: 'yunque', name: 'Yunque', pcs: ['morterista', 'sabueso'], from: 2 },
   { id: 'asedio', name: 'Asedio', pcs: ['morterista', 'tirador', 'peon'], from: 2 },
+  // Nivel 2: las contras del Caballo (F2). Sala 4 presenta al Erizo y al Fuego Fatuo; sala 5, al Ancla y las combina;
+  // sala 6 las tuerce (de a dos, con piezas que se cubren)
+  { id: 'erizo', name: 'Erizo suelto', pcs: ['erizo'], from: 3, intro: true },
+  { id: 'fatuo', name: 'Fuego fatuo', pcs: ['fatuo'], from: 3, intro: true },
+  { id: 'espinas', name: 'Espinas', pcs: ['erizo', 'peon', 'peon'], from: 3 },
+  { id: 'fatuos', name: 'Fuegos fatuos', pcs: ['fatuo', 'fatuo'], from: 3 },
+  { id: 'ancla', name: 'Ancla echada', pcs: ['ancla'], from: 4, intro: true },
+  { id: 'fondeo', name: 'Fondeo', pcs: ['ancla', 'sabueso', 'peon'], from: 4 },
+  { id: 'zarza', name: 'Zarza', pcs: ['erizo', 'erizo'], from: 4 },
+  { id: 'fuegocruzado', name: 'Fuego cruzado', pcs: ['fatuo', 'tirador', 'peon'], from: 4 },
+  { id: 'grillete', name: 'Grillete', pcs: ['ancla', 'morterista'], from: 5 },
+  { id: 'cerco', name: 'Cerco de espinas', pcs: ['erizo', 'caparazon'], from: 5 },
+  { id: 'fatuoancla', name: 'Luz mala', pcs: ['ancla', 'fatuo', 'fatuo'], from: 5 },
+  // Nivel 2: las contras del Alfil (F2). Sala 4 presenta al Verdugo y al Fintero; sala 5, al Enjambre y los combina;
+  // sala 6 los tuerce
+  { id: 'verdugo', name: 'Verdugo suelto', pcs: ['verdugo'], from: 3, intro: true },
+  { id: 'fintero', name: 'Fintero', pcs: ['fintero'], from: 3, intro: true },
+  { id: 'patibulo', name: 'Patíbulo', pcs: ['verdugo', 'peon', 'peon'], from: 3 },
+  { id: 'amagos', name: 'Amagos', pcs: ['fintero', 'fintero'], from: 3 },
+  { id: 'enjambre', name: 'Enjambre', pcs: ['enjambre', 'enjambre', 'enjambre', 'enjambre'], from: 4, intro: true },
+  { id: 'plaga', name: 'Plaga', pcs: ['enjambre', 'enjambre', 'enjambre', 'tirador'], from: 4 },
+  { id: 'cadalso', name: 'Cadalso', pcs: ['verdugo', 'fintero'], from: 4 },
+  { id: 'finta', name: 'Finta y tiro', pcs: ['fintero', 'tirador', 'peon'], from: 4 },
+  { id: 'nube', name: 'Nube', pcs: ['enjambre', 'enjambre', 'enjambre', 'enjambre', 'verdugo'], from: 5 },
+  { id: 'juicio', name: 'Juicio', pcs: ['verdugo', 'verdugo'], from: 5 },
+  { id: 'emboscada', name: 'Emboscada', pcs: ['fintero', 'fintero', 'sabueso'], form: 'flancos', from: 5 },
 ];
+// Las contras de cada clase (§4.3, DD-26): las de tu clase salen desde su sala y pesan ×1,5; las de la otra salen una
+// sala después y pesan ×0,7 (primero las preguntas que te tocan a vos).
+export const CONTRAS: Record<Cls, Kind[]> = { alfil: ['verdugo', 'enjambre', 'fintero'], caballo: ['erizo', 'fatuo', 'ancla'] };
 export const costOf = (j: Jugada) => j.pcs.reduce((a, k) => a + KINDS[k].mat, 0);
+const otherCls = (cls: Cls): Cls => cls === 'alfil' ? 'caballo' : 'alfil';
+const theirs = (j: Jugada, cls: Cls) => j.pcs.some(k => CONTRAS[otherCls(cls)].includes(k));
+// Desde qué sala puede salir una jugada para esta clase
+export const fromOf = (j: Jugada, cls: Cls) => j.from + (theirs(j, cls) ? 1 : 0);
 
 // Material en la mesa: piezas vivas más las que están por caer
 export const onTable = (s: State) =>
@@ -70,15 +105,24 @@ function placeJugada(s: State, c: Cfg, j: Jugada, lent: number) {
   place(s, c, j.pcs, anchors, lent);
 }
 
-function choose(s: State, budget: number): Jugada | null {
+const seen = (s: State, k: Kind) => (s.stats.seen[k] ?? 0) > 0 || s.marks.some(m => m.kind === k);
+// Las piezas que tienen presentación (una jugada intro de esa pieza sola)
+const INTRO = new Set<Kind>(JUGADAS.filter(j => j.intro).map(j => j.pcs[0]));
+export function choose(s: State, budget: number): Jugada | null {
   const d = s.dir, here = new Set<Kind>([...s.foes.filter(active).map(f => f.kind), ...s.marks.map(m => m.kind)]);
-  const opts = JUGADAS.filter(j => j.from <= d.room && costOf(j) <= budget);
+  const cls = s.hero.cls;
+  // Una pieza con presentación que todavía no se vio sale primero sola: las mixtas que la traen esperan (§4.5)
+  const opts = JUGADAS.filter(j => fromOf(j, cls) <= d.room && costOf(j) <= budget && (j.intro || !j.pcs.some(k => INTRO.has(k) && !seen(s, k))));
   if (!opts.length) return null;
   const w = opts.map(j => {
     let v = 1;
     for (const k of new Set(j.pcs)) if (!here.has(k)) v += 1;
+    if (j.pcs.some(k => !seen(s, k))) v *= j.intro ? 40 : 0.01; // primero sola, después combinada (las sin presentación, casi nunca)
+    else if (j.intro) v *= 0.15; // ya presentada: casi no se repite sola
     if (j.id === d.last) v *= 0.3;
     v *= 0.5 + costOf(j) / budget;
+    if (j.pcs.some(k => CONTRAS[cls].includes(k))) v *= 1.5;
+    else if (theirs(j, cls)) v *= 0.7;
     if (d.counter && j.pcs.includes(d.counter)) {
       const m = j.pcs.filter(k => k === d.counter).length * KINDS[d.counter].mat;
       if (d.counterSpent + m <= d.bankMax / 3) v *= 3;
@@ -90,21 +134,36 @@ function choose(s: State, budget: number): Jugada | null {
   return opts[opts.length - 1];
 }
 
-// La lectura: el hábito más marcado de la run y la pieza que lo castiga (§5.1)
-export function reading(s: State): [Kind | '', string] {
+// La lectura: el hábito más marcado de la run y las piezas que lo castigan, en orden de preferencia (§5.1). El
+// Contrincante juega la primera que ya puede sacar en la sala.
+export function reading(s: State): [Kind[], string] {
   const st = s.stats;
-  if (st.frames < 10 * HZ) return ['', ''];
-  const by = st.dmgBy, tot = Object.values(by).reduce((a, b) => a + b, 0) || 1;
-  const golpe = (by.golpe ?? 0) / tot, guardia = ((by.contra ?? 0) + (by.reflejo ?? 0)) / tot, f = st.frames;
-  if (tot > 150 && golpe > 0.65) return ['caparazon', 'abusás del GOLPE'];
-  if (tot > 150 && guardia > 0.6) return ['morterista', 'todo lo resolvés con la GUARDIA'];
-  if (st.still / f > 0.35) return ['morterista', 'te quedás quieto'];
-  if (st.flee / f > 0.2) return ['sabueso', 'huís en círculos'];
-  if (st.straight / f > 0.3) return ['tirador', 'corrés en línea recta'];
-  if (st.windows >= 2) return ['caparazon', 'dejás pasar las ventanas'];
-  if (st.blooms >= 1) return ['brote', 'ignorás a los Brotes'];
-  return ['', ''];
+  if (st.frames < 10 * HZ) return [[], ''];
+  const by = st.dmgBy, tot = Object.values(by).reduce((a, b) => a + b, 0) || 1, f = st.frames, mins = f / HZ / 60;
+  const share = (...ks: string[]) => ks.reduce((a, k) => a + (by[k] ?? 0), 0) / tot;
+  if (s.hero.cls === 'caballo') {
+    if (tot > 150 && share('zarpazo') > 0.65) return [['erizo', 'caparazon'], 'todo lo resolvés con el ZARPAZO'];
+    if (st.jumps > 12 && st.jumps / mins > 22) return [['ancla'], 'vivís en el aire'];
+    if (st.jumps > 10 && st.loose / st.jumps > 0.6) return [['fatuo'], 'saltás sin leer'];
+    if (tot > 150 && share('desgarro', 'lanzamiento') > 0.5) return [['erizo'], 'todo lo agarrás'];
+    if (st.cuts > 10 && st.cuts / Math.max(1, st.jumps) > 0.5) return [['verdugo'], 'todo lo cortás desde arriba'];
+  } else {
+    if (tot > 150 && share('golpe') > 0.65) return [['erizo', 'caparazon'], 'abusás del GOLPE'];
+    if (tot > 150 && share('contra', 'reflejo') > 0.6) return [['verdugo', 'enjambre', 'morterista'], 'todo lo resolvés con la GUARDIA'];
+    if (st.lags > 8 && st.lags / mins > 6) return [['fintero'], 'apretás la GUARDIA antes de tiempo'];
+    if (st.dodges > 12 && st.dodges / mins > 16 && st.parries < st.dodges / 4) return [['fintero', 'ancla'], 'todo lo esquivás con el PASO'];
+    if (st.swings > 30 && st.whiffs / st.swings > 0.35) return [['fatuo'], 'perseguís y pegás al aire'];
+  }
+  if (st.still / f > 0.35) return [['morterista'], 'te quedás quieto'];
+  if (st.flee / f > 0.2) return [['sabueso'], 'huís en círculos'];
+  if (st.straight / f > 0.3) return [['tirador'], 'corrés en línea recta'];
+  if (st.windows >= 2) return [['caparazon'], 'dejás pasar las ventanas'];
+  if (st.blooms >= 1) return [['brote'], 'ignorás a los Brotes'];
+  return [[], ''];
 }
+// La primera pieza de la lectura que el Contrincante ya puede jugar en esta sala
+export const counterOf = (s: State, ks: Kind[]): Kind | '' =>
+  ks.find(k => JUGADAS.some(j => fromOf(j, s.hero.cls) <= s.dir.room && j.pcs.includes(k))) ?? '';
 
 // El ritmo: material que cayó por segundo en los últimos 20 s, y si vas rápido (te fía)
 function pace(s: State, c: Cfg): [number, boolean] {
@@ -121,7 +180,9 @@ export function evaluate(s: State, c: Cfg): number {
   const rel = secs < 8 ? 0 : Math.max(-1, Math.min(1, (rate - c.PACE) / c.PACE));
   const recent = d.dmgLog.reduce((a, [dt, v]) => a + (t - dt < 10 * HZ ? v : 0), 0) / p.hpMax;
   d.fast = fast;
-  return 6 * (p.hp / p.hpMax - 0.6) + 2.5 * (0.6 - press) + 1.5 * rel - 4 * recent + 0.6 * p.calma + 0.4 * p.free;
+  // El impulso de cada clase: la Calma y los derribos libres del Alfil; la carga y el FRENESÍ del Caballo
+  const mo = p.cls === 'caballo' ? 0.6 * p.frenzy + (t < p.frenzyT ? 1.2 : 0) : 0.6 * p.calma + 0.4 * p.free;
+  return 6 * (p.hp / p.hpMax - 0.6) + 2.5 * (0.6 - press) + 1.5 * rel - 4 * recent + mo;
 }
 
 function blunder(s: State, c: Cfg, deficit: number) {
@@ -138,7 +199,7 @@ function blunder(s: State, c: Cfg, deficit: number) {
     take(kinds.reduce((a, k) => a + KINDS[k].mat, 0));
     place(s, c, kinds, [at]);
     d.blunder = { kind: 'colgada', id: -1, until: t + sec(0.8 + c.HANG_T), reward };
-    note(s, 'n', '??', 'BLUNDER: dejó una pieza colgada', 'Capturala antes de que se escape: cura y llena media Calma.');
+    note(s, 'n', '??', 'BLUNDER: dejó una pieza colgada', p.cls === 'caballo' ? 'Capturala antes de que se escape (el DESGARRO la atrapa de una): cura y carga medio FRENESÍ.' : 'Capturala antes de que se escape: cura y llena media Calma.');
   } else {
     const a = spawnPoint(s, 8, undefined, true);
     // La casilla de promoción: del otro lado de la sala, lo más lejos posible de la corona
@@ -149,7 +210,7 @@ function blunder(s: State, c: Cfg, deficit: number) {
     take(kinds.length);
     place(s, c, kinds, [b]);
     d.blunder = { kind: 'corona', id: 0, until: s.crown.until, reward };
-    note(s, 'n', '??', 'BLUNDER: dejó caer la corona', 'Llevala a la casilla de promoción. Con la corona no hay GOLPE: GUARDIA y PASO sí.');
+    note(s, 'n', '??', 'BLUNDER: dejó caer la corona', p.cls === 'caballo' ? 'Llevala a la casilla de promoción. Con la corona no hay ZARPAZO ni DESGARRO: el SALTO sí (de presa en presa).' : 'Llevala a la casilla de promoción. Con la corona no hay GOLPE: GUARDIA y PASO sí.');
   }
   ev(s, 'blunder', { kind: d.blunder.kind, x: p.x, y: p.y });
 }
@@ -159,7 +220,7 @@ function promotion(s: State, c: Cfg) {
   const heal = Math.round(p.hpMax * cr.reward), cut = Math.round(d.bank * 0.35);
   p.hp = Math.min(p.hpMax, p.hp + heal), d.bank -= cut, p.carry = false;
   for (const f of s.foes) {
-    if (!active(f) || f.kind === 'colgada' || dist(f.x, f.y, p.x, p.y) > 7) continue;
+    if (!grounded(f) || f.kind === 'colgada' || dist(f.x, f.y, p.x, p.y) > 7) continue;
     f.st = 'roto', f.stT = t, f.rotoT = t + sec(c.ROTO_T * 1.2), f.hitDone = true;
   }
   s.crown = null, d.blunder = null, d.blunderCd = t + sec(c.BLUNDER_CD);
@@ -214,7 +275,7 @@ export function stepDirector(s: State, c: Cfg) {
     const lend = d.fast ? d.fiadoMax - d.fiado : 0, avail = d.bank + lend;
     const budget = Math.min(d.table - table, avail);
     if (budget >= 1) {
-      const [k, txt] = reading(s);
+      const [ks, txt] = reading(s), k = counterOf(s, ks);
       if (k !== d.counter) {
         d.counter = k, d.reading = txt;
         if (k) { note(s, 'n', '', `Lectura: ${txt} → ${NAME[k]}`); ev(s, 'reading', { txt, kind: k }); }

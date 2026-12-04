@@ -7,7 +7,7 @@ import { cfgOf } from '../src/sim/params.ts';
 import { newState, NO_INPUT, HZ, A, sec } from '../src/sim/state.ts';
 import { step } from '../src/sim/sim.ts';
 import { spawnFoe, windF, KINDS } from '../src/sim/foes.ts';
-import { onTable, reading } from '../src/sim/director.ts';
+import { onTable, reading, counterOf } from '../src/sim/director.ts';
 import { makeBot, POLICIES } from '../src/sim/bot.ts';
 import { dist, kill } from '../src/sim/combat.ts';
 
@@ -175,11 +175,20 @@ test('fiado: si vas rápido, juega por encima de la reserva', () => {
 test('lectura: el hábito más marcado elige el contra', () => {
   const s = lab();
   s.stats.frames = 20 * HZ, s.stats.dmgBy = { golpe: 400, contra: 20 };
-  assert.equal(reading(s)[0], 'caparazon');
+  assert.deepEqual(reading(s)[0], ['erizo', 'caparazon']);
+  assert.equal(counterOf(s, reading(s)[0]), '', 'en la sala 1 todavía no hay ni Erizo ni Caparazón');
+  s.dir.room = 1;
+  assert.equal(counterOf(s, reading(s)[0]), 'caparazon');
+  s.dir.room = 3;
+  assert.equal(counterOf(s, reading(s)[0]), 'caparazon', 'el Erizo es contra del Caballo: al Alfil le llega una sala después');
+  s.dir.room = 4;
+  assert.equal(counterOf(s, reading(s)[0]), 'erizo', 'desde la sala 5, el Erizo');
   s.stats.dmgBy = { golpe: 10, contra: 300 };
-  assert.equal(reading(s)[0], 'morterista');
+  assert.deepEqual(reading(s)[0], ['verdugo', 'enjambre', 'morterista']);
+  s.dir.room = 2;
+  assert.equal(counterOf(s, reading(s)[0]), 'morterista', 'antes de la sala 4 no hay Verdugo');
   s.stats.dmgBy = {}, s.stats.flee = 6 * HZ;
-  assert.equal(reading(s)[0], 'sabueso');
+  assert.deepEqual(reading(s)[0], ['sabueso']);
 });
 
 test('remontada: yendo mal, el Contrincante se confía; capturar la pieza colgada cura', () => {

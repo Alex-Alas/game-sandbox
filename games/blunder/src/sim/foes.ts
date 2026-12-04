@@ -1,19 +1,29 @@
-// Las piezas de nivel 0 (GDD §4.1): cada una castiga un hábito. Estados: spawn → move → wind (aviso, la dirección
-// sigue al héroe el 60 % y se traba) → act → rec (el Caparazón: open) → move; roto (postura en cero) y flee (la
-// pieza colgada). Los morteros (círculos ROJOS) y los tiros (BLANCOS, predictivos) viven en s.shells y s.bolts.
+// Las piezas (GDD §4): cada una castiga un hábito. Nivel 0 (F1): Peón, Sabueso, Morterista, Brote/Flor, Caparazón,
+// Tirador. Nivel 2, las contras del Caballo (F2), que le preguntan algo también al Alfil: Erizo (pegarle de frente
+// pincha; gira despacio), Fuego Fatuo (se teletransporta si lo perseguís; solo se lo agarra cuando ataca) y Ancla (en su
+// campo no hay SALTO ni PASO). Las contras del Alfil (F2), que también le preguntan al Caballo: Verdugo (hachazos ROJOS,
+// dos seguidos), Enjambre (bichitos que pican de a muchos: el parry rinde poco) y Fintero (el primer aviso es un amago;
+// el golpe de verdad viene después, más corto y de costado). Estados: spawn → move → wind (aviso, la dirección sigue al héroe el 60 % y se traba) →
+// act → rec (el Caparazón: open) → move; roto (postura en cero), flee (la pieza colgada), held (en alto en las manos
+// del Caballo) y thrown (lanzada). Los morteros (círculos ROJOS) y los tiros (BLANCOS, predictivos) viven en s.shells
+// y s.bolts.
 import type { Cfg } from './params.ts';
 import { A, HZ, sec, ev, type State, type Foe, type Kind } from './state.ts';
-import { pushOut, segClear, W, H } from './arena.ts';
-import { MASS, NAME, active, alive, attackHero, hitFoe, kill, note, dist } from './combat.ts';
+import { pushOut, segClear, SPAWN_PTS, W, H } from './arena.ts';
+import { MASS, NAME, active, alive, attackHero, breakFoe, feed, grounded, hitFoe, inFront, kill, note, dist } from './combat.ts';
 import { rnd, rndRange } from './rng.ts';
 
-type Melee = { range: number, wind: number, act: number, rec: number, dmg: number, reach: number, arc: number, red: boolean, cd: number };
+// chain = hachazos extra encadenados si seguís al alcance; feint = el primer aviso es un amago; wind2 = el aviso de lo que
+// viene después (el segundo hachazo, el golpe de verdad del Fintero)
+type Melee = { range: number, wind: number, act: number, rec: number, dmg: number, reach: number, arc: number, red: boolean, cd: number,
+  chain?: number, feint?: boolean, wind2?: number };
 type Lunge = { range: number, wind: number, act: number, rec: number, dmg: number, len: number, cd: number };
 export type KindDef = {
   hp: number, post: number, r: number, speed: number, mat: number,
   melee?: Melee, lunge?: Lunge, keep?: [number, number],
   mortar?: { every: number, wind: number, fly: number, r: number, dmg: number },
   shot?: { every: number, wind: number, speed: number, dmg: number },
+  turn?: number, // giro máximo (rad/s): el Erizo se da vuelta despacio
 };
 export const KINDS: Record<Kind, KindDef> = {
   peon: { hp: 30, post: 30, r: 0.4, speed: 2.4, mat: 1, melee: { range: 1.6, wind: 0.6, act: 0.12, rec: 0.8, dmg: 10, reach: 1.8, arc: 70, red: false, cd: 0.5 } },
@@ -24,13 +34,22 @@ export const KINDS: Record<Kind, KindDef> = {
   caparazon: { hp: 60, post: 40, r: 0.62, speed: 1.8, mat: 3, melee: { range: 1.9, wind: 0.8, act: 0.12, rec: 0.25, dmg: 16, reach: 2.2, arc: 80, red: false, cd: 0.8 } },
   tirador: { hp: 25, post: 20, r: 0.4, speed: 2.6, mat: 2, keep: [6, 9], shot: { every: 2.2, wind: 0.5, speed: 11, dmg: 10 } },
   colgada: { hp: 40, post: 999, r: 0.45, speed: 4.3, mat: 0 },
+  erizo: { hp: 45, post: 35, r: 0.5, speed: 2.1, mat: 3, turn: 2.4, melee: { range: 1.7, wind: 0.6, act: 0.12, rec: 0.7, dmg: 12, reach: 1.9, arc: 80, red: false, cd: 0.7 } },
+  fatuo: { hp: 18, post: 14, r: 0.35, speed: 3.6, mat: 2, melee: { range: 1.4, wind: 0.5, act: 0.1, rec: 0.7, dmg: 9, reach: 1.6, arc: 110, red: false, cd: 0.6 } },
+  ancla: { hp: 70, post: 50, r: 0.6, speed: 1.1, mat: 4, melee: { range: 1.9, wind: 0.85, act: 0.15, rec: 0.9, dmg: 16, reach: 2.2, arc: 360, red: false, cd: 1 } },
+  verdugo: { hp: 80, post: 60, r: 0.6, speed: 2.0, mat: 4, melee: { range: 1.9, wind: 0.8, act: 0.15, rec: 1.1, dmg: 22, reach: 2.4, arc: 120, red: true, cd: 1, chain: 1, wind2: 0.5 } },
+  enjambre: { hp: 8, post: 6, r: 0.25, speed: 4.4, mat: 1, melee: { range: 0.9, wind: 0.3, act: 0.08, rec: 0.45, dmg: 5, reach: 1.1, arc: 120, red: false, cd: 0.5 } },
+  fintero: { hp: 40, post: 30, r: 0.42, speed: 3.0, mat: 3, melee: { range: 1.6, wind: 0.55, act: 0.12, rec: 0.8, dmg: 22, reach: 1.9, arc: 80, red: false, cd: 0.8, feint: true, wind2: 0.28 } },
 };
 // El aviso de una pieza (para el render y el bot): cuántos cuadros dura su preparación
 export const windF = (c: Cfg, f: Foe) => {
-  const d = KINDS[f.kind], w = d.melee?.wind ?? d.lunge?.wind ?? d.mortar?.wind ?? d.shot?.wind ?? 0.5;
+  const d = KINDS[f.kind], m = d.melee, w = (m && f.wn > 0 ? m.wind2 : undefined) ?? m?.wind ?? d.lunge?.wind ?? d.mortar?.wind ?? d.shot?.wind ?? 0.5;
   return Math.max(4, sec(w * c.FOE_WIND));
 };
-export const isRed = (f: Foe) => !!KINDS[f.kind].melee?.red;
+// El aviso es ROJO (solo se esquiva): el golpe ROJO y el del Morterista (sus círculos). El SALTO no lo corta.
+export const isRed = (f: Foe) => !!(KINDS[f.kind].melee?.red || KINDS[f.kind].mortar);
+// El aviso que corre es un amago (el Fintero, antes del golpe de verdad)
+export const isFeint = (f: Foe) => f.st === 'wind' && f.wn === 0 && !!KINDS[f.kind].melee?.feint;
 
 export function spawnFoe(s: State, c: Cfg, kind: Kind, x: number, y: number, fiado = 0, reward = 0): Foe {
   const d = KINDS[kind], mul = s.dir.hpMul * c.FOE_HP;
@@ -39,9 +58,13 @@ export function spawnFoe(s: State, c: Cfg, kind: Kind, x: number, y: number, fia
     hp: d.hp * mul, hpMax: d.hp * mul, post: d.post * (kind === 'colgada' ? 1 : Math.sqrt(mul)), postMax: 0, mat: d.mat, fiado,
     st: 'spawn', stT: s.t, dx: 1, dy: 0, tx: x, ty: y, stopT: 0, rotoT: 0,
     cd: s.t + sec(rndRange(s, 0.5, 1.4)), swingHit: 0, hitDone: false, armor: 0.15, openDmg: 0, born: s.t, reward, strafe: rnd(s) < 0.5 ? 1 : -1,
+    blinkT: 0, wn: 0,
   };
   f.postMax = f.post;
+  // Mira hacia el héroe al aparecer (al Erizo le importa)
+  { const dx = s.hero.x - x, dy = s.hero.y - y, d = Math.hypot(dx, dy) || 1; f.dx = dx / d, f.dy = dy / d; }
   s.foes.push(f);
+  s.stats.seen[kind] = (s.stats.seen[kind] ?? 0) + 1;
   ev(s, 'spawn', { id: f.id, x, y, kind });
   return f;
 }
@@ -70,9 +93,59 @@ function steer(f: Foe, tx: number, ty: number): [number, number] {
 
 function aimAt(f: Foe, x: number, y: number) {
   const dx = x - f.x, dy = y - f.y, d = Math.hypot(dx, dy) || 1;
+  const turn = KINDS[f.kind].turn;
+  if (turn) { turnTo(f, dx / d, dy / d, turn / HZ); return; }
   f.dx = dx / d, f.dy = dy / d;
 }
+// Gira la mirada hacia (ux, uy) como mucho `max` radianes
+function turnTo(f: Foe, ux: number, uy: number, max: number) {
+  const cur = Math.atan2(f.dy, f.dx), want = Math.atan2(uy, ux);
+  let da = want - cur;
+  while (da > Math.PI) da -= 2 * Math.PI;
+  while (da < -Math.PI) da += 2 * Math.PI;
+  const a = cur + Math.max(-max, Math.min(max, da));
+  f.dx = Math.cos(a), f.dy = Math.sin(a);
+}
+
+// El Fuego Fatuo se va si lo perseguís (salto, golpe, paso o agarre hacia él) mientras no se comprometió a atacar
+function chased(s: State, f: Foe): boolean {
+  const p = s.hero, e = s.t - p.actT, d = dist(f.x, f.y, p.x, p.y);
+  if (p.act === A.JUMP) return p.take === f.id && e <= 4;
+  if (p.act !== A.ATK && p.act !== A.DODGE && p.act !== A.GRAB) return false;
+  if (e > 3 || d > 3.6 || d < 1e-6) return false;
+  return ((f.x - p.x) * p.dx + (f.y - p.y) * p.dy) / d > 0.5;
+}
+function blink(s: State, c: Cfg, f: Foe) {
+  const p = s.hero, x0 = f.x, y0 = f.y;
+  const pts = SPAWN_PTS.filter(([x, y]) => { const d = dist(x, y, p.x, p.y); return d > 5 && d < 8.5 && !s.foes.some(o => o !== f && grounded(o) && dist(o.x, o.y, x, y) < 1.2); });
+  const [x, y] = pts.length ? pts[Math.floor(rnd(s) * pts.length)] : [W - f.x, H - f.y];
+  f.x = x, f.y = y, f.vx = f.vy = 0, f.blinkT = s.t + sec(c.BLINK_CD), f.cd = Math.max(f.cd, s.t + sec(0.5));
+  if (p.act === A.JUMP && p.take === f.id) p.jlost = f.id;
+  ev(s, 'blink', { id: f.id, x0, y0, x, y });
+}
 const go = (f: Foe, st: Foe['st'], t: number) => { f.st = st, f.stT = t, f.hitDone = false; };
+
+// El amago del Fintero: el primer aviso no pega; da un saltito de costado y avisa de nuevo, más corto. Si reaccionaste
+// al amago (guardia o paso recién apretados), te lo comiste: la ventana del parry se gastó o el paso está recargando.
+function feint(s: State, c: Cfg, f: Foe) {
+  const p = s.hero, t = s.t, toH = dist(f.x, f.y, p.x, p.y) || 1, w0 = f.stT;
+  const ux = (p.x - f.x) / toH, uy = (p.y - f.y) / toH;
+  f.vx += -uy * f.strafe * 8, f.vy += ux * f.strafe * 8;
+  f.wn = 1;
+  go(f, 'wind', t);
+  ev(s, 'feint', { id: f.id, x: f.x, y: f.y });
+  // Reaccionó al amago: una GUARDIA (sostenida o ya soltada sin parar nada) o un PASO que empezaron en el aviso, a
+  // menos de 0,35 s de que se resuelva (el PASO puede haber terminado: se mira cuándo empezó)
+  const late = (k: number) => k >= w0 && t - k <= sec(0.35);
+  const guarded = (p.act === A.GUARD || (p.act === A.NONE && p.guardLag > t)) && late(p.actT);
+  const dodged = late(p.lastDodgeT);
+  const fooled = p.cls === 'alfil' && (guarded || dodged) && toH < 4 + (dodged ? c.DODGE_D : 0); // el PASO te alejó
+  if (fooled) {
+    s.stats.feints++;
+    ev(s, 'fooled', { x: p.x, y: p.y, id: f.id });
+    note(s, 'b', '?', 'Te comiste el amago del Fintero', 'El primer aviso del Fintero es mentira: esperá el segundo, más corto, y pará ese.');
+  }
+}
 
 function bloom(s: State, c: Cfg, f: Foe) {
   const d = KINDS.flor, mul = s.dir.hpMul * c.FOE_HP;
@@ -113,7 +186,10 @@ function think(s: State, c: Cfg, f: Foe): [number, number] {
       const [sx, sy] = steer(f, best[0], best[1]);
       return [sx * spd, sy * spd];
     }
+    case 'held': case 'thrown': return [0, 0];
     case 'move': {
+      if (f.kind === 'fatuo' && t >= f.blinkT && chased(s, f)) { blink(s, c, f); return [0, 0]; }
+      if (d.turn) { const dx = p.x - f.x, dy = p.y - f.y, l = Math.hypot(dx, dy) || 1; turnTo(f, dx / l, dy / l, d.turn / HZ); }
       if (f.kind === 'brote') {
         if (t - f.born >= sec(c.BLOOM_T)) bloom(s, c, f);
         return [0, 0];
@@ -129,7 +205,11 @@ function think(s: State, c: Cfg, f: Foe): [number, number] {
       }
       const m = d.melee, l = d.lunge;
       const range = (m?.range ?? l!.range) + p.r;
-      if (toH <= range && t >= f.cd && (!l || segClear(f.x, f.y, p.x, p.y, 0.2))) { aimAt(f, p.x, p.y); go(f, 'wind', t); return [0, 0]; }
+      if (toH <= range && t >= f.cd && (!l || segClear(f.x, f.y, p.x, p.y, 0.2)) && (!d.turn || inFront(f, p.x, p.y))) { aimAt(f, p.x, p.y); go(f, 'wind', t); f.wn = 0; return [0, 0]; }
+      if (f.kind === 'enjambre' && toH < 3.5) { // el Enjambre te rodea: se acerca girando, cada bicho para su lado
+        const ux = (p.x - f.x) / (toH || 1), uy = (p.y - f.y) / (toH || 1), k = toH < range * 0.8 ? 0 : 0.6;
+        return [(ux * k - uy * f.strafe * 0.8) * spd, (uy * k + ux * f.strafe * 0.8) * spd];
+      }
       if (m && toH < range * 0.7) return [0, 0];
       const [sx, sy] = steer(f, p.x, p.y);
       return [sx * spd, sy * spd];
@@ -137,6 +217,9 @@ function think(s: State, c: Cfg, f: Foe): [number, number] {
     case 'wind': {
       const wf = windF(c, f);
       if (el < wf * 0.6) aimAt(f, p.x, p.y);
+      // Después del amago, el Fintero entra: se cierra sobre vos en el aviso corto (el PASO lejos no alcanza)
+      if (f.wn === 1 && d.melee?.feint && el < wf && toH > d.melee.reach * 0.6 + p.r) return [(p.x - f.x) / toH * 16, (p.y - f.y) / toH * 16];
+      if (el >= wf && isFeint(f)) { feint(s, c, f); return [0, 0]; }
       if (el >= wf) {
         go(f, 'act', t);
         if (d.mortar) { // el círculo cae donde está parado el héroe al disparar
@@ -163,7 +246,10 @@ function think(s: State, c: Cfg, f: Foe): [number, number] {
         }
         if (f.st === 'act' && el >= sec(m.act)) {
           if (f.kind === 'caparazon') go(f, 'open', t), f.openDmg = 0, ev(s, 'open', { id: f.id });
-          else go(f, 'rec', t);
+          else if (m.chain && f.wn < m.chain && toH <= m.reach + p.r + 0.8) { // el Verdugo encadena otro hachazo
+            f.wn++, aimAt(f, p.x, p.y), go(f, 'wind', t);
+            ev(s, 'chain', { id: f.id, x: f.x, y: f.y });
+          } else go(f, 'rec', t);
         }
         return [0, 0];
       }
@@ -197,6 +283,8 @@ function think(s: State, c: Cfg, f: Foe): [number, number] {
 export function stepFoes(s: State, c: Cfg) {
   const t = s.t, p = s.hero;
   for (const f of s.foes) {
+    if (f.st === 'held') { if (p.grab !== f.id) f.st = 'rec', f.stT = t; else continue; }
+    if (f.st === 'thrown') { stepThrown(s, c, f); continue; }
     if (!alive(f) || t < f.stopT) continue;
     // La pieza colgada se escapa
     if (f.kind === 'colgada' && s.dir.blunder?.id === f.id && t >= s.dir.blunder.until) {
@@ -211,14 +299,15 @@ export function stepFoes(s: State, c: Cfg) {
     const lunging = f.st === 'act' && !!KINDS[f.kind].lunge;
     if (lunging) f.vx = tvx, f.vy = tvy;
     else { // aceleración hacia la velocidad deseada (los empujones se frenan)
-      const k = f.st === 'roto' || f.st === 'rec' ? 6 : 10;
+      // el Fintero entra de golpe en el aviso de verdad (con 10 llegaba tarde y el golpe salía después del aviso)
+      const k = f.st === 'roto' || f.st === 'rec' ? 6 : f.st === 'wind' && f.wn > 0 && KINDS[f.kind].melee?.feint ? 30 : 10;
       f.vx += (tvx - f.vx) * Math.min(1, k / HZ), f.vy += (tvy - f.vy) * Math.min(1, k / HZ);
     }
     f.x += f.vx / HZ, f.y += f.vy / HZ;
     if (pushOut(f, f.r) && lunging) go(f, 'rec', t);
   }
-  // Separación entre piezas y con el héroe (repartida por masa; el héroe que esquiva o derriba las atraviesa)
-  const live = s.foes.filter(active);
+  // Separación entre piezas y con el héroe (repartida por masa; el héroe que esquiva, derriba o vuela las atraviesa)
+  const live = s.foes.filter(grounded);
   for (let i = 0; i < live.length; i++) {
     const a = live[i];
     for (let j = i + 1; j < live.length; j++) {
@@ -227,7 +316,7 @@ export function stepFoes(s: State, c: Cfg) {
       const o = (m - d) / d, ma = MASS[a.kind], mb = MASS[b.kind], wa = mb / (ma + mb), wb = ma / (ma + mb);
       a.x -= dx * o * wa, a.y -= dy * o * wa, b.x += dx * o * wb, b.y += dy * o * wb;
     }
-    if (p.act !== A.DODGE && p.act !== A.TAKE && p.act !== A.COUNTER) {
+    if (p.act !== A.DODGE && p.act !== A.TAKE && p.act !== A.COUNTER && !(p.act === A.JUMP && t - p.actT < sec(c.JUMP_T))) {
       const dx = p.x - a.x, dy = p.y - a.y, d = Math.hypot(dx, dy), m = a.r + p.r;
       if (d < m && d > 1e-6) {
         const o = (m - d) / d, ma = MASS[a.kind], wa = 1 / (ma + 1), wp = ma / (ma + 1);
@@ -241,6 +330,45 @@ export function stepFoes(s: State, c: Cfg) {
   s.foes = s.foes.filter(f => alive(f) || t - f.stT < HZ);
 }
 
+// Una pieza lanzada por el Caballo: vuela hasta chocar con otra (las dos se golpean, según la masa de la lanzada),
+// con una pared (se estampa) o hasta frenarse
+function stepThrown(s: State, c: Cfg, f: Foe) {
+  const t = s.t;
+  f.x += f.vx / HZ, f.y += f.vy / HZ;
+  const v = Math.hypot(f.vx, f.vy);
+  for (const o of s.foes) {
+    if (o === f || !grounded(o) || dist(o.x, o.y, f.x, f.y) > o.r + f.r) continue;
+    const k = Math.min(1.5, 0.6 + 0.4 * MASS[f.kind]), dmg = c.THROW_DMG * k, ux = f.vx / (v || 1), uy = f.vy / (v || 1);
+    s.stats.throwHits++;
+    ev(s, 'impact', { x: o.x, y: o.y, id: o.id, by: f.id });
+    const killedO = hitFoe(s, c, o, dmg, 26, 'lanzamiento', ux * 6, uy * 6, 8);
+    f.vx *= -0.2, f.vy *= -0.2;
+    const killedF = hitFoe(s, c, f, dmg * 0.7, 26, 'lanzamiento');
+    feed(s, c, c.FEED_BIG, 3);
+    note(s, 'b', killedO || killedF ? '!!' : '!', `Lanzaste un ${NAME[f.kind]} contra un ${NAME[o.kind]}`);
+    landThrown(s, c, f);
+    return;
+  }
+  if (pushOut(f, f.r)) { slamThrown(s, c, f); return; } // contra la pared o un pilar: se estampa
+  if (t - f.stT > sec(0.75)) f.vx *= 0.3, f.vy *= 0.3, landThrown(s, c, f);
+}
+// Se estampa contra la pared o un pilar (también si se la lanzó pegada a la pared: caballo.ts → throwIt)
+export function slamThrown(s: State, c: Cfg, f: Foe) {
+  ev(s, 'slam', { x: f.x, y: f.y, id: f.id });
+  s.stats.throwHits++;
+  hitFoe(s, c, f, c.THROW_DMG * 0.6, 20, 'lanzamiento');
+  feed(s, c, c.FEED_BIG * 0.5, 1);
+  f.vx = f.vy = 0;
+  landThrown(s, c, f);
+}
+// Cae y sigue (un instante de golpe, sin quedar aturdida: si no, lanzar en cadena trababa la sala) o ROTA si el
+// choque le acabó la postura
+function landThrown(s: State, c: Cfg, f: Foe) {
+  if (f.st !== 'thrown') return;
+  f.st = 'move', f.stT = s.t, f.stopT = s.t + 10, f.cd = Math.max(f.cd, s.t + sec(0.5));
+  if (f.post <= 0 && f.kind !== 'colgada') breakFoe(s, c, f);
+}
+
 // Morteros y tiros
 export function stepShots(s: State, c: Cfg) {
   const t = s.t, p = s.hero;
@@ -249,7 +377,7 @@ export function stepShots(s: State, c: Cfg) {
     ev(s, 'boom', { x: sh.x, y: sh.y, r: sh.r });
     if (dist(sh.x, sh.y, p.x, p.y) < sh.r + p.r * 0.5) attackHero(s, c, null, sh.dmg, true, sh.x, sh.y, 'mortero', false);
     for (const f of s.foes) {
-      if (!active(f) || dist(sh.x, sh.y, f.x, f.y) > sh.r + f.r * 0.5) continue;
+      if (!grounded(f) || dist(sh.x, sh.y, f.x, f.y) > sh.r + f.r * 0.5) continue;
       const nx = f.x - sh.x, ny = f.y - sh.y, l = Math.hypot(nx, ny) || 1;
       if (hitFoe(s, c, f, sh.dmg * 0.6 * s.dir.dmgMul, 10, 'mortero', nx / l * 4, ny / l * 4)) note(s, 'b', '!!', `Un mortero mató a su ${NAME[f.kind]}`);
     }
@@ -273,7 +401,7 @@ export function stepShots(s: State, c: Cfg) {
       return false;
     }
     for (const f of s.foes) {
-      if (!active(f) || dist(b.x, b.y, f.x, f.y) > f.r + 0.3) continue;
+      if (!grounded(f) || dist(b.x, b.y, f.x, f.y) > f.r + 0.3) continue;
       const v = Math.hypot(b.vx, b.vy) || 1;
       if (hitFoe(s, c, f, 30, 40, 'reflejo', b.vx / v * 5, b.vy / v * 5, 6)) note(s, 'b', '!!', `El tiro devuelto mató a un ${NAME[f.kind]}`);
       return false;

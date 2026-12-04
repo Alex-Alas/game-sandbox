@@ -1,9 +1,10 @@
-// Arnés de BLUNDER! en Node: juega salas con los bots y resume (GDD §11). Sin opciones corre las cuatro políticas en
-// las salas 1–5 con 8 semillas. node games/blunder/tools/simrun.mjs [--pol full,golpe --salas 1-5 --semillas 8 --seg 240 --json]
+// Arnés de BLUNDER! en Node: juega salas con los bots y resume (GDD §11). Sin opciones corre las cuatro políticas de
+// la clase en las salas 1–5 con 8 semillas. node games/blunder/tools/simrun.mjs [--clase alfil|caballo
+// --pol full,golpe --salas 1-5 --semillas 8 --seg 240 --set CLAVE=v,CLAVE=v --json]
 import { cfgOf } from '../src/sim/params.ts';
-import { newState, HZ } from '../src/sim/state.ts';
+import { newState, HZ, CLASSES } from '../src/sim/state.ts';
 import { step } from '../src/sim/sim.ts';
-import { makeBot, POLICIES } from '../src/sim/bot.ts';
+import { makeBot, CLASS_POLICIES } from '../src/sim/bot.ts';
 
 const fail = msg => { console.error(`simrun: ${msg}`); process.exit(2); };
 const arg = (k, d) => {
@@ -13,8 +14,11 @@ const arg = (k, d) => {
   if (v === undefined || v.startsWith('--')) fail(`falta el valor de --${k}`);
   return v;
 };
+const cls = arg('clase', 'alfil');
+if (!CLASSES.includes(cls)) fail(`clase desconocida «${cls}» (hay ${CLASSES.join(', ')})`);
+const POLICIES = CLASS_POLICIES[cls];
 const pols = arg('pol', POLICIES.join(',')).split(',');
-for (const p of pols) if (!POLICIES.includes(p)) fail(`política desconocida «${p}» (hay ${POLICIES.join(', ')})`);
+for (const p of pols) if (!POLICIES.includes(p)) fail(`política desconocida «${p}» para ${cls} (hay ${POLICIES.join(', ')})`);
 const salas = arg('salas', '1-5'), m = /^(\d+)(?:-(\d+))?$/.exec(salas);
 if (!m) fail(`--salas espera n o a-b, no «${salas}»`);
 const r0 = +m[1], r1 = +(m[2] ?? m[1]);
@@ -23,10 +27,15 @@ const seeds = +arg('semillas', 8), maxSec = +arg('seg', 240), json = process.arg
 if (!Number.isSafeInteger(seeds) || seeds < 1) fail('--semillas espera un entero ≥ 1');
 if (!Number.isFinite(maxSec) || maxSec <= 0) fail('--seg espera un número > 0');
 const c = cfgOf();
+for (const kv of arg('set', '').split(',').filter(Boolean)) {
+  const [k, v] = kv.split('=');
+  if (!(k in c) || !Number.isFinite(+v)) fail(`--set: «${kv}» no es CLAVE=número de RANGES`);
+  c[k] = +v;
+}
 
 // Una sala con vida llena (para comparar salas entre sí; la run de verdad arrastra la vida)
 function playRoom(pol, room, seed) {
-  const s = newState(c, { seed, room });
+  const s = newState(c, { seed, room, cls });
   const bot = makeBot(pol);
   let steps = 0;
   const t0 = performance.now();
@@ -37,6 +46,7 @@ function playRoom(pol, room, seed) {
     share: Object.fromEntries(Object.entries(st.dmgBy).map(([k, v]) => [k, v / tot])),
     good: s.notes.filter(n => n.side === 'b' && n.ann.startsWith('!')).length, bad: s.notes.filter(n => n.side === 'b' && n.ann.startsWith('?')).length,
     blunders: st.blunders, cobrados: st.captures + st.promos, fiado: s.dir.fiado, msPerStep: (performance.now() - t0) / steps,
+    starved: s.notes.some(n => n.txt === 'Te consumió el Hambre'), thorns: st.thorns, voids: st.voids, cuts: st.cuts, anchored: st.anchored, feints: st.feints,
   };
 }
 
@@ -49,16 +59,18 @@ for (const pol of pols) for (let room = r0 - 1; room < r1; room++) {
   rows.push({
     pol, sala: room + 1, limpia: avg(r => +r.clear), muere: avg(r => +r.dead), seg: avg(r => r.secs), vidaPerdida: avg(r => r.hpLost),
     good: avg(r => r.good), bad: avg(r => r.bad), blunders: avg(r => r.blunders), cobrados: avg(r => r.cobrados), fiado: avg(r => r.fiado),
-    share, ms: avg(r => r.msPerStep),
+    share, ms: avg(r => r.msPerStep), hambre: avg(r => +r.starved), espinas: avg(r => r.thorns), vacio: avg(r => r.voids), cortes: avg(r => r.cuts), anclado: avg(r => r.anchored), amagos: avg(r => r.feints),
   });
 }
 if (json) console.log(JSON.stringify(rows, null, 1));
 else {
   const pct = v => (v * 100).toFixed(0).padStart(3) + '%';
-  console.log('política sala limpia muere   seg vida-  !/?       blunders(cobrados) fiado  reparto del daño');
+  console.log(`clase: ${cls}`);
+  console.log('política sala limpia muere   seg vida-  !/?       blunders(cobrados) fiado  contras                      reparto del daño');
   for (const r of rows) {
     const sh = Object.entries(r.share).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${pct(v).trim()}`).join(', ');
-    console.log(`${r.pol.padEnd(8)} ${String(r.sala).padStart(4)}  ${pct(r.limpia)}  ${pct(r.muere)} ${r.seg.toFixed(0).padStart(4)} ${pct(r.vidaPerdida)} ${r.good.toFixed(1).padStart(4)}/${r.bad.toFixed(1).padEnd(5)} ${r.blunders.toFixed(1)}(${r.cobrados.toFixed(1)})         ${r.fiado.toFixed(1).padStart(4)}  ${sh}`);
+    const co = `esp ${r.espinas.toFixed(1)} vac ${r.vacio.toFixed(1)} anc ${r.anclado.toFixed(1)}` + (cls === 'caballo' ? ` cor ${r.cortes.toFixed(1)} ham ${pct(r.hambre).trim()}` : ` ama ${r.amagos.toFixed(1)}`);
+    console.log(`${r.pol.padEnd(8)} ${String(r.sala).padStart(4)}  ${pct(r.limpia)}  ${pct(r.muere)} ${r.seg.toFixed(0).padStart(4)} ${pct(r.vidaPerdida)} ${r.good.toFixed(1).padStart(4)}/${r.bad.toFixed(1).padEnd(5)} ${r.blunders.toFixed(1)}(${r.cobrados.toFixed(1)})         ${r.fiado.toFixed(1).padStart(4)}  ${co.padEnd(28)} ${sh}`);
   }
   console.log(`costo del paso: ${(rows.reduce((a, r) => a + r.ms, 0) / rows.length).toFixed(3)} ms`);
 }

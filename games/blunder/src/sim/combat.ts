@@ -1,16 +1,32 @@
-// Combate: daño a las piezas (armadura del Caparazón, postura y ROTO), daño al héroe y cómo se resuelve un ataque que
-// le llega (esquiva, parry perfecto, bloqueo o golpe), la Calma y la partida anotada. Lo ROJO no se para ni se bloquea.
+// Combate: daño a las piezas (armadura del Caparazón, espinas del Erizo, postura y ROTO), daño al héroe y cómo se
+// resuelve un ataque que le llega (esquiva, parry perfecto, bloqueo, la pieza en alto del Caballo o golpe), la Calma,
+// el Hambre y el FRENESÍ del Caballo, y la partida anotada. Lo ROJO no se para, no se bloquea ni se corta.
 import type { Cfg } from './params.ts';
-import { A, ev, sec, type State, type Foe, type Kind, type Ann } from './state.ts';
+import { A, ev, sec, type State, type Foe, type Kind, type Ann, type Cls } from './state.ts';
 
 export const NAME: Record<Kind, string> = {
   peon: 'Peón de barro', sabueso: 'Sabueso', morterista: 'Morterista', brote: 'Brote', flor: 'Flor',
-  caparazon: 'Caparazón', tirador: 'Tirador', colgada: 'pieza colgada',
+  caparazon: 'Caparazón', tirador: 'Tirador', colgada: 'pieza colgada', erizo: 'Erizo', fatuo: 'Fuego Fatuo', ancla: 'Ancla',
+  verdugo: 'Verdugo', enjambre: 'Enjambre', fintero: 'Fintero',
 };
-export const MASS: Record<Kind, number> = { peon: 1, sabueso: 0.8, morterista: 1.6, brote: 99, flor: 3, caparazon: 4, tirador: 1, colgada: 1 };
+// Masa (el héroe pesa 1): reparte los empujones; desde 3 el Caballo no la levanta (la desgarra en el lugar)
+export const MASS: Record<Kind, number> = {
+  peon: 1, sabueso: 0.8, morterista: 1.6, brote: 99, flor: 3, caparazon: 4, tirador: 1, colgada: 1, erizo: 1.5, fatuo: 0.5, ancla: 4,
+  verdugo: 3.5, enjambre: 0.3, fintero: 0.9,
+};
 export const alive = (f: Foe) => f.st !== 'dead';
 export const active = (f: Foe) => f.st !== 'dead' && f.st !== 'spawn';
+// En el piso: activa y no en las manos del Caballo ni volando (lo que se puede apuntar, empujar o pisar)
+export const grounded = (f: Foe) => active(f) && f.st !== 'held' && f.st !== 'thrown';
 export const dist = (ax: number, ay: number, bx: number, by: number) => Math.hypot(bx - ax, by - ay);
+// El campo del Ancla: dentro no se salta ni se da el PASO (apagado mientras está ROTA)
+export const anchorAt = (s: State, c: Cfg, x: number, y: number) =>
+  s.foes.find(f => f.kind === 'ancla' && grounded(f) && f.st !== 'roto' && dist(f.x, f.y, x, y) <= c.ANCHOR_R) ?? null;
+// ¿(x, y) está delante de la pieza? (dentro de ±70° de hacia dónde mira)
+export const inFront = (f: Foe, x: number, y: number) => {
+  const dx = x - f.x, dy = y - f.y, d = Math.hypot(dx, dy) || 1;
+  return (dx * f.dx + dy * f.dy) / d > Math.cos(70 * Math.PI / 180);
+};
 
 // Una línea de la partida anotada
 export function note(s: State, side: 'b' | 'n', ann: Ann, txt: string, why?: string, cost = 0) {
@@ -21,6 +37,7 @@ export function note(s: State, side: 'b' | 'n', ann: Ann, txt: string, why?: str
 
 export function addCalma(s: State, c: Cfg, v: number) {
   const p = s.hero;
+  if (p.cls === 'caballo') { addFrenzy(s, v); return; } // la Calma del Caballo es la carga del FRENESÍ
   p.calma = Math.max(0, p.calma + v);
   if (p.calma >= 1) {
     p.calma = 0, p.free = Math.min(6, p.free + c.FREE_TAKES);
@@ -28,10 +45,25 @@ export function addCalma(s: State, c: Cfg, v: number) {
     note(s, 'b', '', `CALMA: ${p.free} derribos libres`);
   }
 }
+export function addFrenzy(s: State, v: number) {
+  const p = s.hero, was = p.frenzy >= 1;
+  if (s.t < p.frenzyT && v > 0) return; // en pleno frenesí no se carga el siguiente
+  p.frenzy = Math.max(0, Math.min(1, p.frenzy + v));
+  if (!was && p.frenzy >= 1) ev(s, 'frenzyReady', { x: p.x, y: p.y });
+}
+// El Hambre: cada golpe del Caballo le devuelve vida (el doble en FRENESÍ) y carga el frenesí
+export function feed(s: State, c: Cfg, hp: number, charge = 1) {
+  const p = s.hero;
+  if (p.cls !== 'caballo' || s.over) return;
+  const k = s.t < p.frenzyT ? 2 : 1;
+  p.hp = Math.min(p.hpMax, p.hp + hp * k), p.fedT = s.t;
+  addFrenzy(s, c.FRENZY_GAIN * charge);
+}
 
 // La pieza muere. La pieza colgada capturada es la remontada (§6.2).
 export function kill(s: State, c: Cfg, f: Foe, src: string) {
   const p = s.hero;
+  if (p.grab === f.id) p.grab = -1;
   f.st = 'dead', f.stT = s.t, f.hp = 0;
   s.stats.kills++;
   s.dir.killLog.push([s.t, f.mat]);
@@ -49,24 +81,41 @@ export function kill(s: State, c: Cfg, f: Foe, src: string) {
   }
 }
 
+// Las espinas del Erizo: pegarle de frente (con el cuerpo: golpe, zarpazo, pisotón o agarre) lastima al héroe.
+// La contra del parry perfecto, lo ROTO y lo que se le tira encima no pinchan.
+const SPIKY = new Set(['golpe', 'zarpazo', 'salto', 'desgarro']);
+// from = desde dónde llega el ataque (el pisotón llega desde donde saltó, no desde donde cae)
+export function thorns(s: State, c: Cfg, f: Foe, src: string, from?: [number, number]): boolean {
+  const p = s.hero, [ox, oy] = from ?? [p.x, p.y];
+  if (f.kind !== 'erizo' || f.st === 'roto' || !SPIKY.has(src) || !inFront(f, ox, oy)) return false;
+  s.stats.thorns++;
+  ev(s, 'thorns', { id: f.id, x: f.x, y: f.y });
+  if (s.t >= p.invT && p.act !== A.TAKE && p.act !== A.COUNTER) hurtHero(s, c, c.THORN, 'espinas', false, f.x, f.y, false, f);
+  return true;
+}
+
 // Daño a una pieza. Devuelve true si murió.
-export function hitFoe(s: State, c: Cfg, f: Foe, dmg: number, post: number, src: string, kx = 0, ky = 0, stop = 4): boolean {
+export function hitFoe(s: State, c: Cfg, f: Foe, dmg: number, post: number, src: string, kx = 0, ky = 0, stop = 4, from?: [number, number]): boolean {
   if (!active(f)) return false;
   let m = 1, pm = 1;
   if (f.kind === 'caparazon') {
     if (f.st === 'open') m = 1.5, pm = 2;
     else if (f.st !== 'roto') { m = f.armor, pm = 0; ev(s, 'clang', { x: f.x, y: f.y }); }
   }
+  if (f.kind === 'erizo' && f.st !== 'roto' && SPIKY.has(src)) {
+    if (thorns(s, c, f, src, from)) m = 0.25, pm = 0.25; // de frente casi no le entra
+    else m = 1.5, pm = 1.5; // la espalda es blanda
+  }
   if (f.st === 'roto') m *= 1.3;
   const d = dmg * m;
   f.hp -= d, f.post -= post * pm;
   if (f.st === 'open') f.openDmg += d;
   const im = 1 / MASS[f.kind];
-  f.vx += kx * im, f.vy += ky * im, f.stopT = s.t + stop;
+  if (f.st !== 'held') f.vx += kx * im, f.vy += ky * im, f.stopT = s.t + stop;
   s.stats.dmgBy[src] = (s.stats.dmgBy[src] ?? 0) + Math.min(d, f.hp + d);
   ev(s, 'hit', { id: f.id, x: f.x, y: f.y, dmg: Math.round(d), src, armor: m < 0.5 });
   if (f.hp <= 0) { kill(s, c, f, src); return true; }
-  if (f.post <= 0 && f.st !== 'roto' && f.kind !== 'colgada') breakFoe(s, c, f);
+  if (f.post <= 0 && f.st !== 'roto' && f.st !== 'held' && f.st !== 'thrown' && f.kind !== 'colgada') breakFoe(s, c, f);
   return false;
 }
 export function breakFoe(s: State, c: Cfg, f: Foe) {
@@ -74,45 +123,68 @@ export function breakFoe(s: State, c: Cfg, f: Foe) {
   ev(s, 'roto', { id: f.id, x: f.x, y: f.y });
 }
 
-// Por qué te pegaron y qué pedía (para la partida anotada y el análisis)
-function hurtNote(src: string, red: boolean, guarding: boolean): [Ann, string, string] {
-  if (red && guarding) return ['??', `Paraste un golpe ROJO (${src === 'mortero' ? 'mortero' : NAME[src as Kind] ?? src})`, 'Lo ROJO no se para: se esquiva con PASO.'];
+// Por qué te pegaron y qué pedía (para la partida anotada y el análisis). wrong = hiciste lo prohibido con lo ROJO
+// (el Alfil lo paró con la GUARDIA; el Caballo le saltó encima).
+function hurtNote(cls: Cls, src: string, red: boolean, wrong: boolean): [Ann, string, string] {
+  const nm = (k: string) => k === 'mortero' ? 'mortero' : NAME[k as Kind] ?? k;
+  const C = cls === 'caballo';
+  if (red && wrong) return C
+    ? ['??', `Le saltaste encima a un golpe ROJO (${nm(src)})`, 'Lo ROJO no se corta: saltá a OTRA presa, lejos del área.']
+    : ['??', `Paraste un golpe ROJO (${nm(src)})`, 'Lo ROJO no se para: se esquiva con PASO.'];
   switch (src) {
-    case 'mortero': return ['?', 'Te cayó un mortero', 'Los círculos ROJOS caen donde estabas parado: movete, no te quedes quieto.'];
-    case 'tiro': return ['?', 'Te dio un tiro del Tirador', 'Apunta a donde vas a estar: cambiá de dirección o pará el tiro con la GUARDIA (vuelve).'];
-    case 'sabueso': return ['?', 'Te mordió un Sabueso', 'Corre más que vos: no huyas, pará su embestida o esquivala de costado.'];
-    case 'caparazon': return ['?', 'Te aplastó un Caparazón', 'Pará su golpe: queda abierto y ahí sí le entra el daño.'];
+    case 'mortero': return ['?', 'Te cayó un mortero', C ? 'Los círculos ROJOS caen donde estabas: salí corriendo o saltá a una presa de afuera.' : 'Los círculos ROJOS caen donde estabas parado: movete, no te quedes quieto.'];
+    case 'tiro': return ['?', 'Te dio un tiro del Tirador', C ? 'Apunta a donde vas a estar: en el aire no te toca, y el ZARPAZO rompe los tiros.' : 'Apunta a donde vas a estar: cambiá de dirección o pará el tiro con la GUARDIA (vuelve).'];
+    case 'sabueso': return ['?', 'Te mordió un Sabueso', C ? 'Corre más que vos: saltale encima mientras avisa y queda cortado.' : 'Corre más que vos: no huyas, pará su embestida o esquivala de costado.'];
+    case 'caparazon': return ['?', 'Te aplastó un Caparazón', C ? 'El pisotón le rebota: dalo vuelta con el DESGARRO y comételo abierto.' : 'Pará su golpe: queda abierto y ahí sí le entra el daño.'];
     case 'flor': return ['?', 'Te barrió una Flor', 'Su golpe es ROJO: se esquiva. Y los Brotes se matan antes de que florezcan.'];
-    default: return ['?', `Te pegó un ${NAME[src as Kind] ?? src}`, 'Lo BLANCO se para (GUARDIA) o se esquiva (PASO).'];
+    case 'espinas': return ['?', 'Te clavaste las espinas del Erizo', C ? 'De frente pincha (también el pisotón): saltá a una presa de atrás, agarralo por la espalda o tirale otra pieza.' : 'De frente pincha: pasá a su espalda con el PASO (gira despacio) o pará su golpe y contraatacá.'];
+    case 'fatuo': return ['?', 'Te quemó un Fuego Fatuo', C ? 'Si lo perseguís se va: esperá a que avise (ahí no se mueve) y saltale encima.' : 'Si lo perseguís se va: esperá su golpe y pará con la GUARDIA (la contra no la esquiva).'];
+    case 'verdugo': return ['?', 'Te alcanzó el hacha del Verdugo', C ? 'Es ROJO: no se corta. Saltá a otra presa y volvé cuando se recupera (tarda).' : 'Es ROJO y encadena dos hachazos: un PASO para cada uno y castigalo mientras se recupera.'];
+    case 'enjambre': return ['?', 'Te picó el Enjambre', C ? 'Son livianos: barrelos con el ZARPAZO o tirale uno contra los otros.' : 'Son muchos y el parry rinde poco: barrelos con el GOLPE o salí del medio con el PASO.'];
+    case 'fintero': return ['?', 'Te pegó un Fintero', C ? 'Saltale encima al primer aviso: lo cortás aunque sea un amago.' : 'El primer aviso es mentira: esperá el segundo, más corto, y pará ese.'];
+    case 'ancla': return ['?', 'Te golpeó el Ancla', C ? 'En su campo no se salta: entrá caminando y desgarrale la cadena.' : 'En su campo no hay PASO: pará su golpe (es BLANCO) y derribala.'];
+    default: return ['?', `Te pegó un ${nm(src)}`, C ? 'Lo BLANCO se corta: saltale encima mientras avisa.' : 'Lo BLANCO se para (GUARDIA) o se esquiva (PASO).'];
   }
 }
 
-export function hurtHero(s: State, c: Cfg, dmg: number, src: string, red: boolean, fx: number, fy: number, guarding: boolean) {
+export function hurtHero(s: State, c: Cfg, dmg: number, src: string, red: boolean, fx: number, fy: number, wrong: boolean, by: Foe | null = null) {
   const p = s.hero, t = s.t, d = dmg * s.dir.dmgMul * c.FOE_DMG;
   p.hp -= d;
+  dropHeld(s, c);
   p.act = A.HURT, p.actT = t, p.invT = t + sec(c.HURT_INV), p.buf = null;
   let nx = p.x - fx, ny = p.y - fy;
   const l = Math.hypot(nx, ny) || 1;
   nx /= l, ny /= l;
   p.vx = nx * 7, p.vy = ny * 7;
-  p.calma = Math.max(0, p.calma - c.CALMA_HURT);
+  if (p.cls === 'caballo') addFrenzy(s, -0.2);
+  else p.calma = Math.max(0, p.calma - c.CALMA_HURT);
   s.stats.taken += d;
   s.stats.hurtBy[src] = (s.stats.hurtBy[src] ?? 0) + d;
   s.dir.dmgLog.push([t, d]);
-  const [ann, txt, why] = hurtNote(src, red, guarding);
+  const [ann, txt, why] = hurtNote(p.cls, src, red, wrong);
   note(s, 'b', ann, txt, why, d);
-  ev(s, 'hurt', { x: p.x, y: p.y, dmg: Math.round(d), src, red });
+  ev(s, 'hurt', { x: p.x, y: p.y, dmg: Math.round(d), src, red, id: by?.id ?? -1 });
   if (p.carry && s.crown) {
     p.carry = false, s.crown.carried = false, s.crown.x = p.x, s.crown.y = p.y;
     ev(s, 'crownDrop', { x: p.x, y: p.y });
-    note(s, 'b', '?', 'Se te cayó la corona', 'Con la corona en la mano, la GUARDIA y el PASO siguen andando.');
+    note(s, 'b', '?', 'Se te cayó la corona', p.cls === 'caballo' ? 'Con la corona en la mano, el SALTO sigue andando: saltá de presa en presa hasta la casilla.' : 'Con la corona en la mano, la GUARDIA y el PASO siguen andando.');
   }
   if (p.hp <= 0) { p.hp = 0; s.over = 'dead', s.overT = t; ev(s, 'dead', { x: p.x, y: p.y }); }
 }
 
+// Si le pegan al Caballo con una pieza en alto, la suelta (cae aturdida)
+export function dropHeld(s: State, c: Cfg) {
+  const p = s.hero, f = p.grab >= 0 ? s.foes.find(e => e.id === p.grab) : undefined;
+  p.grab = -1;
+  if (!f || f.st !== 'held') return;
+  f.st = 'rec', f.stT = s.t, f.vx = f.vy = 0, f.x = p.x + p.fx * (p.r + f.r + 0.05), f.y = p.y + p.fy * (p.r + f.r + 0.05);
+  ev(s, 'drop', { id: f.id, x: f.x, y: f.y });
+  void c;
+}
+
 function perfectDodge(s: State, c: Cfg) {
   const p = s.hero;
-  p.perfectDone = true;
+  p.perfectDone = true, p.fatigue = 0;
   s.stats.pdodges++;
   ev(s, 'pdodge', { x: p.x, y: p.y });
   ev(s, 'slow', { d: 0.3 });
@@ -139,12 +211,33 @@ export function attackHero(s: State, c: Cfg, f: Foe | null, dmg: number, red: bo
   'perfect' | 'block' | 'dodge' | 'hit' | 'none' {
   const p = s.hero, t = s.t;
   if (s.over) return 'none';
-  if (p.act === A.TAKE || p.act === A.COUNTER) return 'none';
+  if (p.act === A.TAKE || p.act === A.COUNTER || p.act === A.ROAR) return 'none';
   if (t < p.invT) {
     if (p.act === A.DODGE && !p.perfectDone && t - p.actT <= sec(c.DODGE_PERFECT)) perfectDodge(s, c);
     return 'dodge';
   }
+  let tx = fx - p.x, ty = fy - p.y;
+  const l = Math.hypot(tx, ty) || 1;
+  tx /= l, ty /= l;
+  // El Caballo con una pieza en alto: lo BLANCO que viene de frente se lo come la pieza
+  if (p.act === A.HOLD && !red && tx * p.fx + ty * p.fy > 0.1) {
+    const h = s.foes.find(e => e.id === p.grab);
+    if (h) {
+      ev(s, 'block', { x: p.x, y: p.y, dmg: 0, meat: true });
+      hitFoe(s, c, h, dmg * s.dir.dmgMul * c.FOE_DMG, 0, src === 'tiro' ? 'tiro' : 'escudo');
+      if (h.st === 'dead') p.grab = -1;
+      return 'block';
+    }
+  }
   if (p.act === A.GUARD && !red) {
+    if (t - p.actT <= sec(c.PARRY_PERFECT) && f?.kind === 'enjambre') { // el parry rinde poco: lo aparta, sin contra ni Calma casi
+      p.parried = true;
+      s.stats.parries++;
+      f.vx += tx * 7, f.vy += ty * 7, f.stopT = t + 10, f.st = 'rec', f.stT = t, f.hitDone = true;
+      addCalma(s, c, c.CALMA_PARRY * 0.15);
+      ev(s, 'swatted', { x: f.x, y: f.y, id: f.id });
+      return 'perfect';
+    }
     if (t - p.actT <= sec(c.PARRY_PERFECT)) {
       p.parried = true;
       s.stats.parries++, s.stats.perfect++;
@@ -155,9 +248,6 @@ export function attackHero(s: State, c: Cfg, f: Foe | null, dmg: number, red: bo
       if (melee && f) counter(s, c, f);
       return 'perfect';
     }
-    let tx = fx - p.x, ty = fy - p.y;
-    const l = Math.hypot(tx, ty) || 1;
-    tx /= l, ty /= l;
     if (tx * p.fx + ty * p.fy > 0.1) {
       const chip = dmg * s.dir.dmgMul * c.FOE_DMG * c.BLOCK_CHIP;
       p.hp -= chip, p.vx -= tx * 3, p.vy -= ty * 3, p.parried = true;
@@ -168,6 +258,8 @@ export function attackHero(s: State, c: Cfg, f: Foe | null, dmg: number, red: bo
       return 'block';
     }
   }
-  hurtHero(s, c, dmg, src, red, fx, fy, p.act === A.GUARD);
+  // Lo prohibido con lo ROJO: pararlo (Alfil) o haberle saltado encima recién (Caballo)
+  const wrong = red && (p.act === A.GUARD || (p.cls === 'caballo' && !!f && p.take === f.id && t - p.landT < 40));
+  hurtHero(s, c, dmg, src, red, fx, fy, wrong, f);
   return 'hit';
 }

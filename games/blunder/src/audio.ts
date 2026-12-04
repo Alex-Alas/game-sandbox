@@ -1,5 +1,5 @@
 // Sonido procedural con Web Audio (sin archivos) a partir de los eventos de la sim. Lo justo para la prueba en gris:
-// cada verbo y cada aviso con su sonido; el arte sonoro de verdad llega en F5.
+// cada verbo (de las dos clases) y cada aviso con su sonido; el arte sonoro de verdad llega en F5.
 import type { Ev } from './sim/state.ts';
 import { ui } from './settings.ts';
 
@@ -50,7 +50,34 @@ export function play(evs: Ev[]) {
   if (!ac || !ui.SOUND) return;
   for (const e of evs) {
     switch (e.k) {
-      case 'swing': if (ok('swing', 0.03)) noise(e.combo === 2 ? 0.2 : 0.12, 3000, 900, e.combo === 2 ? 0.35 : 0.22, 'bandpass', 1.2); break;
+      case 'swing': if (!ok('swing', 0.03)) break;
+        if (e.cls === 'caballo') noise(e.combo === 3 ? 0.18 : 0.08, 4200, 1400, e.combo === 3 ? 0.32 : 0.18, 'bandpass', 2); // zarpazo: más corto y agudo
+        else noise(e.combo === 2 ? 0.2 : 0.12, 3000, 900, e.combo === 2 ? 0.35 : 0.22, 'bandpass', 1.2);
+        break;
+      // El Caballo y las contras
+      case 'jump': noise(0.22, 500, 2600, 0.2, 'bandpass', 1.5); tone('sine', 220, 440, 0.2, 0.08); break;
+      case 'land': if (e.void) tone('triangle', 330, 196, 0.2, 0.1); else { tone('sine', 120, 40, 0.2, 0.45); noise(0.15, 900, 120, 0.3); } break;
+      case 'cut': tone('triangle', 1318, 1318, 0.3, 0.22); tone('sawtooth', 659, 330, 0.2, 0.1); noise(0.15, 7000, 2500, 0.25, 'highpass'); break;
+      case 'thorns': tone('square', 2400, 1800, 0.08, 0.1); noise(0.1, 5000, 3000, 0.25, 'highpass'); break;
+      case 'blink': tone('sine', 880, 1760, 0.25, 0.12); tone('sine', 1320, 2640, 0.2, 0.06, 0.05); break;
+      case 'slip': tone('square', 260, 180, 0.12, 0.1); break;
+      case 'grabStart': if (ok('grab', 0.05)) noise(0.08, 900, 400, 0.15); break;
+      case 'grab': tone('sine', 300, 500, 0.12, 0.15); break;
+      case 'throw': noise(0.2, 600, 2200, 0.22, 'bandpass', 1.5); break;
+      case 'impact': tone('sine', 100, 35, 0.35, 0.6); noise(0.3, 1800, 100, 0.5); break;
+      case 'slam': tone('sine', 140, 50, 0.2, 0.4); noise(0.2, 1200, 150, 0.35); break;
+      case 'rip': tone('sine', 110, 35, 0.4, 0.55); noise(0.3, 2500, 100, 0.45); tone('triangle', e.chain ? 1318 : 988, e.chain ? 1318 : 988, 0.3, 0.14, 0.06); break;
+      case 'tear': tone('sawtooth', 160, 80, 0.25, 0.15); noise(0.25, 2500, 400, 0.3, 'bandpass', 1); break;
+      case 'flip': tone('square', 500, 900, 0.12, 0.1); noise(0.15, 1500, 400, 0.25); break;
+      case 'frenzy': tone('sawtooth', 90, 70, 0.6, 0.3); tone('sawtooth', 136, 100, 0.6, 0.2); noise(0.5, 400, 1600, 0.35, 'bandpass', 1); break;
+      case 'frenzyReady': arp([392, 523, 659], 0.05, 'sawtooth', 0.08, 0.25); break;
+      case 'swat': if (ok('swat', 0.05)) tone('triangle', 1400, 900, 0.1, 0.12); break;
+      // Las contras del Alfil
+      case 'feint': tone('triangle', 520, 700, 0.08, 0.08); noise(0.08, 2500, 1200, 0.12, 'bandpass', 2); break;
+      case 'fooled': tone('square', 300, 150, 0.2, 0.12); break;
+      case 'chain': tone('sawtooth', 140, 90, 0.25, 0.18); noise(0.2, 1200, 300, 0.25); break;
+      case 'swatted': if (ok('swatted', 0.04)) tone('square', 1500, 1100, 0.06, 0.08); break;
+      case 'anchored': tone('square', 160, 150, 0.15, 0.12); tone('square', 120, 110, 0.18, 0.12, 0.08); break;
       case 'hit': if (ok('hit', 0.02)) { tone('sine', 180, 60, 0.12, 0.45); noise(0.08, 1800, 300, 0.3); } break;
       case 'clang': if (ok('clang', 0.05)) { tone('square', 1300, 1200, 0.18, 0.08); tone('triangle', 1950, 1900, 0.25, 0.08); } break;
       case 'parry': tone('triangle', 1568, 1568, 0.35, 0.3); tone('sine', 2349, 2349, 0.5, 0.15, 0.03); noise(0.12, 6000, 2000, 0.25, 'highpass'); break;
