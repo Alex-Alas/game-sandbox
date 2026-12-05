@@ -1,18 +1,21 @@
 // Render de la prueba en gris (F1–F2): Three.js con cámara ortográfica isométrica fija, primitivas grises, la sala como
 // maqueta flotando en negro y los avisos pintados en el piso con el idioma del juego (BLANCO se para, ROJO se esquiva).
 // Las dos clases (el Alfil y el Caballo, que salta en arco y marca su presa) y las contras (el Erizo con sus púas
-// adelante, el Fuego Fatuo que flota y el Ancla con su campo en el piso). Solo dibuja: lee el estado de la sim y sus
-// eventos. El pipeline de 3D pixelado de GRISÚ llega en F5.
+// adelante, el Fuego Fatuo que flota y el Ancla con su campo en el piso). F3: el nivel 1 (Escudero con su escudo,
+// Brasero y su fuego en el piso, Tambor y el anillo del redoble, Carcelero MORADO), los élites (aro dorado, más
+// grandes; el Vínculo, unido a su pareja) y la Dama (la línea ROJA de la embestida, el agarre MORADO, el enroque).
+// Solo dibuja: lee el estado de la sim y sus eventos. El pipeline de 3D pixelado de GRISÚ llega en F5.
 import * as THREE from 'three';
 import { W, H, PILLARS } from './sim/arena.ts';
 import { A, type State, type Foe, type Kind, type Ev } from './sim/state.ts';
 import type { Cfg } from './sim/params.ts';
-import { KINDS, windF, isRed } from './sim/foes.ts';
-import { COMBO, takeTarget } from './sim/hero.ts';
+import { KINDS, windF, isRed, isPurple } from './sim/foes.ts';
+import { DAMA } from './sim/boss.ts';
+import { COMBO, takeTarget, jaqueReady } from './sim/hero.ts';
 import { ZCB, heroHeight, frenzied } from './sim/caballo.ts';
 import { grounded } from './sim/combat.ts';
 
-const C = { white: 0xf4f1e8, red: 0xff3b30, gold: 0xf2c14e, calm: 0x7fd8ff, roto: 0xffd23f, mark: 0x9fb4ff, ink: 0x07070b, fz: 0xff8a3c, fatuo: 0xbfffd0, anchor: 0x6f8cff, feint: 0xd6c8ff };
+const C = { white: 0xf4f1e8, red: 0xff3b30, gold: 0xf2c14e, calm: 0x7fd8ff, roto: 0xffd23f, mark: 0x9fb4ff, ink: 0x07070b, fz: 0xff8a3c, fatuo: 0xbfffd0, anchor: 0x6f8cff, feint: 0xd6c8ff, purple: 0xb06aff, fire: 0xff7a1c, drum: 0xffb14e };
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 const ang = (dx: number, dy: number) => Math.atan2(dy, dx);
 
@@ -150,6 +153,52 @@ function foeModel(kind: Kind): FoeView {
       const arm = mesh(new THREE.TorusGeometry(0.32, 0.06, 6, 16, Math.PI), ir, 0, 0.95);
       arm.rotation.z = Math.PI;
       g.add(arm, mesh(new THREE.TorusGeometry(0.12, 0.04, 6, 12), ir, 0, 1.82));
+      break;
+    }
+    // Nivel 1
+    case 'escudero': { // un soldado con un escudo alto adelante (+x): de frente no le entra nada
+      const m = M(0x7d7a70), sh = M(0x9aa0aa);
+      g.add(mesh(new THREE.CylinderGeometry(0.26, 0.36, 1.0, 12), m, 0, 0.5), mesh(new THREE.SphereGeometry(0.2, 12, 10), m, 0, 1.16), mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.12, 12), M(0x55524a), 0, 1.3));
+      const shield = mesh(new THREE.BoxGeometry(0.1, 1.05, 0.95), sh, 0.42, 0.68);
+      g.add(shield); top = shield;
+      break;
+    }
+    case 'brasero': { // un caldero con brasas encima (brillan siempre)
+      const m = M(0x5e4b40);
+      g.add(mesh(new THREE.CylinderGeometry(0.3, 0.42, 0.7, 12), m, 0, 0.35), mesh(new THREE.CylinderGeometry(0.42, 0.3, 0.3, 14, 1, true), M(0x3e322b), 0, 0.85));
+      const coals = new THREE.Group(), cm = new THREE.MeshBasicMaterial({ color: C.fire });
+      for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2; coals.add(mesh(new THREE.DodecahedronGeometry(0.1), cm, Math.cos(a) * 0.18, 0.95, Math.sin(a) * 0.18)); }
+      g.add(coals); top = coals;
+      break;
+    }
+    case 'tambor': { // el tambor adelante y dos palos que suben y bajan
+      const m = M(0x6a5e52), dr = M(0x8a6a4a);
+      g.add(mesh(new THREE.CylinderGeometry(0.28, 0.38, 1.0, 12), m, 0, 0.5), mesh(new THREE.SphereGeometry(0.2, 12, 10), m, 0, 1.15));
+      const drum = mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.36, 16), dr, 0.38, 0.7);
+      drum.rotation.z = Math.PI / 2;
+      const sticks = new THREE.Group(), sm = M(0xcfc6b4);
+      sticks.add(mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.5, 6), sm, 0.38, 1.05, 0.15), mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.5, 6), sm, 0.38, 1.05, -0.15));
+      g.add(drum, sticks); top = sticks;
+      break;
+    }
+    case 'carcelero': { // flaco y alto, con dos brazos largos adelante y la jaula colgando (MORADO: agarra)
+      const m = M(0x5a5266), dk = M(0x3a3444);
+      g.add(mesh(new THREE.CylinderGeometry(0.22, 0.34, 1.3, 10), m, 0, 0.65), mesh(new THREE.SphereGeometry(0.2, 12, 10), dk, 0, 1.42));
+      const arms = new THREE.Group();
+      arms.add(mesh(new THREE.BoxGeometry(0.75, 0.08, 0.08), dk, 0.4, 1.0, 0.2), mesh(new THREE.BoxGeometry(0.75, 0.08, 0.08), dk, 0.4, 1.0, -0.2));
+      const cage = mesh(new THREE.TorusGeometry(0.18, 0.03, 6, 12), M(0x8f939a), -0.3, 0.6);
+      cage.rotation.y = Math.PI / 2;
+      g.add(arms, cage); top = arms;
+      break;
+    }
+    // El jefe
+    case 'dama': { // la Dama de las Criptas: alta, falda ancha, corona de puntas
+      const m = M(0x6e6a80), dk = M(0x45415a);
+      g.add(mesh(new THREE.CylinderGeometry(0.42, 0.95, 1.7, 20), m, 0, 0.85), mesh(new THREE.CylinderGeometry(0.28, 0.42, 0.5, 16), dk, 0, 1.9),
+        mesh(new THREE.SphereGeometry(0.3, 16, 12), m, 0, 2.35), mesh(new THREE.TorusGeometry(0.62, 0.07, 8, 24), dk, 0, 1.0));
+      const cr = crownMesh(); cr.scale.setScalar(1.7); cr.position.y = 2.62; g.add(cr);
+      const arm = mesh(new THREE.BoxGeometry(1.2, 0.14, 0.14), dk, 0.55, 1.6, 0.3);
+      g.add(arm); top = arm;
       break;
     }
   }
@@ -360,6 +409,19 @@ export class View {
         case 'fooled': this.wave(x, y, 0.3, 1.2, 0.3, C.red); break;
         case 'chain': this.wave(x, y, 0.4, 2.2, 0.3, C.red); this.shake = Math.max(this.shake, 0.1); break;
         case 'swatted': this.burst(x, y, 6, C.white, 5, 2, 0.25, 0.05); break;
+        // F3
+        case 'shield': this.burst(x, y, 6, 0xbfc6d0, 6, 2, 0.25, 0.07); break;
+        case 'grabbed': this.burst(x, y, 16, C.purple, 7, 4, 0.5); this.wave(x, y, 0.3, 1.6, 0.35, C.purple); this.shake = Math.max(this.shake, 0.3); break;
+        case 'fire': this.burst(x, y, 12, C.fire, 5, 5, 0.5, 0.1); break;
+        case 'burn': this.burst(x, y, 3, C.fire, 2, 4, 0.35, 0.07); break;
+        case 'douse': this.wave(x, y, 0.3, 1.6, 0.4, 0x8a8f99); break;
+        case 'drum': this.wave(x, y, 0.4, e.r as number, 0.5, C.drum); this.shake = Math.max(this.shake, 0.06); break;
+        case 'elite': this.wave(x, y, 0.3, 1.8, 0.45, C.gold); break;
+        case 'enroqueGot': this.burst(x, y, 26, C.gold, 9, 6, 0.8); this.wave(x, y, 0.4, 3, 0.5, C.gold); break;
+        case 'castle': this.burst(x, y, 30, C.gold, 8, 7, 0.9); this.wave(x, y, 3, 0.4, 0.5, C.gold); this.shake = 0.3; break;
+        case 'phase': this.wave(x, y, 0.5, 6, 0.6, C.white); this.burst(x, y, 24, 0xc8ccd4, 8, 6, 0.7); this.shake = Math.max(this.shake, 0.35); break;
+        case 'slamDama': this.burst(x, y, 16, 0x9aa0aa, 7, 3, 0.45, 0.11); this.shake = Math.max(this.shake, 0.25); break;
+        case 'resign': this.wave(x, y, 0.5, 9, 0.9, C.gold); this.burst(x, y, 40, C.gold, 12, 8, 1.1); this.shake = 0.45; break;
       }
     }
   }
@@ -412,7 +474,7 @@ export class View {
     else this.hero.rotation.z = 0;
     this.heroCrown.visible = p.carry, this.heroCrown.rotation.y += dt * 3;
     // La Calma llena (el JAQUE listo): cinco piezas doradas que giran
-    const pips = !CB && p.calma >= 1 && p.act !== A.ULT ? 5 : 0;
+    const pips = !CB && jaqueReady(s) && p.act !== A.ULT ? 5 : 0;
     this.pips.forEach((m, i) => {
       m.visible = i < pips;
       const a = t / 30 + i / Math.max(1, pips) * Math.PI * 2;
@@ -481,6 +543,12 @@ export class View {
       this.decals.add('ring0.03', () => G.ring(0.03), f.x, f.y, 0, C.anchor, inside ? 0.85 : 0.5, c.ANCHOR_R, c.ANCHOR_R);
       this.decals.add('disc', () => G.disc(), f.x, f.y, 0, C.anchor, inside ? 0.12 : 0.06, c.ANCHOR_R, c.ANCHOR_R);
     }
+    // El fuego del Brasero: quema mientras estés encima (el SALTO pasa por arriba); se apaga al final
+    for (const fi of s.fires) {
+      const left = (fi.until - t) / 60, k = Math.min(1, left / 1.2), fl = 0.28 + 0.08 * Math.sin(t / 3 + fi.x * 3);
+      this.decals.add('disc', () => G.disc(), fi.x, fi.y, 0, C.fire, fl * k, fi.r, fi.r);
+      this.decals.add('ring0.06', () => G.ring(0.06), fi.x, fi.y, t / 30, C.fire, 0.75 * k, fi.r, fi.r);
+    }
     // Cruces donde van a caer piezas
     for (const m of s.marks) {
       const k = Math.min(1, (t - m.t0) / Math.max(1, m.at - m.t0)), col = m.kind === 'colgada' ? C.gold : C.mark, pulse = 0.55 + 0.35 * Math.sin(t / 4);
@@ -491,10 +559,10 @@ export class View {
     // Morteros: el círculo ROJO se llena hasta que cae
     let bi = 0;
     for (const sh of s.shells) {
-      const k = Math.min(1, (t - sh.t0) / (sh.land - sh.t0));
-      this.decals.add('ring0.1', () => G.ring(0.1), sh.x, sh.y, 0, C.red, 0.9, sh.r, sh.r);
-      this.decals.add('disc', () => G.disc(), sh.x, sh.y, 0, C.red, 0.35, sh.r * k, sh.r * k);
-      if (k > 0.6) { const b = this.ball(bi++); b.position.set(sh.x, lerp(9, 0.2, (k - 0.6) / 0.4), sh.y); b.material.color.setHex(0x2a2a30); b.scale.setScalar(0.3); }
+      const k = Math.min(1, (t - sh.t0) / (sh.land - sh.t0)), col = sh.fire ? C.fire : C.red; // la brasa del Brasero, naranja
+      this.decals.add('ring0.1', () => G.ring(0.1), sh.x, sh.y, 0, col, 0.9, sh.r, sh.r);
+      this.decals.add('disc', () => G.disc(), sh.x, sh.y, 0, col, 0.35, sh.r * k, sh.r * k);
+      if (k > 0.6) { const b = this.ball(bi++); b.position.set(sh.x, lerp(9, 0.2, (k - 0.6) / 0.4), sh.y); b.material.color.setHex(sh.fire ? C.fire : 0x2a2a30); b.scale.setScalar(sh.fire ? 0.22 : 0.3); }
     }
     for (const b of s.bolts) {
       const m = this.ball(bi++);
@@ -551,19 +619,25 @@ export class View {
     if (f.kind === 'fatuo' && v.top) v.top.position.y = 0.12 * Math.sin(t / 9 + f.id);
     if (f.kind === 'enjambre' && v.top) v.top.position.y = 0.04 * Math.sin(t * 1.7 + f.id * 2), v.g.position.y += 0.08 * Math.sin(t / 5 + f.id);
     if (f.kind === 'verdugo' && v.top) v.top.position.y = f.st === 'wind' ? 0.35 * Math.min(1, el / windF(c, f)) : f.st === 'act' ? -0.25 : 0; // alza el hacha
+    if (f.kind === 'tambor' && v.top) v.top.position.y = f.st === 'wind' ? 0.12 * Math.sin(el * 0.9) : 0; // redobla
+    if (f.kind === 'brasero' && v.top) v.top.position.y = f.st === 'wind' ? 0.2 * Math.min(1, el / windF(c, f)) : 0.02 * Math.sin(t / 6 + f.id);
+    if (f.kind === 'carcelero' && v.top) v.top.position.x = f.st === 'wind' ? 0.25 * Math.min(1, el / windF(c, f)) : f.st === 'act' ? 0.45 : 0; // estira los brazos
+    if (f.kind === 'dama' && v.top) v.top.rotation.y = f.st === 'wind' && f.wn === 0 ? 0.9 * Math.min(1, el / windF(c, f)) : f.st === 'act' && f.wn === 0 ? -1.2 : 0; // el barrido
     // Aparece creciendo; muere hundiéndose
     let sc = 1;
     if (f.st === 'spawn') sc = Math.min(1, el / 18);
     if (f.st === 'dead') { sc = Math.max(0.01, 1 - el / 40); v.g.position.y = -el / 60; }
     const stop = t < f.stopT ? (Math.random() - 0.5) * 0.08 : 0;
     v.g.position.x += stop;
-    v.g.scale.set(sc, sc * (f.st === 'wind' ? 1 - 0.12 * Math.min(1, el / windF(c, f)) : 1), sc);
+    const big = f.elite ? f.r / d.r : 1; // el élite, más grande
+    v.g.scale.set(sc * big, sc * big * (f.st === 'wind' ? 1 - 0.12 * Math.min(1, el / windF(c, f)) : 1), sc * big);
     // Brillo: aviso (blanco o rojo, creciendo), roto (amarillo que late), golpeado (destello)
     v.flash = Math.max(0, v.flash - dt * 6);
     let em = 0x000000, ei = 0;
-    const red = isRed(f);
-    if (f.st === 'wind') em = red ? C.red : C.white, ei = 0.2 + 0.8 * Math.min(1, el / windF(c, f));
-    if (f.st === 'act') em = red ? C.red : C.white, ei = 1.2;
+    const red = isRed(f), pur = isPurple(f), wc = pur ? C.purple : red ? C.red : C.white;
+    if (f.st === 'wind') em = wc, ei = 0.2 + 0.8 * Math.min(1, el / windF(c, f));
+    if (f.st === 'act') em = wc, ei = 1.2;
+    if (f.kind === 'dama' && t < f.inv) em = C.mark, ei = 0.5 + 0.3 * Math.sin(t / 2); // enroca
     if (f.st === 'roto') em = C.roto, ei = 0.5 + 0.4 * Math.sin(t / 3);
     if (f.kind === 'colgada') em = C.gold, ei = 0.5;
     if (f.kind === 'fatuo' && f.st !== 'wind' && f.st !== 'act' && f.st !== 'roto') em = C.fatuo, ei = 0.5 + 0.2 * Math.sin(t / 5);
@@ -576,12 +650,41 @@ export class View {
       (v.body[1] as THREE.MeshStandardMaterial).color.setHex(f.armor < 0.1 ? 0x30363d : 0x4a525c);
     }
     if (f.kind === 'colgada' && v.top) v.top.rotation.y += dt * 3;
-    if (f.kind === 'brote') { const k = Math.min(1, (t - f.born) / (c.BLOOM_T * 60)); v.g.scale.setScalar(sc * (0.8 + k * 0.6)); }
+    if (f.kind === 'brote') {
+      const k = Math.min(1, (t - f.born) / (c.BLOOM_T * 60));
+      v.g.scale.setScalar(sc * (0.8 + k * 0.6));
+      // la cuenta: un aro que se cierra hasta florecer (rosa cuando falta poco)
+      if (f.st !== 'dead') this.decals.add('ring0.1', () => G.ring(0.1), f.x, f.y, 0, k > 0.7 ? 0xff6fa8 : 0xd07aa6, 0.5 + 0.4 * k, lerp(1.4, f.r + 0.15, k), lerp(1.4, f.r + 0.15, k));
+    }
     if (f.st === 'dead') return;
+    // Élite: aro dorado que gira; el Vínculo, unido a su pareja; potenciada por el Tambor: aro naranja
+    if (f.elite) this.decals.add('ring0.05', () => G.ring(0.05), f.x, f.y, t / 20, C.gold, 0.7, f.r + 0.4, f.r + 0.4);
+    if (f.elite === 'vinculo') {
+      const o = s.foes.find(q => q.id === f.link && grounded(q));
+      if (o) this.decals.add('rect', () => G.rect(), f.x, f.y, -ang(o.x - f.x, o.y - f.y), C.gold, 0.45, Math.hypot(o.x - f.x, o.y - f.y), 0.08);
+    }
+    if (t < f.buffT) this.decals.add('ring0.06', () => G.ring(0.06), f.x, f.y, -t / 10, C.drum, 0.65, f.r + 0.25, f.r + 0.25);
     // Avisos en el piso
     const rot = -ang(f.dx, f.dy);
-    if (f.st === 'wind' || f.st === 'act') {
-      const k = f.st === 'act' ? 1 : Math.min(1, el / windF(c, f)), col = red ? C.red : C.white, flash = f.st === 'act' ? 0.9 : 0.4;
+    if (f.kind === 'dama' && (f.st === 'wind' || f.st === 'act')) { // la Dama: el barrido, la embestida y el agarre
+      const k = f.st === 'act' ? 1 : Math.min(1, el / windF(c, f)), flash = f.st === 'act' ? 0.9 : 0.4;
+      if (f.wn === 1 || f.wn === 2) {
+        if (f.st === 'wind') { // la línea ROJA hasta donde termina, con su ancho
+          const L = Math.hypot(f.tx - f.x, f.ty - f.y), r2 = -ang(f.tx - f.x, f.ty - f.y);
+          this.decals.add('rect', () => G.rect(), f.x, f.y, r2, C.red, 0.2, L + f.r, f.r * 2);
+          this.decals.add('rect', () => G.rect(), f.x, f.y, r2, C.red, flash, (L + f.r) * k, f.r * 2);
+        }
+      } else {
+        const a = f.wn === 3 ? DAMA.grab : d.melee!, col = f.wn === 3 ? C.purple : C.white;
+        this.decals.add('secD' + f.wn, () => G.sector(a.reach, a.arc), f.x, f.y, rot, col, 0.18);
+        this.decals.add('secD' + f.wn, () => G.sector(a.reach, a.arc), f.x, f.y, rot, col, flash, k, k);
+      }
+    } else if (f.st === 'wind' && d.drum) { // el redoble: el anillo del alcance se llena
+      const k = Math.min(1, el / windF(c, f));
+      this.decals.add('ring0.03', () => G.ring(0.03), f.x, f.y, 0, C.drum, 0.6, c.DRUM_R, c.DRUM_R);
+      this.decals.add('ring0.06', () => G.ring(0.06), f.x, f.y, 0, C.drum, 0.8, c.DRUM_R * k, c.DRUM_R * k);
+    } else if (f.st === 'wind' || f.st === 'act') {
+      const k = f.st === 'act' ? 1 : Math.min(1, el / windF(c, f)), col = wc, flash = f.st === 'act' ? 0.9 : 0.4;
       if (d.melee) {
         const m = d.melee;
         if (m.arc >= 360) {

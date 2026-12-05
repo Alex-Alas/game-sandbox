@@ -9,7 +9,7 @@
 import type { Cfg } from './params.ts';
 import { A, BTNS, HZ, ev, sec, type State, type Input, type Btn, type Foe } from './state.ts';
 import { pushOut, segClear, onFloor } from './arena.ts';
-import { MASS, active, addCalma, anchorAt, breakFoe, dist, grounded, hitFoe, kill, note, NAME, qteF } from './combat.ts';
+import { MASS, active, addCalma, anchorAt, breakFoe, dist, finish, grounded, hitFoe, note, NAME, qteF } from './combat.ts';
 import { heavy, isFeint, fool, KINDS } from './foes.ts';
 import { stepCaballo } from './caballo.ts';
 
@@ -56,6 +56,7 @@ export function lockTarget(s: State, c: Cfg, dx = 0, dy = 0): Foe | null {
     let sc = d;
     if (aim && d > 1e-6) sc *= 1.6 - 0.6 * (ex * dx + ey * dy) / d;
     if (f.id === p.lock) sc *= 0.8;
+    if (f.kind === 'brote') sc *= 0.7; // el Brote primero (DD-35): florecido es mucho peor
     if (sc < bd) bd = sc, best = f;
   }
   return best;
@@ -105,14 +106,17 @@ export function jaqueTargets(s: State, c: Cfg): Foe[] {
   }
   return out;
 }
-export const jaqueReady = (s: State) => s.hero.cls === 'alfil' && s.hero.calma >= 1 - 1e-6;
+// (con el Gambito Fianchetto, con media Calma)
+export const jaqueReady = (s: State) => s.hero.cls === 'alfil' && s.hero.calma >= (s.run.gambits.includes('fianchetto') ? 0.5 : 1) - 1e-6;
+// Con el Voto de silencio el GOLPE solo derriba
+export const muted = (s: State, c: Cfg) => s.run.gambits.includes('voto') && !takeTarget(s, c);
 
 function canStart(s: State, c: Cfg, k: Btn): boolean {
   const p = s.hero, el = s.t - p.actT, cb = CB[p.combo];
   const free = p.act === A.NONE, afterSwing = p.act === A.ATK && el >= cb.st + cb.ac;
   const afterCounter = (p.act === A.COUNTER && el >= COUNTER_F - 4) || (p.act === A.DIAG && el >= DIAG_F);
   switch (k) {
-    case 'atk': return !p.carry && (free || afterCounter || (p.act === A.ATK && el >= cb.ch && p.combo < 2));
+    case 'atk': return !p.carry && !muted(s, c) && (free || afterCounter || (p.act === A.ATK && el >= cb.ch && p.combo < 2));
     case 'guard': return s.t >= p.guardLag && (free || afterSwing || afterCounter);
     case 'dodge': return s.t >= p.dodgeCd && (free || afterSwing || afterCounter || p.act === A.GUARD || p.act === A.PARRY);
     case 'take': return !p.carry && jaqueReady(s) && (free || afterSwing || afterCounter || p.act === A.GUARD || p.act === A.PARRY) && jaqueTargets(s, c).length > 0;
@@ -176,10 +180,8 @@ function execute(s: State, c: Cfg) {
   if (!f || !active(f)) return;
   const roto = f.st === 'roto';
   s.stats.takes++;
-  if (roto) {
-    s.stats.dmgBy.derribo = (s.stats.dmgBy.derribo ?? 0) + Math.max(0, f.hp);
-    kill(s, c, f, 'derribo');
-  } else if (!hitFoe(s, c, f, 30, 999, 'derribo', p.dx * 3, p.dy * 3, 10) && f.st !== 'roto' && f.kind !== 'colgada') breakFoe(s, c, f);
+  if (roto) finish(s, c, f, 'derribo');
+  else if (!hitFoe(s, c, f, 30, 999, 'derribo', p.dx * 3, p.dy * 3, 10) && f.st !== 'roto' && f.kind !== 'colgada') breakFoe(s, c, f);
   const chain = s.t - p.lastTakeT < sec(3);
   p.lastTakeT = s.t, p.stopT = s.t + 6;
   ev(s, 'takedown', { x: f.x, y: f.y, chain });
@@ -288,8 +290,7 @@ function jaqueHit(s: State, c: Cfg, f: Foe, i: number) {
   const p = s.hero;
   ev(s, 'jaqueHit', { x: f.x, y: f.y, id: f.id, i, last: i === p.ult.length - 1 });
   if (f.st === 'roto' || f.kind === 'colgada') { // lo ROTO cae, y la pieza colgada queda capturada
-    s.stats.dmgBy.jaque = (s.stats.dmgBy.jaque ?? 0) + Math.max(0, f.hp);
-    kill(s, c, f, 'jaque');
+    finish(s, c, f, 'jaque');
     return;
   }
   // con postura 999 queda ROTA; el Caparazón cerrado no pierde postura: se lo rompe igual
@@ -307,7 +308,7 @@ function shove(s: State, c: Cfg) {
     if (d > R + f.r) continue;
     if (isFeint(f)) { fool(s, f, 'despeje'); continue; }
     const [ux, uy] = d > 1e-6 ? norm(f.x - p.x, f.y - p.y) : [p.fx, p.fy];
-    const winding = f.st === 'wind' || (f.st === 'act' && !!KINDS[f.kind].lunge);
+    const winding = f.st === 'wind' || (f.st === 'act' && (!!KINDS[f.kind].lunge || (f.kind === 'dama' && (f.wn === 1 || f.wn === 2))));
     hitFoe(s, c, f, 0, c.DESPEJE_POST, 'despeje', ux * c.DESPEJE_V, uy * c.DESPEJE_V, 10);
     if (!active(f)) continue;
     n++;
@@ -422,7 +423,7 @@ function stepAlfil(s: State, c: Cfg, inp: Input) {
   }
 
   // El tiempo lento: guardia sostenida (y la ventana que abre al soltarla) mientras haya Calma
-  if (p.act === A.GUARD && !p.bt && t - p.actT >= sec(c.BT_DELAY) && p.calma > 0) { p.bt = true; ev(s, 'bt', { on: true }); }
+  if (p.act === A.GUARD && !p.bt && t - p.actT >= sec(c.BT_DELAY) && p.calma > 0 && c.BT_SCALE < 1) { p.bt = true; ev(s, 'bt', { on: true }); }
   if (p.bt && p.act !== A.GUARD && p.act !== A.PARRY && p.act !== A.QTE) { p.bt = false; ev(s, 'bt', { on: false }); }
   if (p.bt && p.act !== A.QTE) {
     p.calma -= c.BT_DRAIN / (c.BT_SCALE * HZ), s.stats.bt++; // BT_DRAIN es por segundo real: un cuadro de sim dura 1/(BT_SCALE·HZ) s

@@ -2,10 +2,15 @@
 // la clase en las salas 1–5 con 8 semillas. Para el Alfil suma una línea con el tiempo lento (s de sim), las contras
 // elegidas, los DESPEJES, los JAQUES, los parries al aire y quién le pega más. node games/blunder/tools/simrun.mjs [--clase alfil|caballo
 // --pol full,golpe --salas 1-5 --semillas 8 --seg 240 --set CLAVE=v,CLAVE=v --json]
+// F3: --run juega runs enteras (puertas, premios, tienda, élites, contrajuego, enroque y la Dama) arrastrando el estado,
+// hasta morir o terminar --actos actos (1 por defecto); --jefe juega solo la sala de la Dama con vida llena (y
+// --tuercas n Tuercas al azar, como si vinieras de una run).
 import { cfgOf } from '../src/sim/params.ts';
 import { newState, HZ, CLASSES } from '../src/sim/state.ts';
 import { step } from '../src/sim/sim.ts';
 import { makeBot, CLASS_POLICIES } from '../src/sim/bot.ts';
+import { doors, claim, pick, buy, enter, TUERCAS } from '../src/sim/run.ts';
+import { phaseOf } from '../src/sim/boss.ts';
 
 const fail = msg => { console.error(`simrun: ${msg}`); process.exit(2); };
 const arg = (k, d) => {
@@ -50,6 +55,70 @@ function playRoom(pol, room, seed) {
     starved: s.notes.some(n => n.txt === 'Te consumió el Hambre'), thorns: st.thorns, voids: st.voids, cuts: st.cuts, anchored: st.anchored, feints: st.feints,
     bt: st.bt / HZ, qte: st.qte, shoves: st.shoves, interrupts: st.interrupts, jaques: st.jaques, lags: st.lags, hurtBy: st.hurtBy,
   };
+}
+
+// Una sala de una run: juega hasta limpiar o morir (con tope de tiempo)
+function playOn(s, bot) {
+  while (!s.over && s.t < maxSec * HZ) step(s, c, bot(s, c));
+  return s.over;
+}
+// El jugador de la run: puertas y premios con una política simple (curarse si hace falta, si no Tuercas)
+function runPolicy(s, rr) {
+  const ds = doors(s, c), frac = s.hero.hp / s.hero.hpMax;
+  const score = d => d.kind === 'jefe' ? 9 : d.prize === 'tablas' ? (frac < 0.5 ? 5 : 0.5) : d.prize === 'tuerca' ? 3 : d.prize === 'gambito' ? 2 + rr() : d.prize === 'enroque' ? 4 : d.prize === 'contrajuego' ? (frac > 0.3 ? 2.5 : -1) : 1 + rr();
+  return ds.reduce((a, b) => score(b) > score(a) ? b : a);
+}
+function playRun(pol, seed, acts) {
+  let k = 0, rr = () => ((Math.sin(seed * 9301 + k++ * 49297) + 1) / 2);
+  let s = newState(c, { seed, room: 0, cls });
+  const bot = makeBot(pol), log = [];
+  let bossT = 0, bossPh = 1, bossHp = 0, castles = 0;
+  for (;;) {
+    const kind = s.run.kind, n = s.run.n, act = s.run.act;
+    const over = playOn(s, bot);
+    castles += s.notes.filter(x => x.txt.startsWith('¡ENROQUE')).length;
+    if (kind === 'jefe') { const d = s.foes.find(f => f.kind === 'dama'); bossT = s.t / HZ, bossPh = d ? (d.st === 'dead' ? 4 : phaseOf(d)) : 1, bossHp = s.hero.hp / s.hero.hpMax; }
+    log.push({ act, n, kind, over: over || 'tiempo', hp: s.hero.hp / s.hero.hpMax });
+    if (over !== 'clear') return { log, died: { act, n, kind }, s, bossT, bossPh, bossHp, castles };
+    const cl = claim(s, c);
+    if (cl.offer) pick(s, c, cl.offer.what, cl.offer.ids[Math.floor(rr() * cl.offer.ids.length)]);
+    while (s.hero.hp < s.hero.hpMax * 0.6 && buy(s, c) > 0);
+    if (s.run.won >= acts) return { log, died: null, s, bossT, bossPh, bossHp, castles };
+    s = enter(s, c, runPolicy(s, rr), seed * 7919 + s.dir.room + 1);
+  }
+}
+
+if (process.argv.includes('--run') || process.argv.includes('--jefe')) {
+  const acts = +arg('actos', 1), jefe = process.argv.includes('--jefe'), nt = +arg('tuercas', 0);
+  for (const pol of pols) {
+    const rs = [];
+    for (let k = 1; k <= seeds; k++) {
+      if (!jefe) { rs.push(playRun(pol, k, acts)); continue; }
+      const s0 = newState(c, { seed: k, room: c.ACT_ROOMS - 1, cls });
+      const ids = TUERCAS.filter(t => !t.cls || t.cls === cls).map(t => t.id);
+      for (let i = 0; i < nt; i++) s0.run.tuercas[ids[(k * 7 + i * 3) % ids.length]] = (s0.run.tuercas[ids[(k * 7 + i * 3) % ids.length]] ?? 0) + 1;
+      s0.over = 'clear';
+      const s = enter(s0, c, { kind: 'jefe', prize: 'jefe' }, k * 31);
+      s.hero.hp = s.hero.hpMax;
+      const over = playOn(s, makeBot(pol)), d = s.foes.find(f => f.kind === 'dama');
+      rs.push({ log: [], died: over === 'clear' ? null : { act: 0, n: 0, kind: 'jefe' }, s, bossT: s.t / HZ, bossPh: d ? (d.st === 'dead' ? 4 : phaseOf(d)) : 1, bossHp: s.hero.hp / s.hero.hpMax });
+    }
+    const avg = f => rs.reduce((a, r) => a + f(r), 0) / rs.length;
+    const won = rs.filter(r => !r.died), reached = rs.filter(r => r.log.some(l => l.kind === 'jefe') || jefe);
+    if (json) { console.log(JSON.stringify({ pol, cls, runs: rs.map(r => ({ log: r.log, died: r.died, bossT: r.bossT, bossPh: r.bossPh, tuercas: r.s.run.tuercas, gambits: r.s.run.gambits })) })); continue; }
+    console.log(`clase: ${cls} · ${pol} · ${seeds} ${jefe ? `peleas con la Dama (${nt} Tuercas)` : `runs de ${acts} acto(s)`}`);
+    if (!jefe) {
+      const deaths = {};
+      for (const r of rs) if (r.died) { const k = r.died.kind === 'jefe' ? `jefe ${r.died.act + 1}` : `${r.died.act + 1}-${r.died.n}`; deaths[k] = (deaths[k] ?? 0) + 1; }
+      console.log(`  ganadas ${won.length}/${rs.length} · llegan al jefe ${reached.length} · salas promedio ${avg(r => r.log.filter(l => l.over === 'clear').length).toFixed(1)} · mueren en: ${Object.entries(deaths).sort().map(([k, v]) => `${k}×${v}`).join(', ') || '—'}`);
+      const kinds = {};
+      for (const r of rs) for (const l of r.log) kinds[l.kind] = (kinds[l.kind] ?? 0) + 1;
+      console.log(`  salas jugadas: ${Object.entries(kinds).map(([k, v]) => `${k} ${v}`).join(', ')} · enroques usados ${avg(r => r.castles).toFixed(2)} · Tuercas ${avg(r => Object.values(r.s.run.tuercas).reduce((a, b) => a + b, 0)).toFixed(1)} · Gambitos ${avg(r => r.s.run.gambits.length).toFixed(1)}`);
+    } else console.log(`  ganadas ${won.length}/${rs.length} · muere ${rs.filter(r => r.died && r.s.over === 'dead').length} · a tiempo ${rs.filter(r => r.died && !r.s.over).length}`);
+    const fought = rs.filter(r => r.bossT > 0);
+    if (fought.length) console.log(`  la Dama: dura ${(fought.reduce((a, r) => a + r.bossT, 0) / fought.length).toFixed(0)} s · fase alcanzada ${fought.map(r => r.bossPh === 4 ? '✓' : r.bossPh).join(' ')} · vida al final ${(fought.reduce((a, r) => a + r.bossHp, 0) / fought.length * 100).toFixed(0)}%`);
+  }
+  process.exit(0);
 }
 
 const rows = [];

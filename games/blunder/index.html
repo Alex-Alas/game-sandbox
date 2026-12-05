@@ -111,6 +111,36 @@
   .help { font-size: 12px; color: #c9c3b2; }
   .help .w { color: #f4f1e8; font-weight: bold; } .help .r { color: #ff3b30; font-weight: bold; } .help .g { color: #f2c14e; font-weight: bold; }
   #dead h1 { color: #ff3b30; transform: rotate(-3deg); display: inline-block; }
+  /* Entre salas (F3): la run, el premio, la tienda y las puertas */
+  .runinfo { font-size: 12px; color: #c9c3b2; margin-top: 6px; }
+  .runinfo b { color: #f4f1e8; }
+  .runinfo .tk { display: inline-block; margin: 2px 4px 0 0; padding: 0 6px; border: 1px solid #f4f1e833; border-radius: 4px; color: #f4f1e8; }
+  .runinfo .tk.g { border-color: #b06aff99; color: #d7b8ff; }
+  .runinfo .tk.e { border-color: #f2c14e; color: #f2c14e; }
+  .picks, .doors { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 6px; margin-top: 6px; }
+  .pick, .door { text-align: left; padding: 8px 10px; border-radius: 8px; background: #17161f; line-height: 1.3; }
+  .pick b, .door b { display: block; letter-spacing: .06em; }
+  .pick span, .door span { display: block; font-size: 11.5px; color: #c9c3b2; margin-top: 2px; }
+  .pick.g b { color: #d7b8ff; }
+  .pick[aria-pressed=true] { background: #f2c14e; color: #07070b; }
+  .pick[aria-pressed=true] span { color: #07070b; }
+  .pick:disabled:not([aria-pressed=true]) { opacity: .35; }
+  .door { border-color: #f4f1e866; }
+  .door:disabled { opacity: .3; cursor: default; }
+  .door.contrajuego { border-color: #ff8a3c; } .door.contrajuego b { color: #ff8a3c; }
+  .door.enroque { border-color: #f2c14e; } .door.enroque b { color: #f2c14e; }
+  .door.jefe { border-color: #ff3b30; background: #2a0f12; } .door.jefe b { color: #ff3b30; font-size: 15px; }
+  #buy:disabled { opacity: .4; cursor: default; }
+  #cmore { margin-top: 10px; } #cmore summary { cursor: pointer; font-size: 11px; letter-spacing: .14em; color: #f2c14e; }
+  #clear.won h2 { color: #f2c14e; }
+  @media (max-height: 520px) { .card h3 { margin: 7px 0 2px; } .runinfo { margin-top: 2px; } .pick, .door { padding: 4px 9px; line-height: 1.25; } .pick span, .door span { font-size: 11px; margin-top: 0; } .picks, .doors { margin-top: 3px; } #cmore { margin-top: 6px; } #clear h2 { font-size: 19px; } }
+  /* El jefe: barra arriba al centro */
+  #boss { width: min(420px, 60vw, calc(100vw - 570px)); min-width: 220px; text-align: center; font-size: 11px; font-weight: bold; letter-spacing: .1em; text-shadow: 0 1px 2px #000; }
+  #boss .bar { height: 10px; margin-top: 2px; border-color: #ff3b3088; }
+  #boss .bar > i { background: #ff3b30; }
+  #boss .ph { display: flex; justify-content: space-between; font-size: 10px; opacity: .8; margin-top: 1px; }
+  #boss.inv .bar > i { background: #c9c3b2; }
+  #token { color: #f2c14e; font-size: 11px; font-weight: bold; text-shadow: 0 1px 2px #000; }
   .analysis { border-left: 3px solid #ff3b30; padding: 4px 10px; margin: 8px 0; background: #ff3b3012; }
   .analysis .why { color: #7fd8ff; margin-top: 4px; }
 
@@ -144,8 +174,9 @@
     <div class="bar"><i id="hp"></i><div id="hptxt"></div></div>
     <div class="bar cal"><i id="calma"></i></div>
     <div id="free"></div>
+    <div id="token" hidden>♜ FICHA DE ENROQUE</div>
   </div>
-  <div id="topc"><div id="table"></div><div id="read" hidden></div><div id="banner" hidden></div><div id="blunderbar" hidden></div></div>
+  <div id="topc"><div id="boss" hidden><div id="bossname">LA DAMA DE LAS CRIPTAS</div><div class="bar"><i id="bosshp"></i></div><div class="ph"><span id="bossph"></span><span id="bosstxt"></span></div></div><div id="table"></div><div id="read" hidden></div><div id="banner" hidden></div><div id="blunderbar" hidden></div></div>
   <div id="toast" hidden></div>
   <div id="stamp" hidden></div>
 </div>
@@ -185,15 +216,23 @@
   <div class="card">
     <div class="head"><h2>PAUSA</h2></div>
     <div class="row2"><button class="big" id="resume">SEGUIR</button><button id="pset">AJUSTES</button><button id="restart">REINICIAR SALA</button><button id="quit">SALIR AL TÍTULO</button></div>
+    <div class="runinfo" id="prun"></div>
     <div id="pnotes"><h3>PARTIDA ANOTADA DE ESTA SALA</h3><div class="log" id="plog"></div></div>
   </div>
 </div>
 
 <div id="clear" class="screen" hidden>
   <div class="card">
-    <div class="head"><h2 id="ctitle">SALA LIMPIA</h2><div class="row2"><button class="big" id="next">SIGUIENTE SALA</button><button id="cset">AJUSTES</button></div></div>
-    <div class="stats" id="cstats"></div>
-    <div id="cnotes"><h3>PARTIDA ANOTADA</h3><div class="log" id="clog"></div></div>
+    <div class="head"><h2 id="ctitle">SALA LIMPIA</h2><div class="row2"><button id="cset">AJUSTES</button></div></div>
+    <div class="runinfo" id="crun"></div>
+    <div id="prize"><h3 id="ptitle">PREMIO</h3><div id="ptxt"></div><div class="picks" id="picks"></div></div>
+    <div class="row2" id="shop"><button id="buy"></button><span class="help" id="buytxt"></span></div>
+    <h3 id="dtitle2">ELEGÍ LA PUERTA</h3>
+    <div class="doors" id="doors"></div>
+    <details id="cmore"><summary>ESTADÍSTICAS Y PARTIDA ANOTADA</summary>
+      <div class="stats" id="cstats"></div>
+      <div id="cnotes"><h3>PARTIDA ANOTADA</h3><div class="log" id="clog"></div></div>
+    </details>
   </div>
 </div>
 
@@ -203,6 +242,7 @@
     <h3>ANÁLISIS</h3>
     <div id="analysis"></div>
     <div class="stats" id="dstats"></div>
+    <div class="runinfo" id="drun"></div>
     <div id="dnotes"><h3>PARTIDA ANOTADA DE LA ÚLTIMA SALA</h3><div class="log" id="dlog"></div></div>
   </div>
 </div>

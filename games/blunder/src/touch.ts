@@ -21,7 +21,7 @@ export const QTE_LABELS: Partial<Record<Btn, string>> = { atk: 'CLAVADA', guard:
 // Lo que el dibujo necesita saber de la partida
 export type TouchState = {
   cls: Cls, guardLag: boolean, dodgeCd: number,
-  derribo: boolean, qte: boolean, diagOff: boolean, calma: number, // Alfil: ROTO al alcance, eligiendo la contra, sin DIAGONAL (Ancla)
+  derribo: boolean, qte: boolean, diagOff: boolean, calma: number, muted?: boolean, // Alfil: ROTO al alcance, eligiendo la contra, sin DIAGONAL (Ancla)
   prey: number, frenzy: number, frenzied: boolean, hold: boolean, // Caballo: prey 0 sin presa, 1 presa, 2 presa que se corta
 };
 
@@ -108,6 +108,7 @@ export function draw(g: CanvasRenderingContext2D, st: TouchState) {
       if (b === 'take' && (st.calma < 1 || Q)) ink = '#f4f1e855', stroke = '#f4f1e822';
       else if (b === 'take') stroke = '#f2c14e', ink = on ? '#111' : '#f2c14e', fill = on ? '#f2c14e' : '#2a2210cc';
       if (b === 'atk' && st.derribo && !Q) stroke = '#f2c14e', ink = on ? '#111' : '#f2c14e';
+      else if (b === 'atk' && st.muted && !Q) ink = '#f4f1e855', stroke = '#f4f1e822'; // el Voto de silencio: solo DERRIBA
       if (Q && b !== 'take') { // la contra que sale de cada botón
         const off = b === 'dodge' && st.diagOff;
         stroke = off ? '#f4f1e822' : '#7fd8ff', ink = off ? '#f4f1e855' : on ? '#111' : '#7fd8ff', fill = on && !off ? '#7fd8ff' : '#0c1c24cc';

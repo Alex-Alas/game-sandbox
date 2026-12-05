@@ -3,10 +3,10 @@
 // material), pondera las contras de tu clase y, cuando vas perdiendo, se confía y comete un BLUNDER: la pieza colgada
 // o la corona. Es el mismo para las dos clases: lo que cambia es qué lee y qué pondera.
 import type { Cfg } from './params.ts';
-import { A, HZ, sec, ev, type State, type Kind, type Cls } from './state.ts';
+import { A, HZ, sec, ev, type State, type Kind, type Cls, type Mark } from './state.ts';
 import { SPAWN_PTS, W, H } from './arena.ts';
-import { KINDS, spawnFoe } from './foes.ts';
-import { active, dist, grounded, note, NAME } from './combat.ts';
+import { AFIJOS, KINDS, spawnFoe } from './foes.ts';
+import { active, alive, dist, grounded, note, NAME } from './combat.ts';
 import { rnd } from './rng.ts';
 
 // from = desde qué sala (0 = la primera) puede salir; intro = la jugada que presenta una pieza sola. Una pieza que
@@ -50,6 +50,18 @@ export const JUGADAS: Jugada[] = [
   { id: 'nube', name: 'Nube', pcs: ['enjambre', 'enjambre', 'enjambre', 'enjambre', 'verdugo'], from: 5 },
   { id: 'juicio', name: 'Juicio', pcs: ['verdugo', 'verdugo'], from: 5 },
   { id: 'emboscada', name: 'Emboscada', pcs: ['fintero', 'fintero', 'sabueso'], form: 'flancos', from: 5 },
+  // Nivel 1 (F3), para las dos clases: el Escudero desde la sala 2, el Brasero desde la 3, el Tambor desde la 4 y el
+  // Carcelero (el primer MORADO) desde la 5. Cada uno se presenta solo (o con lo que necesita para mostrarse)
+  { id: 'escolta', name: 'Escolta', pcs: ['escudero', 'tirador'], from: 1, intro: true },
+  { id: 'guardia', name: 'Guardia de honor', pcs: ['escudero', 'morterista'], from: 2 },
+  { id: 'brasero', name: 'Brasero', pcs: ['brasero'], from: 2, intro: true },
+  { id: 'hoguera', name: 'Hoguera', pcs: ['brasero', 'peon', 'peon'], from: 2 },
+  { id: 'humo', name: 'Humo', pcs: ['brasero', 'sabueso', 'tirador'], from: 3 },
+  { id: 'marcha', name: 'Marcha', pcs: ['tambor', 'peon', 'peon', 'peon'], from: 3, intro: true },
+  { id: 'carga', name: 'Carga', pcs: ['tambor', 'sabueso', 'sabueso'], from: 4 },
+  { id: 'carcelero', name: 'Carcelero', pcs: ['carcelero'], from: 4, intro: true },
+  { id: 'celda', name: 'Celda', pcs: ['carcelero', 'peon', 'peon'], from: 4 },
+  { id: 'redada', name: 'Redada', pcs: ['carcelero', 'escudero', 'tambor'], from: 5 },
 ];
 // Las contras de cada clase (§4.3, DD-26): las de tu clase salen desde su sala y pesan ×1,5; las de la otra salen una
 // sala después y pesan ×0,7 (primero las preguntas que te tocan a vos).
@@ -98,11 +110,22 @@ function placeJugada(s: State, c: Cfg, j: Jugada, lent: number) {
     const ox = -p.fy * 7, oy = p.fx * 7;
     anchors = [[p.x + ox, p.y + oy], [p.x - ox, p.y - oy]];
   } else anchors = [spawnPoint(s, c.SPAWN_MIN)];
+  const first = d.last === '', n0 = s.marks.length;
   d.move++, d.last = j.id;
   const cost = costOf(j);
   note(s, 'n', '', `${d.move}. ${j.name} (${cost})${lent > 0 ? ` · fiado ${lent}` : ''}`);
   ev(s, 'jugada', { id: j.id, name: j.name, cost });
   place(s, c, j.pcs, anchors, lent);
+  // Los élites de la sala (contrajuego, enroque, actos 2+): en la primera jugada y desde la mitad de la reserva, en su
+  // pieza más cara
+  if (d.elites > 0 && (first || d.bank <= d.bankMax * 0.5)) {
+    let best: Mark | null = null;
+    for (const m of s.marks.slice(n0)) if (!['brote', 'enjambre', 'colgada'].includes(m.kind) && (!best || KINDS[m.kind].mat > KINDS[best.kind].mat)) best = m;
+    if (best) {
+      best.elite = s.run.kind === 'enroque' && s.run.elite === -1 ? 'blindado' : AFIJOS[Math.floor(rnd(s) * AFIJOS.length)];
+      d.elites--;
+    }
+  }
 }
 
 const seen = (s: State, k: Kind) => (s.stats.seen[k] ?? 0) > 0 || s.marks.some(m => m.kind === k);
@@ -234,10 +257,22 @@ function promotion(s: State, c: Cfg) {
 export function stepDirector(s: State, c: Cfg) {
   const d = s.dir, p = s.hero, t = s.t;
   // Las cruces se vuelven piezas
+  // El jefe entra al empezar su sala, del otro lado
+  if (t === 0 && s.run.kind === 'jefe') {
+    const [x, y] = spawnPoint(s, 9, undefined, true);
+    s.marks.push({ x, y, kind: 'dama', t0: t, at: t + sec(1.6), fiado: 0, reward: 0 });
+    note(s, 'n', '', 'La Dama de las Criptas toma examen del acto');
+    ev(s, 'jugada', { id: 'dama', name: 'La Dama de las Criptas', cost: 0 });
+  }
   s.marks = s.marks.filter(m => {
     if (t < m.at) return true;
-    const f = spawnFoe(s, c, m.kind, m.x, m.y, m.fiado, m.reward);
+    const f = spawnFoe(s, c, m.kind, m.x, m.y, m.fiado, m.reward, m.elite ?? '');
     if (m.kind === 'colgada' && d.blunder?.kind === 'colgada') d.blunder.id = f.id;
+    if (m.elite && s.run.kind === 'enroque' && s.run.elite === -1 && !s.run.enroque) {
+      s.run.elite = f.id;
+      ev(s, 'enroqueElite', { id: f.id, x: f.x, y: f.y });
+      note(s, 'n', '', `Un ${NAME[f.kind]} élite guarda la ficha de ENROQUE`);
+    }
     return false;
   });
   // La corona
@@ -293,7 +328,7 @@ export function stepDirector(s: State, c: Cfg) {
     }
   }
   // ¿Sala limpia?
-  if (d.bank <= 0 && onTable(s) === 0 && !s.marks.length && !d.blunder && !s.foes.some(active)) {
+  if (d.bank <= 0 && onTable(s) === 0 && !s.marks.length && !d.blunder && !s.foes.some(alive)) {
     s.over = 'clear', s.overT = t, s.stats.rooms++;
     ev(s, 'clear', {});
     note(s, 'n', '', 'Sala limpia');

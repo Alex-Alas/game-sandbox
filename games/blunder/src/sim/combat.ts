@@ -3,17 +3,21 @@
 // Alfil, el Hambre y el FRENESÍ del Caballo, y la partida anotada. Lo ROJO no se para, no se bloquea ni se corta.
 import type { Cfg } from './params.ts';
 import { A, HZ, ev, sec, type State, type Foe, type Kind, type Ann, type Cls } from './state.ts';
+import { dealMul, dealType, takeMul } from './dmg.ts';
 
 export const NAME: Record<Kind, string> = {
   peon: 'Peón de barro', sabueso: 'Sabueso', morterista: 'Morterista', brote: 'Brote', flor: 'Flor',
   caparazon: 'Caparazón', tirador: 'Tirador', colgada: 'pieza colgada', erizo: 'Erizo', fatuo: 'Fuego Fatuo', ancla: 'Ancla',
   verdugo: 'Verdugo', enjambre: 'Enjambre', fintero: 'Fintero',
+  escudero: 'Escudero', brasero: 'Brasero', tambor: 'Tambor', carcelero: 'Carcelero', dama: 'la Dama de las Criptas',
 };
 // Masa (el héroe pesa 1): reparte los empujones; desde 3 el Caballo no la levanta (la desgarra en el lugar)
 export const MASS: Record<Kind, number> = {
   peon: 1, sabueso: 0.8, morterista: 1.6, brote: 99, flor: 3, caparazon: 4, tirador: 1, colgada: 1, erizo: 1.5, fatuo: 0.5, ancla: 4,
-  verdugo: 3.5, enjambre: 0.3, fintero: 0.9,
+  verdugo: 3.5, enjambre: 0.3, fintero: 0.9, escudero: 2.5, brasero: 1.2, tambor: 1.4, carcelero: 1.8, dama: 99,
 };
+// Lo MORADO (DD-12, desde el nivel 1): un agarre que la GUARDIA no para; se corta pegándole mientras avisa
+export const isPurple = (f: Foe) => f.kind === 'carcelero' || (f.kind === 'dama' && f.wn === 3);
 export const alive = (f: Foe) => f.st !== 'dead';
 export const active = (f: Foe) => f.st !== 'dead' && f.st !== 'spawn';
 // En el piso: activa y no en las manos del Caballo ni volando (lo que se puede apuntar, empujar o pisar)
@@ -71,7 +75,28 @@ export function kill(s: State, c: Cfg, f: Foe, src: string) {
   s.stats.kills++;
   s.dir.killLog.push([s.t, f.mat]);
   p.gold += f.mat + f.fiado; // lo fiado paga el doble: solo el material prestado, no el de la reserva
-  ev(s, 'kill', { id: f.id, x: f.x, y: f.y, kind: f.kind, src });
+  ev(s, 'kill', { id: f.id, x: f.x, y: f.y, kind: f.kind, src, elite: f.elite });
+  // El Brasero muerto apaga su fuego
+  if (f.kind === 'brasero' && s.fires.some(fi => fi.owner === f.id)) { s.fires = s.fires.filter(fi => fi.owner !== f.id); ev(s, 'douse', { x: f.x, y: f.y, id: f.id }); }
+  // El élite Rencoroso deja un círculo ROJO donde cayó
+  if (f.elite === 'rencoroso') s.shells.push({ x: f.x, y: f.y, r: 2.2, t0: s.t, land: s.t + sec(1), dmg: 16, owner: -1, src: 'rencor' });
+  // El élite del enroque suelta la ficha
+  if (s.run.elite === f.id) {
+    s.run.enroque++, s.run.elite = -1;
+    ev(s, 'enroqueGot', { x: f.x, y: f.y });
+    note(s, 'b', '!!', 'Ganaste la ficha de ENROQUE: la próxima vez que mueras, te salva');
+  }
+  // La Dama cae: sus piezas se rinden y la sala termina
+  if (f.kind === 'dama') {
+    p.gold += 50;
+    for (const o of s.foes) if (o !== f && alive(o)) o.st = 'dead', o.stT = s.t, o.hp = 0;
+    s.marks = [], s.shells = [], s.bolts = [], s.fires = [], s.dir.bank = 0, s.dir.boss = -1;
+    if (s.crown) s.crown = null, p.carry = false;
+    s.dir.blunder = null;
+    ev(s, 'resign', { x: f.x, y: f.y });
+    ev(s, 'slow', { d: 0.6 });
+    note(s, 'b', '!!', '¡JAQUE MATE! La Dama cayó: sus piezas se rinden');
+  }
   if (f.kind === 'colgada') {
     const heal = Math.round(p.hpMax * f.reward);
     p.hp = Math.min(p.hpMax, p.hp + heal);
@@ -82,6 +107,13 @@ export function kill(s: State, c: Cfg, f: Foe, src: string) {
     ev(s, 'capture', { x: f.x, y: f.y, heal });
     note(s, 'b', '!!', `Capturaste la pieza colgada (+${heal} de vida)`);
   }
+}
+
+// Lo ROTO cae (DERRIBO, DESGARRO, JAQUE). La Dama no cae de un golpe: pierde BOSS_TAKE de su vida y se levanta.
+export function finish(s: State, c: Cfg, f: Foe, src: string) {
+  if (f.kind !== 'dama') { s.stats.dmgBy[src] = (s.stats.dmgBy[src] ?? 0) + Math.max(0, f.hp); kill(s, c, f, src); return; }
+  f.st = 'rec', f.stT = s.t, f.hitDone = true, f.post = f.postMax; // se levanta (y el golpe ya no cuenta como a lo ROTO)
+  hitFoe(s, c, f, f.hpMax * c.BOSS_TAKE, 0, src, 0, 0, 10);
 }
 
 // Las espinas del Erizo: pegarle de frente (con el cuerpo: golpe, zarpazo, pisotón o agarre) lastima al héroe.
@@ -100,7 +132,22 @@ export function thorns(s: State, c: Cfg, f: Foe, src: string, from?: [number, nu
 // Daño a una pieza. Devuelve true si murió.
 export function hitFoe(s: State, c: Cfg, f: Foe, dmg: number, post: number, src: string, kx = 0, ky = 0, stop = 4, from?: [number, number]): boolean {
   if (!active(f)) return false;
+  const p = s.hero;
+  if (s.t < f.inv) { ev(s, 'clang', { x: f.x, y: f.y }); return false; }
+  // El Brote se arranca de un golpe (DD-35): cualquier cosa que le pegue lo mata
+  if (f.kind === 'brote' && dmg > 0) {
+    s.stats.dmgBy[src] = (s.stats.dmgBy[src] ?? 0) + f.hp;
+    ev(s, 'hit', { id: f.id, x: f.x, y: f.y, dmg: Math.round(f.hp), src, armor: false });
+    kill(s, c, f, src);
+    return true;
+  }
+  const hero = !!dealType(src);
   let m = 1, pm = 1;
+  // El Escudero: el escudo para todo lo que llega de frente (también lo que se le tira); la postura baja poco
+  if (f.kind === 'escudero' && f.st !== 'roto' && hero && inFront(f, ...(from ?? [p.x, p.y]))) {
+    m = 0, pm = 0.35;
+    ev(s, 'clang', { x: f.x, y: f.y }), ev(s, 'shield', { x: f.x, y: f.y, id: f.id });
+  }
   if (f.kind === 'caparazon') {
     if (f.st === 'open') m = 1.5, pm = 2;
     else if (f.st !== 'roto') { m = f.armor, pm = 0; ev(s, 'clang', { x: f.x, y: f.y }); }
@@ -110,6 +157,11 @@ export function hitFoe(s: State, c: Cfg, f: Foe, dmg: number, post: number, src:
     else m = 1.5, pm = 1.5; // la espalda es blanda
   }
   if (f.st === 'roto') m *= 1.3;
+  // Los élites: Blindado (×0,6) y Vínculo (×0,4 mientras viva su pareja); después, Tuercas y Gambitos
+  if (f.elite === 'blindado' && f.st !== 'roto') m *= 0.6;
+  if (f.elite === 'vinculo' && s.foes.some(o => o.id === f.link && active(o))) m *= 0.4;
+  const dm = dealMul(s, c, src);
+  m *= dm, pm *= dm;
   const d = dmg * m;
   f.hp -= d, f.post -= post * pm;
   if (f.st === 'open') f.openDmg += d;
@@ -118,6 +170,13 @@ export function hitFoe(s: State, c: Cfg, f: Foe, dmg: number, post: number, src:
   s.stats.dmgBy[src] = (s.stats.dmgBy[src] ?? 0) + Math.min(d, f.hp + d);
   ev(s, 'hit', { id: f.id, x: f.x, y: f.y, dmg: Math.round(d), src, armor: m < 0.5 });
   if (f.hp <= 0) { kill(s, c, f, src); return true; }
+  // Lo MORADO se corta pegándole mientras avisa
+  if (hero && d > 0 && f.st === 'wind' && isPurple(f)) {
+    f.st = 'rec', f.stT = s.t, f.hitDone = true;
+    s.stats.interrupts++;
+    ev(s, 'interrupt', { id: f.id, x: f.x, y: f.y });
+    note(s, 'b', '!', `Le cortaste el agarre a ${f.kind === 'dama' ? 'la Dama' : `un ${NAME[f.kind]}`}`);
+  }
   if (f.post <= 0 && f.st !== 'roto' && f.st !== 'held' && f.st !== 'thrown' && f.kind !== 'colgada') breakFoe(s, c, f);
   return false;
 }
@@ -145,13 +204,19 @@ function hurtNote(cls: Cls, src: string, red: boolean, wrong: boolean): [Ann, st
     case 'verdugo': return ['?', 'Te alcanzó el hacha del Verdugo', C ? 'Es ROJO: no se corta. Saltá a otra presa y volvé cuando se recupera (tarda).' : 'Es ROJO y encadena dos hachazos: cortale el aviso con el DESPEJE o salí de su alcance, y castigalo mientras se recupera.'];
     case 'enjambre': return ['?', 'Te picó el Enjambre', C ? 'Son livianos: barrelos con el ZARPAZO o tirale uno contra los otros.' : 'Son muchos y el parry rinde poco: apartalos con el DESPEJE y barrelos con el GOLPE.'];
     case 'fintero': return ['?', 'Te pegó un Fintero', C ? 'Saltale encima al primer aviso: lo cortás aunque sea un amago.' : 'El primer aviso es mentira: no sueltes la GUARDIA en el amago; esperá el segundo, más corto, y soltala ahí.'];
+    case 'escudero': return ['?', 'Te empujó un Escudero', C ? 'El escudo para todo de frente: saltá a lo que protege (o por encima, a su espalda).' : 'El escudo para todo de frente: pará su empujón y la DIAGONAL te deja en su espalda; o andá a lo que protege.'];
+    case 'fuego': return ['?', 'Te quemaste en el fuego del Brasero', 'El fuego no te busca: te quita lugar. Matá al Brasero y se apaga todo lo suyo.'];
+    case 'carcelero': return wrong ? ['??', 'Te agarró un Carcelero en guardia', C ? 'Lo MORADO es un agarre: pegale (o saltale encima) mientras avisa y se corta.' : 'Lo MORADO es un agarre: la GUARDIA no lo para. Pegale con el GOLPE mientras avisa (se corta) o salí de su alcance.']
+      : ['?', 'Te agarró un Carcelero', C ? 'Lo MORADO es un agarre: pegale (o saltale encima) mientras avisa y se corta.' : 'Lo MORADO es un agarre: pegale con el GOLPE mientras avisa (se corta) o salí de su alcance.'];
+    case 'rencor': return ['?', 'Te alcanzó el rencor de un élite', 'El élite Rencoroso deja un círculo ROJO al morir: matalo y alejate.'];
+    case 'dama': return ['?', 'Te alcanzó la Dama', C ? 'Su barrido es BLANCO (saltale encima: la corta); sus embestidas son ROJAS (saltá a otra presa); su agarre es MORADO (pegale mientras avisa).' : 'Su barrido es BLANCO (se para); sus embestidas son ROJAS (salí de la línea de costado); su agarre es MORADO (pegale mientras avisa).'];
     case 'ancla': return ['?', 'Te golpeó el Ancla', C ? 'En su campo no se salta: entrá caminando y desgarrale la cadena.' : 'En su campo no hay DIAGONAL: pará su golpe (es BLANCO) con la CLAVADA o el DESVÍO y derribala.'];
     default: return ['?', `Te pegó un ${nm(src)}`, C ? 'Lo BLANCO se corta: saltale encima mientras avisa.' : 'Lo BLANCO se para: mantené la GUARDIA para verlo venir y soltala justo antes del golpe.'];
   }
 }
 
 export function hurtHero(s: State, c: Cfg, dmg: number, src: string, red: boolean, fx: number, fy: number, wrong: boolean, by: Foe | null = null) {
-  const p = s.hero, t = s.t, d = dmg * s.dir.dmgMul * c.FOE_DMG;
+  const p = s.hero, t = s.t, d = dmg * s.dir.dmgMul * c.FOE_DMG * takeMul(s, c, src);
   p.hp -= d;
   dropHeld(s, c);
   p.act = A.HURT, p.actT = t, p.invT = t + sec(c.HURT_INV), p.buf = null;
@@ -207,6 +272,15 @@ export function attackHero(s: State, c: Cfg, f: Foe | null, dmg: number, red: bo
   let tx = fx - p.x, ty = fy - p.y;
   const l = Math.hypot(tx, ty) || 1;
   tx /= l, ty /= l;
+  if (f && s.t < f.buffT) dmg *= c.DRUM_K; // el redoble del Tambor
+  // Lo MORADO: un agarre que ni la GUARDIA ni el parry ni la pieza en alto paran; agarrado, quedás quieto un rato
+  if (f && isPurple(f)) {
+    const guarded = p.act === A.GUARD || p.act === A.PARRY;
+    hurtHero(s, c, dmg * (guarded ? 1.5 : 1), f.kind, false, fx, fy, guarded, f);
+    p.vx = p.vy = 0, p.actT = t + sec(c.GRAB_STUN);
+    ev(s, 'grabbed', { x: p.x, y: p.y, id: f.id });
+    return 'hit';
+  }
   // El Caballo con una pieza en alto: lo BLANCO que viene de frente se lo come la pieza
   if (p.act === A.HOLD && !red && tx * p.fx + ty * p.fy > 0.1) {
     const h = s.foes.find(e => e.id === p.grab);

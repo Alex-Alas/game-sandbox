@@ -1,5 +1,6 @@
-// BLUNDER! — prueba en gris (F1–F2). Flujo: título (elegir clase, con una partida del bot de fondo) → sala → sala limpia
-// → siguiente sala (la vida se arrastra) … → muerte con el análisis de tu peor jugada. Bucle de paso fijo a 60 Hz con
+// BLUNDER! — prueba en gris (F1–F3). Flujo: título (elegir clase, con una partida del bot de fondo) → sala → sala limpia
+// (cobrar el premio, comprar TABLAS, elegir la puerta: run.ts) → … → la Dama al final del acto → el acto siguiente;
+// morir termina la run con el análisis de tu peor jugada. Bucle de paso fijo a 60 Hz con
 // el tiempo lento del Alfil (s.scale: la GUARDIA sostenida y la elección de la contra; es del juego, no se apaga) y
 // cámara lenta por los eventos 'slow' (parry a un tiro, derribo, JAQUE, corte, frenesí, promoción; AJUSTES → VISTA).
 // URL: ?clase=alfil|caballo, ?sala=n (empezar en la sala n), ?seed=s, ?auto=1 o ?bot=<política> (el bot juega por vos:
@@ -13,10 +14,11 @@ import { buildMenu, type Section } from './menu.ts';
 import { initFullscreen, autoFs, fsInGame } from './fullscreen.ts';
 import { ui, S, saveUi, UI_RANGES, UI_DEFAULTS, NOTE_SHOW, NOTE_POS } from './settings.ts';
 import { RANGES, DEFAULTS, type Cfg } from './sim/params.ts';
-import { newState, HZ, sec, A, CLASSES, type State, type Input, type Stats, type Cls } from './sim/state.ts';
+import { newState, HZ, sec, A, CLASSES, type State, type Input, type Stats, type Cls, type Door } from './sim/state.ts';
+import { doors, claim, pick, buy, enter, prizeTxt, tuercaTxt, TUERCAS, GAMBITS, PRIZE_NAME, type Offer } from './sim/run.ts';
 import { step } from './sim/sim.ts';
 import { makeBot, POLICIES, policyClass, type Policy } from './sim/bot.ts';
-import { takeTarget } from './sim/hero.ts';
+import { takeTarget, muted } from './sim/hero.ts';
 import { anchorAt } from './sim/combat.ts';
 import { frenzied } from './sim/caballo.ts';
 import { isRed } from './sim/foes.ts';
@@ -84,17 +86,24 @@ function setCls(c: Cls, demo = true, save = true) {
   for (const el of document.querySelectorAll<HTMLElement>('[data-cls]')) el.hidden = el.dataset.cls !== c;
   if (demo && mode === 'title') title();
 }
-function nextRoom() {
-  const r = s.dir.room + 1;
-  begin(newState(cfg, { seed: runSeed + r * 7919, room: r, from: s }));
+// Entrar por una puerta (la run sigue: vida, oro, Tuercas, Gambitos, ficha)
+function enterDoor(d: Door) {
+  begin(enter(s, cfg, d, runSeed + (s.dir.room + 1) * 7919));
   show('play');
+}
+// Sin elegir (pruebas, __blunder): cobra el premio con la primera opción y entra por la primera puerta
+function nextRoom() {
+  if (s.over !== 'clear') return;
+  const cl = claim(s, cfg), o = cl.offer ?? offer;
+  if (o && !picked) pick(s, cfg, o.what, o.ids[0]);
+  enterDoor(doors(s, cfg)[0]);
 }
 function title() {
   demoBot = makeBot('full');
   begin(newState(cfg, { seed: (Math.random() * 1e6) | 0, room: 1 + (Math.random() * 2 | 0), cls }));
   show('title');
 }
-const pause = () => { if (mode === 'play') { show('pause'); syncLogs(); } else if (mode === 'pause' && menu.isOpen() === false) show('play'); };
+const pause = () => { if (mode === 'play') { show('pause'); $('prun').innerHTML = runHtml(s); syncLogs(); } else if (mode === 'pause' && menu.isOpen() === false) show('play'); };
 ctl.onPause = () => { if (menu.isOpen()) menu.close(); else pause(); };
 
 // Un paso de la sim con sus efectos
@@ -108,7 +117,7 @@ function tick(inp?: Input) {
   audio.play(s.ev);
   for (const e of s.ev) {
     if (e.k === 'slow' && ui.SLOWMO) slowUntil = performance.now() + (e.d as number) * 1000;
-    if (e.k === 'clear') hud.bigStamp('SALA LIMPIA', `sala ${s.dir.room + 1}`, 'st-good');
+    if (e.k === 'clear') s.run.kind === 'jefe' ? hud.bigStamp('¡JAQUE MATE!', `acto ${s.run.act + 1} ganado`, 'st-good') : hud.bigStamp('SALA LIMPIA', roomName(s), 'st-good');
   }
 }
 
@@ -135,10 +144,67 @@ function syncLogs() {
   for (const id of ['pnotes', 'cnotes', 'dnotes']) $(id).hidden = hide;
   for (const id of ['plog', 'clog', 'dlog']) $(id).innerHTML = html;
 }
+// La run en una línea: acto, sala, vida, oro, ficha, Tuercas y Gambitos
+const roomName = (st: State) => st.run.kind === 'jefe' ? `acto ${st.run.act + (st.over === 'clear' ? 0 : 1)} · la Dama` : `acto ${st.run.act + 1} · sala ${st.run.n}/${cfg.ACT_ROOMS}${st.run.kind === 'sala' ? '' : ` · ${PRIZE_NAME[st.run.kind]}`}`;
+function runHtml(st: State) {
+  const r = st.run, p = st.hero;
+  const tk = Object.entries(r.tuercas).filter(([, n]) => n > 0).map(([id, n]) => { const t = TUERCAS.find(x => x.id === id); return `<span class="tk" title="${t ? tuercaTxt(t, p.cls) : ''}">${t?.name ?? id}${n > 1 ? ` ×${n}` : ''}</span>`; });
+  const gb = r.gambits.map(id => { const g = GAMBITS.find(x => x.id === id); return `<span class="tk g" title="${g?.txt ?? ''}">${g?.name ?? id}</span>`; });
+  return `<div><b>${roomName(st).toUpperCase()}</b> · vida <b>${Math.ceil(p.hp)}/${p.hpMax}</b> · oro <b>${p.gold}</b>${r.won ? ` · actos ganados <b>${r.won}</b>` : ''}</div>` +
+    `<div>${r.enroque > 0 ? '<span class="tk e">♜ ficha de ENROQUE</span>' : ''}${tk.join('') || '<span class="help">Sin Tuercas todavía.</span>'}${gb.join('')}</div>`;
+}
+// El premio de esta sala: lo que se eligió (o falta elegir)
+let offer: Offer | null = null, picked = '';
+function renderClear() {
+  const p = s.hero, won = s.run.kind === 'jefe';
+  $('crun').innerHTML = runHtml(s);
+  // Elegir: Tuerca (obligatoria) o Gambito (o ninguno)
+  const box = $('picks');
+  box.innerHTML = '';
+  if (offer) {
+    const o = offer, list = o.what === 'tuerca' ? TUERCAS : GAMBITS;
+    for (const id of [...o.ids, ...(o.skip ? [''] : [])]) {
+      const it = list.find(x => x.id === id), b = document.createElement('button');
+      b.className = 'pick' + (o.what === 'gambito' ? ' g' : '');
+      b.innerHTML = it ? `<b>${it.name}</b><span>${o.what === 'tuerca' ? tuercaTxt(it, p.cls) : it.txt}</span>` : '<b>NINGUNO</b><span>Seguís como estás.</span>';
+      b.setAttribute('aria-pressed', String(picked === (id || '-')));
+      b.disabled = !!picked;
+      b.onclick = () => { if (picked) return; picked = id || '-'; pick(s, cfg, o.what, id); audio.unlock(); renderClear(); };
+      box.appendChild(b);
+    }
+  }
+  const need = !!offer && !picked;
+  // La tienda: TABLAS por oro
+  const bb = $('buy') as HTMLButtonElement;
+  bb.textContent = `TABLAS · ${cfg.BUY_COST} de oro`;
+  bb.disabled = p.gold < cfg.BUY_COST || p.hp >= p.hpMax;
+  $('buytxt').textContent = `cura ${Math.round(cfg.BUY_HEAL * 100)} % de la vida · tenés ${p.gold} de oro`;
+  // Las puertas
+  const dbox = $('doors');
+  dbox.innerHTML = '';
+  $('dtitle2').textContent = need ? 'ELEGÍ EL PREMIO Y DESPUÉS LA PUERTA' : won ? `ACTO ${s.run.act + 1}: ELEGÍ LA PUERTA` : 'ELEGÍ LA PUERTA';
+  for (const d of doors(s, cfg)) {
+    const b = document.createElement('button');
+    b.className = 'door ' + d.kind;
+    const label = d.kind === 'jefe' ? 'LA DAMA DE LAS CRIPTAS' : d.kind === 'sala' ? `SALA · ${PRIZE_NAME[d.prize]}` : PRIZE_NAME[d.kind];
+    b.innerHTML = `<b>${label}</b><span>${prizeTxt(cfg, d.prize)}</span>`;
+    b.disabled = need;
+    b.onclick = () => { audio.unlock(); enterDoor(d); };
+    dbox.appendChild(b);
+  }
+  syncLogs();
+}
 function showClear() {
-  const st = s.stats, s0 = s.stats0, d = s.dir, p = s.hero;
+  const st = s.stats, s0 = s.stats0, d = s.dir, p = s.hero, won = s.run.kind === 'jefe';
   const mine = s.notes.filter(n => n.room === d.room);
-  $('ctitle').textContent = `SALA ${d.room + 1} LIMPIA`;
+  if (!s.run.claimed) {
+    const cl = claim(s, cfg);
+    offer = cl.offer, picked = '';
+    $('ptxt').textContent = cl.txt;
+    $('prize').hidden = !cl.txt && !cl.offer;
+  }
+  $('clear').classList.toggle('won', won);
+  $('ctitle').textContent = won ? `¡JAQUE MATE! ACTO ${s.run.act} GANADO` : `SALA ${s.run.n} DE ${cfg.ACT_ROOMS} LIMPIA`;
   const verbs = p.cls === 'caballo'
     ? [['saltos', dStats(st, s0, 'jumps')], ['cortes', dStats(st, s0, 'cuts')], ['saltos al vacío', dStats(st, s0, 'voids')], ['lanzamientos que pegaron', dStats(st, s0, 'throwHits')],
       ['desgarros', dStats(st, s0, 'takes')], ['frenesís', dStats(st, s0, 'frenzies')], ['espinas', dStats(st, s0, 'thorns')]]
@@ -150,9 +216,9 @@ function showClear() {
     ...verbs, ['golpes al aire', dStats(st, s0, 'whiffs')], ['anclado', dStats(st, s0, 'anchored')],
     ['blunders (cobrados)', `${dStats(st, s0, 'blunders')} (${dStats(st, s0, 'captures') + dStats(st, s0, 'promos')})`],
     ['fiado', d.fiado], ['oro', p.gold], ['! / ?', `${mine.filter(n => n.side === 'b' && n.ann.startsWith('!')).length} / ${mine.filter(n => n.side === 'b' && n.ann.startsWith('?')).length}`],
-    ['al empezar la próxima', `+${Math.round(cfg.REST_HEAL * 100)} % de vida`],
+    ['al pasar de sala', `+${Math.round(cfg.REST_HEAL * 100)} % de vida`],
   ].map(([k, v]) => `<div>${k}: <b>${v}</b></div>`).join('');
-  syncLogs();
+  renderClear();
   show('clear');
 }
 function showDead() {
@@ -163,11 +229,12 @@ function showDead() {
   $('analysis').innerHTML = (w ? an('Tu peor jugada', w) : `<div class="analysis">${none}</div>`) +
     (lastHit && lastHit !== w ? an('El golpe final', lastHit) : '');
   $('dstats').innerHTML = [
-    ['llegaste a la sala', s.dir.room + 1], ['salas limpias', st.rooms], ['piezas', st.kills],
+    ['llegaste a', roomName(s)], ['salas limpias', st.rooms], ['piezas', st.kills],
     ...(C ? [['cortes', st.cuts], ['saltos al vacío', st.voids], ['lanzamientos que pegaron', st.throwHits], ['desgarros', st.takes], ['frenesís', st.frenzies]]
       : [['parries', st.perfect], ['contras elegidas', chosen(st)], ['despejes (avisos cortados)', `${st.shoves} (${st.interrupts})`], ['derribos', st.takes], ['jaques', st.jaques]]),
     ['espinas', st.thorns], ['blunders (cobrados)', `${st.blunders} (${st.captures + st.promos})`], ['oro', s.hero.gold],
   ].map(([k, v]) => `<div>${k}: <b>${v}</b></div>`).join('');
+  $('drun').innerHTML = runHtml(s);
   syncLogs();
   show('dead');
 }
@@ -182,7 +249,8 @@ const K = {
   ctl: uiKeys('STICK_SIZE', 'BTN_SIZE', 'STICK_DEAD', 'LEFTY', 'FS_AUTO'),
   notes: uiKeys('NOTE_LINES', 'NOTE_SIZE', 'NOTE_WIDTH', 'NOTE_OPACITY', 'NOTE_BLACK', 'NOTE_FOLD'),
   view: uiKeys('CAM_H', 'CAM_ELEV', 'SHADOWS', 'SHAKE', 'SLOWMO', 'DMG_NUMS', 'BARS', 'SOUND'),
-  hero: simKeys('RUN', 'REST_HEAL'), cab: simKeys('C_RUN', 'FRENZY_T'), foes: simKeys('FOE_HP', 'ANCHOR_R'), dir: simKeys('BANK', 'FIADO'), back: simKeys('BEHIND_E', 'REWARD_K'),
+  hero: simKeys('RUN', 'HURT_INV'), cab: simKeys('C_RUN', 'FRENZY_T'), foes: simKeys('FOE_HP', 'GRAB_STUN'), dir: simKeys('BANK', 'FIADO'), back: simKeys('BEHIND_E', 'REWARD_K'),
+  run: simKeys('ACT_ROOMS', 'BOSS_TAKE'),
 };
 const SECTIONS: Section[] = [
   { id: 'notes', label: 'PARTIDA ANOTADA', reset: () => { resetUi(K.notes)(); S.notes = 'siempre', S.pos = 'der', S.folded = false; }, fields: [
@@ -202,9 +270,10 @@ const SECTIONS: Section[] = [
   { id: 'view', label: 'VISTA', reset: resetUi(K.view), fields: [{ rows: UI_RANGES, keys: K.view, vals: uvals }] },
   { id: 'hero', label: 'ALFIL', reset: resetSim(K.hero), fields: [{ title: 'El Alfil (sin calibrar)', note: 'Cambian la sim en vivo. «copiar JSON» lleva los valores a params.ts. GUARDIA sostenida = tiempo lento (gasta Calma por segundo real); soltarla abre el parry; tras el parry, la contra se elige con el mundo casi quieto.' }, { rows: RANGES, keys: K.hero, vals }] },
   { id: 'cab', label: 'CABALLO', reset: resetSim(K.cab), fields: [{ title: 'El Caballo (sin calibrar)', note: 'El Hambre consume la vida con piezas en la sala; cada golpe la devuelve. La vida y la recarga del SALTO se fijan al empezar la sala.' }, { rows: RANGES, keys: K.cab, vals }] },
-  { id: 'foes', label: 'PIEZAS', reset: resetSim(K.foes), fields: [{ title: 'Nivel 0 y las contras', note: 'Las contras de tu clase salen desde la sala 4 y las de la otra una sala después. Con el Caballo: Erizo y Fuego Fatuo desde la 4, Ancla desde la 5; Verdugo y Fintero desde la 5, Enjambre desde la 6. Con el Alfil, al revés.' }, { rows: RANGES, keys: K.foes, vals }] },
+  { id: 'foes', label: 'PIEZAS', reset: resetSim(K.foes), fields: [{ title: 'Nivel 0, nivel 1 y las contras', note: 'El nivel 1 entra de a una: Escudero en la sala 2, Brasero en la 3, Tambor en la 4 y Carcelero (MORADO) en la 5. Las contras de tu clase salen desde la sala 4 y las de la otra una sala después.' }, { rows: RANGES, keys: K.foes, vals }] },
   { id: 'dir', label: 'CONTRINCANTE', reset: resetSim(K.dir), fields: [{ title: 'Reserva, mesa y ritmo', note: 'La reserva y la mesa se fijan al empezar cada sala.' }, { rows: RANGES, keys: K.dir, vals }] },
   { id: 'back', label: 'REMONTADA', reset: resetSim(K.back), fields: [{ title: 'Blunders', note: 'Con la evaluación por debajo de «abajo desde» durante «abajo durante», cada 4 s tira la probabilidad.' }, { rows: RANGES, keys: K.back, vals }] },
+  { id: 'run', label: 'RUN', reset: resetSim(K.run), fields: [{ title: 'Puertas, premios, élites y la Dama (sin calibrar)', note: 'Un acto son «salas por acto» salas y la Dama. Las Tuercas se apilan; «Tuercas: efecto» las escala todas. La vida de la Dama crece con el acto.' }, { rows: RANGES, keys: K.run, vals }] },
 ];
 { // toda clave tiene que estar en alguna pestaña
   const seen = new Set(Object.values(K).flat());
@@ -234,7 +303,7 @@ $('resume').onclick = () => show('play');
 $('pset').onclick = () => openMenu();
 $('restart').onclick = () => { begin(structuredClone(roomStart)); show('play'); };
 $('quit').onclick = () => title();
-$('next').onclick = () => { audio.unlock(); nextRoom(); };
+$('buy').onclick = () => { if (buy(s, cfg) > 0) { audio.unlock(); renderClear(); } };
 $('cset').onclick = () => openMenu('notes');
 $('again').onclick = () => { audio.unlock(); autoFs(); newRun(); };
 $('dtitle').onclick = () => title();
@@ -273,7 +342,8 @@ function draw(dt: number) {
     touch.draw(g, {
       cls: p.cls, guardLag: s.t < p.guardLag,
       dodgeCd: Math.max(0, (p.dodgeCd - s.t) / Math.max(1, sec(C ? cfg.JUMP_CD : cfg.DESPEJE_CD))),
-      derribo: !C && !s.over && !!takeTarget(s, cfg), qte: p.act === A.QTE, diagOff: p.act === A.QTE && !!anchorAt(s, cfg, p.x, p.y), calma: C ? 0 : p.calma,
+      derribo: !C && !s.over && !!takeTarget(s, cfg), qte: p.act === A.QTE, diagOff: p.act === A.QTE && !!anchorAt(s, cfg, p.x, p.y), calma: C ? 0 : Math.min(1, p.calma / (s.run.gambits.includes('fianchetto') ? 0.5 : 1)),
+      muted: !C && muted(s, cfg),
       prey: prey ? (prey.st === 'wind' && !isRed(prey) && prey.kind !== 'erizo' ? 2 : 1) : 0,
       frenzy: p.frenzy, frenzied: frenzied(s), hold: p.act === A.HOLD,
     });
@@ -321,6 +391,8 @@ Object.assign(window, {
       return s;
     },
     auto: (on: boolean | Policy = true) => { autoBot = on ? makeBot(on === true ? 'full' : on) : null; },  // una política de la otra clase no juega bien
-    clear: () => showClear(), dead: () => showDead(), title, nextRoom,
+    clear: () => showClear(), dead: () => showDead(), title, nextRoom, enterDoor, doors: () => doors(s, cfg),
+    // Saltar a la sala del jefe (con la run que traés)
+    boss: () => { s.over = 'clear', s.run.claimed = true, s.run.n = cfg.ACT_ROOMS; enterDoor({ kind: 'jefe', prize: 'jefe' }); },
   },
 });

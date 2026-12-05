@@ -9,7 +9,7 @@
 import type { Cfg } from './params.ts';
 import { A, HZ, ev, sec, type State, type Input, type Btn, type Foe } from './state.ts';
 import { pushOut, segClear } from './arena.ts';
-import { MASS, NAME, active, anchorAt, breakFoe, dist, feed, grounded, hitFoe, inFront, kill, note, thorns } from './combat.ts';
+import { MASS, NAME, active, anchorAt, breakFoe, dist, feed, finish, grounded, hitFoe, inFront, note, thorns } from './combat.ts';
 import { isRed, slamThrown } from './foes.ts';
 import { aimOf, anchoredPress, autoAim, norm, readButtons } from './hero.ts';
 
@@ -141,7 +141,13 @@ function land(s: State, c: Cfg) {
   const post = c.JUMP_POST * (punish ? 1.5 : 1);
   const killed = hitFoe(s, c, f, c.JUMP_DMG * (punish ? 1.4 : 1) * fr, armored ? Math.min(post, Math.max(0, f.post - 1)) : post, 'salto', p.dx * 4, p.dy * 4, 6, [p.sx, p.sy]);
   if (f.kind === 'caparazon' && f.st !== 'open' && f.st !== 'roto' && f.st !== 'dead') p.stopT = t + sec(0.25); // rebota
-  if (cut && !killed && f.st !== 'roto' && f.st !== 'dead') breakFoe(s, c, f);
+  if (cut && !killed && f.st !== 'roto' && f.st !== 'dead') { // corta: la pieza queda ROTA (a la Dama le saca postura)
+    if (f.kind === 'dama') { // a la Dama le saca postura y le corta el barrido
+      hitFoe(s, c, f, 0, 45, 'salto', 0, 0, 6);
+      if (f.st === 'wind') f.st = 'rec', f.stT = t, f.hitDone = true;
+    }
+    else breakFoe(s, c, f);
+  }
   if (cut) {
     s.stats.cuts++;
     feed(s, c, c.FEED_BIG * 1.5, 5);
@@ -170,8 +176,7 @@ function grab(s: State, c: Cfg) {
   if (f.st === 'roto' || f.kind === 'colgada' || f.kind === 'brote') { // ejecución (y el Brote, de raíz)
     const chain = t - p.lastTakeT < sec(3), brote = f.kind === 'brote';
     s.stats.takes++;
-    s.stats.dmgBy.desgarro = (s.stats.dmgBy.desgarro ?? 0) + Math.max(0, f.hp);
-    kill(s, c, f, 'desgarro');
+    finish(s, c, f, 'desgarro');
     p.lastTakeT = t, p.stopT = t + 5;
     feed(s, c, c.FEED_BIG * 1.5, 4);
     ev(s, 'rip', { x: f.x, y: f.y, chain });
