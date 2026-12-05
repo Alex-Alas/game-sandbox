@@ -1,0 +1,154 @@
+{
+  "id": "maqueta",
+  "nombre": "MAQUETA — Sanatorio low-poly",
+  "pitch": "Diorama de facetas lisas flotando en el vacío negro: losas teal-verdoso en damero con cruces pintadas, luz fría de borde y un solo acento cálido (el héroe ámbar), con un charco de sangre carmesí apagado. Es el estilo más barato y el más legible de los que probé.",
+  "paleta": [
+    {
+      "rol": "vacío",
+      "hex": "#02080a",
+      "uso": "fondo del renderer; la sala flota en negro"
+    },
+    {
+      "rol": "piedra (piso)",
+      "hex": "#1e3e3c",
+      "uso": "losa A del damero, hsl(177 34% 18%); en pantalla sale Y 0,025–0,06, tono 176–180°, lejos del CELESTE (197°)"
+    },
+    {
+      "rol": "piedra (piso)",
+      "hex": "#2a4e4c",
+      "uso": "losa B del damero, hsl(176 30% 23,5%); la diferencia con la A es apenas ΔE 6,9 (1,27:1) a propósito, para no hacer ruido bajo los avisos"
+    },
+    {
+      "rol": "piedra (juntas y cruces)",
+      "hex": "#112425",
+      "uso": "juntas del damero; las cruces pintadas son #071415 (siempre más oscuras que la losa, nunca claras: no se confunden con un calco BLANCO)"
+    },
+    {
+      "rol": "piedra (muros)",
+      "hex": "#2b5054",
+      "uso": "panel de los muros de atrás; muro alto #365d63, moldura #539193, cima #59a6a6"
+    },
+    {
+      "rol": "piedra (corte de adelante)",
+      "hex": "#447274",
+      "uso": "cima de los muros bajos de adelante (la sección cortada); cara exterior #1d3135"
+    },
+    {
+      "rol": "piedra (pilares)",
+      "hex": "#2a3d41",
+      "uso": "pilares con zócalo y capitel #406768 y cruz de clínica en relieve #3d7171"
+    },
+    {
+      "rol": "luz (borde)",
+      "hex": "#8fdde6",
+      "uso": "luz direccional rasante desde el este, sin sombra; pega a las caras que miran al este y al muro oeste"
+    },
+    {
+      "rol": "luz (sol)",
+      "hex": "#eaf5f3",
+      "uso": "única luz con sombra (PCF suave), desde el oeste-sudoeste; hemisferio #bcd9dc / #0b161a"
+    },
+    {
+      "rol": "luz (propia)",
+      "hex": "#40bfb7",
+      "uso": "tira de LED al pie de los muros de atrás y ventanales #54aba5 (material Basic, sin luz real; parpadean cada ~9 s)"
+    },
+    {
+      "rol": "acento",
+      "hex": "#f39a22",
+      "uso": "el héroe, único color cálido de la escena (con brillo propio ámbar); su tinta oscura es #1c272c"
+    },
+    {
+      "rol": "sangre",
+      "hex": "#481e28",
+      "uso": "charcos facetados #481e28 / #391820 / #50262d: carmesí oscuro y apagado, nunca el ROJO #ff3b30"
+    },
+    {
+      "rol": "piezas",
+      "hex": "#4f545f",
+      "uso": "grises azulados de poco croma (s ≤ 24 %, l ≈ 46–88 % del original) para separarse del piso por valor; las señales se leen sobre ellas porque no son blancas"
+    },
+    {
+      "rol": "señal",
+      "hex": "#f4f1e8",
+      "uso": "RESERVADAS y sin tocar (render.ts): BLANCO #f4f1e8, ROJO #ff3b30, MORADO #b06aff, DORADO #f2c14e, ROTO #ffd23f, CELESTE #7fd8ff, NARANJA #ff7a1c, AZUL #6f8cff; no hay post-proceso, así que llegan a pantalla con su color exacto"
+    },
+    {
+      "rol": "UI (HUD)",
+      "hex": "#031318",
+      "uso": "fondos teal-negro de barras, mesa, avisos y tarjetas (#021015, #05171b), borde #66c0c6 al 30–40 %, texto #e4f2ee; acento ámbar del HUD #f0a830 (igual al héroe)"
+    }
+  ],
+  "tecnica": "Todo con geometría desindexada de caras planas (MeshLambert flatShading + vertexColors, una pequeña variación de valor por cara y oscurecido horneado hacia el piso). La sala son 4 mallas fundidas por clase de material: piso (textura Canvas 2D de 768×512 con damero, cruces, charco facetado y paralelogramos de luz de los ventanales), estática (losa con degradé al negro, muros de atrás altos con zócalo/panel/moldura/ventanales, muros de adelante cortados y utilería de facetas pegada solo a los muros N y O: camillas, armarios, sillas, carrito, gotero, cubos), brillos (Basic: ventanales, fluorescentes y tira de LED) y pilares (userData.pilar). Luces: hemisferio + sol con sombra PCF + luz de borde cian = 3 luces, ninguna puntual. Piezas: el hook modelo() baja la resolución de cilindros/esferas/anillos (mismos radios y alturas), pinta caras y FUNDE todo lo que no lleva userData.rol en una sola malla por pieza (color horneado en vértices; el material nuevo se empuja a body[] para que los avisos lo enciendan); las sub-partes marcadas quedan sueltas, así la anticipación sigue funcionando (verificado en la escena 11). Detalles: viseras, cintos, tornillos, cruz de clínica en el escudo, ojitos del fatuo. Sin post-proceso: dibujar() = escena + una viñeta de un solo quad con textura de 64×64 (solo escritorio). Modo teléfono: sin viñeta y sombra de 512. Único movimiento de escenario: parpadeo de fluorescentes y LED cambiando un color. Sin assets binarios ni arte hecho a mano.",
+  "costo": "Medido con la escena 09 (SwiftShader, solo sirve para comparar). Escritorio: 55 llamadas, 5,1 k triángulos, 4,1 ms (en otras corridas 3,7–7,5 ms: hay ruido porque otros agentes comparten CPU) contra el gris de esta misma máquina 86 llamadas, 3,7 k triángulos, 16,3 ms (el brief dice 92 / 3,8 k / 9,9 ms). Teléfono 844×390: 33 llamadas, 4,2 k triángulos, 4,3–5,7 ms contra gris 80 llamadas, 1,8 k, 5,6 ms (brief: 73 / 1,7 k / 4,9 ms). Es decir: menos llamadas de dibujo (−35 % en escritorio, −55 % en teléfono), más triángulos (+37 % y +137 %, irrelevante a esa escala; vienen de las facetas, los detalles y la sombra), y tiempo claramente menor en escritorio y parecido en el teléfono, que está limitado por rellenado. 3 luces (ninguna puntual, una con sombra), 3–4 texturas (piso 768×512 + viñeta 64×64), 8–10 programas. Modo barato del teléfono ya incluido (sin viñeta, sombra de 512); si hiciera falta más, bajar el MSAA y la sombra a 0.",
+  "legibilidad": "Medido en capturas y calculado con los colores reales (/tmp/arte/maqueta-leg.cjs). No hay post-proceso ni tonemapping, así que cada calco llega con su color exacto, mezclado en sRGB con un piso de Y 0,025–0,06 (rgb ≈ 21–36, 48–76, 48–75). Anillos (alfa 0,8) sobre losa B: BLANCO rgb 204,208,202 contraste 6,0:1; CELESTE 110,188,220 4,4:1; DORADO 4,2:1; ROTO 4,7:1; NARANJA 2,8:1; AZUL 2,5:1; MORADO 2,3:1; ROJO 2,0:1 (todos con ΔE 40–60 contra el piso; medidos en pantalla: BLANCO 198,198,196, CELESTE 98,170,198). Distancias entre señales (anillo): ROJO/MORADO ΔE 94, NARANJA/MORADO 110, ROJO/NARANJA 30, BLANCO/CELESTE 31, CELESTE/AZUL 45 (DORADO/ROTO 12, igual que en cualquier estilo). Rellenos de poca alfa, que son los más débiles, contra el piso ΔE76: ROJO ×0,2 = 18 y ×0,35 = 35; MORADO ×0,35 = 38; NARANJA = 33; BLANCO ×0,15 = 11 y ×0,45 = 32; CELESTE ×0,35 = 22; AZUL ×0,12 = 10. Con el piso gris de la prueba salen 18, 33, 32, 34, 11, 31, 21 y 8: o sea, igual o un poco mejor que el gris, nunca peor. Puntos flojos reales: (1) el relleno CELESTE sobre el teal (ΔE 22; tono 197° contra 177° del piso) es el que menos se separa, lo salvan su anillo (4,4:1) y que el piso está desplazado a verde-azulado a propósito; (2) un relleno ROJO de alfa 0,2 sobre un piso teal queda gris-pardo (rgb ≈ 71,59,56), porque son complementarios: se lee por la forma, el anillo y el pulso, no por el rojo; los calcos grandes llenos (golpe de la flor, embestida de la Dama) salen bien rojos. El héroe es el único objeto ámbar (h 39°) contra un mundo de 176–190° y gris-lavanda: es lo primero que se ve, también en 844×390. Las piezas (rgb ≈ 79,84,95, Y 0,09) se separan del piso por valor, ~2:1, y por silueta: en el elenco se distinguen las 19. Las losas A/B solo difieren 1,27:1 y las cruces son más oscuras: el piso no hace ruido. Todo se lee en 844×390.",
+  "actos": [
+    "Criptas (el que se juega hoy): losas teal verdoso #1e3e3c/#2a4e4c, muros cian, y en lugar de antorchas azules una tira de LED #40bfb7 al pie de los muros y ventanales; borde cian #8fdde6, héroe ámbar, sangre carmesí apagada. Es lo implementado.",
+    "Pantano: el piso pasa a verde musgo ácido apagado (≈ hsl(95 40% 17%) / hsl(92 36% 22%)), muros marrón turba, luz de borde verde lima (#9be36b) entrando por ventanales rotos, charcos de agua negra y moho en vez de sangre; el verde no choca con ninguna señal (la única verde, el fatuo, es una pieza), pero hay que mantenerlo a 40 % de saturación para no acercarlo al verde pálido del fatuo.",
+    "Sanatorio: la paleta de hoy llevada al máximo, cian más claro en muros y losas (hasta ≈ l 28 %), ventanales y fluorescentes blanco-cian, más camillas y goteros, huellas y charcos carmesí múltiples (siempre #481e28, nunca el ROJO de señal) y parpadeo más seguido.",
+    "Ciudad quemada: asfalto y ceniza casi negros (≈ hsl(30 8% 12% / 17%)), muros de hollín con borde sulfuroso #c9a227 apagado y brasas naranja oscuro; el amarillo va solo en muros y bordes, nunca en el piso, porque DORADO #f2c14e y ROTO #ffd23f son señales. El ámbar del héroe choca con ese ambiente: el héroe pasaría a blanco hueso con ribete carmesí y mantendría la condición de único acento."
+  ],
+  "fortalezas": [
+    "Se parece a la referencia 1 a primera vista: vacío negro, losa teal flotando con degradé, damero con cruces pintadas, muros de atrás con ventanales, muros de adelante cortados, camillas y armarios de facetas, charco de sangre oscura y un solo acento cálido.",
+    "Es el más barato que se puede hacer con 3D real: 55 llamadas en escritorio y 33 en teléfono (el gris: 86–92 y 73–80), 3 luces sin ninguna puntual, una sola sombra, cero pasadas de post-proceso (una viñeta de un quad, solo escritorio). Modo teléfono ya incluido.",
+    "Legibilidad igual o mejor que el gris en todas las medidas: piso oscuro y de poco rango, calcos sin ninguna alteración de color (sin tonemapping ni paleta), BLANCO 6:1 y CELESTE 4,4:1 sobre el piso, héroe ámbar único.",
+    "No rompe nada del núcleo: anticipación verificada en la escena 11 (las sub-partes marcadas quedan sueltas y la pose las mueve), texto 0 fallas con los mismos máximos que el gris (permanente 1,41 % / 2,39 %, aviso 1,20 % / 2,34 %, sello 5,35 % / 5,48 %), consola limpia, tsc sin errores en mis archivos.",
+    "Identidad completa y no solo un filtro: logo con extrusión de maqueta y tira de damero, HUD de monitor clínico con rótulos de bordes casi rectos, pilares con cruz de clínica, utilería de sanatorio, fluorescentes que parpadean.",
+    "Las piezas conservan silueta y hitbox; las 19 se distinguen en el elenco y ganan detalles baratos (viseras, cinto, cruz en el escudo)."
+  ],
+  "debilidades": [
+    "El damero es apenas visible a la distancia de juego (1,27:1 entre losas): es el precio de la legibilidad; en la referencia es mucho más vivo y más saturado. A primera vista sale más sombrío y menos «luminoso» que la ref 1.",
+    "La luz de borde es solo direccional: no hay charcos de luz ni rebote de color sobre el piso (no se gastan luces), así que el ambiente depende de los muros, el LED y la viñeta, no de la iluminación.",
+    "Las piezas son grises de poco croma sobre un mundo teal: se leen por valor y silueta, pero son más aburridas que el héroe y que el escenario; el estilo no da personalidad cromática a cada pieza.",
+    "El relleno de poca alfa del ROJO queda gris-pardo sobre un piso teal (complementarios) y el del CELESTE se acerca al tono del piso; se compensan con anillos y pulsos, pero son los dos casos más justos.",
+    "Los triángulos suben (+37 % escritorio, +137 % teléfono contra el gris) por las facetas, los detalles y la sombra; no importa a esa escala, pero es el único número peor que el gris.",
+    "En el teléfono acostado la maqueta en diagonal deja mucho negro vacío (≈ 40 % de la pantalla): es de la cámara, no del estilo, pero este estilo lo hace más evidente por su fondo negro puro.",
+    "La utilería solo vive en los muros de atrás (norte y oeste) para no tapar avisos: la sala se ve armada solo de dos lados y el piso queda desnudo; no hay nada de utilería en el espacio de juego.",
+    "Las cruces de los pilares se leen a veces como glifos sueltos en las dos caras visibles; son decoración cuyo valor es discutible.",
+    "Solo está implementado el acto de las Criptas; los otros tres actos están descritos, no probados."
+  ],
+  "archivos": [
+    "/home/alx/game-sandbox-arte-estilos/games/blunder/src/estilos/maqueta.ts",
+    "/home/alx/game-sandbox-arte-estilos/games/blunder/src/estilos/maqueta/geo.ts",
+    "/home/alx/game-sandbox-arte-estilos/games/blunder/src/estilos/maqueta/sala.ts",
+    "/home/alx/game-sandbox-arte-estilos/games/blunder/src/estilos/maqueta/modelos.ts",
+    "/home/alx/game-sandbox-arte-estilos/games/blunder/src/estilos/maqueta/css.ts"
+  ],
+  "capturas": [
+    "/home/alx/blunder-arte-out/maqueta/01-lucha-alfil.png",
+    "/home/alx/blunder-arte-out/maqueta/02-lucha-caballo.png",
+    "/home/alx/blunder-arte-out/maqueta/03-dama-entra.png",
+    "/home/alx/blunder-arte-out/maqueta/03b-dama-embestida.png",
+    "/home/alx/blunder-arte-out/maqueta/04-elenco.png",
+    "/home/alx/blunder-arte-out/maqueta/04a-fila-1.png",
+    "/home/alx/blunder-arte-out/maqueta/04b-fila-2.png",
+    "/home/alx/blunder-arte-out/maqueta/04c-fila-3.png",
+    "/home/alx/blunder-arte-out/maqueta/05-sala-entera.png",
+    "/home/alx/blunder-arte-out/maqueta/06-sala-limpia.png",
+    "/home/alx/blunder-arte-out/maqueta/07-titulo.png",
+    "/home/alx/blunder-arte-out/maqueta/08-tel-lucha.png",
+    "/home/alx/blunder-arte-out/maqueta/11a-hoja1.png",
+    "/home/alx/blunder-arte-out/maqueta/11b-hoja2.png",
+    "/home/alx/blunder-arte-out/maqueta/11c-hoja3.png",
+    "/home/alx/blunder-arte-out/maqueta/11d-hoja4.png",
+    "/home/alx/blunder-arte-out/maqueta/11e-hoja5.png",
+    "/home/alx/blunder-arte-out/maqueta/11f-hoja6.png",
+    "/home/alx/blunder-arte-out/maqueta/perf.json",
+    "/home/alx/blunder-arte-out/maqueta/texto.json"
+  ],
+  "logo_hud": "Logo BLUNDER! en sans pesada (Arial Black / Helvetica) color #d9efe9 con extrusión diagonal de cinco escalones (#0f5560 hasta #051f24, como letras de cartel de maqueta) y un halo cian tenue; el «!» en carmesí apagado #b5404f (nunca el ROJO de señal); debajo, una tira de damero teal de 12 px (#143a40 / #1e5059) que hace de piso pintado. HUD de monitor de clínica: barras, mesa y evaluación en fondos teal-negro con bordes #66c0c6 al 30–40 % y esquinas de 2–4 px, avisos con borde del color de su señal, tarjetas #05171b, botón principal claro (#d3ece6 sobre #03171a) y acento ámbar #f0a830 en títulos y selecciones (el mismo del héroe). Solo se cambió color, borde, fondo y sombra; ninguna fuente, tamaño ni lugar: texto 0 fallas.",
+  "ganchos_nuevos": [
+    "Un gancho de calidad: algo como calidad(v, 'movil' | 'escritorio') (o que View exponga si está en modo compacto) para elegir sombra, viñeta o post-proceso sin adivinar con innerHeight/innerWidth dentro de luces().",
+    "Que foeModel marque como estática (por ejemplo userData.estatico) lo que no anima la pose, para que un estilo pueda fundir mallas sin la heurística de «hijo directo del grupo sin rol» (la corona de la Dama y las púas del Erizo quedan fuera o dentro según su estructura).",
+    "Opcional: que mat() reciba el id de la pieza además del rol, para pintar a cada pieza con su propio matiz sin tener que adivinarlo desde el color gris original."
+  ],
+  "riesgos": [
+    "Si más adelante se agregan señales o calcos con alfa menor que 0,2 (rellenos suaves), el ROJO y el CELESTE sobre el teal se vuelven los más difíciles de leer; conviene medirlos de nuevo con la herramienta de legibilidad.",
+    "El piso depende de que los calcos sigan siendo MeshBasic sin tonemapping: si otro cambio global activa tonemapping o paleta, los colores de señal dejarían de llegar exactos.",
+    "La fusión de mallas de las piezas hornea el color del material en los vértices: render.ts cambia body[1].color en el Caparazón (solo la cúpula, que sigue suelta y por eso funciona); si otro cambio de render.ts recolorea el material de un cuerpo fundido, no se vería.",
+    "Un piso con tono teal y un fondo teal-negro dejan poco margen si el acto 3 (Sanatorio) sube la luminosidad; el rango estrecho de valores es lo que sostiene la legibilidad.",
+    "La sombra de 512 y la viñeta apagada en teléfono se deciden al construir la vista: si el teléfono gira de acostado a parado en plena partida, la configuración no se recalcula.",
+    "Toda la decoración es procedural: lo que se vea más rico (camillas con sábana, cuadros, puertas con ventanilla) cuesta más código de geometría, no arte hecho a mano."
+  ],
+  "texto_auditoria": "0 fallas, 110 situaciones (55 por pantalla), consola limpia. Máximos idénticos a los del gris porque solo se cambió color, borde, fondo y sombra: escritorio permanente 1,41 %, partida anotada 2,3 %, aviso 1,20 %, sello 5,35 % con 600 ms en la zona; teléfono permanente 2,39 %, partida anotada derecha 4,26 % e izquierda 6,43 %, aviso 2,34 %, sello 5,48 % con 750 ms. Salida: /home/alx/blunder-arte-out/maqueta/texto.json y la carpeta texto/."
+}

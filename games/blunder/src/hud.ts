@@ -3,18 +3,29 @@
 // ¡PROMOCIÓN!, ¡JAQUE!) y, en el lienzo 2D de encima, barras de las piezas, números de daño, flechas a lo que queda
 // fuera y lo del Alfil: la pieza fijada, el tiempo lento (viñeta), la ventana del parry y la elección de la contra.
 // F3: acto y sala, la barra de la Dama (vida, fase, enroque), la ficha de ENROQUE, los élites y la cuenta del Brote.
+// TEXTO EN PANTALLA: tiene presupuesto (docs/superpowers/arte/PRESUPUESTO-TEXTO.md; se mide con la escena 10 de
+// tools/arte-shots.cjs). La cámara sigue al héroe: el centro es suyo. Avisos (toast) abajo, FUERA de la zona de juego, de a
+// dos líneas de ≤ 44 caracteres con la palabra clave en el color de su señal; el sello pega en el centro, sube a la banda de
+// arriba y se va; los números del lienzo son breves, chicos y sin caja. Letra mínima 11 px (salvo la partida anotada, cuyo
+// tamaño elige el jugador en AJUSTES).
 import type { Cfg } from './sim/params.ts';
 import { A, HZ, type State, type Note, type Ev, type Foe, type Cls } from './sim/state.ts';
 import { active, anchorAt, NAME, qteF } from './sim/combat.ts';
 import { PRIZE_NAME } from './sim/run.ts';
 import { jaqueReady } from './sim/hero.ts';
-import { visible as touchShown } from './touch.ts';
+import { visible as touchShown, layout as touchLayout } from './touch.ts';
 import { onTable } from './sim/director.ts';
 import { ui, S, saveUi } from './settings.ts';
 
 const $ = (id: string) => document.getElementById(id)!;
 const esc = (t: string) => t.replace(/[&<>]/g, c => c === '&' ? '&amp;' : c === '<' ? '&lt;' : '&gt;');
 const ANN_CLS: Record<string, string> = { '!!': 'a2', '!': 'a1', '?': 'q1', '??': 'q2' };
+// Cuánto vive un sello en pantalla (la animación `stamp` de index.html dura lo mismo)
+const STAMP_MS = 1900;
+// El tono de un aviso (toast): el color de la señal del juego a la que se refiere. Pinta el borde de la caja y las palabras
+// que van entre dobles corchetes ([[MORADO]]). BLANCO se para o se corta, ROJO se evita, MORADO agarra, DORADO es
+// oportunidad, ROTO es postura en cero, CELESTE es la Calma, NARANJA es fuego (FRENESÍ), AZUL el campo del Ancla.
+export type Tono = '' | 'blanco' | 'rojo' | 'morado' | 'dorado' | 'roto' | 'celeste' | 'naranja' | 'azul';
 
 // Una línea de la partida anotada en HTML (tu pieza: ♗ el Alfil, ♘ el Caballo; ♚ el Contrincante)
 export function noteHtml(n: Note, why = false, cls: Cls = 'alfil') {
@@ -35,22 +46,25 @@ export function worstNote(notes: Note[]): Note | null {
   return best;
 }
 
-type Float = { x: number, y: number, h: number, txt: string, col: string, t: number, big: boolean };
+type Float = { x: number, y: number, h: number, txt: string, col: string, t: number, big: boolean, dy?: number };
 type View = { project(x: number, h: number, y: number): [number, number] };
 
 export class Hud {
   hp = $('hp') as HTMLElement; hpTxt = $('hptxt'); calma = $('calma') as HTMLElement; free = $('free');
   evalFill = $('evalfill') as HTMLElement; evalTxt = $('evaltxt'); evalBox = $('eval');
   table = $('table'); notes = $('notes'); list = $('notelist'); ticker = $('ticker'); stamp = $('stamp'); toastEl = $('toast');
-  blunder = $('blunderbar'); read = $('read'); room = 0;
+  blunder = $('blunderbar'); read = $('read'); topc = $('topc'); room = 0;
   floats: Float[] = [];
   lastNote: Note | null = null; lastLen = 0; dirty = true; tickT = 0; stampT = 0; toastT = 0;
-  playing = false;
+  playing = false; tableHtml = '';
   seen = new Set<string>(); // los avisos que salen una sola vez por visita
   boss = $('boss'); bossHp = $('bosshp') as HTMLElement; bossPh = $('bossph'); bossTxt = $('bosstxt'); token = $('token');
 
   constructor() {
     $('notehead').onclick = () => { S.folded = !S.folded; saveUi(); this.layout(); };
+    // body.compact: pantalla chica (el teléfono acostado): textos más cortos (CSS de index.html, .l largo / .s corto)
+    const compact = () => document.body.classList.toggle('compact', innerHeight < 520 || innerWidth < 600);
+    addEventListener('resize', compact), compact();
     this.layout();
   }
 
@@ -71,15 +85,42 @@ export class Hud {
   setPlaying(on: boolean) { this.playing = on; $('hud').hidden = !on; this.layout(); if (!on) this.ticker.hidden = true; }
   newRoom(room: number) { this.room = room; if (ui.NOTE_FOLD) S.folded = true; this.floats = [], this.stampT = 0, this.stamp.hidden = true; this.layout(); }
 
-  toast(msg: string, secs = 2.4) {
-    this.toastEl.textContent = msg, this.toastEl.hidden = false;
+  // Un aviso: abajo al centro, fuera de la zona de juego. Máximo 2 líneas de ≤ 44 caracteres (\n corta); lo que va entre
+  // dobles corchetes toma el color de `tono` (la señal del juego a la que se refiere)
+  toast(msg: string, secs = 2.4, tono: Tono = '') {
+    const el = this.toastEl;
+    el.innerHTML = esc(msg).replace(/\[\[(.+?)\]\]/g, '<b class="tg">$1</b>');
+    el.dataset.tono = tono, el.hidden = false, el.classList.remove('out');
+    // En el teléfono el aviso cabe entre el joystick y los botones (la geometría real de touch.ts, con los tamaños del jugador)
+    if (touchShown()) {
+      const L = touchLayout(), bt = [L.atk, L.guard, L.dodge, L.take], lefty = ui.LEFTY > 0.5;
+      const lo = lefty ? Math.max(...bt.map(b => b.x + b.r)) + 8 : L.stick.x + L.stick.r + 8;
+      const hi = lefty ? L.stick.x - L.stick.r - 8 : Math.min(...bt.map(b => b.x - b.r)) - 8;
+      el.style.left = `${lo}px`, el.style.right = `${innerWidth - hi}px`, el.style.maxWidth = `${Math.max(120, hi - lo)}px`;
+    } else el.style.left = el.style.right = el.style.maxWidth = '';
+    el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
     this.toastT = performance.now() + secs * 1000;
   }
+  // Dónde descansa el sello (justo bajo lo fijo del centro de arriba, que puede crecer con la barra del blunder o una lectura: se
+  // vuelve a medir mientras el sello está a la vista) y cuánto cae el golpe: al 22 % de la altura, al 15 % en la pantalla
+  // chica (ahí el héroe queda más arriba y el rótulo no tiene que pisarlo)
+  private stampRest = -1;
+  private stampPos() {
+    const rest = Math.round(this.topc.getBoundingClientRect().bottom) + 9;
+    if (rest === this.stampRest) return;
+    this.stampRest = rest;
+    this.stamp.style.setProperty('--rest', `${rest}px`);
+    this.stamp.style.setProperty('--dy', `${Math.max(0, Math.round(innerHeight * (document.body.classList.contains('compact') ? 0.15 : 0.22) - rest))}px`);
+  }
+  // El sello: pega en el centro (el golpe de entrada), enseguida queda semitransparente, sube a la banda de arriba (justo
+  // debajo de lo fijo del HUD: fuera de la zona de juego) y se va. Pasa menos de 1,2 s por la zona; la animación está en
+  // index.html (@keyframes stamp) con --rest (dónde descansa) y --dy (cuánto cae el golpe más abajo)
   bigStamp(title: string, sub: string, cls: string) {
     this.stamp.innerHTML = `<b>${esc(title)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}`;
     this.stamp.className = cls, this.stamp.hidden = false;
+    this.stampRest = -1, this.stampPos();
     this.stamp.style.animation = 'none'; void this.stamp.offsetWidth; this.stamp.style.animation = '';
-    this.stampT = performance.now() + 1900;
+    this.stampT = performance.now() + STAMP_MS;
   }
 
   onEvents(s: State, evs: Ev[]) {
@@ -94,12 +135,12 @@ export class Hud {
         case 'harden': this.float(x, y, 2, 'SE CIERRA ??', '#8d939e', false); break;
         case 'bloom': this.float(x, y, 2.2, 'FLORECIÓ', '#d07aa6', true); break;
         case 'reflect': this.float(x, y, 1.4, 'DEVUELTO', '#f2c14e', false); break;
-        case 'blunder': this.bigStamp('BLUNDER??', e.kind === 'colgada' ? 'dejó una pieza colgada: capturala' : 'dejó caer la corona: llevala a la casilla', 'st-blunder'); break;
+        case 'blunder': this.bigStamp('BLUNDER??', e.kind === 'colgada' ? 'pieza colgada: capturala' : 'cayó la corona: llevala a la casilla', 'st-blunder'); break;
         case 'capture': this.bigStamp('¡CAPTURA! !!', `+${e.heal} de vida`, 'st-good'); break;
         case 'promo': this.bigStamp('¡PROMOCIÓN! !!', `+${e.heal} de vida · −${e.cut} de material`, 'st-good'); break;
-        case 'escape': this.toast('La pieza colgada se escapó ?'); break;
-        case 'crownLost': this.toast('La corona se perdió ?'); break;
-        case 'calma': this.toast(touchShown() ? 'Calma llena: JAQUE listo' : 'Calma llena: JAQUE listo (E)'); break;
+        case 'escape': this.toast('La pieza colgada se escapó ?', 2.4, 'dorado'); break;
+        case 'crownLost': this.toast('La corona se perdió ?', 2.4, 'dorado'); break;
+        case 'calma': this.toast(touchShown() ? 'Calma llena: [[JAQUE]] listo' : 'Calma llena: [[JAQUE]] listo (E)', 2.4, 'dorado'); break;
         // El Alfil: la contra elegida, el DESPEJE, el JAQUE
         case 'counter': this.float(x, y, 2.3, e.kind === 'clavada' ? 'CLAVADA !' : e.kind === 'desvio' ? 'DESVÍO !' : 'CONTRA', e.kind === 'contra' ? '#c9cdd4' : '#7fd8ff', e.kind !== 'contra'); break;
         case 'diagCut': this.float(x, y, 2.3, (e.n as number) > 0 ? `DIAGONAL ×${(e.n as number) + 1}` : 'DIAGONAL !', '#7fd8ff', true); break;
@@ -115,37 +156,41 @@ export class Hud {
         case 'slip': this.float(x, y, 2, 'SE ZAFA ?', '#ffb14e', false); break;
         case 'impact': this.float(x, y, 2.2, '¡LANZADO!', '#f2c14e', true); break;
         case 'flip': this.float(x, y, 2, 'DADO VUELTA', '#f4f1e8', true); break;
-        case 'tear': this.float(x, y, 2, e.kind === 'ancla' ? 'CADENA ARRANCADA' : 'DESGARRO', '#f4f1e8', true); break;
+        case 'tear': this.float(x, y, 2, e.kind === 'ancla' ? 'ARRANCADA' : 'DESGARRO', '#f4f1e8', true); break;
         case 'rip': this.float(x, y, 2, e.chain ? 'CADENA !!' : 'DESGARRO !', '#f2c14e', true); break;
-        case 'swat': this.float(x, y, 1.4, 'ROTO EN EL AIRE', '#f4f1e8', false); break;
-        case 'anchored': this.float(x, y, 2, 'ANCLADO', '#9fb4ff', true); this.toast(s.hero.cls === 'caballo' ? 'En el campo del Ancla no hay SALTO: salí o rompela' : 'En el campo del Ancla no hay DIAGONAL: elegí CLAVADA o DESVÍO'); break;
-        case 'frenzyReady': this.toast('FRENESÍ listo: E / FRENESÍ'); break;
+        case 'swat': this.float(x, y, 1.4, 'ROTO AL VUELO', '#f4f1e8', false); break;
+        case 'anchored': this.float(x, y, 2, 'ANCLADO', '#9fb4ff', true); this.toast(s.hero.cls === 'caballo' ? '[[ANCLA]]: sin SALTO en su campo.\nSalí o rompela.' : '[[ANCLA]]: sin DIAGONAL en su campo.\nElegí CLAVADA o DESVÍO.', 2.8, 'azul'); break;
+        case 'frenzyReady': this.toast(touchShown() ? '[[FRENESÍ]] listo' : '[[FRENESÍ]] listo (E)', 2.4, 'naranja'); break;
         // Las contras del Alfil
         case 'feint': this.float(x, y, 1.9, 'AMAGO', '#d6c8ff', false); break;
         case 'fooled': this.float(x, y, 2.2, 'TE LO COMISTE ?', '#ff8a80', true); break;
         case 'chain': this.float(x, y, 2.2, 'OTRO HACHAZO', '#ff8a80', false); break;
         case 'swatted': this.float(x, y, 1.3, 'APARTADO', '#c9cdd4', false); break;
-        case 'frenzy': this.bigStamp('¡FRENESÍ!', 'sin Hambre, comés el doble y saltás sin recarga', 'st-frenzy'); break;
-        case 'reading': this.toast(`El Contrincante te lee: ${e.txt} → ${NAME[e.kind as keyof typeof NAME]}`, 3.2); break;
+        case 'frenzy': this.bigStamp('¡FRENESÍ!', 'comés ×2 y saltás sin recarga', 'st-frenzy'); break;
+        case 'reading': this.toast(`${e.txt}\n[[TE LEE]] → ${NAME[e.kind as keyof typeof NAME]}`, 3.2); break;
         case 'jugada': this.banner(e.id === 'dama' ? `♛ ${e.name}` : `♚ ${e.name} (${e.cost})`); break;
         // F3: el nivel 1, los élites, el enroque y la Dama
-        case 'shield': this.float(x, y, 2, 'ESCUDO', '#c9cdd4', false); if (!this.seen.has('shield')) this.seen.add('shield'), this.toast('El Escudero para todo lo de frente: rodealo o rompele la postura', 3); break;
-        case 'grabbed': this.float(x, y, 2.2, 'AGARRADO ??', '#c89bff', true); if (!this.seen.has('grab')) this.seen.add('grab'), this.toast('Lo MORADO no se para: pegale mientras avisa (o salí)', 3.2); break;
+        case 'shield': this.float(x, y, 2, 'ESCUDO', '#c9cdd4', false); if (!this.seen.has('shield')) this.seen.add('shield'), this.toast('[[ESCUDERO]] frena lo de frente.\nRodealo o rompele la postura.', 3, 'blanco'); break;
+        case 'grabbed': this.float(x, y, 2.2, 'AGARRADO ??', '#c89bff', true); if (!this.seen.has('grab')) this.seen.add('grab'), this.toast('Lo [[MORADO]] no se para.\nPegale mientras avisa, o salí.', 3.2, 'morado'); break;
         case 'drum': this.float(x, y, 2.4, 'REDOBLE', '#ffb14e', false); break;
         case 'douse': this.float(x, y, 1.6, 'SE APAGÓ', '#c9cdd4', false); break;
         case 'elite': this.float(x, y, 2.6, `ÉLITE · ${String(e.afijo).toUpperCase()}`, '#f2c14e', true); break;
-        case 'enroqueElite': this.toast('Un élite guarda la ficha de ENROQUE: matalo y es tuya', 3.4); break;
-        case 'enroqueGot': this.bigStamp('♜ FICHA DE ENROQUE', 'la próxima vez que mueras, te salva', 'st-good'); break;
+        case 'enroqueElite': this.toast('Élite con ficha de [[ENROQUE]]:\nmatalo y es tuya.', 3.4, 'dorado'); break;
+        case 'enroqueGot': this.bigStamp('♜ FICHA DE ENROQUE', 'la próxima muerte te salva', 'st-good'); break;
         case 'castle': this.bigStamp('¡ENROQUE!', 'a una esquina, con media vida', 'st-good'); break;
-        case 'phase': this.bigStamp(e.ph === 2 ? 'MEDIO JUEGO' : 'FINAL', e.ph === 2 ? 'la Dama enroca: la embestida rebota y entran piezas' : 'la Dama enroca: agarre MORADO y entran tus contras', 'st-blunder'); break;
+        case 'phase': this.bigStamp(e.ph === 2 ? 'MEDIO JUEGO' : 'FINAL', e.ph === 2 ? 'la embestida rebota; entran piezas' : 'agarre MORADO; entran tus contras', 'st-blunder'); break;
       }
     }
   }
   private bannerEl = $('banner'); private bannerT = 0;
   private banner(txt: string) { this.bannerEl.textContent = txt; this.bannerEl.hidden = false; this.bannerT = performance.now() + 1800; }
   private float(x: number, y: number, h: number, txt: string, col: string, big: boolean) {
+    // sin repetidos: el mismo texto cerca y recién salido no se vuelve a dibujar (ni 5 «PARRY !» juntos)
+    if (this.floats.some(f => f.txt === txt && f.t < 0.35 && Math.hypot(f.x - x, f.y - y) < 0.9)) return;
+    // y los que salen juntos y pegados se escalonan hacia arriba (hasta 3), para que no queden uno encima de otro
+    h += Math.min(3, this.floats.filter(f => f.t < 0.5 && Math.hypot(f.x - x, f.y - y) < 1).length) * 0.4;
     this.floats.push({ x: x + (Math.random() - 0.5) * 0.4, y, h, txt, col, t: 0, big });
-    if (this.floats.length > 40) this.floats.shift();
+    if (this.floats.length > 24) this.floats.shift();
   }
 
   update(s: State, c: Cfg) {
@@ -162,7 +207,7 @@ export class Hud {
     // El Hambre: la barra late cuando se está consumiendo y hace rato que no comés
     this.hp.classList.toggle('hunger', C && !fz && !s.over && s.t - p.fedT > 2.5 * HZ && (s.foes.some(active) || s.marks.length > 0));
     this.free.className = C ? 'fr' : jr ? 'full' : '';
-    this.free.textContent = p.carry ? (C ? '♛ LLEVÁS LA CORONA: solo SALTO' : '♛ LLEVÁS LA CORONA: sin GOLPE ni JAQUE') :
+    this.free.textContent = p.carry ? (C ? '♛ CORONA: solo SALTO' : '♛ CORONA: sin GOLPE ni JAQUE') :
       C ? (fz ? `FRENESÍ ${((p.frenzyT - s.t) / HZ).toFixed(1)} s` : p.frenzy >= 1 ? 'FRENESÍ LISTO' : '') :
       jr ? 'JAQUE LISTO' : p.bt ? 'TIEMPO LENTO' : '';
     // Evaluación: blancas abajo, como la barra de los motores de ajedrez (+ = vas ganando)
@@ -171,8 +216,11 @@ export class Hud {
     this.evalTxt.textContent = (e >= 0 ? '+' : '') + e.toFixed(1);
     this.evalBox.classList.toggle('behind', e <= c.BEHIND_E);
     const fi = d.fiado ? ` · <em>FIADO ${d.fiado}</em>` : '';
-    const r = s.run, where = r.kind === 'jefe' ? `ACTO ${r.act + 1} · LA DAMA` : `ACTO ${r.act + 1} · SALA ${r.n}/${c.ACT_ROOMS}${r.kind === 'sala' ? '' : ` · ${PRIZE_NAME[r.kind]}`}`;
-    this.table.innerHTML = `${where} · MESA ${onTable(s)}/${d.table} · RESERVA ${Math.max(0, d.bank)}${fi}`;
+    // La mesa: en el teléfono (body.compact) las palabras largas se abrevian (A1 · S4/6 · MESA 10/13 · RES 5)
+    const r = s.run, prize = r.kind === 'sala' || r.kind === 'jefe' ? '' : ` · ${PRIZE_NAME[r.kind]}`;
+    const tbl = `<span class="l">ACTO ${r.act + 1} · ${r.kind === 'jefe' ? 'LA DAMA' : `SALA ${r.n}/${c.ACT_ROOMS}${prize}`}</span><span class="s">A${r.act + 1} · ${r.kind === 'jefe' ? 'LA DAMA' : `S${r.n}/${c.ACT_ROOMS}${prize}`}</span>` +
+      ` · MESA ${onTable(s)}/${d.table} · <span class="l">RESERVA</span><span class="s">RES</span> ${Math.max(0, d.bank)}${fi}`;
+    if (tbl !== this.tableHtml) this.table.innerHTML = this.tableHtml = tbl;
     // La Dama: vida, fase y si está enrocando (invulnerable)
     const dm = d.boss >= 0 ? s.foes.find(f => f.id === d.boss && f.st !== 'dead') : undefined;
     this.boss.hidden = !dm;
@@ -184,14 +232,14 @@ export class Hud {
     }
     this.token.hidden = !(r.enroque > 0);
     this.read.hidden = !d.counter;
-    if (d.counter) this.read.textContent = `te lee: ${d.reading} → ${NAME[d.counter]}`;
+    if (d.counter) this.read.innerHTML = `<span class="l">te lee: ${esc(d.reading)} → ${NAME[d.counter]}</span><span class="s">te lee → ${NAME[d.counter]}</span>`;
     // El blunder en juego: cuánto le queda
     const b = d.blunder;
     if (b && !s.over) {
       const left = Math.max(0, (b.until - s.t) / HZ);
       this.blunder.hidden = false;
-      this.blunder.innerHTML = b.kind === 'colgada' ? `PIEZA COLGADA · se escapa en ${left.toFixed(0)} s` :
-        (s.crown?.carried ? `♛ A LA CASILLA DE PROMOCIÓN · ${left.toFixed(0)} s` : `♛ CORONA EN EL PISO · ${left.toFixed(0)} s`);
+      this.blunder.innerHTML = b.kind === 'colgada' ? `PIEZA COLGADA · ${left.toFixed(0)} s` :
+        (s.crown?.carried ? `♛ A LA CASILLA · ${left.toFixed(0)} s` : `♛ CORONA EN EL PISO · ${left.toFixed(0)} s`);
     } else this.blunder.hidden = true;
     // Partida anotada
     const last = s.notes[s.notes.length - 1] ?? null;
@@ -207,7 +255,8 @@ export class Hud {
       }
     }
     if (now > this.tickT) this.ticker.hidden = true;
-    if (now > this.stampT) this.stamp.hidden = true;
+    if (now > this.stampT) this.stamp.hidden = true; else if (!this.stamp.hidden) this.stampPos();
+    this.toastEl.classList.toggle('out', now > this.toastT - 350); // se esfuma los últimos 0,35 s
     if (now > this.toastT) this.toastEl.hidden = true;
     if (now > this.bannerT) this.bannerEl.hidden = true;
   }
@@ -245,13 +294,32 @@ export class Hud {
       g.font = 'bold 14px ui-monospace, monospace';
       g.fillText(glyph, ax - Math.cos(ang) * 12, ay - Math.sin(ang) * 12);
     }
-    // Números que suben
+    // Números que suben: chicos, breves y sin caja; en pantallas chicas bajan a 11 px (los grandes a 13)
+    // Cada número, al salir, se corre hacia arriba hasta no pisar a los que ya están (dy queda fijo: así no saltan después), y
+    // ninguno pasa por encima de lo fijo del centro de arriba (mesa, lectura, jugada, barra de la Dama): una pieza pegada al
+    // borde de arriba deja sus números justo debajo de eso, apilados (si no, caen todos en la misma línea y no se leen)
+    const k = Math.min(1, Math.min(W, H) / 600);
+    const tb = this.floats.length ? this.topc.getBoundingClientRect() : null;
+    const puestos: { x0: number, x1: number, y: number, fs: number }[] = [];
+    const pisa = (x0: number, x1: number, y: number, fs: number) => puestos.find(q => x0 < q.x1 && x1 > q.x0 && Math.abs(y - q.y) < (fs + q.fs) / 2);
     this.floats = this.floats.filter(f => {
       f.t += dt;
       if (f.t > 0.9) return false;
-      const [px, py] = view.project(f.x, f.h + f.t * 1.4, f.y);
+      const [px, py0] = view.project(f.x, f.h + f.t * 1.4, f.y);
+      const fs = Math.round(f.big ? Math.max(13, 17 * k) : Math.max(11, 13 * k));
       g.globalAlpha = Math.min(1, (0.9 - f.t) * 3);
-      g.font = `bold ${f.big ? 17 : 13}px ui-monospace, monospace`;
+      g.font = `bold ${fs}px ui-monospace, monospace`;
+      const hw = g.measureText(f.txt).width / 2, tope = tb ? tb.bottom + fs / 2 + 3 : 0;
+      if (f.dy === undefined) {
+        f.dy = 0;
+        for (let n = 0; n < 14 && pisa(px - hw, px + hw, py0 + f.dy, fs); n++) f.dy -= fs + 1;
+      }
+      let py = py0 + f.dy;
+      if (tb && py < tope && px + hw > tb.left - 6 && px - hw < tb.right + 6) {
+        py = tope;
+        for (let n = 0, q; n < 14 && (q = pisa(px - hw, px + hw, py, fs)); n++) py = q.y + (fs + q.fs) / 2 + 1;
+      }
+      puestos.push({ x0: px - hw, x1: px + hw, y: py, fs });
       g.lineWidth = 3, g.strokeStyle = '#000c';
       g.strokeText(f.txt, px, py);
       g.fillStyle = f.col;
@@ -315,7 +383,7 @@ export class Hud {
     }
     // El élite: su afijo (la ficha de enroque, con la torre)
     if (f.elite) {
-      g.font = 'bold 10px ui-monospace, monospace';
+      g.font = 'bold 11px ui-monospace, monospace';
       g.fillStyle = '#f2c14e';
       g.fillText(`${s.run.elite === f.id ? '♜ ' : ''}${f.elite.toUpperCase()}`, x, y - (f.st === 'roto' || f.st === 'open' ? 19 : 7));
     }

@@ -35,7 +35,7 @@ const ICON_EXIT = corners('<path d="M8 3v5H3M17 8h-5V3M12 17v-5h5M3 12h5v5"/>');
 export function initFullscreen(btn: HTMLButtonElement, toast: (m: string) => void) {
   const sync = () => { btn.innerHTML = isFs() ? ICON_EXIT : ICON_ENTER; btn.title = isFs() ? 'salir de pantalla completa' : 'pantalla completa'; };
   btn.onclick = () => {
-    if (!fsSupported()) { toast('Este navegador no deja: agregá la página a la pantalla de inicio (Compartir → Agregar a inicio) para jugar sin barras.'); return; }
+    if (!fsSupported()) { toast('Sin pantalla completa acá. Probá:\nCompartir → Agregar a inicio.'); return; }
     void toggleFs();
   };
   document.addEventListener('fullscreenchange', sync);
