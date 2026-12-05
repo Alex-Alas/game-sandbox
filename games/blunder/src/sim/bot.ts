@@ -6,8 +6,9 @@
 // del estado.
 import type { Cfg } from './params.ts';
 import { A, NO_INPUT, type State, type Input, type Foe, type Cls, type Btn } from './state.ts';
-import { KINDS, windF, isRed, isFeint } from './foes.ts';
+import { KINDS, windF, isRed, isFeint, isPurple } from './foes.ts';
 import { MASS, anchorAt, dist, grounded, inFront } from './combat.ts';
+import { DAMA, charging } from './boss.ts';
 import { COMBO, SHOVE_ST, autoAim, jaqueReady, jaqueTargets, takeTarget } from './hero.ts';
 import { jumpF, jumpTarget } from './caballo.ts';
 import { segClear, W, H } from './arena.ts';
@@ -48,6 +49,20 @@ function pricks(s: State, ax: number, ay: number, reach: number, arc: number): b
     return d <= reach + f.r + 0.3 && (d < 0.3 || (dx * ax + dy * ay) / d >= cosA);
   });
 }
+// La embestida de la Dama: si el héroe está en la línea, en cuántos cuadros llega y hacia dónde salir de costado
+function chargeLine(s: State, c: Cfg, f: Foe): [number, number, number] | null {
+  const p = s.hero, lx = f.tx - f.x, ly = f.ty - f.y, L = Math.hypot(lx, ly) || 1, ux = lx / L, uy = ly / L;
+  const rx = p.x - f.x, ry = p.y - f.y, u = Math.max(0, Math.min(L + 0.5, rx * ux + ry * uy)), side = rx * uy - ry * ux;
+  const off = Math.abs(side);
+  if (rx * ux + ry * uy < -1 || rx * ux + ry * uy > L + f.r + p.r || off > f.r + p.r + 0.6) return null;
+  const rem = f.st === 'act' ? 0 : windF(c, f) - (s.t - f.stT);
+  let nx = side >= 0 ? uy : -uy, ny = side >= 0 ? -ux : ux;
+  // de costado hacia donde hay lugar (la sala es chica)
+  if (p.x + nx * 2.5 < 1 || p.x + nx * 2.5 > W - 1 || p.y + ny * 2.5 < 1 || p.y + ny * 2.5 > H - 1) nx = -nx, ny = -ny;
+  return [rem + 1 + Math.floor(Math.max(0, u - f.r - p.r) / DAMA.charge.v * 60), nx, ny];
+}
+// El fuego del Brasero bajo los pies
+const fireAt = (s: State) => s.fires.find(fi => dist(fi.x, fi.y, s.hero.x, s.hero.y) < fi.r + s.hero.r) ?? null;
 // Un punto para rodearlo hacia su espalda: sobre un círculo de radio rr, girando hasta 1,2 rad por vez
 function flank(f: Foe, x: number, y: number, rr: number): [number, number] {
   const a = Math.atan2(y - f.y, x - f.x), b = Math.atan2(-f.dy, -f.dx);
@@ -84,20 +99,31 @@ function alfilBot(policy: Policy) {
 
     // Amenazas: golpes por llegar (en cuántos cuadros pegan), morteros por caer, tiros que vienen
     let parryIn = 99, red: Foe | null = null, redIn = 99, soon = false;
+    let line: [number, number, number] | null = null, purple: Foe | null = null, purpleIn = 99;
     for (const f of s.foes) {
       if (!grounded(f) || (f.st !== 'wind' && !(f.st === 'act' && !f.hitDone))) continue;
       const d = KINDS[f.kind];
       if (!d.melee && !d.lunge) continue;
+      if (charging(f)) { // la embestida de la Dama: salir de la línea de costado
+        const l = chargeLine(s, c, f);
+        if (l && (!line || l[0] < line[0])) line = l;
+        if (l && l[0] < 50) soon = true;
+        continue;
+      }
       const fd = dist(f.x, f.y, p.x, p.y);
-      const reach = d.melee ? d.melee.reach : d.lunge!.len + 0.6;
+      const reach = f.kind === 'dama' && f.wn === 3 ? DAMA.grab.reach : d.melee ? d.melee.reach : d.lunge!.len + 0.6;
       if (fd > reach + p.r + 0.6) continue;
       const rem = f.st === 'act' ? 0 : windF(c, f) - (t - f.stT);
       const travel = d.lunge ? Math.max(0, (fd - f.r - p.r - 0.15) / (d.lunge.len / d.lunge.act) * 60) : 0;
       const hitIn = rem + 1 + Math.floor(travel);
       if (hitIn < 24) soon = true;
-      if (isRed(f)) { if (hitIn < redIn) redIn = hitIn, red = f; if (hitIn < 50) soon = true; } // lo ROJO: dejar de pegar ya y salir
+      if (smart && isPurple(f)) { if (hitIn < purpleIn) purpleIn = hitIn, purple = f; } // lo MORADO: cortarlo pegándole o salir
+      else if (isRed(f)) { if (hitIn < redIn) redIn = hitIn, red = f; if (hitIn < 50) soon = true; } // lo ROJO: dejar de pegar ya y salir
       else if (!(smart && isFeint(f)) && hitIn < parryIn) parryIn = hitIn; // el experto no muerde el amago (los de un verbo, sí)
     }
+    // lo MORADO que no llega a cortar: como lo ROJO
+    const cutPurple = !!purple && purpleIn > COMBO[0].st + 3 && dist(purple.x, purple.y, p.x, p.y) <= c.ATK_REACH + c.LUNGE_MAX + purple.r && !p.carry;
+    if (purple && !cutPurple && purpleIn < redIn) red = purple, redIn = purpleIn;
     let shell: [number, number] | null = null;
     for (const sh of s.shells) if (dist(sh.x, sh.y, p.x, p.y) < sh.r + p.r + 0.4) { shell = [sh.x, sh.y]; if (sh.land - t < 40) soon = true; }
     for (const b of s.bolts) {
@@ -124,6 +150,8 @@ function alfilBot(policy: Policy) {
           if (f.kind === 'brote') sc -= 6;
           if (f.st === 'roto' || f.st === 'open') sc -= 8;
           if (f.kind === 'tirador' || f.kind === 'morterista') sc -= 2;
+          if (f.kind === 'tambor') sc -= 5; // el que potencia a las demás, primero
+          if (f.kind === 'brasero') sc -= 3;
         }
         if (sc < best) best = sc, target = f;
       }
@@ -137,14 +165,23 @@ function alfilBot(policy: Policy) {
     }
     // Lo ROJO: salir caminando de su alcance (si no hay DESPEJE con qué cortarlo) y de los círculos de mortero
     if (red && redIn < 40) { const [ax, ay] = norm(p.x - red.x, p.y - red.y); goal = [p.x + ax * 3, p.y + ay * 3]; }
+    const fi = smart ? fireAt(s) : null;
+    if (fi && !shell) { const [ax, ay] = norm(p.x - fi.x + 0.01, p.y - fi.y); goal = [p.x + ax * 3, p.y + ay * 3]; } // salir del fuego
     if (shell) { // afuera del círculo (si cayó justo encima, hacia el centro de la sala)
       let [ax, ay] = norm(p.x - shell[0], p.y - shell[1]);
       if (!ax && !ay) [ax, ay] = norm(W / 2 - p.x + 0.1, H / 2 - p.y);
       goal = [p.x + ax * 3, p.y + ay * 3];
     }
+    if (line && line[0] < 60) goal = [p.x + line[1] * 3, p.y + line[2] * 3]; // la embestida: de costado, ya
     if (goal) [inp.mx, inp.my] = steer(s, goal[0], goal[1]);
 
     // Botones (cada aprieto necesita el botón suelto el cuadro anterior)
+    // Lo MORADO se corta con un GOLPE mientras avisa (la GUARDIA no lo para)
+    if (cutPurple && useAtk && (p.act === A.NONE || p.act === A.GUARD || (p.act === A.ATK && t - p.actT >= COMBO[p.combo].st + COMBO[p.combo].ac))) {
+      [inp.ax, inp.ay] = norm(purple!.x - p.x, purple!.y - p.y);
+      inp.atk = !p.prev.atk;
+      return inp;
+    }
     const crowd = s.foes.filter(f => grounded(f) && dist(f.x, f.y, p.x, p.y) < 2.6).length;
     const shoveReady = useShove && t >= p.dodgeCd && (p.act === A.NONE || p.act === A.GUARD || p.act === A.PARRY);
     // JAQUE con la Calma llena y al menos dos piezas (o una, si es la última)
@@ -204,10 +241,12 @@ function caballoBot(policy: Policy) {
 
     // Amenazas: golpes por llegar (cuadros hasta que pegan), morteros por caer, tiros que vienen
     let cutF: Foe | null = null, runFrom: [number, number] | null = null, swat: [number, number] | null = null, soon = 99;
+    let line: [number, number, number] | null = null;
     for (const f of s.foes) {
-      if (!grounded(f) || f.st !== 'wind') continue;
+      if (!grounded(f) || (f.st !== 'wind' && !(charging(f) && f.st === 'act'))) continue;
       const d = KINDS[f.kind];
       if (!d.melee && !d.lunge) continue;
+      if (charging(f)) { const l = chargeLine(s, c, f); if (l && (!line || l[0] < line[0])) line = l; continue; }
       const fd = dist(f.x, f.y, p.x, p.y);
       const rem = windF(c, f) - (t - f.stT);
       // cortarlo: llega en el aire antes de que termine el aviso (el Erizo no se corta; lo ROJO tampoco)
@@ -241,6 +280,8 @@ function caballoBot(policy: Policy) {
         if (f.kind === 'brote') sc -= 6;
         if (f.st === 'roto' || f.st === 'open') sc -= 8;
         if (f.kind === 'tirador' || f.kind === 'morterista') sc -= 2;
+        if (f.kind === 'tambor') sc -= 5; // el que potencia a las demás, primero
+        if (f.kind === 'brasero') sc -= 3;
         if (f.kind === 'fatuo' && f.st === 'move') sc += 3;
       }
       if (sc < best) best = sc, target = f;
@@ -248,6 +289,18 @@ function caballoBot(policy: Policy) {
 
     // 1) Cortar lo BLANCO desde el aire
     if (cutF && !p.carry) { jumpTo(cutF); return inp; }
+    // La embestida de la Dama: saltar a una presa fuera de la línea o salir caminando de costado
+    if (line && line[0] < 50) {
+      if (jumpReady && line[0] > jf) {
+        const l = line, to = s.foes.find(f => grounded(f) && f.kind !== 'dama' && jumpable(f) && Math.abs((f.x - p.x) * l[1] + (f.y - p.y) * l[2]) > 2.5);
+        if (to) { jumpTo(to); return inp; }
+      }
+      [inp.mx, inp.my] = steer(s, p.x + line[1] * 3, p.y + line[2] * 3);
+      return inp;
+    }
+    // El fuego: salir (el experto; en el aire no quema)
+    const fi = smart && p.act !== A.JUMP ? fireAt(s) : null;
+    if (fi && !(runFrom && soon <= 12)) { const [ax, ay] = norm(p.x - fi.x + 0.01, p.y - fi.y); [inp.mx, inp.my] = steer(s, p.x + ax * 3, p.y + ay * 3); }
     // 2) Lo que pega ya: saltar a otra presa, lejos; si no hay, alejarse caminando (el experto)
     if (runFrom && soon <= 12) {
       if (jumpReady) {

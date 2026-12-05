@@ -120,6 +120,20 @@ export function play(evs: Ev[]) {
       case 'crownDrop': case 'crownLost': case 'escape': tone('triangle', 660, 330, 0.35, 0.15); break;
       case 'clear': arp([523, 659, 784, 1046], 0.1, 'triangle', 0.2, 0.6); break;
       case 'dead': tone('sawtooth', 300, 40, 1.2, 0.25); noise(0.8, 800, 60, 0.3); break;
+      // F3: el nivel 1, el enroque y la Dama
+      case 'shield': if (ok('shield', 0.06)) { tone('square', 700, 650, 0.12, 0.1); tone('triangle', 1050, 1000, 0.16, 0.06); } break;
+      case 'grabbed': tone('sawtooth', 180, 90, 0.35, 0.2); noise(0.25, 700, 200, 0.3, 'bandpass', 1); break;
+      case 'coal': if (ok('coal', 0.1)) noise(0.2, 400, 1400, 0.15, 'bandpass', 2); break;
+      case 'fire': if (ok('fire', 0.1)) noise(0.4, 800, 300, 0.22, 'lowpass'); break;
+      case 'burn': if (ok('burn', 0.3)) noise(0.12, 3000, 1500, 0.08, 'highpass'); break;
+      case 'douse': noise(0.3, 4000, 600, 0.15, 'highpass'); break;
+      case 'drum': tone('sine', 90, 60, 0.18, 0.45); tone('sine', 90, 60, 0.18, 0.4, 0.16); tone('sine', 110, 70, 0.22, 0.5, 0.32); break;
+      case 'elite': tone('triangle', 330, 440, 0.25, 0.1); break;
+      case 'enroqueGot': arp([392, 523, 784, 1046], 0.07, 'triangle', 0.2, 0.35); break;
+      case 'castle': arp([1046, 784, 523], 0.06, 'triangle', 0.18, 0.35); tone('sine', 220, 440, 0.5, 0.2); break;
+      case 'phase': tone('sawtooth', 110, 55, 0.8, 0.3); arp([294, 277, 262], 0.15, 'square', 0.2, 0.18); break;
+      case 'slamDama': tone('sine', 80, 30, 0.4, 0.6); noise(0.35, 1500, 80, 0.5); break;
+      case 'resign': arp([523, 659, 784, 1046, 1318, 1568], 0.08, 'triangle', 0.3, 0.45); noise(0.8, 4000, 9000, 0.12, 'highpass'); break;
     }
   }
 }

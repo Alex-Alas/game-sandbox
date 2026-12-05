@@ -1,10 +1,12 @@
+import type { Run } from './state.ts';
+
 // Valores tuneables de la sim (sin calibrar: se ajustan jugando en AJUSTES y se copian acá con «copiar JSON»).
 // Cada fila es [valor, mín, máx, paso, etiqueta]; las filas [v, 0, 1, 1] son casillas.
 export type Row = [number, number, number, number, string];
 
 export const RANGES = {
-  // El Alfil (y REST_HEAL, que vale para las dos clases). Lento a propósito: la pelea viene a él (GDD §3.1, DD-28).
-  RUN: [4, 2.5, 9, 0.1, 'velocidad (m/s)'],
+  // El Alfil. Lento a propósito: la pelea viene a él (GDD §3.1, DD-28).
+  RUN: [4.5, 2.5, 9, 0.1, 'velocidad (m/s)'], // 4,5: Alex, para llegar a los Brotes (DD-35)
   ACCEL: [32, 10, 120, 1, 'aceleración (m/s²)'],
   HP: [100, 40, 300, 5, 'vida'],
   LOCK_R: [4.2, 1.5, 8, 0.1, 'fijado: alcance (m)'],
@@ -14,7 +16,7 @@ export const RANGES = {
   ATK_REACH: [1.7, 0.8, 3, 0.1, 'golpe: alcance (m)'],
   AUTO_AIM: [3.5, 0, 6, 0.1, 'zarpazo del Caballo: imán (m)'],
   ROTO_T: [2, 0.5, 5, 0.1, 'roto: dura (s)'],
-  TAKE_RANGE: [3.2, 1, 6, 0.1, 'derribo: alcance (m)'],
+  TAKE_RANGE: [3.6, 1, 6, 0.1, 'derribo: alcance (m)'],
   GUARD_SLOW: [0.35, 0, 1, 0.05, 'velocidad en guardia (×)'],
   BLOCK_CHIP: [0.25, 0, 1, 0.05, 'bloqueo: daño que pasa (×)'],
   BT_DELAY: [0.1, 0, 0.5, 0.01, 'tiempo lento: guardia sostenida antes de entrar (s)'],
@@ -51,11 +53,10 @@ export const RANGES = {
   CALMA_REGEN: [0.025, 0, 0.2, 0.005, 'Calma que vuelve sola por s (sin recibir)'],
   CALMA_REGEN_MAX: [0.3, 0, 1, 0.05, 'Calma que vuelve sola: hasta'],
   HURT_INV: [0.7, 0.2, 2, 0.05, 'invulnerable tras recibir (s)'],
-  REST_HEAL: [0.25, 0, 1, 0.05, 'cura entre salas (× vida; provisorio hasta F3)'],
   // El Caballo
   C_RUN: [6.4, 3, 9, 0.1, 'velocidad (m/s)'],
   C_ACCEL: [54, 10, 140, 1, 'aceleración (m/s²)'],
-  C_HP: [110, 40, 300, 5, 'vida'],
+  C_HP: [65, 40, 300, 5, 'vida'], // 65: Alex, más frágil y más motivo para cazar (DD-35)
   HUNGER: [2.4, 0, 8, 0.1, 'Hambre: vida que se consume por s (con piezas en la sala)'],
   FEED: [0.6, 0, 8, 0.1, 'Hambre: vida por zarpazo que pega'],
   FEED_BIG: [3.5, 0, 20, 0.5, 'Hambre: vida por pisotón, lanzamiento o desgarro'],
@@ -84,6 +85,13 @@ export const RANGES = {
   THORN: [8, 0, 30, 1, 'Erizo: espinas al pegarle de frente'],
   BLINK_CD: [1.6, 0.4, 5, 0.1, 'Fuego Fatuo: entre teletransportes (s)'],
   ANCHOR_R: [4.2, 2, 8, 0.1, 'Ancla: radio del campo (m)'],
+  // Nivel 1 (F3): contra la comodidad
+  FIRE_T: [8, 2, 20, 0.5, 'Brasero: el fuego dura (s)'],
+  FIRE_DPS: [6, 0, 30, 1, 'Brasero: el fuego quema (vida por s)'],
+  DRUM_R: [7, 3, 12, 0.5, 'Tambor: alcance del redoble (m)'],
+  DRUM_T: [4, 1, 10, 0.5, 'Tambor: el redoble dura (s)'],
+  DRUM_K: [1.3, 1, 2, 0.05, 'Tambor: potencia (× velocidad y daño; el aviso ÷)'],
+  GRAB_STUN: [0.6, 0, 2, 0.05, 'Carcelero: el agarre MORADO te tiene (s)'],
   // El Contrincante
   BANK: [30, 5, 200, 1, 'reserva de la sala 1'],
   BANK_G: [1.12, 1, 1.5, 0.01, 'reserva × por sala'],
@@ -105,8 +113,40 @@ export const RANGES = {
   CROWN_T: [20, 8, 40, 1, 'corona: dura (s)'],
   REWARD_HEAL: [0.2, 0, 1, 0.05, 'cura base del premio (× vida)'],
   REWARD_K: [0.05, 0, 0.2, 0.01, 'cura extra por punto de desventaja'],
+  // La run (F3): puertas, premios, élites, contrajuego, enroque y el jefe
+  ACT_ROOMS: [6, 2, 12, 1, 'salas por acto (antes del jefe)'],
+  REST_HEAL: [0.1, 0, 1, 0.05, 'cura al pasar de sala (× vida)'],
+  TABLAS_HEAL: [0.35, 0, 1, 0.05, 'puerta de TABLAS: cura (× vida)'],
+  ORO_GOLD: [30, 0, 150, 5, 'puerta de ORO: oro'],
+  BUY_COST: [40, 5, 300, 5, 'tablas por oro: precio'],
+  BUY_HEAL: [0.25, 0, 1, 0.05, 'tablas por oro: cura (× vida)'],
+  TUERCA_K: [1, 0, 3, 0.1, 'Tuercas: efecto (×)'],
+  CONTRA_HP: [0.5, 0, 1, 0.05, 'contrajuego: se ofrece con la vida por debajo de (×)'],
+  CONTRA_BANK: [1.4, 1, 3, 0.05, 'contrajuego: material (×)'],
+  CONTRA_HEAL: [0.5, 0, 1, 0.05, 'contrajuego: cura del premio (× vida)'],
+  ELITE_HP: [2.2, 1, 5, 0.1, 'élite: vida (×)'],
+  ENROQUE_HP: [0.5, 0.1, 1, 0.05, 'enroque: te salva con (× vida)'],
+  BOSS_HP: [1000, 200, 3000, 25, 'jefe: vida'],
+  BOSS_POST: [160, 40, 600, 10, 'jefe: postura'],
+  BOSS_TAKE: [0.08, 0, 0.3, 0.01, 'jefe: el DERRIBO o el DESGARRO de lo ROTO le saca (× vida)'],
 } satisfies Record<string, Row>;
 
 export type Cfg = { [K in keyof typeof RANGES]: number };
 export const DEFAULTS = Object.fromEntries(Object.entries(RANGES).map(([k, v]) => [k, v[0]])) as Cfg;
 export const cfgOf = (o: Partial<Cfg> = {}): Cfg => ({ ...DEFAULTS, ...o });
+
+// Los valores con las Tuercas y los Gambitos de la run aplicados (GDD §8, DD-37 y DD-38). La sim los calcula en cada
+// paso (sim.ts → step); lo que no es un número de RANGES (los tipos de daño, el GOLPE que solo derriba) vive en run.ts.
+export function effCfg(c: Cfg, run: Run): Cfg {
+  const T = run.tuercas, G = run.gambits;
+  if (!G.length && !T.paso && !T.calma && !T.hambre) return c;
+  const e = { ...c }, n = (id: string) => (T[id] ?? 0) * c.TUERCA_K;
+  e.RUN *= 1 + 0.06 * n('paso'), e.C_RUN *= 1 + 0.06 * n('paso');
+  e.CALMA_START = Math.min(1, e.CALMA_START + 0.1 * n('calma')), e.CALMA_REGEN_MAX = Math.min(1, e.CALMA_REGEN_MAX + 0.1 * n('calma'));
+  e.HUNGER *= Math.max(0.3, 1 - 0.12 * n('hambre'));
+  if (G.includes('correa')) e.JUMP_CD = 0, e.HUNGER *= 2;
+  if (G.includes('estampida')) e.FRENZY_T *= 2, e.FEED = 0;
+  if (G.includes('fianchetto')) e.BT_SCALE = 1, e.BT_DRAIN = 0;
+  if (G.includes('sacrificio')) e.BLUNDER_CD *= 0.5, e.BEHIND_T *= 0.5, e.BEHIND_E = Math.min(0, e.BEHIND_E + 1);
+  return e;
+}

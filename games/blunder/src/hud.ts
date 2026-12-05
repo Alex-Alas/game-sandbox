@@ -2,9 +2,12 @@
 // (plegable, con visibilidad, lugar, tamaño y opacidad en AJUSTES → PARTIDA ANOTADA), sellos grandes (BLUNDER??,
 // ¡PROMOCIÓN!, ¡JAQUE!) y, en el lienzo 2D de encima, barras de las piezas, números de daño, flechas a lo que queda
 // fuera y lo del Alfil: la pieza fijada, el tiempo lento (viñeta), la ventana del parry y la elección de la contra.
+// F3: acto y sala, la barra de la Dama (vida, fase, enroque), la ficha de ENROQUE, los élites y la cuenta del Brote.
 import type { Cfg } from './sim/params.ts';
 import { A, HZ, type State, type Note, type Ev, type Foe, type Cls } from './sim/state.ts';
 import { active, anchorAt, NAME, qteF } from './sim/combat.ts';
+import { PRIZE_NAME } from './sim/run.ts';
+import { jaqueReady } from './sim/hero.ts';
 import { visible as touchShown } from './touch.ts';
 import { onTable } from './sim/director.ts';
 import { ui, S, saveUi } from './settings.ts';
@@ -43,6 +46,8 @@ export class Hud {
   floats: Float[] = [];
   lastNote: Note | null = null; lastLen = 0; dirty = true; tickT = 0; stampT = 0; toastT = 0;
   playing = false;
+  seen = new Set<string>(); // los avisos que salen una sola vez por visita
+  boss = $('boss'); bossHp = $('bosshp') as HTMLElement; bossPh = $('bossph'); bossTxt = $('bosstxt'); token = $('token');
 
   constructor() {
     $('notehead').onclick = () => { S.folded = !S.folded; saveUi(); this.layout(); };
@@ -64,7 +69,7 @@ export class Hud {
     this.lastNote = null, this.dirty = true;
   }
   setPlaying(on: boolean) { this.playing = on; $('hud').hidden = !on; this.layout(); if (!on) this.ticker.hidden = true; }
-  newRoom(room: number) { this.room = room; if (ui.NOTE_FOLD) S.folded = true; this.floats = []; this.layout(); }
+  newRoom(room: number) { this.room = room; if (ui.NOTE_FOLD) S.folded = true; this.floats = [], this.stampT = 0, this.stamp.hidden = true; this.layout(); }
 
   toast(msg: string, secs = 2.4) {
     this.toastEl.textContent = msg, this.toastEl.hidden = false;
@@ -122,7 +127,17 @@ export class Hud {
         case 'swatted': this.float(x, y, 1.3, 'APARTADO', '#c9cdd4', false); break;
         case 'frenzy': this.bigStamp('¡FRENESÍ!', 'sin Hambre, comés el doble y saltás sin recarga', 'st-frenzy'); break;
         case 'reading': this.toast(`El Contrincante te lee: ${e.txt} → ${NAME[e.kind as keyof typeof NAME]}`, 3.2); break;
-        case 'jugada': this.banner(`♚ ${e.name} (${e.cost})`); break;
+        case 'jugada': this.banner(e.id === 'dama' ? `♛ ${e.name}` : `♚ ${e.name} (${e.cost})`); break;
+        // F3: el nivel 1, los élites, el enroque y la Dama
+        case 'shield': this.float(x, y, 2, 'ESCUDO', '#c9cdd4', false); if (!this.seen.has('shield')) this.seen.add('shield'), this.toast('El Escudero para todo lo de frente: rodealo o rompele la postura', 3); break;
+        case 'grabbed': this.float(x, y, 2.2, 'AGARRADO ??', '#c89bff', true); if (!this.seen.has('grab')) this.seen.add('grab'), this.toast('Lo MORADO no se para: pegale mientras avisa (o salí)', 3.2); break;
+        case 'drum': this.float(x, y, 2.4, 'REDOBLE', '#ffb14e', false); break;
+        case 'douse': this.float(x, y, 1.6, 'SE APAGÓ', '#c9cdd4', false); break;
+        case 'elite': this.float(x, y, 2.6, `ÉLITE · ${String(e.afijo).toUpperCase()}`, '#f2c14e', true); break;
+        case 'enroqueElite': this.toast('Un élite guarda la ficha de ENROQUE: matalo y es tuya', 3.4); break;
+        case 'enroqueGot': this.bigStamp('♜ FICHA DE ENROQUE', 'la próxima vez que mueras, te salva', 'st-good'); break;
+        case 'castle': this.bigStamp('¡ENROQUE!', 'a una esquina, con media vida', 'st-good'); break;
+        case 'phase': this.bigStamp(e.ph === 2 ? 'MEDIO JUEGO' : 'FINAL', e.ph === 2 ? 'la Dama enroca: la embestida rebota y entran piezas' : 'la Dama enroca: agarre MORADO y entran tus contras', 'st-blunder'); break;
       }
     }
   }
@@ -139,23 +154,35 @@ export class Hud {
     this.hp.classList.toggle('low', p.hp / p.hpMax < 0.3);
     this.hpTxt.textContent = `${Math.ceil(p.hp)} / ${p.hpMax}`;
     const C = p.cls === 'caballo', fz = C && s.t < p.frenzyT;
-    this.calma.style.width = `${Math.min(1, fz ? (p.frenzyT - s.t) / (c.FRENZY_T * HZ) : C ? p.frenzy : p.calma) * 100}%`;
+    const jr = jaqueReady(s), need = s.run.gambits.includes('fianchetto') ? 0.5 : 1; // con el Fianchetto, media Calma alcanza
+    this.calma.style.width = `${Math.min(1, fz ? (p.frenzyT - s.t) / (c.FRENZY_T * HZ) : C ? p.frenzy : p.calma / need) * 100}%`;
     this.calma.parentElement!.classList.toggle('fr', C);
-    this.calma.parentElement!.classList.toggle('full', !C && p.calma >= 1);
+    this.calma.parentElement!.classList.toggle('full', jr);
     this.calma.parentElement!.classList.toggle('bt', !C && p.bt);
     // El Hambre: la barra late cuando se está consumiendo y hace rato que no comés
     this.hp.classList.toggle('hunger', C && !fz && !s.over && s.t - p.fedT > 2.5 * HZ && (s.foes.some(active) || s.marks.length > 0));
-    this.free.className = C ? 'fr' : p.calma >= 1 ? 'full' : '';
+    this.free.className = C ? 'fr' : jr ? 'full' : '';
     this.free.textContent = p.carry ? (C ? '♛ LLEVÁS LA CORONA: solo SALTO' : '♛ LLEVÁS LA CORONA: sin GOLPE ni JAQUE') :
       C ? (fz ? `FRENESÍ ${((p.frenzyT - s.t) / HZ).toFixed(1)} s` : p.frenzy >= 1 ? 'FRENESÍ LISTO' : '') :
-      p.calma >= 1 ? 'JAQUE LISTO' : p.bt ? 'TIEMPO LENTO' : '';
+      jr ? 'JAQUE LISTO' : p.bt ? 'TIEMPO LENTO' : '';
     // Evaluación: blancas abajo, como la barra de los motores de ajedrez (+ = vas ganando)
     const e = d.eval, k = 0.5 + 0.5 * Math.tanh(e / 4);
     this.evalFill.style.height = `${k * 100}%`;
     this.evalTxt.textContent = (e >= 0 ? '+' : '') + e.toFixed(1);
     this.evalBox.classList.toggle('behind', e <= c.BEHIND_E);
     const fi = d.fiado ? ` · <em>FIADO ${d.fiado}</em>` : '';
-    this.table.innerHTML = `SALA ${d.room + 1} · MESA ${onTable(s)}/${d.table} · RESERVA ${Math.max(0, d.bank)}${fi}`;
+    const r = s.run, where = r.kind === 'jefe' ? `ACTO ${r.act + 1} · LA DAMA` : `ACTO ${r.act + 1} · SALA ${r.n}/${c.ACT_ROOMS}${r.kind === 'sala' ? '' : ` · ${PRIZE_NAME[r.kind]}`}`;
+    this.table.innerHTML = `${where} · MESA ${onTable(s)}/${d.table} · RESERVA ${Math.max(0, d.bank)}${fi}`;
+    // La Dama: vida, fase y si está enrocando (invulnerable)
+    const dm = d.boss >= 0 ? s.foes.find(f => f.id === d.boss && f.st !== 'dead') : undefined;
+    this.boss.hidden = !dm;
+    if (dm) {
+      this.bossHp.style.width = `${Math.max(0, dm.hp / dm.hpMax) * 100}%`;
+      this.bossPh.textContent = ['', 'APERTURA', 'MEDIO JUEGO', 'FINAL'][d.phase] ?? '';
+      this.bossTxt.textContent = s.t < dm.inv ? 'ENROCA' : dm.st === 'roto' ? 'ROTA · DERRIBO' : '';
+      this.boss.classList.toggle('inv', s.t < dm.inv);
+    }
+    this.token.hidden = !(r.enroque > 0);
     this.read.hidden = !d.counter;
     if (d.counter) this.read.textContent = `te lee: ${d.reading} → ${NAME[d.counter]}`;
     // El blunder en juego: cuánto le queda
@@ -278,7 +305,20 @@ export class Hud {
   }
 
   private foeBars(g: CanvasRenderingContext2D, s: State, c: Cfg, f: Foe, x: number, y: number) {
-    const hurt = f.hp < f.hpMax - 0.5, broken = f.post < f.postMax - 0.5 && f.postMax < 900;
+    const hurt = f.hp < f.hpMax - 0.5 && f.kind !== 'dama', broken = f.post < f.postMax - 0.5 && f.postMax < 900;
+    // El Brote: cuánto le falta para florecer
+    if (f.kind === 'brote') {
+      const left = Math.max(0, c.BLOOM_T - (s.t - f.born) / HZ);
+      g.font = `bold ${left < 2 ? 13 : 11}px ui-monospace, monospace`;
+      g.fillStyle = left < 2 ? '#ff6fa8' : '#d07aa6';
+      g.fillText(`${left.toFixed(left < 2 ? 1 : 0)}s`, x, y - 4);
+    }
+    // El élite: su afijo (la ficha de enroque, con la torre)
+    if (f.elite) {
+      g.font = 'bold 10px ui-monospace, monospace';
+      g.fillStyle = '#f2c14e';
+      g.fillText(`${s.run.elite === f.id ? '♜ ' : ''}${f.elite.toUpperCase()}`, x, y - (f.st === 'roto' || f.st === 'open' ? 19 : 7));
+    }
     if (f.kind === 'colgada') {
       const b = s.dir.blunder, left = b ? Math.max(0, (b.until - s.t) / HZ) : 0;
       g.font = 'bold 12px ui-monospace, monospace';

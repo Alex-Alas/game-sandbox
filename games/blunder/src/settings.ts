@@ -3,10 +3,11 @@
 import type { Row } from './menu.ts';
 
 export const UI_RANGES = {
-  // La partida anotada (pedido del usuario: plegable y con su disposición y visibilidad configurables)
-  NOTE_LINES: [6, 1, 14, 1, 'líneas a la vista'],
-  NOTE_SIZE: [100, 70, 160, 5, 'tamaño del texto %'],
-  NOTE_WIDTH: [100, 60, 160, 5, 'ancho %'],
+  // La partida anotada (pedido del usuario: plegable y con su disposición y visibilidad configurables; 4 líneas, 70 % y
+  // 60 % son los que eligió Alex jugando en el teléfono, 2026-12-04)
+  NOTE_LINES: [4, 1, 14, 1, 'líneas a la vista'],
+  NOTE_SIZE: [70, 70, 160, 5, 'tamaño del texto %'],
+  NOTE_WIDTH: [60, 60, 160, 5, 'ancho %'],
   NOTE_OPACITY: [0.85, 0.2, 1, 0.05, 'opacidad'],
   NOTE_BLACK: [1, 0, 1, 1, 'mostrar las jugadas del Contrincante'],
   NOTE_FOLD: [0, 0, 1, 1, 'plegada al empezar cada sala'],

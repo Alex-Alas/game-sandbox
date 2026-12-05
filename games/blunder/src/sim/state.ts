@@ -1,5 +1,5 @@
 // Estado de la sim: datos planos (ida y vuelta por JSON), tiempo en cuadros de 60 Hz, eventos { k, … } por paso.
-import type { Cfg } from './params.ts';
+import { effCfg, type Cfg } from './params.ts';
 import { START } from './arena.ts';
 
 export const HZ = 60;
@@ -47,7 +47,12 @@ export type Hero = {
 };
 
 export type Kind = 'peon' | 'sabueso' | 'morterista' | 'brote' | 'flor' | 'caparazon' | 'tirador' | 'colgada' | 'erizo' | 'fatuo' | 'ancla'
-  | 'verdugo' | 'enjambre' | 'fintero';
+  | 'verdugo' | 'enjambre' | 'fintero'
+  | 'escudero' | 'brasero' | 'tambor' | 'carcelero' // nivel 1 (F3)
+  | 'dama'; // el jefe del Acto 1 (F3)
+// Los afijos de los élites (GDD §7): Blindado (le entra menos), Veloz (más rápido y avisa más corto), Rencoroso (al
+// morir deja un círculo ROJO) y Vínculo (mientras viva su pareja, le entra la mitad)
+export type Afijo = '' | 'blindado' | 'veloz' | 'rencoroso' | 'vinculo';
 // held = en alto en las manos del Caballo; thrown = lanzada (un proyectil hasta que choca o se frena)
 export type St = 'spawn' | 'move' | 'wind' | 'act' | 'rec' | 'open' | 'roto' | 'flee' | 'held' | 'thrown' | 'dead';
 export type Foe = {
@@ -59,10 +64,18 @@ export type Foe = {
   blinkT: number, // Fuego Fatuo: desde cuándo puede volver a teletransportarse
   wn: number, // qué aviso del ataque va: 0 el primero; el Verdugo encadena otro hachazo y el Fintero amaga antes del de verdad
   fooled: number, // el Fintero: el aviso (su stT) en que ya te comiste el amago
+  elite: Afijo, // '' = pieza común
+  link: number, // el Escudero: su protegida; el élite con Vínculo: su pareja (−1 = ninguna)
+  buffT: number, // hasta cuándo la potencia el redoble del Tambor
+  inv: number, // invulnerable hasta (la Dama cuando cambia de fase)
 };
-export type Shell = { x: number, y: number, r: number, t0: number, land: number, dmg: number, owner: number };
+// src: de qué es el círculo ('mortero' si no dice; 'rencor' el del élite Rencoroso). fire: es una brasa (al caer deja
+// fuego en vez de golpear)
+export type Shell = { x: number, y: number, r: number, t0: number, land: number, dmg: number, owner: number, src?: string, fire?: boolean };
+// Un piso en llamas del Brasero: quema lo que está adentro (poco) hasta `until`; si el Brasero muere, se apaga
+export type Fire = { x: number, y: number, r: number, t0: number, until: number, owner: number, noted?: boolean };
 export type Bolt = { x: number, y: number, vx: number, vy: number, dmg: number, owner: number, refl: boolean, born: number };
-export type Mark = { x: number, y: number, kind: Kind, t0: number, at: number, fiado: number, reward: number };
+export type Mark = { x: number, y: number, kind: Kind, t0: number, at: number, fiado: number, reward: number, elite?: Afijo };
 export type Crown = { x: number, y: number, tx: number, ty: number, carried: boolean, t0: number, until: number, reward: number };
 
 export type Ann = '' | '!' | '!!' | '?' | '??';
@@ -101,12 +114,33 @@ export type Dir = {
   killLog: [number, number][], dmgLog: [number, number][], eval: number, behindT: number,
   blunderCd: number, rollT: number, blunder: Blunder | null, counter: Kind | '', reading: string, counterSpent: number,
   fast: boolean,
+  elites: number, // élites que todavía tiene que jugar en esta sala (contrajuego, enroque, actos 2+)
+  boss: number, // la Dama (id; −1 = no hay) y su fase (1–3)
+  phase: number,
 };
+
+// La run (GDD §9, F3): actos de ACT_ROOMS salas y un jefe; entre sala y sala, puertas que muestran su premio. Lo que
+// se juega en run.ts; acá, el estado (va y viene por JSON con todo lo demás).
+export type Prize = 'tuerca' | 'gambito' | 'tablas' | 'oro' | 'contrajuego' | 'enroque' | 'jefe';
+export type RoomKind = 'sala' | 'contrajuego' | 'enroque' | 'jefe';
+export type Door = { kind: RoomKind, prize: Prize };
+export type Run = {
+  act: number, // 0 = el Acto 1
+  n: number, // salas jugadas en el acto, contando esta (el jefe no cuenta)
+  kind: RoomKind, prize: Prize, // la sala de ahora y lo que paga al limpiarla
+  tuercas: Record<string, number>, gambits: string[],
+  enroque: number, // fichas de enroque (te salvan de morir una vez)
+  enroqueSeen: boolean, // el enroque de este acto ya se ofreció y se jugó
+  elite: number, // el élite del enroque (su muerte da la ficha)
+  won: number, // actos ganados
+  claimed: boolean, // el premio de la sala ya se cobró (las pantallas de entre salas)
+};
+export const newRun = (): Run => ({ act: 0, n: 1, kind: 'sala', prize: 'tuerca', tuercas: {}, gambits: [], enroque: 0, enroqueSeen: false, elite: -1, won: 0, claimed: false });
 
 export type Ev = { k: string, [key: string]: unknown };
 export type State = {
   t: number, rng: number, seed: number,
-  hero: Hero, foes: Foe[], shells: Shell[], bolts: Bolt[], marks: Mark[], crown: Crown | null,
+  hero: Hero, foes: Foe[], shells: Shell[], bolts: Bolt[], marks: Mark[], crown: Crown | null, fires: Fire[], run: Run,
   dir: Dir, notes: Note[], stats: Stats, stats0: Stats, ev: Ev[], nextId: number, swingId: number,
   over: '' | 'dead' | 'clear', overT: number,
   scale: number, // a qué velocidad corre el mundo (el tiempo lento del Alfil): el cliente lo aplica al reloj
@@ -129,24 +163,37 @@ export function newHero(c: Cfg, cls: Cls = 'alfil'): Hero {
   };
 }
 
-// Una sala nueva. Lo que sigue de la run (clase, vida, oro, carga del frenesí, estadísticas, notas) se pasa en `from`.
-export function newState(c: Cfg, o: { seed?: number, room?: number, from?: State, cls?: Cls } = {}): State {
+// Una sala nueva. Lo que sigue de la run (clase, vida, oro, carga del frenesí, estadísticas, notas, Tuercas, Gambitos)
+// se pasa en `from`; `door` es la puerta que se eligió (sin ella, una sala común que paga una Tuerca).
+export function newState(c: Cfg, o: { seed?: number, room?: number, from?: State, cls?: Cls, door?: Door } = {}): State {
   const room = o.room ?? 0, seed = o.seed ?? 1;
-  const bank = Math.round(c.BANK * Math.pow(c.BANK_G, room));
-  const hero = newHero(c, o.from?.hero.cls ?? o.cls ?? 'alfil');
+  const run: Run = o.from ? structuredClone(o.from.run) : newRun();
+  if (!o.from) run.n = Math.min(room, Math.max(0, c.ACT_ROOMS - 1)) + 1; // ?sala=n
+  if (o.from || o.door) {
+    const door = o.door ?? { kind: 'sala', prize: 'tuerca' };
+    if (o.from && door.kind !== 'jefe') run.n++;
+    run.kind = door.kind, run.prize = door.prize, run.claimed = false, run.elite = -1;
+    if (door.kind === 'enroque') run.enroqueSeen = true;
+  }
+  const e = effCfg(c, run), boss = run.kind === 'jefe';
+  const bank = boss ? 0 : Math.round(c.BANK * Math.pow(c.BANK_G, room) * (run.kind === 'contrajuego' ? c.CONTRA_BANK : 1));
+  const hero = newHero(e, o.from?.hero.cls ?? o.cls ?? 'alfil');
   const stats = o.from ? o.from.stats : newStats();
-  if (o.from) { // la vida se arrastra; REST_HEAL es provisorio hasta las puertas de F3
+  if (o.from) { // la vida se arrastra (las puertas de TABLAS, el contrajuego y el oro curan; REST_HEAL es lo poco de siempre)
     hero.hpMax = o.from.hero.hpMax, hero.gold = o.from.hero.gold, hero.frenzy = o.from.hero.frenzy;
     hero.calma = Math.max(hero.calma, o.from.hero.calma); // la Calma no baja de la de arranque
     hero.hp = Math.min(hero.hpMax, o.from.hero.hp + Math.round(hero.hpMax * c.REST_HEAL));
   }
+  // Élites: dos en el contrajuego, el del enroque, y en las salas comunes desde el Acto 2 uno por acto (hasta 2)
+  const elites = run.kind === 'contrajuego' ? 2 : run.kind === 'enroque' ? 1 : run.kind === 'sala' ? Math.min(2, run.act) : 0;
   return {
-    t: 0, rng: (seed * 2654435761 + room * 97) | 0, seed, hero, foes: [], shells: [], bolts: [], marks: [], crown: null,
+    t: 0, rng: (seed * 2654435761 + room * 97) | 0, seed, hero, foes: [], shells: [], bolts: [], marks: [], crown: null, fires: [], run,
     dir: {
       room, bank, bankMax: bank, table: Math.round(c.TABLE + c.TABLE_G * room), fiado: 0, fiadoMax: Math.round(bank * c.FIADO),
       hpMul: Math.pow(c.HP_G, room), dmgMul: 1 + 0.04 * room, nextRefill: sec(0.6), move: o.from?.dir.move ?? 0, last: '',
       killLog: [], dmgLog: [], eval: 0, behindT: 0, blunderCd: sec(8), rollT: 0, blunder: null,
       counter: o.from?.dir.counter ?? '', reading: o.from?.dir.reading ?? '', counterSpent: 0, fast: false,
+      elites, boss: -1, phase: boss ? 1 : 0,
     },
     notes: o.from ? o.from.notes.slice(-120) : [], stats, stats0: structuredClone(stats), ev: [],
     nextId: 1, swingId: 0, over: '', overT: 0, scale: 1,
