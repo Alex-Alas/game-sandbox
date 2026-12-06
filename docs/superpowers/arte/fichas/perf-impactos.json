@@ -1,0 +1,82 @@
+{
+  "escritorio_lucha": {
+    "ms_por_cuadro": 4.8,
+    "calls": 76,
+    "triangulos": 3720,
+    "geometrias": 163,
+    "texturas": 4,
+    "programas": 8,
+    "dpr": 1,
+    "pantalla": "1280x720"
+  },
+  "escritorio_sin_fx": {
+    "ms_por_cuadro": 4.1,
+    "calls": 74,
+    "triangulos": 3590,
+    "geometrias": 163,
+    "texturas": 4,
+    "programas": 8,
+    "dpr": 1,
+    "pantalla": "1280x720"
+  },
+  "escritorio_pool_lleno": {
+    "ms_por_cuadro": 4.4,
+    "calls": 76,
+    "triangulos": 3918,
+    "geometrias": 163,
+    "texturas": 4,
+    "programas": 8,
+    "dpr": 1,
+    "pantalla": "1280x720"
+  },
+  "escritorio_pool_lleno_sin_fx": {
+    "ms_por_cuadro": 3.1,
+    "calls": 74,
+    "triangulos": 3590,
+    "geometrias": 163,
+    "texturas": 4,
+    "programas": 8,
+    "dpr": 1,
+    "pantalla": "1280x720"
+  },
+  "telefono_lucha": {
+    "ms_por_cuadro": 5,
+    "calls": 68,
+    "triangulos": 1666,
+    "geometrias": 49,
+    "texturas": 4,
+    "programas": 8,
+    "dpr": 2,
+    "pantalla": "844x390"
+  },
+  "telefono_sin_fx": {
+    "ms_por_cuadro": 3.3,
+    "calls": 66,
+    "triangulos": 1630,
+    "geometrias": 49,
+    "texturas": 4,
+    "programas": 8,
+    "dpr": 2,
+    "pantalla": "844x390"
+  },
+  "telefono_pool_lleno": {
+    "ms_por_cuadro": 3.8,
+    "calls": 68,
+    "triangulos": 1960,
+    "geometrias": 49,
+    "texturas": 4,
+    "programas": 8,
+    "dpr": 2,
+    "pantalla": "844x390"
+  },
+  "telefono_pool_lleno_sin_fx": {
+    "ms_por_cuadro": 3.6,
+    "calls": 66,
+    "triangulos": 1630,
+    "geometrias": 49,
+    "texturas": 4,
+    "programas": 8,
+    "dpr": 2,
+    "pantalla": "844x390"
+  }
+}

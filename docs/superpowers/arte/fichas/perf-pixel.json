@@ -1,0 +1,22 @@
+{
+  "escritorio_lucha": {
+    "ms_por_cuadro": 6.6,
+    "calls": 84,
+    "triangulos": 8586,
+    "geometrias": 337,
+    "texturas": 13,
+    "programas": 14,
+    "dpr": 1,
+    "pantalla": "1280x720"
+  },
+  "telefono_lucha": {
+    "ms_por_cuadro": 6.2,
+    "calls": 64,
+    "triangulos": 7098,
+    "geometrias": 81,
+    "texturas": 13,
+    "programas": 14,
+    "dpr": 2,
+    "pantalla": "844x390"
+  }
+}

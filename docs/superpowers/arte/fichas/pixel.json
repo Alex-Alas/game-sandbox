@@ -1,0 +1,161 @@
+{
+  "id": "pixel",
+  "nombre": "TEMPLO PIXEL",
+  "pitch": "Un templo de azul-violeta casi negro con luz cálida focal (braseros ámbar, altar dorado), dibujado a ~315 px de alto y ampliado a factor entero con vecino más cercano: contorno de 1 px, rampas toon de 4-5 tonos, paleta cerrada cuantizada en OKLab con tramado Bayer. Los ocho colores de señal son entradas EXACTAS de la paleta y los avisos del piso llevan un borde de tinta de 1 px, así que nada se funde con el decorado. Lee como pixel art 3D deliberado (pipeline de GRISÚ, DD-04) sin un solo asset dibujado a mano.",
+  "paleta": [
+    {
+      "rol": "fondo / tinta",
+      "hex": "#0d0b18",
+      "uso": "lo que rodea a la maqueta (flotando en la oscuridad) y TINTA #0a0813 para el contorno de 1 px y el borde de los calcos"
+    },
+    {
+      "rol": "piedra (entorno frío)",
+      "hex": "#0f0d22 → #a29cc8",
+      "uso": "rampa PIEDRA de 9 tonos violeta-azulados: piso, muros, losa y pilares; el ambiente es hemisférico azul-violeta (#5c66bc / #1c1030) y la luna #8890ff sin sombras"
+    },
+    {
+      "rol": "luz focal cálida",
+      "hex": "#2a1d33 → #e8a040",
+      "uso": "rampa LUZ de 8 tonos (del malva oscuro al ámbar) para los charcos de los 3 braseros; el piso tiene tope de brillo 0.27 para que sus charcos no alcancen NARANJA/DORADO"
+    },
+    {
+      "rol": "héroe",
+      "hex": "#4a3f4a → #e6d6b0 (CREMA) y #2a2445 → #e0dae6 (HEROE)",
+      "uso": "rampa propia marfil cálido con brillo propio (0.34) y linterna a y=3.3: la figura más clara de la escena, con contorno claro (alfa 0.004 como identificador)"
+    },
+    {
+      "rol": "materia (piezas y props)",
+      "hex": "HUESO #3b3445 → #d6c9ae; HIERRO #222740 → #c6d0e2; MUSGO #1b3234 → #a6c97a; MENTA #5fae98/#8fd9b4; CIRUELA #2a1730/#583357/#d49abf; BRONCE #5e4a2a/#8a6a38/#b88c44",
+      "uso": "cuerpos de piezas (glow 0.16, factor de tono 1.7 para que no se hundan), jarrones del filler, altar de oro viejo más apagado que el DORADO"
+    },
+    {
+      "rol": "llamas y ojos",
+      "hex": "#fff0b0 #ffd27a #e8a04a #ffe9b0",
+      "uso": "amarillo pálido: ni DORADO ni NARANJA, para que las llamas del decorado no se parezcan a un aviso"
+    },
+    {
+      "rol": "señal: blanco",
+      "hex": "#f4f1e8",
+      "uso": "entrada exacta; parry (blanco) — verificado con píxeles exactos"
+    },
+    {
+      "rol": "señal: rojo",
+      "hex": "#ff3b30",
+      "uso": "entrada exacta; no se puede parar (11 377 px exactos en 03b)"
+    },
+    {
+      "rol": "señal: morado",
+      "hex": "#b06aff",
+      "uso": "entrada exacta; 23 742 px exactos en 11a y 57 800 en 11f"
+    },
+    {
+      "rol": "señal: dorado",
+      "hex": "#f2c14e",
+      "uso": "entrada exacta; contra / contraataque"
+    },
+    {
+      "rol": "señal: roto",
+      "hex": "#ffd23f",
+      "uso": "entrada exacta; postura rota (ΔE 5,1 con el dorado: se distingue por forma y brillo, no por tono)"
+    },
+    {
+      "rol": "señal: celeste",
+      "hex": "#7fd8ff",
+      "uso": "entrada exacta; Calma / diagonal (ΔE 16,1 con el blanco)"
+    },
+    {
+      "rol": "señal: naranja",
+      "hex": "#ff7a1c",
+      "uso": "entrada exacta; fuego (ΔE 11,0 con el rojo: el par más ajustado, se apoya en forma y borde de tinta)"
+    },
+    {
+      "rol": "señal: azul",
+      "hex": "#6f8cff",
+      "uso": "entrada exacta; anclas / zarpazos"
+    },
+    {
+      "rol": "señales intermedias y extras",
+      "hex": "MEDIAS #b02a30 #6a1d2c #7c47c0 #4a2c7a #c79a2e #7a5a22 #4a98c0 #2a5a80 #b85418 #703018 #4a5fc0 #2c3a80; EXTRAS #9fb4ff #ff8a3c #ffb14e #8a8f99 #bfffd0 #ff6fa8 #d07aa6 #d6c8ff #bfc6d0 #c8ccd4",
+      "uso": "tonos a medias/oscuros por señal (lo que atraviesa una pieza cuando su aviso se enciende) y los otros colores de render.ts que van en el piso o el aire, también exactos"
+    }
+  ],
+  "tecnica": "Tubo propio de 3 pasadas, todo con tres.js estándar y sin assets. (1) La escena (capa 0, sin calcos) se dibuja a baja resolución en un objetivo HalfFloat con DepthTexture; el alto interno sale de elegirK ≈ 315 px (rango 260–360) con un factor ENTERO sobre los píxeles físicos (el búfer va a dpr real con tope 2, así el factor es de píxeles físicos). (2) Los calcos del piso (MeshBasic transparentes) pasan a la capa 3 cada cuadro desde dibujar (v.decals.items y, para la escena 11, v.tele.dec.items) y se dibujan aparte en un segundo objetivo que comparte la profundidad: así el contorno y el tramado no los tocan. (3) Compuesto en un fragment shader: contorno «selout» de 1 px por laplaciano de profundidad (más líneas de pliegue), tramado Bayer 4×4 muy leve (0.035), cuantización a la paleta por LUT 3D de 32³ en OKLab (la luz pesa 1.25), calcos con alfa de tramado + color exacto + borde de tinta de 1 px con 4 muestras vecinas. Ampliación final a factor entero con NearestFilter. Cámara anclada a la rejilla de píxeles (tubo.cam, copia aparte de la cámara) con la fracción subpíxel llevada al compuesto: no hay temblor al moverse. El alfa del HalfFloat actúa de identificador: superficies toon 0 (llevan contorno), héroe 0.004 (contorno claro), MeshBasic y partículas ≥ 0.01 (sin contorno). Materiales toon propios parcheados con onBeforeCompile (rampa de 4-5 tonos, brillo propio, tope al canal máximo, rampa propia del héroe). Sala hecha de primitivas: piso con damero de 0.8 m en textura procedural a canvas, losa en dos pisos hundida en el negro, muros de ladrillo con almenas, 4 pilares, 3 braseros con PointLight parpadeando a ~10 Hz, vitrales y jarrones solo sobre cimas y repisas (nada en el piso jugable). Logo BLUNDER! de mapa de bits 5×7 generado por Canvas 2D al cargar, inyectado como variable CSS (data URL) y mostrado con image-rendering: pixelated a un factor entero. No hace falta ningún arte hecho a mano ni binario.",
+  "costo": "Medido con scene 09 (perf.json), en una máquina compartida con otros agentes, así que el tiempo es ruidoso. ESCRITORIO 1280×720 dpr 1: 6,6 ms/cuadro, 84 calls, 8 586 triángulos, 14 programas, 13 texturas (gris: 9,9 ms, 92 calls, 3,8k tris) → calls 0,91×, ms 0,67× (ruido a favor; no es una mejora real), triángulos 2,3×. TELÉFONO 844×390 dpr 2: 6,2 ms, 64 calls, 7 098 tris (gris: 4,9 ms, 73 calls, 1,7k tris) → calls 0,88×, ms 1,27×, triángulos 4,2×. Dentro del tope de ~1,5× en tiempo; los triángulos lo superan porque la sala tiene muchos jarrones y almenas y la escena se recorre dos veces (capa 0 y capa 3). La resolución interna es fija (~315 px de alto) y no sube con el dpr, así que el relleno no crece en pantallas de alta densidad; el coste real del estilo es el compuesto (una pasada a pantalla completa con ~9 lecturas de textura) y las luces puntuales (3 braseros + linterna del héroe en cada fragmento toon). MODO TELÉFONO BARATO propuesto: alto interno 260 px (factor entero menor), quitar la linterna del héroe (el brillo propio ya lo despega) y dejar 2 de los 3 braseros, saltarse el segundo objetivo y las 4 lecturas vecinas del borde de calcos cuando no hay calcos activos, ocultar los jarrones lejanos y las almenas de menor detalle, poner el tramado en 0 (la LUT sola ya cuantiza) y no calcular los pliegues. Con eso la escena baja a ≈ 4 luces→2 y ~45 calls, por debajo del gris.",
+  "legibilidad": "Medido sobre las capturas finales con /tmp/arte/senales.cjs y contraste.cjs (OKLab ×100). Las 8 señales sobreviven a la cuantización como entradas exactas: hay píxeles con el valor exacto en 01, 02, 03b, 05, 08 y en las seis hojas 11a–f (p. ej. ROJO 97 806 px en 11b, MORADO 57 800 px en 11f). ΔE entre señales: rojo/naranja 11,0 (el par más ajustado), rojo/morado 30,6, naranja/morado 32,6, blanco/celeste 16,1, celeste/azul 20,6, dorado/roto 5,1, morado/azul 11,5. Contra el piso: en el centro de la sala (pilares y piso frío) ΔE ≥ 22–30 y contraste 1,6–4,6:1; en un charco de brasero la cosa se aprieta: blanco 39–42 (contraste 4:1), celeste ~33, roto 32–37, dorado 27–32, pero ROJO solo ΔE 16,6–22,9 (1,3–1,8:1) y NARANJA 16,9–24,8 (1,7–2,0:1) contra el ámbar (168,104,58); ahí se leen por el borde de tinta de 1 px y el tramado de alfa, no por el color. Los calcos se leen siempre porque el contorno oscuro los separa del piso, y las capturas 03b y 08 los muestran claros sobre ámbar y violeta. El héroe es la figura más clara (marfil con contorno claro), pero su contorno claro cuantiza a BLANCO exacto (147 px en 06 sin ninguna señal). Texto (escena 10): 0 fallas con 0 px de letra por debajo de 11 px; máximos: escritorio permanente 1,41 %, notas 2,3 %, toast 1,2 %, sello 5,35 %; teléfono permanente 2,39 %, notas 6,43 %, toast 2,34 %, sello 5,48 %.",
+  "actos": [
+    "Criptas: la paleta tal cual está construida: piedra violeta-azulada casi negra con luz de antorcha ámbar y el altar de oro viejo (todas las capturas son de este acto).",
+    "Pantano: sustituir la rampa PIEDRA por un verde ácido de musgo oscuro (MUSGO #1b3234 → #a6c97a ampliada a 9 tonos) y volver la luz de los braseros verdosa-amarilla (linternas de pantano); el ambiente hemisférico pasa a verde cerúleo; las señales no cambian.",
+    "Sanatorio: PIEDRA a un cian/blanco-azulado clínico (#18303a → #a6d8e0), luz fría y plana con charcos rojos de emergencia en vez de ámbar; ojo: aquí el rojo del decorado compite con el ROJO de señal, así que los charcos rojos deben ser #6a1d2c/#4a2c7a de las MEDIAS, nunca #ff3b30.",
+    "Ciudad quemada: negro y amarillo: PIEDRA casi negra con carbón (#0a0a0a → #4a4a50) y la luz pasa al amarillo ceniza (LLAMA #fff0b0 → #e8a04a); los charcos son más duros y brillan por encima de la sombra; el ROJO y el NARANJA de señal son los más expuestos aquí, así que el tope del piso baja a 0.2."
+  ],
+  "fortalezas": [
+    "Se lee como pixel art 3D nítido y deliberado: resolución interna fija ~315 px con ampliación ENTERA a vecino más cercano, contorno de 1 px, paleta cerrada y tramado Bayer; los dientes de las pantallas HD (dpr 2) no pasan de píxeles redondos.",
+    "Las 8 señales son entradas exactas de la paleta y sobreviven a la cuantización (comprobado con conteo de píxeles exactos en 11a–f, 03b, 05, 08); los avisos del piso van con borde de tinta de 1 px, así que se leen sobre piedra, ámbar y violeta.",
+    "El héroe es lo más claro y cálido de la escena (rampa propia, brillo propio, linterna y contorno claro) y se despega del fondo y de las piezas.",
+    "La cámara anclada a la rejilla de píxeles con la fracción subpíxel llevada al compuesto elimina el temblor: la maqueta flota estable al moverse.",
+    "Auditoría de texto limpia (0 fallas) en escritorio y teléfono: el HUD solo cambia color, forma y sombras, nunca tamaño, borde ni relleno, y el logo pixelado se genera al cargar sin binarios.",
+    "Coste dentro del presupuesto en tiempo (≈ 0,7× escritorio y 1,27× teléfono frente al gris), con menos draw calls que el gris, y un modo teléfono barato claro.",
+    "No necesita ningún asset dibujado a mano: todo sale de primitivas, texturas procedurales a canvas y la paleta."
+  ],
+  "debilidades": [
+    "En el charco de un brasero el ROJO y el NARANJA de señal solo están a ΔE 16–17 del ámbar (contraste 1,3–1,7:1): dependen del borde de tinta y del tramado, no del color; es la zona más débil de lectura.",
+    "Rojo/naranja entre sí están a ΔE 11,0 y dorado/roto a 5,1: se distinguen por forma, brillo y temporización, no por matiz, igual que en el resto de estilos.",
+    "Los charcos de luz todavía tienen un matiz algo malva en sus bandas de transición (a pesar de podar los tonos gris-malva y rosados de la paleta).",
+    "El Caballo puede parecer una caja plana y blanca cuando salta cerca de la linterna del héroe (la rampa del héroe se satura).",
+    "Las piezas pierden bastante forma a 315 px: las siluetas de piezas parecidas (Peón/Sabueso) se confunden más que en los estilos de resolución alta.",
+    "Muchos jarrones y almenas elevan los triángulos a 2,3× (escritorio) y 4,2× (teléfono) del gris, aunque no cuesten en tiempo.",
+    "Solo el acto de las Criptas está construido: los otros tres actos son propuestas de rampa sin implementar, porque el estilo no recibe el acto."
+  ],
+  "archivos": [
+    "/home/alx/game-sandbox-arte-estilos/games/blunder/src/estilos/pixel.ts",
+    "/home/alx/game-sandbox-arte-estilos/games/blunder/src/estilos/pixel/tubo.ts",
+    "/home/alx/game-sandbox-arte-estilos/games/blunder/src/estilos/pixel/materiales.ts",
+    "/home/alx/game-sandbox-arte-estilos/games/blunder/src/estilos/pixel/paleta.ts",
+    "/home/alx/game-sandbox-arte-estilos/games/blunder/src/estilos/pixel/sala.ts",
+    "/home/alx/game-sandbox-arte-estilos/games/blunder/src/estilos/pixel/modelos.ts",
+    "/home/alx/game-sandbox-arte-estilos/games/blunder/src/estilos/pixel/logo.ts",
+    "/home/alx/game-sandbox-arte-estilos/games/blunder/src/estilos/pixel/css.ts"
+  ],
+  "capturas": [
+    "/home/alx/blunder-arte-out/pixel/01-lucha-alfil.png",
+    "/home/alx/blunder-arte-out/pixel/02-lucha-caballo.png",
+    "/home/alx/blunder-arte-out/pixel/03-dama-entra.png",
+    "/home/alx/blunder-arte-out/pixel/03b-dama-embestida.png",
+    "/home/alx/blunder-arte-out/pixel/04-elenco.png",
+    "/home/alx/blunder-arte-out/pixel/04a-fila-1.png",
+    "/home/alx/blunder-arte-out/pixel/04b-fila-2.png",
+    "/home/alx/blunder-arte-out/pixel/04c-fila-3.png",
+    "/home/alx/blunder-arte-out/pixel/05-sala-entera.png",
+    "/home/alx/blunder-arte-out/pixel/06-sala-limpia.png",
+    "/home/alx/blunder-arte-out/pixel/07-titulo.png",
+    "/home/alx/blunder-arte-out/pixel/08-tel-lucha.png",
+    "/home/alx/blunder-arte-out/pixel/11a-hoja1.png",
+    "/home/alx/blunder-arte-out/pixel/11b-hoja2.png",
+    "/home/alx/blunder-arte-out/pixel/11c-hoja3.png",
+    "/home/alx/blunder-arte-out/pixel/11d-hoja4.png",
+    "/home/alx/blunder-arte-out/pixel/11e-hoja5.png",
+    "/home/alx/blunder-arte-out/pixel/11f-hoja6.png",
+    "/home/alx/blunder-arte-out/pixel/perf.json",
+    "/home/alx/blunder-arte-out/pixel/texto.json",
+    "/home/alx/blunder-arte-out/pixel/texto/esc-pantalla-titulo.png",
+    "/home/alx/blunder-arte-out/pixel/texto/esc-pantalla-muerte.png"
+  ],
+  "ganchos_nuevos": [
+    "Un gancho para asignar la capa de render de los calcos del piso (hoy lo hago en dibujar recorriendo v.decals.items y v.tele.dec.items cada cuadro): algo como Estilo.calco(m) o que render.ts pida la capa a ST. Sin él, un estilo que necesite dibujar los avisos aparte depende de conocer esos dos contenedores.",
+    "Una forma de que el estilo EXCLUYA el emissive del héroe que render.ts escribe en heroBody (dorado en contra, celeste en QTE/DIAG, rojo en daño, fz): el estilo pixel tiene su propia rampa y brillo y el emissive de render.ts se suma encima y cuantiza distinto. Por ejemplo Estilo.heroeEmisivo(v, hex) → hex.",
+    "El acto actual en View (v.act) o pasado a sala(v, acto) y luces(v, acto): hoy el estilo no sabe en qué acto está, así que no puede cambiar de rampa por acto (Pantano, Sanatorio, Ciudad quemada).",
+    "Un gancho de fuente/tipografía del HUD (Estilo.fuente): hoy solo se puede tocar el color con CSS porque cambiar la fuente o el tamaño rompería el presupuesto de texto. Con un gancho que garantice un mínimo (≥ 11 px) un estilo pixel podría usar una fuente de mapa de bits.",
+    "Un gancho de modo teléfono (Estilo.liviano(v, on)) para que el estilo baje luces, resolución interna y pasadas en pantallas chicas sin heurísticas propias."
+  ],
+  "riesgos": [
+    "El contorno claro del héroe cuantiza a BLANCO exacto (147 px en 06-sala-limpia, 799 en 01): comparte entrada con la señal blanco. En la práctica no se confunde (una es una silueta y la otra un calco con borde de tinta), pero conviene mover el contorno a la entrada HEROE #e0dae6 en una próxima vuelta.",
+    "En los charcos de brasero ROJO y NARANJA están a ΔE ≈ 17 del ámbar: bajar el tope del piso (0.27 → 0.2) o enfriar el charco es el ajuste más barato si la lectura falla en pruebas.",
+    "El logo del título usa font-size 28 px transparente con el texto aún en el DOM (accesible), y los selectores #dead h1 y #title h1 em tienen que quedar anulados con color transparente: si el HUD base cambia esos selectores, el texto vuelve a verse encima del logo.",
+    "La paleta es cerrada: cualquier color nuevo en render.ts que no esté en SENAL/MEDIAS/EXTRAS se cuantiza al más cercano en OKLab y cambia de tono (un aviso nuevo exige entrada nueva).",
+    "El segundo objetivo de render y la DepthTexture compartida exigen WebGL2 y HalfFloat renderizable; en GPU de teléfono antiguas con HalfFloat sin soporte el estilo no compilaría, y el registro perezoso caería al gris.",
+    "scene.background debe ser null: si otro estilo o el HUD lo vuelve a poner como Color se fuerza un clear que borra la profundidad compartida entre pasadas.",
+    "El tiempo medido (6,6 ms escritorio) es de una máquina compartida y es ruidoso; la comparación honesta es por calls y triángulos, no por ms."
+  ],
+  "logo_hud": "Logo de mapa de bits 5×7 hecho en Canvas 2D al cargar (logo.ts: glifos de 5×7, escala 2, margen 2, sombra dura de 2 px y separación de 1) y puesto como data URL en las variables CSS --logo (marfil con degradado lila) y --logo-rojo (rojo para la pantalla de muerte), con --lw y --lh como tamaño en píxeles lógicos; se muestra con image-rendering: pixelated en el h1 a un factor entero (--lp 4 px, 2 px en pantallas bajas) y el texto «BLUNDER!» sigue en el DOM a 28 px pero transparente. HUD (css.ts, todo bajo body[data-estilo=\\\"pixel\\\"]): solo cambia color, forma y sombras, nunca tamaño, borde ni relleno: esquinas rectas (border-radius 0), tarjetas #14122a con borde #5d5887 y sombra dura de 4 px #07060f, fondo de pantalla #0d0b18d8, título con degradado de #0d0b18f5 a #0d0b1830, selección dorada con anillo #f2c14e, texto de h3 #cdc6d8 y sombra dura de 2 px en h2. Con eso no se toca el presupuesto de texto.",
+  "texto_auditoria": "0 fallas en 50+ situaciones de escritorio (1280×720) y teléfono (844×390, dpr 2). Primera corrida: 6 fallas, todas «letra de 0 px < 11 px (h1 0 px «BLUNDER!»)» en las pantallas de título, título-cómo-se-juega y muerte (el logo usaba font-size: 0). Arreglo: el h1 conserva font-size 28 px con color transparente (y #dead h1 / #title h1 em anulados) y el logo se pone como fondo; se repitió la escena 10 y salió 0 fallas, consola limpia. Máximos medidos: escritorio permanente 1,41 %, notas desplegadas 2,3 %, toast 1,2 %, sello 5,35 % (600 ms en la zona); teléfono permanente 2,39 %, notas desplegadas 6,43 %, toast 2,34 %, sello 5,48 % (750 ms en la zona). Detalles en /home/alx/blunder-arte-out/pixel/texto.json."
+}

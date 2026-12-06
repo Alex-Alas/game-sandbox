@@ -137,7 +137,7 @@ export function draw(g: CanvasRenderingContext2D, st: TouchState) {
     }
     g.fillStyle = ink;
     const lbl = C && b === 'guard' && st.hold ? 'LANZAR' : Q && QTE_LABELS[b] ? QTE_LABELS[b]! : !C && b === 'atk' && st.derribo ? 'DERRIBO' : LABEL[b];
-    g.font = `bold ${Math.round(p.r * (b === 'atk' ? 0.34 : 0.3) * (lbl.length > 7 ? 0.85 : 1))}px ui-monospace, monospace`;
+    g.font = `bold ${Math.max(11, Math.round(p.r * (b === 'atk' ? 0.34 : 0.3) * (lbl.length > 8 ? 0.9 : 1)))}px ui-monospace, monospace`; // 11 px de piso (presupuesto de texto)
     g.fillText(lbl, p.x, p.y);
   }
   g.restore();

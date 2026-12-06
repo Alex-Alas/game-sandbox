@@ -6,6 +6,7 @@
 // URL: ?clase=alfil|caballo, ?sala=n (empezar en la sala n), ?seed=s, ?auto=1 o ?bot=<política> (el bot juega por vos:
 // full, y las de un solo verbo de cada clase: golpe|guardia|despeje, zarpazo|salto|desgarro).
 import { View } from './render.ts';
+import { cargarEstilo, IDS } from './estilos/index.ts';
 import { Hud, noteHtml, worstNote } from './hud.ts';
 import { Controls, KEY_HELPS, PAD_HELPS } from './input.ts';
 import * as touch from './touch.ts';
@@ -35,7 +36,10 @@ try {
 const diff = () => Object.fromEntries((Object.keys(RANGES) as (keyof Cfg)[]).filter(k => cfg[k] !== DEFAULTS[k]).map(k => [k, cfg[k]]));
 const saveCfg = () => { try { localStorage.setItem('blunder.cfg', JSON.stringify(diff())); } catch { /* */ } };
 
-const view = new View($('game') as HTMLCanvasElement, ui.SHADOWS > 0.5);
+const estilo = await cargarEstilo();
+document.body.dataset.estilo = estilo.id;
+if (estilo.css) { const st = document.createElement('style'); st.id = 'estilo-css', st.textContent = estilo.css, document.head.append(st); }
+const view = new View($('game') as HTMLCanvasElement, ui.SHADOWS > 0.5, estilo);
 const ov = $('ov') as HTMLCanvasElement, g = ov.getContext('2d')!;
 const hud = new Hud();
 const ctl = new Controls($('game'));
@@ -377,7 +381,8 @@ requestAnimationFrame(frame);
 // Para depurar y para las pruebas con Playwright
 Object.assign(window, {
   __blunder: {
-    state: () => s, cfg, ui, view, hud, menu,
+    state: () => s, cfg, ui, view, hud, menu, estilo, estilos: () => IDS,
+    elenco: (on?: boolean) => view.elenco(on),
     mode: () => mode,
     start: (room = 0, seed?: number, c?: Cls) => { if (c) setCls(c, false, false); if (seed !== undefined) runSeed = seed; begin(newState(cfg, { seed: seed ?? runSeed, room, cls })); show('play'); },
     cls: (c?: Cls) => { if (c) setCls(c); return cls; },
