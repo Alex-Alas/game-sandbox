@@ -28,7 +28,11 @@ const CIRUELA = ['#2a1730', '#583357', '#d49abf'];
 const BRONCE = ['#5e4a2a', '#8a6a38', '#b88c44'];                                                     // el altar: oro viejo, más apagado que el DORADO
 const LLAMA = ['#fff0b0', '#ffd27a', '#e8a04a', '#ffe9b0'];                                           // llamas y ojos: amarillo pálido (no el DORADO ni el NARANJA)
 
-export const PALETA: string[] = [...new Set([TINTA, FONDO, ...Object.values(SENAL), ...MEDIAS, ...EXTRAS, ...PIEDRA, ...LUZ, ...HEROE, ...CREMA, ...HUESO, ...HIERRO, ...MUSGO, ...MENTA, ...CIRUELA, ...BRONCE, ...LLAMA])];
+// Lo que no es aviso (el escenario, las piezas y el héroe sin encender) se cuantiza con PALETA_S, que NO tiene las señales ni sus
+// tonos a medias: así nada del decorado cae por tramado o por luz en un color reservado (el borde claro del héroe caía en BLANCO).
+// PALETA (con las señales) es para los calcos, lo encendido por un aviso, lo emisivo (MeshBasic) y las partículas (tubo.ts).
+export const PALETA_S: string[] = [...new Set([TINTA, FONDO, ...PIEDRA, ...LUZ, ...HEROE, ...CREMA, ...HUESO, ...HIERRO, ...MUSGO, ...MENTA, ...CIRUELA, ...BRONCE, ...LLAMA])];
+export const PALETA: string[] = [...new Set([...PALETA_S.slice(0, 2), ...Object.values(SENAL), ...MEDIAS, ...EXTRAS, ...PALETA_S.slice(2)])];
 
 const srgb = (c: string): [number, number, number] => { const n = parseInt(c.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
 const aLin = (u: number) => u <= 0.04045 ? u / 12.92 : Math.pow((u + 0.055) / 1.055, 2.4);
@@ -39,9 +43,9 @@ function oklab(r: number, g: number, b: number): [number, number, number] {
   return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s];
 }
 
-// LUT de N³ (entrada en sRGB → entrada de paleta más cercana en OKLab, la luz pesa un poco más que el matiz)
-export function construirLut(N = 32): THREE.Data3DTexture {
-  const pal = PALETA.map(c => { const k = srgb(c); return { rgb: k, lab: oklab(aLin(k[0]), aLin(k[1]), aLin(k[2])) }; });
+// LUT de N³ (entrada en sRGB → entrada de `lista` más cercana en OKLab, la luz pesa un poco más que el matiz)
+export function construirLut(lista: string[] = PALETA, N = 32): THREE.Data3DTexture {
+  const pal = lista.map(c => { const k = srgb(c); return { rgb: k, lab: oklab(aLin(k[0]), aLin(k[1]), aLin(k[2])) }; });
   const data = new Uint8Array(N * N * N * 4);
   for (let b = 0; b < N; b++) for (let g = 0; g < N; g++) for (let r = 0; r < N; r++) {
     const L = oklab(aLin(r / (N - 1)), aLin(g / (N - 1)), aLin(b / (N - 1)));

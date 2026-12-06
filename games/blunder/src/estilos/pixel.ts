@@ -27,7 +27,7 @@ export const PIXEL: Estilo = {
   css: CSS,
   listo(v: View) {
     v.scene.background = null;                 // el fondo lo pone el tubo (un Color forzaba un clear que borraba la profundidad del 2.º pase)
-    tubo = new Tubo();
+    tubo = new Tubo(v.renderer);
     // El logo (imagen generada por Canvas 2D) y su tamaño entero de píxeles
     try {
       const t = logoTam(), st = document.createElement('style');

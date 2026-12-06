@@ -1,5 +1,11 @@
 # BLUNDER! — identidad visual (F5): handoff para retomar en otra sesión
 
+> **Cerrado el 2026-12-06: Alex eligió PIXEL** («implementa el estilo de pixel en el juego de un sólo»; GDD DD-42). Quedó integrado junto con
+> el resto de la rama: pixel es el estilo por defecto, el gris queda detrás de `?estilo=gris` y se borró el código de MAQUETA, PINTADO y TINTA
+> (sus capturas y fichas quedan acá como registro). Lo que se hizo al cerrarlo: paleta sin señales para todo lo que no es aviso (el borde del
+> héroe ya no cae en BLANCO), respaldo de 8 bits sin búferes HalfFloat, número de la vida legible y el arnés de capturas sin rutas fijas.
+> El estado vigente está en CLAUDE.md (sección BLUNDER!); lo que sigue es historia de la exploración.
+
 Escrito el 2026-12-05. Rama `claude/blunder-arte` (sale de `claude/blunder-f3`, commit `74fdf05`), **sin PR** (Alex no lo pidió).
 Todo lo de acá está subido a esa rama; lo que no está en el repo se dice abajo («Fuera del repo»).
 

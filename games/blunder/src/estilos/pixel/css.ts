@@ -12,6 +12,8 @@ body[data-estilo="pixel"] #corner button { border-radius: 0; background: #0d0b18
 /* Barras: de vida y de Calma en segmentos, marco de píxel */
 body[data-estilo="pixel"] .bar { border-radius: 0; background: #14122acc; border-color: #5d5887; box-shadow: 0 2px 0 #07060f; }
 body[data-estilo="pixel"] .bar > i { background-image: repeating-linear-gradient(90deg, transparent 0 5px, #14122a99 5px 6px); }
+/* La vida en números: letra clara con contorno de tinta (la mezcla «difference» del gris se rompía contra los segmentos: «100» se leía «1C0») */
+body[data-estilo="pixel"] #hptxt { mix-blend-mode: normal; filter: none; color: #e0dae6; text-shadow: 1px 0 #07060f, -1px 0 #07060f, 0 1px #07060f, 0 -1px #07060f, 1px 1px #07060f; }
 body[data-estilo="pixel"] #eval { border-radius: 0; background: #14122a; border-color: #7873a3; box-shadow: 2px 2px 0 #07060f; }
 body[data-estilo="pixel"] #evalfill { background: #e0dae6; }
 body[data-estilo="pixel"] #table, body[data-estilo="pixel"] #ticker { border-radius: 0; background: #0d0b18e0; box-shadow: 0 2px 0 #07060f; }

@@ -1,11 +1,24 @@
 // Capturas de un estilo de BLUNDER! para compararlos (las mismas escenas, la misma semilla, el reloj congelado).
-//   node arte-shots.cjs --estilo pixel --port 5201 --out /ruta/out [--solo 01,04] [--tel]
-// Necesita `npm run dev` (PORT=<puerto>) y playwright-core + el headless shell de ~/.cache (ver tools/arte.sh, que lo
-// arma y serializa el Chromium con flock: la máquina tiene poca RAM).
-const { chromium } = require('/home/alx/.cache/blf3-pw/node_modules/playwright-core');
+//   node arte-shots.cjs [--estilo pixel|gris] --port 5201 --out /ruta/out [--solo 01,04] [--tel]
+// Necesita `npm run dev` (PORT=<puerto>) y Playwright (ver tools/arte.sh, que lo arma y serializa el Chromium con flock: en una
+// máquina con poca RAM, un solo Chromium a la vez).
 const fs = require('fs');
+// Playwright y el Chromium: ARTE_PW / ARTE_CHROME / ARTE_LIBS mandan; si no, la receta del homelab (si existe) y si no, el Playwright
+// que haya (el del proyecto, o el global con su Chromium)
+const HOME_PW = '/home/alx/.cache/blf3-pw/node_modules/playwright-core';
+const HOME_CHROME = '/home/alx/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
+const HOME_LIBS = '/home/alx/.cache/blf3-libs/root/usr/lib/x86_64-linux-gnu';
+const pw = () => {
+  for (const m of [process.env.ARTE_PW, fs.existsSync(HOME_PW) && HOME_PW, 'playwright-core', 'playwright', '/opt/node22/lib/node_modules/playwright'].filter(Boolean)) {
+    try { return require(m); } catch { /* el siguiente */ }
+  }
+  throw new Error('no encuentro Playwright: instalalo o poné ARTE_PW=<ruta del módulo>');
+};
+const { chromium } = pw();
+const CHROME = process.env.ARTE_CHROME || (fs.existsSync(HOME_CHROME) ? HOME_CHROME : undefined);
+const LIBS = process.env.ARTE_LIBS || (fs.existsSync(HOME_LIBS) ? HOME_LIBS : undefined);
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i < 0 ? d : (process.argv[i + 1] ?? true); };
-const estilo = arg('estilo', 'gris'), port = arg('port', '5173'), out = arg('out', '/tmp/arte/' + estilo);
+const estilo = arg('estilo', 'pixel'), port = arg('port', '5173'), out = arg('out', '/tmp/arte/' + estilo);
 const solo = (arg('solo', '') || '').split(',').filter(Boolean);
 const want = id => !solo.length || solo.some(s => id.startsWith(s));
 fs.mkdirSync(out, { recursive: true });
@@ -13,8 +26,8 @@ const URL = (q = '') => `http://localhost:${port}/games/blunder/?estilo=${estilo
 
 (async () => {
   const b = await chromium.launch({
-    executablePath: '/home/alx/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell',
-    env: { ...process.env, LD_LIBRARY_PATH: '/home/alx/.cache/blf3-libs/root/usr/lib/x86_64-linux-gnu' },
+    executablePath: CHROME,
+    env: LIBS ? { ...process.env, LD_LIBRARY_PATH: LIBS } : process.env,
     args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
   });
   const errs = [];

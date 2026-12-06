@@ -4,21 +4,25 @@
 //  2. los calcos del piso (capa 3) a rtD con la MISMA profundidad (los esconden pilares y piezas, como siempre);
 //  3. composición en baja: contorno de 1 px por profundidad (silueta = el vecino está lejos; selout: tinta mezclada con el tono
 //     del propio material), aristas convexas aclaradas y pliegues oscurecidos (Laplaciano de la profundidad), tramado Bayer 4×4
-//     y la LUT de paleta (OKLab). Los calcos NO pasan por el tramado ni por la mezcla: su alfa se vuelve tramado de pantalla y
-//     su color es la entrada exacta de la paleta (BLANCO, ROJO, MORADO… siempre reconocibles);
+//     y la LUT de paleta (OKLab). El alfa de la escena es la clase del píxel (materiales.ts, en pasos de 1/255): las superficies
+//     sin encender y el héroe van con la LUT SIN señales (uLutS), lo encendido por un aviso, lo emisivo y las partículas con la
+//     completa (uLut). Los calcos NO pasan por el tramado ni por la mezcla: su alfa se vuelve tramado de pantalla y su color es la
+//     entrada exacta de la paleta (BLANCO, ROJO, MORADO… siempre reconocibles);
 //  4. ampliación a factor entero con vecino más cercano (nada de medias tintas) y el corrimiento subpíxel de la cámara anclada.
 // La cámara de píxeles (`cam`) es otra, copia de la de View anclada a la grilla de píxeles: View.cam sigue siendo la verdad
 // para el HUD y el ratón, y la fracción que se perdió al anclar vuelve al ampliar (sin «shimmer» al seguir al héroe).
+// Los búferes de la escena son HalfFloat; sin EXT_color_buffer_(half_)float (o con ?pixel=ldr) van en 8 bits: la luz pierde rango
+// y los oscuros se escalonan más, pero la paleta y las clases (múltiplos de 1/255) siguen igual.
 import * as THREE from 'three';
 import type { View } from '../../render.ts';
-import { construirLut, FONDO, TINTA } from './paleta.ts';
+import { construirLut, PALETA, PALETA_S, FONDO, TINTA } from './paleta.ts';
 
 const VERT = /* glsl */`out vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 
 const COMP = /* glsl */`
 precision highp float; precision highp sampler3D;
 uniform sampler2D uC, uD, uDepth;
-uniform sampler3D uLut;
+uniform sampler3D uLut, uLutS;
 uniform vec2 uSize;
 uniform float uNear, uFar, uSil, uCr, uDither, uDecalA;
 uniform vec3 uInk, uRim;
@@ -31,14 +35,16 @@ float bayer(vec2 p) {
 }
 vec3 toSrgb(vec3 c) { c = clamp(c, 0.0, 1.0); return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
 vec3 pal(vec3 s) { return texture(uLut, (clamp(s, 0.0, 1.0) * 31.0 + 0.5) / 32.0).rgb; }
+vec3 palS(vec3 s) { return texture(uLutS, (clamp(s, 0.0, 1.0) * 31.0 + 0.5) / 32.0).rgb; }
 float dep(vec2 uv) { return uNear + texture(uDepth, uv).r * (uFar - uNear); }
 void main() {
   vec2 px = 1.0 / uSize;
   vec4 C = texture(uC, vUv);
   vec3 col = toSrgb(C.rgb);
   bool bg = texture(uDepth, vUv).r > 0.9999;
-  bool heroe = C.a > 0.002 && C.a < 0.01;                   // el héroe marca su alfa con 0,004
-  if (!bg && C.a < 0.01) {                                  // superficie con sombreado toon (lo emisivo y las partículas no llevan contorno)
+  int id = int(floor(C.a * 255.0 + 0.5));                   // 0 superficie · 1 héroe · +2 encendido · ≥ 4 emisivo o partícula
+  bool heroe = id == 1 || id == 3, senal = id >= 2;
+  if (!bg && id <= 3) {                                     // superficie con sombreado toon (lo emisivo y las partículas no llevan contorno)
     float d0 = dep(vUv), dl = dep(vUv - vec2(px.x, 0.0)), dr = dep(vUv + vec2(px.x, 0.0)), du = dep(vUv + vec2(0.0, px.y)), dd = dep(vUv - vec2(0.0, px.y));
     float far = max(max(dl, dr), max(du, dd)) - d0;
     if (far > uSil) {
@@ -51,7 +57,8 @@ void main() {
     }
   }
   float b = bayer(gl_FragCoord.xy);
-  vec3 q = pal(col + (b - 0.5) * uDither);
+  vec3 c2 = col + (b - 0.5) * uDither;
+  vec3 q = senal ? pal(c2) : palS(c2);
   vec4 D = texture(uD, vUv);                                // calcos del piso: alfa → tramado; color → entrada exacta
   if (D.a > 0.03) {
     float a = clamp(D.a / uDecalA, 0.0, 1.0);
@@ -94,12 +101,16 @@ export class Tubo {
   private right = new THREE.Vector3(); private upv = new THREE.Vector3(); private tmp = new THREE.Vector3();
   dither = 0.035;
 
-  constructor() {
+  private hdr: boolean;
+  constructor(r: THREE.WebGLRenderer) {
+    const gl = r.getContext();
+    this.hdr = new URLSearchParams(location.search).get('pixel') !== 'ldr' && !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
+    if (!this.hdr) console.warn('[pixel] sin búfer HalfFloat: la escena va en 8 bits');
     const ink = new THREE.Color(TINTA).convertLinearToSRGB();   // los operadores del composite trabajan en sRGB
     this.comp = new THREE.ShaderMaterial({
       glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: COMP, depthTest: false, depthWrite: false,
       uniforms: {
-        uC: { value: null }, uD: { value: null }, uDepth: { value: null }, uLut: { value: construirLut() }, uSize: { value: new THREE.Vector2() },
+        uC: { value: null }, uD: { value: null }, uDepth: { value: null }, uLut: { value: construirLut(PALETA) }, uLutS: { value: construirLut(PALETA_S) }, uSize: { value: new THREE.Vector2() },
         uNear: { value: this.cam.near }, uFar: { value: this.cam.far }, uSil: { value: 0.3 }, uCr: { value: 0.03 }, uDither: { value: this.dither }, uDecalA: { value: 0.72 },
         uInk: { value: new THREE.Vector3(ink.r, ink.g, ink.b) }, uRim: { value: new THREE.Vector3(0.88, 0.85, 0.9) },
       },
@@ -125,8 +136,9 @@ export class Tubo {
     this.rtC?.dispose(), this.rtD?.dispose(), this.rtLow?.dispose(), this.dep?.dispose();
     const dep = this.dep = new THREE.DepthTexture(rw, rh);
     const op = { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false };
-    this.rtC = new THREE.WebGLRenderTarget(rw, rh, { ...op, type: THREE.HalfFloatType, depthBuffer: true, depthTexture: dep });
-    this.rtD = new THREE.WebGLRenderTarget(rw, rh, { ...op, type: THREE.HalfFloatType, depthBuffer: true, depthTexture: dep });
+    const type = this.hdr ? THREE.HalfFloatType : THREE.UnsignedByteType;
+    this.rtC = new THREE.WebGLRenderTarget(rw, rh, { ...op, type, depthBuffer: true, depthTexture: dep });
+    this.rtD = new THREE.WebGLRenderTarget(rw, rh, { ...op, type, depthBuffer: true, depthTexture: dep });
     this.rtLow = new THREE.WebGLRenderTarget(rw, rh, { ...op, type: THREE.UnsignedByteType, depthBuffer: false });
     this.rtC.texture.colorSpace = this.rtD.texture.colorSpace = this.rtLow.texture.colorSpace = THREE.NoColorSpace;
     this.comp.uniforms.uSize.value.set(rw, rh), this.up.uniforms.uSize.value.set(rw, rh);

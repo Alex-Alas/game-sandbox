@@ -1,22 +1,19 @@
-// Registro de estilos. Perezoso a propósito: solo se importa el archivo del estilo activo, así uno roto (o a medio
-// escribir) no tumba a los demás. ?estilo=<id> manda; si no, el último elegido (blunder.estilo); si no, el gris.
+// Registro de estilos. El del juego es el Templo pixel (DD-42); el gris de F1–F3 queda como respaldo (si pixel no carga, con
+// `console.error`) y para depurar con ?estilo=gris. Perezoso: pixel se importa recién al cargar, así un error ahí no tumba el juego.
 import type { Estilo } from './tipos.ts';
 import { GRIS } from './gris.ts';
 
 type Mod = Record<string, unknown>;
 const CARGA: Record<string, () => Promise<Mod>> = {
   pixel: () => import('./pixel.ts'),
-  maqueta: () => import('./maqueta.ts'),
-  pintado: () => import('./pintado.ts'),
-  tinta: () => import('./tinta.ts'),
 };
 export const IDS = ['gris', ...Object.keys(CARGA)];
+export const DEFECTO = 'pixel';
 
 export async function cargarEstilo(): Promise<Estilo> {
-  let id = new URLSearchParams(location.search).get('estilo');
-  if (!id) try { id = localStorage.getItem('blunder.estilo'); } catch { /* */ }
-  if (!id || id === 'gris' || !CARGA[id]) return GRIS;
-  try { localStorage.setItem('blunder.estilo', id); } catch { /* */ }
+  const pedido = new URLSearchParams(location.search).get('estilo');
+  const id = pedido === 'gris' ? 'gris' : pedido && CARGA[pedido] ? pedido : DEFECTO;
+  if (id === 'gris') return GRIS;
   try {
     const m = await CARGA[id]();
     const e = Object.values(m).find(x => x && typeof x === 'object' && (x as Estilo).id === id) as Estilo | undefined;

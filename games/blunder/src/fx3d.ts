@@ -244,7 +244,9 @@ export class Fx {
     ['b0', 'b1', 'b2'].forEach((n, i) => this.gs.setAttribute(n, new THREE.InstancedBufferAttribute(this.S[i], 4).setUsage(THREE.DynamicDrawUsage)));
     this.ga.instanceCount = this.gs.instanceCount = 0;
     this.aire = new THREE.Mesh(this.ga, new THREE.ShaderMaterial({ vertexShader: VS_AIRE, fragmentShader: FS_AIRE, uniforms: this.ua, ...mezcla }));
-    this.suelo = new THREE.Mesh(this.gs, new THREE.ShaderMaterial({ vertexShader: VS_SUELO, fragmentShader: FS_SUELO, ...mezcla }));
+    // El suelo no toca el alfa del destino: en el Templo pixel ese alfa es la clase del píxel (tubo.ts) y una sombra de contacto no
+    // tiene que volver «partícula» al piso que oscurece (perdería su paleta sin señales)
+    this.suelo = new THREE.Mesh(this.gs, new THREE.ShaderMaterial({ vertexShader: VS_SUELO, fragmentShader: FS_SUELO, ...mezcla, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }));
     for (const m of [this.aire, this.suelo]) m.frustumCulled = false, m.visible = false, m.name = 'fx3d', root.add(m);
     this.suelo.renderOrder = 1; // debajo de los calcos de aviso (renderOrder 2): los avisos quedan enteros encima
     this.aire.renderOrder = 4;  // encima de todo lo transparente

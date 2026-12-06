@@ -1,6 +1,6 @@
 // Materiales del Templo pixel: MeshToonMaterial con una rampa dura de 4 tonos (la luz se escalona por el ángulo; la paleta del
-// tubo termina de cuantizar) y el alfa del color en 0: así el composite sabe qué es superficie con contorno y qué es emisivo
-// (MeshBasic y partículas escriben alfa > 0 y no llevan contorno).
+// tubo termina de cuantizar). El alfa del color es la CLASE del píxel para el compuesto (tubo.ts), en pasos de 1/255 (así también
+// sobrevive a un búfer de 8 bits): 0 superficie, 1 héroe, +2 si un aviso la enciende (emisivo); MeshBasic y partículas escriben ≥ 4.
 import * as THREE from 'three';
 import type { MatEm, Rol } from '../tipos.ts';
 
@@ -16,12 +16,15 @@ export function rampa(): THREE.DataTexture {
 }
 
 // `glow`: cuánto del color propio se suma sin luz (las piezas y el héroe conservan su identidad aunque la luz del lugar sea fría o
-// cálida). El alfa del héroe es 0,004 (las demás superficies, 0): el composite lo reconoce y le pone su propio contorno claro
-const parche = (glow: number, alfa: number, tope = 0) => (shader: { fragmentShader: string }) => {
+// cálida). `clase` 1 = el héroe (el compuesto le pone su contorno claro); 0 = cualquier otra superficie. Con el emisivo encendido (un
+// aviso, ROTO, el destello de un golpe, la corona) suma 2: el compuesto lo deja llegar a los colores de señal
+export const CLASE = { superficie: 0, heroe: 1, encendido: 2 } as const;
+const parche = (glow: number, clase: number, tope = 0) => (shader: { fragmentShader: string }) => {
   // tope > 0: el color de salida nunca pasa de ese valor lineal en su canal más alto (el piso no llega al naranja de los charcos de los muros:
   // así NARANJA/DORADO/ROJO de los avisos no se le parecen ni en el centro de un charco)
   const cap = tope > 0 ? `{ float mx = max(max(outgoingLight.r, outgoingLight.g), outgoingLight.b); outgoingLight *= min(1.0, ${tope.toFixed(3)} / max(mx, 0.0001)); }` : '';
-  shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `${cap} gl_FragColor = vec4( outgoingLight + diffuseColor.rgb * ${glow.toFixed(3)}, ${alfa.toFixed(3)} );`);
+  const enc = `float encendido = step(0.02, max(max(totalEmissiveRadiance.r, totalEmissiveRadiance.g), totalEmissiveRadiance.b));`;
+  shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `${cap} ${enc} gl_FragColor = vec4( outgoingLight + diffuseColor.rgb * ${glow.toFixed(3)}, (${clase.toFixed(1)} + ${CLASE.encendido.toFixed(1)} * encendido) / 255.0 );`);
 };
 // Rampa del héroe: nunca negra (el lado sin luz sigue leyéndose marfil), cuatro tonos
 let GH: THREE.DataTexture | null = null;
@@ -40,7 +43,7 @@ export function toon(o: OpcToon = {}): THREE.MeshToonMaterial {
   if (o.k && o.k !== 1) m.color.multiplyScalar(o.k);
   const g = o.glow ?? 0;
   const t = o.tope ?? 0;
-  m.onBeforeCompile = parche(g, 0, t);
+  m.onBeforeCompile = parche(g, CLASE.superficie, t);
   m.customProgramCacheKey = () => 'pixel-toon-' + g + '-' + t;
   return m;
 }
@@ -51,7 +54,7 @@ export function matCuerpo(color: number, rol: Rol): MatEm {
   if (rol === 'heroe') {
     const x = new THREE.MeshToonMaterial({ color, gradientMap: rampaHeroe() });
     x.color.multiplyScalar(K_ROL.heroe);
-    x.onBeforeCompile = parche(0.34, 0.004);
+    x.onBeforeCompile = parche(0.34, CLASE.heroe);
     x.customProgramCacheKey = () => 'pixel-toon-heroe';
     return x as unknown as MatEm;
   }
