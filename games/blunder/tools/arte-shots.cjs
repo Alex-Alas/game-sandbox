@@ -230,7 +230,7 @@ const URL = (q = '') => `http://localhost:${port}/games/blunder/?estilo=${estilo
         document.querySelectorAll('.__tl').forEach(e => e.remove());
         const L = (txt, x, y) => { const d = document.createElement('div'); d.className = '__tl'; d.textContent = txt; d.style.cssText = 'position:fixed;left:' + x + 'px;top:' + y + 'px;font:600 11px/1.1 monospace;white-space:pre;color:#fff;background:rgba(0,0,0,.6);padding:1px 4px;border-radius:3px;z-index:99;transform:translateX(-50%);'; document.body.appendChild(d); };
         v.constructor.GALERIA.forEach((g, i) => { const [x, y] = v.galeriaXY(i), [px, py] = v.project(x, 0, y + 1.15); L(g[2], px, py); });
-        L('t = ' + t.toFixed(2).replace('.', ',') + ' s   vivas ' + v.fx.vivas + '/160', 70, 6);
+        L('t = ' + t.toFixed(2).replace('.', ',') + ' s   vivas ' + v.fx.vivas + '/' + v.fx.tope, 70, 6);
       }, [t, 15]);
       await shot(page, `12${nombre}`);
     }

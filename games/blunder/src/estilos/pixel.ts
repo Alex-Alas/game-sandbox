@@ -2,6 +2,7 @@
 // luz cálida focal: la escena se dibuja a baja resolución (alto ~315 px, factor entero), contorno de 1 px, rampas toon de 4 tonos, paleta
 // cuantizada en OKLab con tramado Bayer y ampliación a vecino más cercano. Los avisos del piso son entradas exactas de la paleta y llevan
 // un borde de tinta de 1 px: se leen sobre cualquier tono de piso. Archivos: pixel/{paleta,materiales,tubo,sala,modelos,logo,css}.ts.
+import * as THREE from 'three';
 import type { Estilo } from './tipos.ts';
 import type { View } from '../render.ts';
 import { FONDO } from './pixel/paleta.ts';
@@ -43,9 +44,16 @@ export const PIXEL: Estilo = {
   tamano(v: View, w: number, h: number) { tubo?.tamano(v, w, h); },
   dibujar(v: View) {
     if (!tubo) return;
-    // Los calcos del piso (MeshBasic transparentes) van en la capa 3: el tubo los dibuja aparte, con la profundidad de la escena
-    for (const m of v.decals.items) if (m.layers.mask !== 8) m.layers.set(3);
-    if (v.tele) for (const m of v.tele.dec.items) if (m.layers.mask !== 8) m.layers.set(3);   // la vitrina de telegrafía (escena 11) tiene sus propios calcos
+    // Los calcos del piso (MeshBasic transparentes) van en la capa 3: el tubo los dibuja aparte, con la profundidad de la escena y SIN
+    // mezcla, en orden de opacidad (gana el más fuerte: un aviso encima de un anillo no da un tercer color). La vitrina de
+    // telegrafía (escena 11) tiene sus propios calcos
+    for (const m of v.tele ? [...v.decals.items, ...v.tele.dec.items] : v.decals.items) {
+      if (m.layers.mask !== 8) m.layers.set(3), m.material.blending = THREE.NoBlending;
+      m.renderOrder = 2 + m.material.opacity;
+    }
+    // El aire (las partículas de fx3d y los fantasmas del héroe) va en la capa 4: el tubo lo compone encima de todo, tramado
+    if (v.fx.aire.layers.mask !== 16) v.fx.aire.layers.set(4);
+    for (const g of v.ghosts) if (g.layers.mask !== 16) g.layers.set(4);
     tubo.dibujar(v);
   },
 };

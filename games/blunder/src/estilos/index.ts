@@ -12,7 +12,7 @@ export const DEFECTO = 'pixel';
 
 export async function cargarEstilo(): Promise<Estilo> {
   const pedido = new URLSearchParams(location.search).get('estilo');
-  const id = pedido === 'gris' ? 'gris' : pedido && CARGA[pedido] ? pedido : DEFECTO;
+  const id = pedido === 'gris' ? 'gris' : pedido && Object.hasOwn(CARGA, pedido) ? pedido : DEFECTO;
   if (id === 'gris') return GRIS;
   try {
     const m = await CARGA[id]();

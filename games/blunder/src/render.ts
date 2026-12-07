@@ -20,7 +20,7 @@ import { GRIS } from './estilos/gris.ts';
 import { animFoe, nuevaPose, tiempos, tieneAnim, type Pose, type Parte, type Tiempos } from './anim.ts';
 import { Fx, TIPO, PESOS, type Golpe, type Peso, type Tipo } from './fx3d.ts';
 
-const C = { white: 0xf4f1e8, red: 0xff3b30, gold: 0xf2c14e, calm: 0x7fd8ff, roto: 0xffd23f, mark: 0x9fb4ff, ink: 0x07070b, fz: 0xff8a3c, fatuo: 0xbfffd0, anchor: 0x6f8cff, feint: 0xd6c8ff, purple: 0xb06aff, fire: 0xff7a1c, drum: 0xffb14e };
+const C = { white: 0xf4f1e8, red: 0xff3b30, gold: 0xf2c14e, calm: 0x7fd8ff, roto: 0xffd23f, mark: 0x9fb4ff, ink: 0x07070b, fz: 0xff8a3c, fatuo: 0xbfffd0, anchor: 0x6f8cff, feint: 0xd6c8ff, purple: 0xb06aff, fire: 0xff7a1c, drum: 0x88c860 }; // drum: verde, lejos del DORADO (el ámbar de antes estaba a 0,04)
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 const ang = (dx: number, dy: number) => Math.atan2(dy, dx);
 
@@ -76,9 +76,10 @@ function mesh(geo: THREE.BufferGeometry, m: THREE.Material, x = 0, y = 0, z = 0)
   o.position.set(x, y, z), o.castShadow = true, o.receiveShadow = true;
   return o;
 }
-function crownMesh(): THREE.Group {
+// `brilla`: la corona de una oportunidad (la colgada, la que se lleva a promoción) se enciende en DORADO; la de la Dama es adorno y no
+function crownMesh(brilla = true): THREE.Group {
   const g = new THREE.Group(), m = ST.mat?.(C.gold, 'oro') ?? new THREE.MeshStandardMaterial({ color: C.gold, metalness: 0.6, roughness: 0.3 });
-  m.emissive.setHex(C.gold), m.emissiveIntensity = 0.5;
+  if (brilla) m.emissive.setHex(C.gold), m.emissiveIntensity = 0.5;
   g.add(mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.12, 12, 1, true), m));
   for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2; g.add(mesh(new THREE.ConeGeometry(0.06, 0.16, 4), m, Math.cos(a) * 0.2, 0.12, Math.sin(a) * 0.2)); }
   return g;
@@ -227,7 +228,7 @@ function foeModel(kind: Kind): FoeView {
       const m = M(0x6e6a80), dk = M(0x45415a);
       g.add(mesh(new THREE.CylinderGeometry(0.42, 0.95, 1.7, 20), m, 0, 0.85), mesh(new THREE.CylinderGeometry(0.28, 0.42, 0.5, 16), dk, 0, 1.9),
         mesh(new THREE.SphereGeometry(0.3, 16, 12), m, 0, 2.35), mesh(new THREE.TorusGeometry(0.62, 0.07, 8, 24), dk, 0, 1.0));
-      const cr = crownMesh(); cr.scale.setScalar(1.7); cr.position.y = 2.62; g.add(cr);
+      const cr = crownMesh(false); cr.scale.setScalar(1.7); cr.position.y = 2.62; g.add(cr);
       const arm = mesh(new THREE.BoxGeometry(1.2, 0.14, 0.14), dk, 0.55, 1.6, 0.3);
       g.add(rol(arm, 'brazo')); top = arm;
       break;
@@ -513,7 +514,7 @@ export class View {
   private static PROPIO = new Set(['derribo', 'desgarro', 'jaque', 'diagonal', 'contra', 'clavada', 'salto', 'despeje', 'desvio']);
 
   onEvents(evs: Ev[]) {
-    const F = { chispa: 0xffe7b0, acero: 0xcfd8e6, piedra: 0x8d8478, polvo: 0x9a8f7e, hueso: 0xe8e2d0, brasa: 0xffa94d, humo: 0x6f6a72, sangre: 0xff6a58 };
+    const F = { chispa: 0xffe7b0, acero: 0xcfd8e6, piedra: 0x8d8478, polvo: 0x9a8f7e, hueso: 0xe8e2d0, brasa: 0xb87040, humo: 0x6f6a72, sangre: 0xb03040 }; // brasa y sangre, lejos del DORADO, el NARANJA y el ROJO de los avisos
     for (const e of evs) {
       const x = e.x as number, y = e.y as number, id = e.id as number | undefined;
       switch (e.k) {
@@ -555,10 +556,10 @@ export class View {
         case 'bloom': this.pega(x, y, { p: 1, c: 0xff8ab4, po: 0xb06a8e, br: 0xffa6c8, estrella: false }, { id, sh: 0, hs: 0 }); break;
         case 'harden': this.wave(x, y, 0.3, 1.6, 0.5, 0x9aa0aa); this.pega(x, y, { p: 0, c: F.acero, estrella: false, ar: false }, { id, sh: 0 }); break;
         case 'calma': this.wave(x, y, 0.4, 3, 0.6, C.calm); break;
-        case 'capture': this.pega(x, y, { p: 2, c: C.gold, ar: 0xfff3c4, po: F.polvo, br: 0xffd27a, k: 1.3 }, { sh: 0.3, hs: 3 }); this.fx.brasas(x, y, 0.8, 8, 0xffd27a, 0.8, 2.2, 1.1); this.wave(x, y, 0.5, 4, 0.6, C.gold); break;
-        case 'promo': this.pega(x, y, { p: 2, c: C.gold, ar: 0xfff3c4, br: 0xffd27a, k: 1.6 }, { sh: 0.4, hs: 4 }); this.fx.brasas(x, y, 0.8, 14, 0xffd27a, 1, 2.6, 1.3); this.wave(x, y, 0.5, 7, 0.7, C.gold); break;
+        case 'capture': this.pega(x, y, { p: 2, c: C.gold, ar: 0xfff3c4, po: F.polvo, br: C.gold, k: 1.3 }, { sh: 0.3, hs: 3 }); this.fx.brasas(x, y, 0.8, 8, C.gold, 0.8, 2.2, 1.1); this.wave(x, y, 0.5, 4, 0.6, C.gold); break;
+        case 'promo': this.pega(x, y, { p: 2, c: C.gold, ar: 0xfff3c4, br: C.gold, k: 1.6 }, { sh: 0.4, hs: 4 }); this.fx.brasas(x, y, 0.8, 14, C.gold, 1, 2.6, 1.3); this.wave(x, y, 0.5, 7, 0.7, C.gold); break;
         case 'escape': case 'crownLost': this.wave(x, y, 0.4, 2, 0.5, 0x8a8f99); break;
-        case 'dead': this.pega(x, y, { p: 2, c: F.sangre, ar: 0xffd9d2, po: F.humo, es: F.hueso, br: 0xff8a6a, k: 1.4, m: 1, mr: 1.2 }, { sh: 0.5, hs: 5 }); break;
+        case 'dead': this.pega(x, y, { p: 2, c: F.sangre, ar: 0xffd9d2, po: F.humo, es: F.hueso, br: F.brasa, k: 1.4, m: 1, mr: 1.2 }, { sh: 0.5, hs: 5 }); break;
         // El Caballo y las contras
         case 'jump': this.fx.polvo(x, y, 0.1, 3, 0.2, F.polvo, 1.3); this.fx.lineas(x, y, 0.9, Math.atan2((e.ty as number) - y, (e.tx as number) - x), 4, 1, 0xe9e4d6, 0.5); break;
         case 'land':
@@ -576,7 +577,7 @@ export class View {
         case 'rip': this.pega(x, y, { p: 2, c: C.gold, ar: 0xfff3c4, br: F.brasa, po: F.polvo }, { id, sh: 0.25, hs: 4 }); this.wave(x, y, 0.4, 2.8, 0.4, C.gold); break;
         case 'tear': this.pega(x, y, { p: 1, c: F.acero, po: F.polvo }, { id, sh: 0, hs: 0 }); this.wave(x, y, 0.3, 1.8, 0.35, C.anchor); break;
         case 'flip': this.wave(x, y, 0.3, 1.8, 0.35, C.white); this.pega(x, y, { p: 1, c: F.acero, po: F.polvo, estrella: false }, { id, sh: 0, hs: 0 }); break;
-        case 'frenzy': this.pega(x, y, { p: 2, c: C.fz, ar: 0xffd2a8, br: 0xffb060, k: 1.2 }, { sh: 0.35, hs: 3 }); this.wave(x, y, 0.4, 3.4, 0.45, C.fz); break;
+        case 'frenzy': this.pega(x, y, { p: 2, c: C.fz, ar: 0xffd2a8, br: C.fz, k: 1.2 }, { sh: 0.35, hs: 3 }); this.wave(x, y, 0.4, 3.4, 0.45, C.fz); break;
         case 'swat': case 'swatted': this.pega(x, y, { p: 0, c: F.chispa, estrella: false, ar: false }, { sh: 0 }); break;
         case 'anchored': this.wave(x, y, 0.3, 1.2, 0.3, C.anchor); break;
         // Las contras del Alfil
@@ -591,11 +592,11 @@ export class View {
         case 'douse': this.wave(x, y, 0.3, 1.6, 0.4, 0x8a8f99); this.fx.polvo(x, y, 0.3, 3, 0.2, 0xb8bcc6, 0.8); break;
         case 'drum': this.wave(x, y, 0.4, e.r as number, 0.5, C.drum); this.shake = Math.max(this.shake, 0.06); break;
         case 'elite': this.wave(x, y, 0.3, 1.8, 0.45, C.gold); break;
-        case 'enroqueGot': this.pega(x, y, { p: 2, c: C.gold, ar: 0xfff3c4, br: 0xffd27a }, { sh: 0, hs: 0 }); this.wave(x, y, 0.4, 3, 0.5, C.gold); break;
-        case 'castle': this.pega(x, y, { p: 2, c: C.gold, ar: 0xfff3c4, br: 0xffd27a, k: 1.2 }, { sh: 0.3, hs: 2 }); this.wave(x, y, 3, 0.4, 0.5, C.gold); break;
+        case 'enroqueGot': this.pega(x, y, { p: 2, c: C.gold, ar: 0xfff3c4, br: C.gold }, { sh: 0, hs: 0 }); this.wave(x, y, 0.4, 3, 0.5, C.gold); break;
+        case 'castle': this.pega(x, y, { p: 2, c: C.gold, ar: 0xfff3c4, br: C.gold, k: 1.2 }, { sh: 0.3, hs: 2 }); this.wave(x, y, 3, 0.4, 0.5, C.gold); break;
         case 'phase': this.wave(x, y, 0.5, 6, 0.6, C.white); this.pega(x, y, { p: 2, c: F.acero, ar: 0xffffff, po: F.polvo, es: F.piedra, k: 1.8, m: 2, mr: 1.4 }, { sh: 0.35, hs: 4 }); break;
         case 'slamDama': this.pega(x, y, { p: 2, c: F.acero, ar: 0xffffff, po: F.polvo, es: F.piedra, k: 1.6, m: 2, mr: 1.5 }, { sh: 0.3, hs: 5, h: 0.5 }); this.fx.onda(x, y, 0.5, 3.4, F.polvo, 0.4); break;
-        case 'resign': this.wave(x, y, 0.5, 9, 0.9, C.gold); this.pega(x, y, { p: 2, c: C.gold, ar: 0xfff3c4, br: 0xffd27a, k: 2 }, { sh: 0.45, hs: 5 }); this.fx.brasas(x, y, 0.8, 20, 0xffd27a, 1.4, 3, 1.4); break;
+        case 'resign': this.wave(x, y, 0.5, 9, 0.9, C.gold); this.pega(x, y, { p: 2, c: C.gold, ar: 0xfff3c4, br: C.gold, k: 2 }, { sh: 0.45, hs: 5 }); this.fx.brasas(x, y, 0.8, 20, C.gold, 1.4, 3, 1.4); break;
       }
     }
   }

@@ -227,7 +227,7 @@ export class Fx {
   private nSombras = 0;
   topeMarcas = MAX_MANCHAS;   // cuántas manchas del piso pueden vivir a la vez (la galería lo sube)
   private marcas: Marca[] = Array.from({ length: MAX_SUELO - 8 }, () => ({ k: 1 as const, x: 0, y: 0, rad: 1, life: 0, max: 1, seed: 0, a: 0, vivo: false }));
-  private aire: THREE.Mesh; private suelo: THREE.Mesh;
+  readonly aire: THREE.Mesh; private suelo: THREE.Mesh;   // aire: público para que un estilo lo mande a su propia pasada (pixel: capa 4)
   private ga: THREE.InstancedBufferGeometry; private gs: THREE.InstancedBufferGeometry;
   private A: Float32Array[]; private S: Float32Array[];
   private ua = { uT: { value: 0 } };

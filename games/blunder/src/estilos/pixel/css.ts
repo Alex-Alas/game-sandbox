@@ -12,8 +12,10 @@ body[data-estilo="pixel"] #corner button { border-radius: 0; background: #0d0b18
 /* Barras: de vida y de Calma en segmentos, marco de píxel */
 body[data-estilo="pixel"] .bar { border-radius: 0; background: #14122acc; border-color: #5d5887; box-shadow: 0 2px 0 #07060f; }
 body[data-estilo="pixel"] .bar > i { background-image: repeating-linear-gradient(90deg, transparent 0 5px, #14122a99 5px 6px); }
-/* La vida en números: letra clara con contorno de tinta (la mezcla «difference» del gris se rompía contra los segmentos: «100» se leía «1C0») */
-body[data-estilo="pixel"] #hptxt { mix-blend-mode: normal; filter: none; color: #e0dae6; text-shadow: 1px 0 #07060f, -1px 0 #07060f, 0 1px #07060f, 0 -1px #07060f, 1px 1px #07060f; }
+/* La vida en números: letra de tinta con halo crema de 1 px (la mezcla «difference» del gris se rompía contra los segmentos: «100» se
+   leía «1C0»; la letra clara con contorno oscuro quedaba a 1,07:1 del relleno). Sobre el relleno crema la letra oscura contrasta
+   sola; sobre la parte vacía (oscura) la sostiene el halo, que además tapa las divisiones de los segmentos alrededor de cada letra */
+body[data-estilo="pixel"] #hptxt { mix-blend-mode: normal; filter: none; color: #0d0b18; text-shadow: 1px 0 #e9e3d0, -1px 0 #e9e3d0, 0 1px #e9e3d0, 0 -1px #e9e3d0, 1px 1px #e9e3d0, -1px -1px #e9e3d0, 1px -1px #e9e3d0, -1px 1px #e9e3d0; }
 body[data-estilo="pixel"] #eval { border-radius: 0; background: #14122a; border-color: #7873a3; box-shadow: 2px 2px 0 #07060f; }
 body[data-estilo="pixel"] #evalfill { background: #e0dae6; }
 body[data-estilo="pixel"] #table, body[data-estilo="pixel"] #ticker { border-radius: 0; background: #0d0b18e0; box-shadow: 0 2px 0 #07060f; }

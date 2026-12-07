@@ -1,7 +1,7 @@
 // Un ESTILO es todo lo que cambia el aspecto de BLUNDER! sin tocar la sim ni el HUD de DOM: materiales, la sala (piso,
 // paredes, props), luces, post-proceso y un CSS para el HUD y el título. render.ts le pide cosas a `ST` (el estilo
 // activo) en puntos fijos; lo que un estilo no define queda como en la prueba en gris.
-// Se elige con ?estilo=<id> (o localStorage blunder.estilo). Los estilos viven en src/estilos/<id>.ts.
+// El del juego es el Templo pixel; ?estilo=gris vuelve a la prueba en gris. Los estilos viven en src/estilos/<id>.ts.
 import type * as THREE from 'three';
 import type { View } from '../render.ts';
 import type { State, Kind } from '../sim/state.ts';

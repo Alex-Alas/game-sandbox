@@ -7,6 +7,8 @@
 // full, y las de un solo verbo de cada clase: golpe|guardia|despeje, zarpazo|salto|desgarro).
 import { View } from './render.ts';
 import { cargarEstilo, IDS } from './estilos/index.ts';
+import { GRIS } from './estilos/gris.ts';
+import type { Estilo } from './estilos/tipos.ts';
 import { Hud, noteHtml, worstNote } from './hud.ts';
 import { Controls, KEY_HELPS, PAD_HELPS } from './input.ts';
 import * as touch from './touch.ts';
@@ -36,10 +38,19 @@ try {
 const diff = () => Object.fromEntries((Object.keys(RANGES) as (keyof Cfg)[]).filter(k => cfg[k] !== DEFAULTS[k]).map(k => [k, cfg[k]]));
 const saveCfg = () => { try { localStorage.setItem('blunder.cfg', JSON.stringify(diff())); } catch { /* */ } };
 
-const estilo = await cargarEstilo();
-document.body.dataset.estilo = estilo.id;
-if (estilo.css) { const st = document.createElement('style'); st.id = 'estilo-css', st.textContent = estilo.css, document.head.append(st); }
-const view = new View($('game') as HTMLCanvasElement, ui.SHADOWS > 0.5, estilo);
+// El estilo (DD-42: el Templo pixel). Si algo de su armado revienta en este navegador, el juego arranca con el gris
+function vestir(e: Estilo): View {
+  document.body.dataset.estilo = e.id;
+  document.getElementById('estilo-css')?.remove();
+  if (e.css) { const st = document.createElement('style'); st.id = 'estilo-css', st.textContent = e.css, document.head.append(st); }
+  return new View($('game') as HTMLCanvasElement, ui.SHADOWS > 0.5, e);
+}
+let estilo = await cargarEstilo(), view: View;
+try { view = vestir(estilo); } catch (err) {
+  if (estilo === GRIS) throw err;
+  console.error(`[estilo ${estilo.id}] no arrancó; uso el gris:`, err);
+  view = vestir(estilo = GRIS);
+}
 const ov = $('ov') as HTMLCanvasElement, g = ov.getContext('2d')!;
 const hud = new Hud();
 const ctl = new Controls($('game'));
