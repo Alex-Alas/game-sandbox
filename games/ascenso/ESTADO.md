@@ -24,6 +24,11 @@ Convenciones: metros, Y arriba, yaw 0 mira a +Z y la derecha es −X. En el infi
 - `objetos.ts`: caldero (explota), tinaja (se rompe al pasar corriendo; da tiempo y aguante) y gong (aturde a la sala, baja a los que vuelan y descansa unos segundos). Los reparte `sembrar`. Cada uno es un `Enemigo` con `neutro`: para contar o apuntar a los que pelean, usar `g.rivales`, no `g.enemigos`.
 - Hora dorada (`g.dorada`): al llegar a S el reloj se detiene unos segundos. Salas cerradas con `evento`: horda, duelo o polvorín.
 
+## Imagen PSX (prueba de concepto)
+
+- `render/psx.ts`, en Opciones → Imagen retro → PSX. Resolución completa: lo pixelado es la textura, no la imagen. Los vértices caen en una cuadrícula de 400 líneas y la textura se tuerce sin corregir la perspectiva.
+- Se compila como variante aparte (`customProgramCacheKey`); con el modo apagado los sombreadores no cambian.
+
 ## Tres actos (última actualización)
 
 - `sim/actos.ts`. Toda sala cerrada que no sea arena se pelea en tres actos con el 27, 33 y 40 % del presupuesto. `andamiar` cuelga hasta dos andamios por altura (43 y 66 % del alto) al levantar la sala: busca lugar libre por rayos y descarta rieles, cadenas, cuchillas, viento y la ruta. No usa azar.

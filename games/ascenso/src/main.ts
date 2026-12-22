@@ -82,7 +82,7 @@ aplicar(); vista.empezar(fondo, false); menus.verTitulo(); hud.mostrar(false); r
 
 /** Depuración desde la consola. Todo pasa por la misma Partida que se juega. */
 const depurar = {
-  N, tramos: TODOS, vista, progreso, get partida(): Partida { return partida; },
+  N, tramos: TODOS, vista, sonido, progreso, get partida(): Partida { return partida; },
   /** Empieza una partida: jugar('cazador', 42). */
   jugar(clase: ClaseId = 'cazador', semilla = 1, mas: Partial<Opciones> = {}): void { menus.semilla = semilla; poner(new Partida({ semilla, clase, ...mas })); mando.activo = true; },
   /** Un solo tramo aislado, sin reloj. */

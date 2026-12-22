@@ -1,6 +1,7 @@
 // Shaders del juego. La Línea de Temple vive acá: una misma línea ondulada recorre todos los muros y dice cuánto tiempo queda.
 import { AdditiveBlending, BackSide, Color, DoubleSide, MeshLambertMaterial, ShaderMaterial, Vector2, Vector3, Vector4, type IUniform } from 'three';
 import { P, col } from './paleta.ts';
+import { aPsx } from './psx.ts';
 import { metal, piedra } from './texturas.ts';
 
 /** Relieve y desgaste compartidos: piedra labrada y metal martillado. */
@@ -117,7 +118,7 @@ export function matCastillo(): MeshLambertMaterial {
       .replace('#include <opaque_fragment>', /* glsl */ `
         outgoingLight += brillo; float nk = smoothstep(uRango.x, uRango.y, lejos)*uRango.z; nk = max(nk, smoothstep(-30.,-95., vMundo.y - cameraPosition.y)*.55*smoothstep(20.,90.,lejos));
         outgoingLight = mix(outgoingLight, mix(uNiebla, uCenit, .22*smoothstep(-40.,90.,vMundo.y-cameraPosition.y)), nk);
-        #include <opaque_fragment>`);
+        #include <opaque_fragment>`); aPsx(s, true);
   };
   return m;
 }
