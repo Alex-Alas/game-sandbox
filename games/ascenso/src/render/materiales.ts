@@ -10,7 +10,7 @@ export const TEX = { piedra: { value: piedra() }, metal: { value: metal() } };
 export const U = {
   uT: { value: 0 }, /** x fracción visible 0..1, y borde del mojado, z humedad, w ancho del revenido */ uLinea: { value: new Vector4(0.22, 0.22, 0, 1) },
   uNiebla: { value: new Color(P.noche) }, uCenit: { value: new Color(P.paja) }, uRango: { value: new Vector3(30, 420, 0.86) }, uSol: { value: new Vector3(0, 1, 0) }, uSolColor: { value: new Color(P.solInicio) },
-  /** 1 de día, 0 con el reloj en cero */ uDia: { value: 1 }, /** Rango de estilo, 0..1, y por dónde va el jugador: de ahí nacen los pulsos de la línea. */ uEstilo: { value: 0 }, uPaso: { value: new Vector4() },
+  /** 1 de día, 0 con el reloj en cero */ uDia: { value: 1 }, /** Rango de estilo, 0..1, y por dónde va el jugador: de ahí nacen los pulsos de la línea. */ uEstilo: { value: 0 }, /** 1: imagen de consola vieja. */ uRetro: { value: 1 }, uPaso: { value: new Vector4() },
   /** Últimas ondas del agua (x, z, cuándo, fuerza) y la estela de quien la surca (rumbo x, z y fuerza). */ uOndas: { value: Array.from({ length: 6 }, () => new Vector4(0, 0, -99, 0)) }, uEstela: { value: new Vector4(0, 1, 0, 0) },
 } satisfies Record<string, IUniform>;
 
@@ -34,7 +34,7 @@ export const DE_REGION = { fragua: 0, viento: 10, temple: 20, filo: 30 } as cons
 export function matCastillo(): MeshLambertMaterial {
   const m = new MeshLambertMaterial({ vertexColors: true });
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { uT: U.uT, uLinea: U.uLinea, uNiebla: U.uNiebla, uCenit: U.uCenit, uRango: U.uRango, uDia: U.uDia, uEstilo: U.uEstilo, uPaso: U.uPaso, uSol: U.uSol, uSolColor: U.uSolColor, uPiedra: TEX.piedra, uMetal: TEX.metal });
+    Object.assign(s.uniforms, { uT: U.uT, uLinea: U.uLinea, uNiebla: U.uNiebla, uCenit: U.uCenit, uRango: U.uRango, uDia: U.uDia, uRetro: U.uRetro, uEstilo: U.uEstilo, uPaso: U.uPaso, uSol: U.uSol, uSolColor: U.uSolColor, uPiedra: TEX.piedra, uMetal: TEX.metal });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 cara; attribute vec3 dato; varying vec3 vMundo; varying vec3 vNorm; varying vec4 vCara; varying vec3 vDato;')
       .replace('#include <begin_vertex>', /* glsl */ `#include <begin_vertex>
         mat4 mm = modelMatrix;
@@ -42,13 +42,13 @@ export function matCastillo(): MeshLambertMaterial {
           mm = modelMatrix*instanceMatrix;
         #endif
         vMundo = (mm*vec4(position,1.)).xyz; vNorm = normalize(mat3(mm)*normal+1e-5); vCara = cara; vDato = dato;`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uDia,uEstilo; uniform vec4 uPaso; uniform vec3 uSol,uSolColor;\n${TEMPLE}`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uDia,uEstilo,uRetro; uniform vec4 uPaso; uniform vec3 uSol,uSolColor;\n${TEMPLE}`)
       .replace('#include <color_fragment>', /* glsl */ `#include <color_fragment>
         vec3 brillo = vec3(0.), relieve = vec3(0.); vec3 mira = cameraPosition - vMundo; float lejos = length(mira), nitido = 1. - smoothstep(60.,150.,lejos), cerca = 1. - smoothstep(4.,20.,lejos), noche = 1. - uDia;
         float reg = floor((vDato.z+.01)*.1), mat = vDato.z - reg*10., esPiso = step(.7, vNorm.y), esMuro = step(abs(vNorm.y), .7);
         float u = abs(vNorm.x) > abs(vNorm.z) ? vMundo.z : vMundo.x; vec3 eU = abs(vNorm.x) > abs(vNorm.z) ? vec3(0.,0.,1.) : vec3(1.,0.,0.), eV = vec3(0.,1.,0.);
         vec3 aN = abs(vNorm); vec2 sT = aN.y > .7 ? vMundo.xz : vec2(u, vMundo.y); vec3 tU = aN.y > .7 ? vec3(1.,0.,0.) : eU, tV = aN.y > .7 ? vec3(0.,0.,1.) : eV; float esMet = step(2.5,mat);
-        vec4 tG, tF; vec2 dX = dFdx(sT), dY = dFdy(sT); if (esMet > .5) { tG = textureGrad(uMetal, sT*.42, dX*.42, dY*.42); tF = textureGrad(uMetal, sT.yx*1.3, dX.yx*1.3, dY.yx*1.3); } else { tG = textureGrad(uPiedra, sT*.155 + reg*.37, dX*.155, dY*.155); tF = textureGrad(uPiedra, sT.yx*.61 + .3, dX.yx*.61, dY.yx*.61); } // el grano grande y el de cerca
+        vec4 tG, tF; vec2 dX = dFdx(sT), dY = dFdy(sT); if (uRetro > .5) sT = (floor(sT*24.)+.5)/24.; /* grano a cuadros, de cuatro centímetros */ if (esMet > .5) { tG = textureGrad(uMetal, sT*.42, dX*.42, dY*.42); tF = textureGrad(uMetal, sT.yx*1.3, dX.yx*1.3, dY.yx*1.3); } else { tG = textureGrad(uPiedra, sT*.155 + reg*.37, dX*.155, dY*.155); tF = textureGrad(uPiedra, sT.yx*.61 + .3, dX.yx*.61, dY.yx*.61); } // el grano grande y el de cerca
         vec3 base = diffuseColor.rgb; float e = vCara.z > .01 ? min(min(vCara.x, vCara.z-vCara.x), min(vCara.y, vCara.w-vCara.y)) : 9.;
         if (mat < 3.5 && esMuro > .5) {
           float yl = mix(vDato.x, vDato.y, uLinea.x) + hamon(u + vMundo.x*.13), d = vMundo.y - yl, h = d / uLinea.w;

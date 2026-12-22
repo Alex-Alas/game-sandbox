@@ -29,6 +29,8 @@ Todo sale de los sucesos `{t, d}` y del estado de `Partida`; nada de esto cambia
 - **Texturas (`texturas.ts`):** piedra y metal de 512², hechas por código: RG pendiente, B relieve, A desgaste. El adorno fino va en una malla aparte (`fino`), solo en salas cercanas y sin sombra.
 - **Visibilidad:** el viento y los rayos se deshacen cerca de la cámara (`matViento`, `matHaz`) y el destello de golpe es menor en jefes.
 - **Interfaz tallada:** `iconos.ts` guarda trazos y los talla como surcos en V. `runa.woff2` es letra propia, generada con `tools/ascenso-runa.py`: latín con reglas de runa, para títulos, cifras y botones. El texto corrido va en letra de libro: tallado no se lee.
+- **Imagen retro (opción `retro`, encendida por defecto):** 360 líneas ampliadas en cuadros enteros, color de 15 bits con tramado 4×4 en el paso final y grano de piedra a cuadros (`uRetro`). La interfaz queda nítida a propósito, para que se lea.
+- **Manos (`armas.ts`):** el puño deja un hueco a lo largo de Y en `HUECO`; todo lo que se empuña pasa por ahí con `mango`. Un arma nueva se modela hacia +Y desde el mango y se inclina con la pose, nunca flotando delante del puño.
 - **`efectos.ts`:** las mitades caen, rebotan o silban en el agua (`alCaer` avisa al sonido). `ensayar()` compila los efectos antes de jugar.
 - **Presentación de jefe:** `Vista.presentar(jefe)`, una vez por jefe y por visita, con la simulación quieta; se salta con clic, Espacio o Enter y no existe con movimiento reducido ni con el bot.
 - **Sonido:** `continuo()` lleva los bucles de riel, agua e hilo; la sexta capa de música es la de EL TEMPLE; el rango abre el filtro de la música.
