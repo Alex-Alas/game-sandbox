@@ -1,4 +1,5 @@
 // Pantallas: título, preparar, oferta de mejoras, pausa, opciones, récords y resultados. HTML plano que avisa lo elegido por `alElegir`.
+import { carta, inclinar, soltar } from './cartas.ts';
 import { nombreTecla } from '../entrada.ts';
 import { P, css } from '../render/paleta.ts';
 import { JURAMENTOS, TOPE, juramento, premioDe, type Diario } from '../sim/juramentos.ts';
@@ -24,7 +25,7 @@ const FIRMA: Record<ClaseId, string> = { // cada clase se presenta por la curva 
 };
 const NOMBRE = Object.fromEntries(CLASES.map((c) => [c, OFICIO[c].nombre])) as Record<ClaseId, string>, FRASE = Object.fromEntries(CLASES.map((c) => [c, OFICIO[c].frase])) as Record<ClaseId, string>;
 const HAB: Record<string, string> = { katana: 'Sable', desvio: 'Desvío', dash: 'Embestida', gancho: 'Gancho', tajo: 'Tajo del ocaso', cohete: 'Cohete', escopeta: 'Escopeta', impulso: 'Impulso', patada: 'Patada', planeo: 'Planeo', salva: 'Salva', disco: 'Rueda', lance: 'Lance', clava: 'Clavar la rueda', caza: 'Caza', aguja: 'Agujas', hilo: 'Tender hilo', jala: 'Jalar hebras', cierre: 'Cierre' };
-const RAREZA = ['EN BRUTO', 'TEMPLADA', 'DE LUZ', 'OBRA MAESTRA'], ACCION: Record<Accion, string> = { adelante: 'Adelante', atras: 'Atrás', izquierda: 'Izquierda', derecha: 'Derecha', salto: 'Saltar', slide: 'Deslizarse', impulso: 'Impulso', patada: 'Patada', fuego: 'Ataque', alt: 'Secundario', especial: 'Especial', final: 'Definitivo' };
+const ACCION: Record<Accion, string> = { adelante: 'Adelante', atras: 'Atrás', izquierda: 'Izquierda', derecha: 'Derecha', salto: 'Saltar', slide: 'Deslizarse', impulso: 'Impulso', patada: 'Patada', fuego: 'Ataque', alt: 'Secundario', especial: 'Especial', final: 'Definitivo' };
 const AJUSTE: Record<keyof Opciones, [string, string[]?]> = { sensibilidad: ['Sensibilidad'], fov: ['Campo de visión'], invertir: ['Invertir vertical', ['NO', 'SÍ']], volumen: ['Volumen'], musica: ['Música'], efectos: ['Efectos'], retro: ['Imagen retro', ['NO', 'SUAVE', 'FUERTE']], calidad: ['Calidad', ['MÍNIMA', 'BAJA', 'MEDIA', 'ALTA']], sacudida: ['Sacudida'], destellos: ['Destellos'] };
 const reloj = (t: number): string => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 
@@ -42,6 +43,7 @@ export class Menus {
       if (e.code === 'Enter' || (e.code === 'KeyR' && v === 'fin')) { const b = el.querySelector<HTMLElement>('[data-p]'); if (b) { e.preventDefault(); b.click(); } }
     }, true);
     addEventListener('mousedown', (e) => { if (this.espera) { e.preventDefault(); e.stopImmediatePropagation(); this.asignar(`Mouse${e.button}`); return; } if (document.pointerLockElement && this.vista === 'oferta' && e.button === 0) document.elementFromPoint(this.cx, this.cy)?.closest<HTMLElement>('[data-i]')?.click(); }, true);
+    el.addEventListener('mousemove', (e) => { if (this.vista === 'oferta' && !document.pointerLockElement) this.apuntar(e.target as Element, e.clientX, e.clientY); });
     el.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('button')) this.alTocar(false); });
   }
   get vista(): string { return this.el.hidden ? '' : this.el.dataset.v ?? ''; }
@@ -51,7 +53,7 @@ export class Menus {
   /** Quien ya tenía guardado ve una sola vez qué trae la actualización. */
   private novedades(): string {
     if (this.p.novedad >= NOVEDADES) return ''; this.p.novedad = NOVEDADES; this.alCambiar();
-    return `<aside class="nuevas"><small>ACTUALIZACIÓN</small><h2>EL TALLER</h2><ul><li>${icono('castillo')}<span>Cuatro salas nuevas: el crisol, el órgano, la noria y el telar</span></li><li>${icono('bajas')}<span>Dos herramientas sueltas más: la muela y la devanadera</span></li><li>${icono('alfarero')}<span>Tinajas con luz guardada: pasá corriendo</span></li><li>${icono('badajo')}<span>Gongs que dejan quieta a toda la sala</span></li><li>${icono('nivel')}<span>Modelos rehechos: plomada, almirez, lanzadera y compás</span></li><li>${icono('impulso')}<span>Corre más liviano</span></li></ul><button data-visto>ENTENDIDO</button></aside>`;
+    return `<aside class="nuevas"><small>ACTUALIZACIÓN</small><h2>TRES ACTOS</h2><ul><li>${icono('castillo')}<span>Las salas cuelgan andamios y la pelea sube con ellos</span></li><li>${icono('bajas')}<span>Todos entran cayendo del techo; el más grande, al final y arriba</span></li><li>${icono('impulso')}<span>Cada andamio trae su columna de aire</span></li><li>${icono('alfarero')}<span>Tinajas arriba para quien suba</span></li><li>${icono('nivel')}<span>Mejoras nuevas a la vista: placas de forja</span></li></ul><button data-visto>ENTENDIDO</button></aside>`;
   }
   verTitulo(): void { this.luce = ''; this.alMostrar(null); const r = rachaDe(this.p, this.hoy()); this.abrir('titulo', `<div class="titulo"><h1>ASCENSO</h1><p class="lema">${this.todos ? LEMA_FIN : LEMA}</p><svg class="corte" viewBox="0 0 600 12" preserveAspectRatio="none"><path d="M0 8 Q300 2 600 5 L590 7 Q300 5 0 9 Z"/></svg><div class="pie"><button class="ppal" data-o="elegir" data-p>SUBIR</button><button data-o="dia">${icono('diario')}<small>CASTILLO DEL DÍA${r > 1 ? ` · ${r} SEGUIDOS` : ''}</small></button><button data-cuaderno>${icono('libro')}<small>CUADERNO</small></button><button data-records>${icono('copa')}<small>RÉCORDS</small></button><button data-ajustes>${icono('ajustes')}<small>OPCIONES</small></button></div></div>${this.novedades()}`); this.en('[data-cuaderno]', () => { this.hoja = this.sel = 0; this.verCuaderno(); }); this.en('[data-visto]', (b) => { b.closest('aside')!.remove(); }); }
 
@@ -83,12 +85,14 @@ export class Menus {
   // ── Mejoras ──
   verOferta(o: Oferta, g: Partida): void {
     this.listo = performance.now() + 350;
-    this.abrir('oferta', `<div class="oferta"><div class="cab">${icono(o.motivo)}${o.motivo === 'nivel' ? `<b>${g.nivel}</b>` : ''}</div><div class="cartas">${o.ops.map((q, i) => { const m = mejora(q.id), n = g.mejoras.n(q.id), caro = q.costo > 0 && g.reloj < q.costo + 5; return `<button class="mej r${m.r}${caro ? ' no' : ''}" data-i="${i}" style="animation-delay:${i * 60}ms"><small>${RAREZA[m.r]}</small>${icono(m.id)}${m.de ? `<h4>${m.nombre}</h4><div class="junta">${icono(m.de[0])}<i>+</i>${icono(m.de[1])}</div>` : ''}<p>${m.texto}</p><span class="muescas">${Array.from({ length: m.max }, (_, k) => `<i class="${k < n ? 'ya' : k === n ? 'va' : ''}"></i>`).join('')}</span>${q.costo ? `<em>${icono('reloj')}−${q.costo}</em>` : ''}<kbd>${i + 1}</kbd></button>`; }).join('')}</div>${o.motivo === 'altar' ? '<button class="pasa" data-i="-1">SEGUIR <kbd>4</kbd></button>' : ''}</div>`);
+    this.abrir('oferta', `<div class="oferta"><div class="cab m-${o.motivo}"><span class="rayos"></span>${icono(o.motivo)}${o.motivo === 'nivel' ? `<b>${g.nivel}</b>` : ''}</div><div class="cartas">${o.ops.map((q, i) => carta(q, i, g)).join('')}</div>${o.motivo === 'altar' ? '<button class="pasa" data-i="-1">SEGUIR <kbd>4</kbd></button>' : ''}</div>`);
     this.oferta = o; this.en('[data-i]', (b) => { this.tomar(Number(b.dataset.i)); }); if (document.pointerLockElement) { this.cx = innerWidth / 2; this.cy = innerHeight * 0.86; this.cursor.hidden = false; this.mover(0, 0); }
   }
   /** Con el ratón tomado, el cursor lo dibujamos nosotros: así no hay que soltar y volver a pedir el ratón en cada nivel. */
-  mover(dx: number, dy: number): void { this.cx = Math.min(innerWidth - 4, Math.max(4, this.cx + dx)); this.cy = Math.min(innerHeight - 4, Math.max(4, this.cy + dy)); this.cursor.style.transform = `translate(${this.cx}px, ${this.cy}px)`; const b = document.elementFromPoint(this.cx, this.cy)?.closest('[data-i]'); this.el.querySelectorAll('[data-i]').forEach((x) => { x.classList.toggle('sobre', x === b); }); }
-  private tomar(i: number): void { if (!this.oferta || performance.now() < this.listo) return; if (this.alMejorar(i)) this.alTocar(true); }
+  mover(dx: number, dy: number): void { this.cx = Math.min(innerWidth - 4, Math.max(4, this.cx + dx)); this.cy = Math.min(innerHeight - 4, Math.max(4, this.cy + dy)); this.cursor.style.transform = `translate(${this.cx}px, ${this.cy}px)`; this.apuntar(document.elementFromPoint(this.cx, this.cy), this.cx, this.cy); }
+  private apuntado: Element | null = null;
+  private apuntar(e: Element | null, x: number, y: number): void { const b = e?.closest('[data-i]') ?? null; this.el.querySelectorAll('[data-i]').forEach((q) => { q.classList.toggle('sobre', q === b); }); inclinar(this.el.querySelectorAll<HTMLElement>('.mej'), b, x, y); if (b !== this.apuntado) { this.apuntado = b; if (b) this.alTocar(false); } }
+  private tomar(i: number): void { if (!this.oferta || performance.now() < this.listo) return; const l = [...this.el.querySelectorAll<HTMLElement>('.mej')]; soltar(l, i); if (this.alMejorar(i)) this.alTocar(true); else document.getElementById('sueltas')?.remove(); }
 
   // ── La historia ──
   private get todos(): boolean { return CLASES.every((c) => this.p.normal[c].victorias > 0); }

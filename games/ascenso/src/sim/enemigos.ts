@@ -32,7 +32,7 @@ export class Enemigo {
   elite: Elite = 0; jefe = false; /** Segundos que queda abierto: recibe más daño. */ abierto = 0; /** Fuego encima (mejora brasa). */ arde = 0; ardeDano = 0; tArde = 0;
   rayo: { hasta: V3; quema: boolean; dentro: number } | null = null;
   meta: V3 | null = null; /** Al rojo: tocar el agua lo quiebra, y pasado el quiebre se vuelve a calentar. */ rojo = false; ardiente = false; /** Segundos que queda frágil. */ quiebre = 0; /** El riel por el que anda (rondana). */ via: { r: Riel; s: number; dir: 1 | -1 } | null = null;
-  /** No pelea ni cuenta como enemigo: un caldero, una tinaja, un gong. */ neutro = false; /** Segundos que lo sigue cubriendo el hilo de una devanadera. */ hilado = 0; /** A quiénes tiene atados (devanadera). */ atados: number[] = []; /** Vuelo que le queda después de una patada, cuánto lleva y cuántos choques tiene la cadena. */ lanzado = 0; vuela = 0; vez = 0; /** Segundos que queda de rodillas, y si ya le pasó. */ rendido = 0; rindio = false; /** Cuánto falta para que se deje abrir otra vez. */ firme = 0; /** El Día: 0..1, cuántas pesas le sostienen todavía los párpados. */ traba = 1;
+  /** No pelea ni cuenta como enemigo: un caldero, una tinaja, un gong. */ neutro = false; /** Segundos que defiende su andamio antes de bajarse a buscar pelea. */ guarda = 0; /** Desde qué altura entra en escena; solo se ve, el cuerpo ya está en su lugar. */ cae = 0; /** Segundos que lo sigue cubriendo el hilo de una devanadera. */ hilado = 0; /** A quiénes tiene atados (devanadera). */ atados: number[] = []; /** Vuelo que le queda después de una patada, cuánto lleva y cuántos choques tiene la cadena. */ lanzado = 0; vuela = 0; vez = 0; /** Segundos que queda de rodillas, y si ya le pasó. */ rendido = 0; rindio = false; /** Cuánto falta para que se deje abrir otra vez. */ firme = 0; /** El Día: 0..1, cuántas pesas le sostienen todavía los párpados. */ traba = 1;
   constructor(id: number, k: Clave, pos: V3, tramo: number, vida = 1, elite: Elite = 0) { this.elite = elite; if (elite) vida *= elite === 3 ? 3.2 : 1.9; this.id = id; this.k = k; this.pos = copia(pos); this.tramo = tramo; const T = TALLA[k]; this.radio = T.radio; this.alto = T.alto; this.vida = this.vidaMax = N[k].vida * vida; this.lado = id % 2 ? 1 : -1; }
   get centro(): V3 { return v3(this.pos.x, this.pos.y + TALLA[this.k].mira, this.pos.z); }
   get frente(): V3 { return v3(Math.sin(this.yaw), 0, Math.cos(this.yaw)); }
@@ -45,10 +45,10 @@ export class Enemigo {
   }
 
   tick(g: Partida, dt: number): void {
-    if (this.elite === 2) dt *= 1.35; this.abierto = Math.max(0, this.abierto - dt); this.t += dt; this.quema -= dt; this.golpeado += dt; this.tSalto -= dt; this.firme -= dt; this.hilado -= dt; if (this.quiebre > 0) { this.quiebre -= dt; if (this.quiebre <= 0) this.rojo = this.ardiente; }
+    if (this.elite === 2) dt *= 1.35; this.abierto = Math.max(0, this.abierto - dt); this.t += dt; this.quema -= dt; this.golpeado += dt; this.tSalto -= dt; this.firme -= dt; this.hilado -= dt; if (this.estado !== 'nace') this.guarda -= dt; if (this.quiebre > 0) { this.quiebre -= dt; if (this.quiebre <= 0) this.rojo = this.ardiente; }
     if (this.lanzado > 0) { rodar(g, this, dt); return; } if (this.neutro) { this.aviso = this.k === 'gong' ? lim(this.t / N.gong.cada, 0, 1) ** 4 * 0.6 : this.k === 'tinaja' ? 1 : 0.6; this.frena(dt, 7); this.cuerpo(g, dt); return; } if (this.rendido > 0) { aguardar(g, this, dt); return; }
     const j = g.jugador, d = resta(j.pos, this.pos), dh = largoH(d);
-    if (this.estado === 'nace') { this.yaw = Math.atan2(d.x, d.z); if (this.t > N.director.aviso) this.pasa('sigue'); return; }
+    if (this.estado === 'nace') { this.yaw = Math.atan2(d.x, d.z); const T = N.director.aviso * 0.72; if (this.cae && this.t >= T && this.t - dt < T) g.ev('planta', { p: copia(this.pos), k: this.k, vuela: VOLADOR.has(this.k) }); if (this.t > N.director.aviso) { this.cae = 0; this.pasa('sigue'); } return; }
     if (this.estado === 'aturdido' && this.t > 1.1) this.pasa('sigue');
     if (this.k === 'vigia') { this.vigia(g, dt, d, dh); return; }
     const mente = MENTES[this.k]; if (mente) { mente(this, g, dt, d, dh); return; }
@@ -69,7 +69,7 @@ export class Enemigo {
   frena(dt: number, k: number): void { if (!this.enSuelo) return; const f = Math.max(0, 1 - k * dt); this.vel.x *= f; this.vel.z *= f; }
   girar(d: V3, vel: number, dt: number): void { const o = Math.atan2(d.x, d.z); this.yaw += lim(difAng(o, this.yaw), -vel * dt, vel * dt); }
   /** Salto balístico hasta un punto. Devuelve false si no llega. */
-  saltarA(q: V3, tope: number): boolean {
+  saltarA(q: V3, tope: number): boolean { if (this.guarda > 0 && q.y < this.pos.y - 2) return false;
     const g = N.aire.gravedad, dy = q.y - this.pos.y, alto = Math.max(dy, 0) + 1.4, vy = Math.sqrt(2 * g * alto); if (vy > tope + 6) return false;
     const T = (vy + Math.sqrt(Math.max(0, vy * vy - 2 * g * dy))) / g, dh = distH(q, this.pos), vh = dh / Math.max(T, 0.1); if (vh > tope + 5) return false;
     const u = unidadH(resta(q, this.pos)); this.vel = v3(u.x * vh, vy, u.z * vh); this.enSuelo = false; this.pasa('salta'); this.tSalto = 1.6; this.yaw = Math.atan2(u.x, u.z); return true;

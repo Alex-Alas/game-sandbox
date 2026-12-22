@@ -24,7 +24,16 @@ Convenciones: metros, Y arriba, yaw 0 mira a +Z y la derecha es −X. En el infi
 - `objetos.ts`: caldero (explota), tinaja (se rompe al pasar corriendo; da tiempo y aguante) y gong (aturde a la sala, baja a los que vuelan y descansa unos segundos). Los reparte `sembrar`. Cada uno es un `Enemigo` con `neutro`: para contar o apuntar a los que pelean, usar `g.rivales`, no `g.enemigos`.
 - Hora dorada (`g.dorada`): al llegar a S el reloj se detiene unos segundos. Salas cerradas con `evento`: horda, duelo o polvorín.
 
-## El taller (última actualización)
+## Tres actos (última actualización)
+
+- `sim/actos.ts`. Toda sala cerrada que no sea arena se pelea en tres actos con el 27, 33 y 40 % del presupuesto. `andamiar` cuelga hasta dos andamios por altura (43 y 66 % del alto) al levantar la sala: busca lugar libre por rayos y descarta rieles, cadenas, cuchillas, viento y la ruta. No usa azar.
+- `montar` abre el acto: baja los andamios, prende sus columnas de aire y hace entrar a todos desde arriba (`Enemigo.cae`, solo visual). El último acto espera a que la sala quede vacía y lo encabeza una pieza grande sobre el andamio alto.
+- Quien cae sobre un andamio lo defiende 9 s (`guarda`, se revisa en `saltarA`). El último golpe deja 0,75 s de cámara lenta (`Partida.remate`).
+- La horqueta y el nudo crecieron 14 m de alto.
+- Balance con 30 castillos por clase en ACERO: Cazador 20, Péndulo 16. La sala limpia da 16 s (antes 12) porque ahora hay que trepar.
+- Cartas de mejora: `ui/cartas.ts` (placa, remate por rareza, inclinación y caída al elegir).
+
+## El taller
 
 - Salas nuevas en `salas.ts`: crisol, órgano, noria y telar. Las cuatro se cruzan corriendo y saltando; rieles, viento y balcones son la ruta buena.
 - Muela: embiste derecho, rebota dos veces buscándote y queda tumbada. No se tira al vacío. Devanadera: ata hasta tres con hilo (`hilado`: reciben un 35 % del daño) y al romperla quedan todos aturdidos.

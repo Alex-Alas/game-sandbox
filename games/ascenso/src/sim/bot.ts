@@ -59,7 +59,7 @@ export class Bot {
     if (!J || distH(J.pos, p) > 36 || (this.asalto && (dist(J.centro, j.centro) < 5 || (j.enSuelo && j.aguante < 1)))) this.asalto = false; else if (g.clase.id === 'cazador' && j.aguante >= 2.8 && dist(J.centro, j.centro) > 9 && g.mundo.libre(j.ojo, J.centro)) this.asalto = true; if (this.asalto && J) meta = copia(J.pos);
     if (this.atajo) meta = enRiel(this.atajo.r, 1).p; const refugio = this.refugio(g); if (refugio) meta = refugio;
     const T = meta;
-    const col = g.lev.porTramo[g.tramo].find((q) => q.t === 'viento' && q.dir.y > 0.5 && q.vel > 0 && dentro(q.caja, v3(p.x, Math.max(p.y + 0.6, q.caja.min.y + 0.1), p.z)) && p.y > q.caja.min.y - 1.5);
+    const col = g.lev.porTramo[g.tramo].find((q) => q.t === 'viento' && !q.quieto && q.dir.y > 0.5 && q.vel > 0 && dentro(q.caja, v3(p.x, Math.max(p.y + 0.6, q.caja.min.y + 0.1), p.z)) && p.y > q.caja.min.y - 1.5);
     if (col && col.t === 'viento' && T.y > p.y + 0.25 && T.y - p.y > (j.empujado ? 0 : 3.2)) meta = v3((col.caja.min.x + col.caja.max.x) / 2, T.y, (col.caja.min.z + col.caja.max.z) / 2);
     const d = resta(meta, p), u = unidadH(d), D = largoH(d); let w = v3(u.x, 0, u.z), salta = false;
     e.yaw = D > 0.3 ? Math.atan2(u.x, u.z) : j.yaw;

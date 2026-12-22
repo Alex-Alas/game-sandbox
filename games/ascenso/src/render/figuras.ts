@@ -1,6 +1,6 @@
 // Autómatas del castillo: cada cuerpo sale de una herramienta, con esmalte propio sobre mecánica oscura. Cada uno se reconoce por su silueta en gris.
 import { Color, Group, Mesh, Vector4, type ShaderMaterial } from 'three';
-import type { Clave, Enemigo } from '../sim/enemigos.ts';
+import { VOLADOR, type Clave, type Enemigo } from '../sim/enemigos.ts';
 import { v3, type V3 } from '../sim/vec.ts';
 import { AC, BR, CELESTE, COBALTO, HI, MARFIL, NE, VERDE, bloque, cincho, en, eslabones, espejo, hoz, mt, viga, vuelta } from './forja.ts';
 import { matEnemigo } from './materiales.ts';
@@ -64,9 +64,9 @@ export class Figura {
     this.raiz.scale.setScalar(this.talla); this.raiz.rotation.order = 'YXZ'; if (k === 'caldero' || k === 'tinaja' || k === 'gong') this.mat.uniforms.uAlto.value = -1; // encendida la colada, no la olla
   }
   actualizar(e: Enemigo, dt: number): void {
-    const p = this.p, u = this.mat.uniforms, v = Math.hypot(e.vel.x, e.vel.z), nace = e.estado === 'nace'; this.fase += dt * (4 + v * 1.7); this.nace = nace ? Math.min(1, e.t / 0.9) : 1; this.golpe = e.golpeado < 0.12 ? 1 - e.golpeado / 0.12 : 0;
+    const p = this.p, u = this.mat.uniforms, v = Math.hypot(e.vel.x, e.vel.z), nace = e.estado === 'nace'; this.fase += dt * (4 + v * 1.7); this.nace = nace ? Math.max(0, Math.min(1, e.t / 0.9)) : 1; const cae = nace && e.cae > 0; this.raiz.visible = !nace || e.t > 0; if (cae) this.nace = 1; this.golpe = e.golpeado < 0.12 ? 1 - e.golpeado / 0.12 : 0;
     this.raiz.position.set(e.pos.x, e.pos.y, e.pos.z); const s = this.talla, vuelca = e.lanzado > 0 ? -Math.min(9, e.vuela * 11) * (1 - 0.5 * (e.vez ? 1 : 0)) : e.rendido > 0 ? 0.3 + 0.05 * Math.sin(this.fase * 3) : 0, medio = ALTO[e.k] * s * 0.45; this.raiz.rotation.set(vuelca, e.yaw, 0); if (e.lanzado > 0) { const q = Math.sin(vuelca) * medio; this.raiz.position.x -= Math.sin(e.yaw) * q; this.raiz.position.z -= Math.cos(e.yaw) * q; this.raiz.position.y += medio * (1 - Math.cos(vuelca)); } // gira sobre su centro, no sobre los pies
-    this.raiz.scale.set(s * (nace ? 0.03 + 0.97 * this.nace * this.nace : 1), s, s); u.uNace.value = this.nace; u.uAviso.value = e.aviso; u.uGolpe.value = Math.max(this.golpe, e.rendido > 0 ? 0.42 + 0.3 * Math.sin(e.rendido * 16) : e.abierto > 0 ? 0.3 + 0.18 * Math.sin(this.fase * 2) : 0, e.arde > 0 ? 0.18 : 0) * (e.jefe ? 0.35 : 1); u.uTemple.value += ((e.quiebre > 0 ? -1 : e.rojo ? 1 : 0) - u.uTemple.value) * Math.min(1, dt * (e.quiebre > 0 ? 14 : 3)); u.uY.value = e.pos.y - (e.k === 'vigia' ? 0.8 : 0);
+    if (cae) { const k = Math.max(0, e.t / 0.9), vuela = VOLADOR.has(e.k), q = Math.max(0, 1 - k / 0.72); this.raiz.position.y += e.cae * (vuela ? q * q : 1 - Math.min(1, k / 0.72) ** 2); const a = k > 0.72 && !vuela ? Math.sin(((k - 0.72) / 0.28) * Math.PI) * 0.22 : 0; this.raiz.scale.set(s * (1 + a * 0.6), s * (1 - a), s * (1 + a * 0.6)); } else this.raiz.scale.set(s * (nace ? 0.03 + 0.97 * this.nace * this.nace : 1), s, s); u.uNace.value = this.nace; u.uAviso.value = e.aviso; u.uGolpe.value = Math.max(this.golpe, e.rendido > 0 ? 0.42 + 0.3 * Math.sin(e.rendido * 16) : e.abierto > 0 ? 0.3 + 0.18 * Math.sin(this.fase * 2) : 0, e.arde > 0 ? 0.18 : 0) * (e.jefe ? 0.35 : 1); u.uTemple.value += ((e.quiebre > 0 ? -1 : e.rojo ? 1 : 0) - u.uTemple.value) * Math.min(1, dt * (e.quiebre > 0 ? 14 : 3)); u.uY.value = e.pos.y - (e.k === 'vigia' ? 0.8 : 0);
     const a = e.aviso, atur = e.estado === 'aturdido' ? 1 : 0, aire = !e.enSuelo && e.k !== 'vigia' ? 1 : 0, golpe = e.estado === 'golpe' ? 1 : 0;
     if (!CLASICOS.has(e.k)) { animar(e.k as Nueva, p, e, this.fase / 4); return; }
     if (e.k === 'enjambre') {

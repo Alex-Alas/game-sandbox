@@ -42,7 +42,7 @@ export class Sonido {
   private cada(k: string, s: number): boolean { const t = this.c!.currentTime; if (t - (this.ultimos.get(k) ?? -9) < s) return false; this.ultimos.set(k, t); return true; }
 
   suceso(s: Sucedido, g: Partida): void {
-    if (!this.c) return; const d = s.d; this.lugar(g, ['golpe', 'muerte', 'explosion', 'bola', 'zona', 'onda', 'escudo', 'picada', 'chilla', 'mortero', 'revienta', 'choca', 'rayo', 'quema', 'aparece', 'estampa', 'bolos', 'rinde', 'caldero', 'anicos', 'gong', 'ata', 'rueda'].includes(s.t) ? d.p : undefined); const az = 0.92 + Math.random() * 0.16;
+    if (!this.c) return; const d = s.d; this.lugar(g, ['golpe', 'muerte', 'explosion', 'bola', 'zona', 'onda', 'escudo', 'picada', 'chilla', 'mortero', 'revienta', 'choca', 'rayo', 'quema', 'aparece', 'estampa', 'bolos', 'rinde', 'caldero', 'anicos', 'gong', 'ata', 'rueda', 'planta'].includes(s.t) ? d.p : undefined); const az = 0.92 + Math.random() * 0.16;
     switch (s.t) {
       case 'corte': this.soplo({ f: 900 * az, a: 3600, v: 0.34, dur: 0.15, q: 1.6 }); if (d.n === 3) this.soplo({ f: 300, a: 1500, v: 0.3, dur: 0.22, q: 0.9 }); break;
       case 'golpe': if (!this.cada('golpe', 0.03)) break; this.bombo(d.tipo === 'brasa' ? 0.1 : 0.4, 170 * az, 0.12); this.soplo({ f: 2600 * az, a: 700, v: d.tipo === 'brasa' ? 0.08 : 0.32, dur: 0.09, q: 0.7 }); break;
@@ -76,7 +76,9 @@ export class Sonido {
       case 'onda': this.bombo(0.95, 80, 0.5); this.soplo({ f: 500, a: 80, v: 0.6, dur: 0.6, filtro: 'lowpass' }); break; case 'chilla': this.tono({ f: 1500, a: 2700, v: 0.24, dur: 0.38, tipo: 'sawtooth', ataque: 0.05 }); break; case 'picada': this.soplo({ f: 3400, a: 500, v: 0.5, dur: 0.4, q: 2 }); break;
       case 'mortero': this.bombo(0.65, 95, 0.25); this.tono({ f: 1500, a: 420, v: 0.12, dur: d.t }); break; case 'zona': if (this.cada('zona', 0.05)) { this.tono({ f: 80, a: 30, v: 0.65, dur: 0.4 }); this.soplo({ f: 3000, a: 300, v: 0.45, dur: 0.35, q: 0.6 }); } break;
       case 'avisa': if (d.r > 40) for (let i = 0; i < 3; i++) this.tono({ f: 330, a: 440, v: 0.15, dur: 0.2, en: i * 0.26, tipo: 'square' }); else if (this.cada('avisa', 0.09)) this.tono({ f: 620, a: 760, v: 0.1, dur: 0.13, tipo: 'triangle' }); break;
-      case 'aparece': if (this.cada('aparece', 0.08)) this.soplo({ f: 1200, a: 3800, v: 0.13, dur: 0.35, q: 6, ataque: 0.2 }); break;
+      case 'planta': if (this.cada('planta', 0.05)) { if (d.vuela) this.soplo({ f: 900, a: 300, v: 0.2, dur: 0.25, q: 2 }); else { this.bombo(d.k === 'guardian' ? 0.95 : 0.55, d.k === 'guardian' ? 62 : 105, 0.32); this.metal(d.k === 'guardian' ? 87 : 240, 0.16, 0.6); } } break;
+      case 'acto': this.bombo(0.6, 58, 0.6); if (d.ps.length) { for (let i = 0; i < 12; i++) this.soplo({ f: 2100 - i * 60, v: 0.16, dur: 0.04, q: 9, en: 0.1 + i * 0.085 }); this.metal(73, 0.55, 2.4, 1.1); this.bombo(0.95, 52, 0.5); } break; case 'remate': this.bombo(1, 44, 1.1); this.metal(65, 0.4, 2.6); break;
+      case 'aparece': if (d.cae) break; if (this.cada('aparece', 0.08)) this.soplo({ f: 1200, a: 3800, v: 0.13, dur: 0.35, q: 6, ataque: 0.2 }); break;
       case 'disco-tomado': this.acorde([0, 4, 7], 0.15, 0.06, 0.4); break; case 'nivel': this.acorde([0, 2, 4, 7, 9], 0.2, 0.06, 0.6); break; case 'mejora': this.metal(880, 0.26, 0.9); this.bombo(0.35, 140, 0.2); break; case 'altar': this.metal(330, 0.28, 1.4); break; case 'premio': case 'record': this.acorde([0, 4, 7, 11, 14], 0.24, 0.08, 0.9); break; case 'alba': this.acorde([0, 2, 4, 7, 9, 11, 14], 0.3, 0.07, 1.4); break;
       case 'rango': if (d.sube) this.acorde([d.r * 2, d.r * 2 + 4], 0.16, 0.05, 0.3); break; case 'encierro': this.metal(110, 0.6, 1.2); this.bombo(0.85, 80, 0.5); break; case 'sala-limpia': this.acorde([0, 4, 7, 9], 0.22, 0.09, 0.9); this.metal(220, 0.3, 1); break; case 'region': this.metal(147, 0.5, 3); break;
       case 'jefe': case 'fase': case 'dia': for (const f of [49, 73.5, 98]) this.tono({ f, a: f * 0.94, v: 0.42, dur: 2, tipo: 'sawtooth', ataque: 0.08 }); this.bombo(1, 70, 0.9); break; case 'ataque': this.tono({ f: 98, a: 147, v: 0.22, dur: 0.35, tipo: 'sawtooth', ataque: 0.05 }); break;
@@ -109,7 +111,7 @@ export class Sonido {
     const j = g.jugador, v = j.rapidez, B = this.bucles, pon = (b: Bucle, k: number, f: number, o = 0, s = 0.07): void => { b.g.gain.setTargetAtTime(k, t, s); b.f.frequency.setTargetAtTime(f, t, s); if (o) b.o!.frequency.setTargetAtTime(o, t, s); }, rv = j.riel ? Math.abs(j.riel.v) : 0, hilo = j.riel?.r.k === 'hilo' ? 1.5 : 1;
     pon(B.riel, rv ? lim(rv / 34, 0.12, 1) * 0.3 : 0, (900 + rv * 62) * hilo); pon(B.canto, rv ? lim(rv / 40, 0, 1) * 0.09 : 0, 500 + rv * 55, (70 + rv * 5.2) * hilo);
     let q = 0; for (const a of j.aguas) { const b = a.caja, d = Math.hypot(Math.max(b.min.x - j.pos.x, 0, j.pos.x - b.max.x), (j.pos.y - a.y) * 1.4, Math.max(b.min.z - j.pos.z, 0, j.pos.z - b.max.z)); q = Math.max(q, lim(1 - d / 16, 0, 1) * (0.07 + Math.min(0.08, a.vel * 0.008))); } const bajo = j.hondo > j.alto * 0.85;
-    pon(B.agua, j.surca ? 0.2 + 0.2 * lim(v / 26, 0, 1) : bajo ? 0.2 : q, j.surca ? 900 + v * 60 : bajo ? 220 : 620 + 160 * Math.sin(t * 1.3)); this.tapon.frequency.setTargetAtTime(bajo ? 520 : 20000, t, bajo ? 0.05 : 0.12);
+    pon(B.agua, j.surca ? 0.2 + 0.2 * lim(v / 26, 0, 1) : bajo ? 0.2 : q, j.surca ? 900 + v * 60 : bajo ? 220 : 620 + 160 * Math.sin(t * 1.3)); this.tapon.frequency.setTargetAtTime(bajo ? 520 : g.remate > 0 ? 700 : 20000, t, bajo || g.remate > 0 ? 0.03 : 0.16);
     const k = g.clase instanceof Hilandera ? g.clase.tension : 0; pon(B.hilo, k > 0 ? 0.05 + 0.13 * k : 0, 500 + 2600 * k, 150 * 2 ** (k * 1.6) * (1 + 0.012 * k * Math.sin(t * 38)), 0.03);
   }
   /** Un dieciseisavo de música: cada capa decide si toca. */

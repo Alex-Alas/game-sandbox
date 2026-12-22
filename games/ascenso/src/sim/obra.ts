@@ -20,7 +20,7 @@ export type PeligroDato =
   | { t: 'vapor'; c: V3; r: number; alto: number; periodo: number; fase: number; vel: number }
   /** Balsa: un sólido que sube `rec` con la marea. */
   | { t: 'flota'; c: V3; h: V3; rec: number };
-export interface Puesto { k: 'suelo' | 'percha' | 'aire' | 'agua' | 'riel'; p: V3 }
+export interface Puesto { k: 'suelo' | 'percha' | 'aire' | 'agua' | 'riel'; p: V3; /** Desde qué acto existe: está sobre un andamio. */ acto?: number }
 export interface Hito { p: V3; a?: 'espera' }
 export interface Adorno { t: 'cadena' | 'aguja' | 'brasa' | 'ventana' | 'hoja' | 'marca' | 'altar'; p: V3; e: V3; yaw?: number; d?: string }
 export interface Disco { t: 'tiempo' | 'vida'; p: V3 }

@@ -40,7 +40,7 @@ export class Partida {
   marea = 0; mareaFija: number | null = null; mareaRitmo = 1; /** El ritmo de siempre en esta partida. */ mareaBase = 1; private tMarea = 0; private mareaVa = 0;
   /** Los juramentos de esta partida. */ jura: ReadonlySet<JuramentoId>; /** Cuánto falta para que el piso queme (juramento del brasero), de 0 a 1. */ brasero = 0; /** La sala sellada en curso. */ prueba: Prueba | null = null;
   mejoras: Mejoras; oferta: Oferta | null = null; private porOfrecer: Motivo[] = []; nivel = 1; az: Azar;
-  t = 0; reloj = N.reloj.inicio; escala = 1; congelado = 0; dtReal = DT; ritmo = 1; conEnemigos: boolean; conReloj = true;
+  t = 0; reloj = N.reloj.inicio; escala = 1; /** Segundos reales que faltan de cámara lenta: el último golpe de una sala. */ remate = 0; congelado = 0; dtReal = DT; ritmo = 1; conEnemigos: boolean; conReloj = true;
   tramo = 0; paso = 0; visitados: number[] = [0]; fin: Fin | null = null; tFin = 0;
   bajas = 0; xp = 0; alturaMax = 0; caidas = 0; parrys = 0; danoRecibido = 0; velMax = 0; jefes = 0; muestras: number[] = []; causa = '';
   /** Mejoras con reloj propio: frenesí restante, escudo (1 = listo) y vueltas a la vida usadas. */ frenesi = 0; canto = 0; vueltas = 0;
@@ -62,7 +62,7 @@ export class Partida {
     const j = this.jugador; j.leer(e); this.dtReal = DT; if (this.fin) { this.tFin += DT; return; }
     if (this.oferta) return; if (this.congelado > 0) { this.congelado -= DT; return; }
     if (this.porOfrecer.length && !this.clase.ocupa && this.escala === 1) { const o = this.mejoras.ofrecer(this.az, this.porOfrecer.shift()!); if (o.ops.length) { this.oferta = o; this.ev('oferta', { motivo: o.motivo }); return; } }
-    const dt = DT * this.escala; this.t += dt; j.gracia -= dt; this.turno -= dt; this.tCaida += dt; this.frenesi = Math.max(0, this.frenesi - dt); j.prisa = (this.frenesi > 0 ? 1 + j.mods.frenesi : 1) * (1 + N.flujo.velocidad * this.estilo.flujo); if (j.mods.escudo) this.canto = Math.min(1, this.canto + (dt * j.mods.escudo) / N.mejora.escudo);
+    const dt = DT * this.escala * (this.remate > 0 ? N.acto.lento : 1); this.remate -= DT; this.t += dt; j.gracia -= dt; this.turno -= dt; this.tCaida += dt; this.frenesi = Math.max(0, this.frenesi - dt); j.prisa = (this.frenesi > 0 ? 1 + j.mods.frenesi : 1) * (1 + N.flujo.velocidad * this.estilo.flujo); if (j.mods.escudo) this.canto = Math.min(1, this.canto + (dt * j.mods.escudo) / N.mejora.escudo);
     this.subir(dt); moverPeligros(this.cercanos, this.t, dt, this.marea);
     if (this.clase.ocupa) { j.tBuffer += dt; j.tAire += dt; j.riel = null; } this.clase.tick(this, e, dt); if (this.fin) return; this.patada.tick(this, dt); this.alMoverse(); this.dorar(dt);
     sufrir(this, this.cercanos, dt); if (this.luego.length) { const l = this.luego; this.luego = []; const q = l.filter((x) => { x.t -= dt; if (x.t > 0) return true; x.f(); return false; }); this.luego = q.concat(this.luego); } // lo que nace adentro espera su turno
@@ -208,7 +208,8 @@ export class Partida {
   parry(perfecto: boolean, p: V3): void { this.parrys++; this.curar(perfecto ? N.desvio.cura : N.desvio.cura * 0.4); this.estilo.sumar(this, 'parry', perfecto ? 110 : 50); if (perfecto) this.sumarReloj(N.reloj.parry); this.congelar(perfecto ? N.peso.parry : N.peso.golpe); this.ev('parry', { perfecto, p }); }
 
   // ── Enemigos y proyectiles ──
-  nacer(k: Clave, p: V3, tramo = this.tramo, elite: Elite = 0, vida = this.vidaEnemigo): Enemigo { const e = new Enemigo(++this.ids, k, p, tramo, vida, elite); if (NEUTRO.has(k)) { e.neutro = true; e.estado = 'sigue'; e.t = 99; this.enemigos.push(e); return e; } e.rojo = e.ardiente = elite === 1 || (this.castillo.tramos[tramo]?.region === 'temple' && !VOLADOR.has(k)); this.enemigos.push(e); this.ev('aparece', { p: copia(p), k, elite }); return e; }
+  nacer(k: Clave, p: V3, tramo = this.tramo, elite: Elite = 0, vida = this.vidaEnemigo): Enemigo { const e = new Enemigo(++this.ids, k, p, tramo, vida, elite); if (NEUTRO.has(k)) { e.neutro = true; e.estado = 'sigue'; e.t = 99; this.enemigos.push(e); return e; } e.rojo = e.ardiente = elite === 1 || (this.castillo.tramos[tramo]?.region === 'temple' && !VOLADOR.has(k)); this.enemigos.push(e); if (this.entrando) { e.cae = this.entrando.alto(p); e.t = -this.entrando.t; this.entrando.t += N.acto.entra; } this.ev('aparece', { p: copia(p), k, elite, cae: e.cae, t: -e.t }); return e; }
+  /** Mientras el director arma una entrada: de qué altura caen y cuánto espera el que sigue. */ entrando: { t: number; alto: (p: V3) => number } | null = null;
   /** En la pelea con un jefe siempre vuelve a haber un caldero a mano. */
   private reponer(dt: number): void { if (!this.jefe) return; this.tCaldero += dt; if (this.tCaldero < N.caldero.cada) return; this.tCaldero = 0; if (this.enemigos.filter((e) => e.k === 'caldero').length < 2) sembrar(this, this.jefe.tramo, 1); }
   refuerzos(tramo: number, n: number): void { this.director.grupo(this, tramo, n); }

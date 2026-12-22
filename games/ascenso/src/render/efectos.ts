@@ -72,7 +72,9 @@ export class Efectos {
       case 'choca': this.chispas(d.p, d.n, 8, P.peligro, 7, 0.8, 0.4, 2); break;
       case 'parry': this.chispas(d.p, v3(0, 0.3, 0), d.perfecto ? 26 : 12, d.perfecto ? P.solCima : P.canto, d.perfecto ? 15 : 9, 1.2, 0.8, 2.4); this.destello(d.p, d.perfecto ? P.solCima : P.canto, d.perfecto ? 260 : 100); if (d.perfecto) this.aro(d.p, 0.3, 3.2, P.hilo, 0.22); break;
       case 'desvia': this.chispas(d.p, v3(0, 0, 0), 8, P.canto, 8, 1, 0.5); break;
-      case 'aparece': { const m = new Mesh(unica('Box0.07,3.4,0.07', () => new BoxGeometry(0.07, 3.4, 0.07)), matLuz(P.canto, 2.2)); m.position.set(d.p.x, d.p.y + 1.3, d.p.z); this.fugaz(m, 0.9, (k) => { m.scale.set(1 + k * 3 * (1 - k), Math.min(1, k * 4) * (1 - Math.max(0, k - 0.8) * 5), 1); }); break; }
+      case 'planta': if (d.vuela) this.anillo(d.p, 1.6, P.canto, 0.3); else { this.anillo(d.p, d.k === 'guardian' || d.k === 'mortero' ? 4.4 : 2.6, P.canto, 0.35); this.chispas(d.p, v3(0, 0.5, 0), d.k === 'guardian' ? 26 : 12, P.hilo, 9, 1.4, 0.6, 1.8, 16, 0.5); } break;
+      case 'acto': for (const p of d.ps) this.chispas(mas(p, v3(0, 1, 0), 12), v3(0, -1, 0), 20, P.peligro, 10, 0.7, 1.1, 1.8, 14, 0.6); break;
+      case 'aparece': if (d.cae) break; { const m = new Mesh(unica('Box0.07,3.4,0.07', () => new BoxGeometry(0.07, 3.4, 0.07)), matLuz(P.canto, 2.2)); m.position.set(d.p.x, d.p.y + 1.3, d.p.z); this.fugaz(m, 0.9, (k) => { m.scale.set(1 + k * 3 * (1 - k), Math.min(1, k * 4) * (1 - Math.max(0, k - 0.8) * 5), 1); }); break; }
       case 'riel': this.chispas(d.p, v3(0, 0.8, 0), 10, P.riel, 8, 0.9, 0.5, 2); break;
       case 'salto-aire': this.anillo(d.p, 1.5, P.canto, 0.28); break;
       case 'salto-pared': this.chispas(mas(d.p, v3(0, 0.8, 0), 1), d.n, 8, P.correrF, 7, 0.7, 0.4); break;

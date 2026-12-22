@@ -1,4 +1,5 @@
 // El castillo-árbol: elige tramos con semilla, los une por sus conectores sin que se pisen y levanta el mundo.
+import { andamiar } from './actos.ts';
 import { Azar } from './azar.ts';
 import { Mundo, type Solido } from './colision.ts';
 import { PUERTA, type Adorno, type Caja3, type Conector, type Disco, type Hito, type PeligroDato, type Puesto, type Region, type Tipo, type TramoDato } from './obra.ts';
@@ -153,7 +154,9 @@ export function podar(k: Castillo, L: Levantado, antes: number): Set<number> {
 
 export type Peligro = { tramo: number; solido?: Solido } & (
   | { t: 'fundido' | 'vacio'; caja: Caja3 }
-  | { t: 'viento'; caja: Caja3; dir: V3; vel: number }
+  | { t: 'viento'; caja: Caja3; dir: V3; vel: number; /** Columna de un andamio: no sopla hasta su acto. */ acto?: number; quieto?: boolean }
+  /** Plataforma colgada: baja `rec` desde el techo al empezar su acto y se queda. */
+  | { t: 'andamio'; c: V3; h: V3; rec: number; y: number; k: number; on: boolean; acto: number; /** Ya trae lo suyo encima. */ lleno?: boolean }
   | { t: 'prensa'; c: V3; h: V3; recorrido: number; periodo: number; fase: number; y: number; baja: boolean; avisa: number }
   | { t: 'cuchilla'; c: V3; u: V3; w: V3; largo: number; vel: number; fase: number; vaiven: number; punta: V3 }
   | { t: 'fragil'; c: V3; h: V3; pisada: number; rota: number }
@@ -203,6 +206,7 @@ export function alzar(L: Levantado, c: Colocado): void {
   for (const p of d.discos) L.discos.push({ t: p.t, p: M(p.p), tramo: c.i, id: L.ids++, tomado: false });
   for (const p of d.anclas) L.anclas.push({ p: M(p), tramo: c.i });
   for (const r of d.rieles) { const v = tender(L.ids++, c.i, { ...r, ps: r.ps.map(M) }); L.rieles.push(v); if (v.largo > 18) L.puestos[c.i].push({ k: 'riel', p: enRiel(v, v.largo * 0.7).p }); }
+  if (d.cierre && !c.id.startsWith('arena')) andamiar(L, c);
   for (const a of d.adornos) L.adornos.push({ tramo: c.i, a: { ...a, p: M(a.p), e: a.t === 'cadena' ? a.e : hh(a.e), yaw: (a.yaw ?? 0) + (c.q * Math.PI) / 2 } });
 }
 /** Volumen (de tramos) que contiene un punto; -1 si está afuera de todos. Prueba primero el preferido. */

@@ -37,7 +37,7 @@ class Decorado {
     for (const { a, tramo } of lev.adornos) if (tramo === i) { const al = a.t === 'cadena' ? a.e.y / 2 : 0; veda.push(caja(mas(a.p, Y, al), Math.max(1, a.e.x), al || Math.max(1, a.e.y), Math.max(1, a.e.z))); }
     for (const s of this.ss) if (s.mat === 'correr') veda.push(caja(s.c, s.h.x + 0.6, s.h.y + 0.6, s.h.z + 0.6)); this.fijas = veda.length;
     for (const p of lev.porTramo[i]) {
-      if (p.t === 'viento') veda.push(p.caja); else if (p.t === 'prensa') veda.push(caja(mas(p.c, Y, p.recorrido / 2), p.h.x + 0.4, p.h.y + p.recorrido / 2, p.h.z + 0.4)); else if (p.t === 'cuchilla') veda.push(caja(p.c, p.largo + 0.4, p.largo + 0.4, p.largo + 0.4));
+      if (p.t === 'andamio') veda.push(caja(mas(p.c, Y, p.rec / 2), p.h.x + 0.5, p.h.y + p.rec / 2 + 1, p.h.z + 0.5)); else if (p.t === 'viento') veda.push(p.caja); else if (p.t === 'prensa') veda.push(caja(mas(p.c, Y, p.recorrido / 2), p.h.x + 0.4, p.h.y + p.recorrido / 2, p.h.z + 0.4)); else if (p.t === 'cuchilla') veda.push(caja(p.c, p.largo + 0.4, p.largo + 0.4, p.largo + 0.4));
       else if (p.t === 'vapor') veda.push(caja(mas(p.c, Y, p.alto / 2), p.r + 0.6, p.alto / 2, p.r + 0.6)); else if (p.t === 'flota') veda.push(caja(mas(p.c, Y, p.rec / 2), p.h.x, p.h.y + p.rec / 2 + 2, p.h.z)); else if (p.t === 'fragil') veda.push(caja(mas(p.c, Y, 1.4), p.h.x, 1.6, p.h.z));
     }
     for (const r of lev.rutas[i]) for (let q = 1; q < r.length; q++) { const n = Math.max(1, Math.ceil(dist(r[q - 1].p, r[q].p))); for (let k = 0; k <= n; k++) paso.push(mas(mezcla(r[q - 1].p, r[q].p, k / n), Y, 1.4)); }

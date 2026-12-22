@@ -248,7 +248,7 @@ function granTajo(): Obra {
 export const RAMA = { x: 18, y: 6, largo: 62 };
 function horqueta(): Obra {
   const o = new Obra('horqueta', 'sala');
-  o.cascaron(70, -3, 24, 40, [{ lado: 's', c: 0, y: 0 }, { lado: 'n', c: -18, y: 3 }, { lado: 'n', c: 18, y: 3 }, { lado: 'n', c: 0, y: 8, w: 14, h: 12 }], 'reja', false);
+  o.cascaron(70, -3, 38, 40, [{ lado: 's', c: 0, y: 0 }, { lado: 'n', c: -18, y: 3 }, { lado: 'n', c: 18, y: 3 }, { lado: 'n', c: 0, y: 8, w: 14, h: 12 }], 'reja', false);
   o.d.salidas = [{ p: v3(-18, 3, 40), q: 0 }, { p: v3(18, 3, 40), q: 0 }]; o.d.rutas = [[], []];
   o.caja(0, -3, 20, 68, 3, 38, 'piso').prisma(0, 0, 30, 14, 14, 5, 5, 15).girada(-7, 13, 30, 4, 4, 22, -PI / 2 + 0.1, 0.5).girada(7, 13, 30, 4, 4, 22, PI / 2 - 0.1, 0.5); // el tronco que se parte
   for (const s of [-1, 1]) {
@@ -295,7 +295,7 @@ function ramaDucto(): Obra {
 }
 function nudo(l = false): Obra {
   const o = new Obra('nudo', 'sala');
-  o.cascaron(70, -3, 26, 44, [{ lado: 's', c: -18, y: 0 }, { lado: 's', c: 18, y: 0 }, l ? { lado: 'o', c: 34, y: 5 } : { lado: 'n', c: 0, y: 5 }, { lado: 's', c: 0, y: 7, w: 14, h: 12 }], 'reja', false);
+  o.cascaron(70, -3, 40, 44, [{ lado: 's', c: -18, y: 0 }, { lado: 's', c: 18, y: 0 }, l ? { lado: 'o', c: 34, y: 5 } : { lado: 'n', c: 0, y: 5 }, { lado: 's', c: 0, y: 7, w: 14, h: 12 }], 'reja', false);
   if (l) o.salida(-35, 5, 34, 3); else o.salida(0, 5, 44);
   o.d.entradas = [{ p: v3(-18, 0, 0), q: 0 }, { p: v3(18, 0, 0), q: 0 }]; o.d.rutas = [[], []];
   o.caja(0, -3, 22, 68, 3, 42, 'piso').rampa(0, 0, 21, 0, 5, 32, 12).losa(0, 5, 37.5, 30, 11).caja(0, 0, 37.5, 26, 4, 9);

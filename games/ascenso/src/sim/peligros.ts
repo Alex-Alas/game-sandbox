@@ -1,4 +1,5 @@
 // Peligros del castillo. Los que se mueven son función pura del reloj del mundo: misma hora, misma posición.
+import { bajada } from './actos.ts';
 import { vaporEn } from './agua.ts';
 import type { Peligro } from './castillo.ts';
 import { VOLADOR } from './enemigos.ts';
@@ -26,6 +27,7 @@ export function moverPeligros(ps: Peligro[], t: number, dt: number, marea = 0): 
     else if (p.t === 'agua') p.y = p.baja + (p.caja.max.y - p.baja) * marea;
     else if (p.t === 'vapor') { const a = vaporEn(t, p.periodo, p.fase); p.on = a.on; p.avisa = a.avisa; }
     else if (p.t === 'flota') { const y = p.c.y + p.rec * marea; p.y = p.rec * marea; p.solido!.vel.y = dt > 0 ? (y - p.solido!.c.y) / dt : 0; p.solido!.c.y = y; }
+    else if (p.t === 'andamio') { if (p.on && p.k < 1) p.k = Math.min(1, p.k + dt / N.acto.baja); p.y = p.rec * bajada(p.k); const y = p.c.y + p.y; p.solido!.vel.y = dt > 0 ? (y - p.solido!.c.y) / dt : 0; p.solido!.c.y = y; }
     else if (p.t === 'fragil') {
       if (p.rota > 0) { p.rota -= dt; if (p.rota <= 0) { p.rota = 0; p.pisada = 0; p.solido!.on = true; } }
       else if (p.pisada > 0) { p.pisada += dt; if (p.pisada > N.peligro.fragilDura) { p.rota = N.peligro.fragilVuelve; p.solido!.on = false; } }
@@ -47,6 +49,7 @@ export function sufrir(g: Partida, ps: Peligro[], dt: number): void {
   for (const p of ps) {
     switch (p.t) {
       case 'viento':
+        if (p.quieto) break;
         if (!g.clase.ocupa && soplar(j, p, dt, 1) && p.dir.y > 0.5 && p.vel > 0) { j.empujado = true; j.enSuelo = false; }
         for (const e of g.enemigos) if (e.k !== 'guardian') soplar(e, p, dt, 1.4);
         break;
