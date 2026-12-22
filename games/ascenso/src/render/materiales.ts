@@ -1,5 +1,5 @@
 // Shaders del juego. La Línea de Temple vive acá: una misma línea ondulada recorre todos los muros y dice cuánto tiempo queda.
-import { AdditiveBlending, BackSide, Color, DoubleSide, MeshLambertMaterial, ShaderMaterial, Vector3, Vector4, type IUniform } from 'three';
+import { AdditiveBlending, BackSide, Color, DoubleSide, MeshLambertMaterial, ShaderMaterial, Vector2, Vector3, Vector4, type IUniform } from 'three';
 import { P, col } from './paleta.ts';
 
 /** Uniformes compartidos por todo el mundo; la escena los escribe una vez por cuadro. */
@@ -7,6 +7,7 @@ export const U = {
   uT: { value: 0 }, /** x fracción visible 0..1, y borde del mojado, z humedad, w ancho del revenido */ uLinea: { value: new Vector4(0.22, 0.22, 0, 1) },
   uNiebla: { value: new Color(P.noche) }, uCenit: { value: new Color(P.paja) }, uRango: { value: new Vector3(30, 420, 0.86) }, uSol: { value: new Vector3(0, 1, 0) }, uSolColor: { value: new Color(P.solInicio) },
   /** 1 de día, 0 con el reloj en cero */ uDia: { value: 1 }, /** Rango de estilo, 0..1, y por dónde va el jugador: de ahí nacen los pulsos de la línea. */ uEstilo: { value: 0 }, uPaso: { value: new Vector4() },
+  /** Últimas ondas del agua (x, z, cuándo, fuerza) y la estela de quien la surca (rumbo x, z y fuerza). */ uOndas: { value: Array.from({ length: 6 }, () => new Vector4(0, 0, -99, 0)) }, uEstela: { value: new Vector4(0, 1, 0, 0) },
 } satisfies Record<string, IUniform>;
 
 export const RUIDO = /* glsl */ `
@@ -97,7 +98,7 @@ export function matCastillo(): MeshLambertMaterial {
           vec3 re = reflect(-normalize(mira), normalize(vNorm)); brillo += uSolColor*pow(max(dot(re,uSol),0.),20.)*.7*uDia + mix(uNiebla,uCenit,.5+.5*re.y)*.16;
         } else if (mat > 5.5 && mat < 6.5) { float rj = min(abs(fract(vCara.x*1.25)-.5), abs(fract(vCara.y*.8)-.5)); base = vec3(.03); brillo += mix(vec3(${rgb(P.purpura)})*.3, uSolColor*1.35, uDia)*smoothstep(.03,.06,rj)*smoothstep(0.,.1,e); }
         else if (mat > 6.5 && mat < 7.5) { float n = ruido(vMundo.xy*1.7+vMundo.z+vec2(0.,-uT*.8)); base = vec3(.05); brillo += mix(vec3(.5,.07,.01), vec3(1.5,.62,.16), smoothstep(.3,.85,n + .12*sin(uT*3.+vMundo.x))); }
-        if (reg > 1.5 && reg < 2.5 && mat < 4.5) { float ya = vMundo.y - vDato.x + 3.4, k = smoothstep(11.,1.,ya)*smoothstep(70.,20.,lejos); if (k > 0.) { vec2 c = (esPiso > .5 ? vMundo.xz : vec2(u,vMundo.y*1.4))*.8; float n = ruido(c+vec2(uT*.55,-uT*.2)+ruido(c*1.7-uT*.3)); brillo += vec3(${rgb(P.cobre)})*k*(1.-smoothstep(.0,.06,abs(n-.5)))*.11*(.35+.65*uDia); } } // el agua mueve su luz en la piedra
+        if (reg > 1.5 && reg < 2.5 && mat < 4.5) { float ya = vMundo.y - vDato.x + 3.4, k = smoothstep(6.,.5,ya)*smoothstep(70.,20.,lejos); if (k > 0.) { vec2 c = (esPiso > .5 ? vMundo.xz : vec2(u,vMundo.y*1.4))*.8; float n = ruido(c+vec2(uT*.55,-uT*.2)+ruido(c*1.7-uT*.3)); brillo += vec3(${rgb(P.cobre)})*k*(1.-smoothstep(.0,.06,abs(n-.5)))*.07*(.35+.65*uDia); } } // el agua mueve su luz en la piedra
         float pie = smoothstep(0., 5., vMundo.y - (vDato.x - 5.)); base *= mix(.74, 1., pie);
         diffuseColor.rgb = base;`)
       .replace('#include <normal_fragment_maps>', /* glsl */ `#include <normal_fragment_maps>
@@ -125,19 +126,19 @@ export const matViento = (): ShaderMaterial => new ShaderMaterial({ transparent:
     float b = smoothstep(0.,.1,vUv.y)*smoothstep(1.,.8,vUv.y); gl_FragColor = vec4(vec3(${rgb(P.gancho)})*s*b*.5, s*b); }` });
 /** Cuerpo de enemigo: hierro negro, canto claro, relleno de aviso de pies a cabeza y corte plano al morir. */
 export function matEnemigo(alto: number): ShaderMaterial {
-  return new ShaderMaterial({ side: DoubleSide, uniforms: { uAviso: { value: 0 }, uGolpe: { value: 0 }, uAlto: { value: alto }, uCanto: { value: new Color(P.canto) }, uPlano: { value: new Vector4(0, 1, 0, 1e6) }, uNace: { value: 1 }, /** 1 al rojo, -1 quebrado por el agua. */ uTemple: { value: 0 }, uNiebla: U.uNiebla, uRango: U.uRango, uSol: U.uSol, uDia: U.uDia, uT: U.uT, uY: { value: 0 } },
+  return new ShaderMaterial({ side: DoubleSide, uniforms: { uAviso: { value: 0 }, uGolpe: { value: 0 }, uAlto: { value: alto }, uCanto: { value: new Color(P.canto) }, uPlano: { value: new Vector4(0, 1, 0, 1e6) }, /** Calor del corte: 1 recién partido, 0 frío. */ uCalor: { value: 0 }, uNace: { value: 1 }, /** 1 al rojo, -1 quebrado por el agua. */ uTemple: { value: 0 }, uNiebla: U.uNiebla, uRango: U.uRango, uSol: U.uSol, uDia: U.uDia, uT: U.uT, uY: { value: 0 } },
     vertexShader: /* glsl */ `attribute vec4 cara; attribute vec3 dato; varying vec4 vCara; varying vec3 vDato, vMundo, vNorm; varying float vAlto; uniform float uY; void main(){ vCara = cara; vDato = dato; vec4 w = modelMatrix*vec4(position,1.); vMundo = w.xyz; vAlto = w.y - uY; vNorm = normalize(mat3(modelMatrix)*normal+1e-5); gl_Position = projectionMatrix*viewMatrix*w; }`,
-    fragmentShader: /* glsl */ `uniform float uAviso,uGolpe,uAlto,uNace,uT,uTemple,uDia; uniform vec4 uPlano; uniform vec3 uCanto,uNiebla,uRango,uSol; varying vec4 vCara; varying vec3 vDato, vMundo, vNorm; varying float vAlto;
+    fragmentShader: /* glsl */ `uniform float uAviso,uGolpe,uAlto,uNace,uT,uTemple,uDia,uCalor; uniform vec4 uPlano; uniform vec3 uCanto,uNiebla,uRango,uSol; varying vec4 vCara; varying vec3 vDato, vMundo, vNorm; varying float vAlto;
     float gr(vec2 p){ return fract(52.9829*fract(dot(floor(p),vec2(.06711,.00584)))); }
     void main(){ if (dot(uPlano.xyz,vMundo)-uPlano.w > 0.) discard; float lejos = distance(vMundo,cameraPosition); if (smoothstep(.7,1.5,lejos) < gr(gl_FragCoord.xy)) discard; // lo que toca la cámara se deshace
-      if (!gl_FrontFacing && uPlano.w < 1e5) { gl_FragColor = vec4(vec3(${rgb(P.paja)})*1.25,1.); return; }
+      if (!gl_FrontFacing && uPlano.w < 1e5) { gl_FragColor = vec4(mix(vec3(${rgb(P.paja)})*.42, mix(vec3(${rgb(P.peligro)})*1.5, vec3(2.1,1.6,.8), smoothstep(.45,1.,uCalor)), smoothstep(0.,.35,uCalor)),1.); return; }
       vec3 v = normalize(cameraPosition-vMundo); float luz = max(dot(vNorm,uSol),0.); vec3 c = vec3(.022,.024,.032)*(1.+2.2*luz) + vec3(.03,.035,.06)*max(vNorm.y,0.);
       float e = vCara.z > .001 ? min(min(vCara.x,vCara.z-vCara.x),min(vCara.y,vCara.w-vCara.y)) : 1., w = max(.022, fwidth(e)*1.35), f = 1.-smoothstep(w*.5,w*1.2,e); float rim = pow(clamp(1.-dot(v,vNorm),0.,1.),3.);
       c += mix(uCanto, vec3(${rgb(P.peligro)})*1.5, max(uTemple,0.)*.75)*(f*(.85+.75*(1.-uDia)) + rim*(.34+.5*(1.-uDia))); c += vec3(${rgb(P.peligro)})*max(uTemple,0.)*(.42+.14*sin(uT*3.+vAlto*4.))*smoothstep(1.05,.05,vAlto/uAlto);
       if (uTemple < -.02) { float g1 = abs(fract(dot(vMundo,vec3(1.7,1.1,-.9)) + .35*sin(vMundo.y*7.))-.5), g2 = abs(fract(dot(vMundo,vec3(-.8,2.3,1.5)))-.5), gr2 = smoothstep(.06,.0,min(g1,g2)); c = mix(c, vec3(${rgb(P.cobre)})*.34 + vec3(${rgb(P.hilo)})*gr2, -uTemple*.85); }
       if (vDato.x > .5 && vDato.x < 1.5) c = vec3(${rgb(P.paja)})*(.58+.42*luz+.18*vNorm.y+.5*uGolpe); if (vDato.x > 1.5) c = mix(c, vec3(${rgb(P.peligro)})*1.7, .35+.65*uAviso);
       float lleno = step(vAlto, uAviso*uAlto*1.02)*step(.01,uAviso); c = mix(c, vec3(${rgb(P.aviso)})*(.86+.3*step(.92,uAviso)), lleno*(.82 - .5*f)); c = mix(c, vec3(1.6,1.5,1.3), uGolpe*.7);
-      c = mix(vec3(${rgb(P.canto)})*1.6, c, smoothstep(.0,.9,uNace)); c = mix(c, uNiebla, smoothstep(uRango.x,uRango.y,lejos)*uRango.z*.75); gl_FragColor = vec4(c,1.); }` });
+      if (uCalor > 0.) c += mix(vec3(${rgb(P.peligro)})*1.7, vec3(2.2,1.5,.6), uCalor*uCalor)*uCalor*exp(-max(uPlano.w-dot(uPlano.xyz,vMundo),0.)*9.); c = mix(vec3(${rgb(P.canto)})*1.6, c, smoothstep(.0,.9,uNace)); c = mix(c, uNiebla, smoothstep(uRango.x,uRango.y,lejos)*uRango.z*.75); gl_FragColor = vec4(c,1.); }` });
 }
 /** Arma en primera persona: la hoja lleva la misma línea que los muros. */
 export function matArma(): ShaderMaterial {
@@ -160,12 +161,34 @@ export const matCielo = (): ShaderMaterial => new ShaderMaterial({ side: BackSid
     float tam = mix(1.5,1.,uDia); a /= tam; q /= tam; float disco = (1.-smoothstep(.062,.0635,a))*del, hend = smoothstep(.0026,.0036,abs(q.y+q.x*.18)); c += uSolColor*(exp(-a*7.)*.5 + exp(-a*26.)*.55)*del*smoothstep(-.05,.02,h); c = mix(c, uSolColor*2.6, disco*hend*step(0.,h+.02));
     float nube = ruido(vec2(az*9.+uT*.01, el*26.))*ruido(vec2(az*23.,el*60.)); c = mix(c, uNiebla*1.5, smoothstep(.25,.6,nube)*smoothstep(-.02,-.3,el)*.5); float es = h21(floor(vec2(az*160.,el*160.))); vec2 ef = fract(vec2(az*160.,el*160.))-.5; c += vec3(.8,.85,1.)*step(.985,es)*(1.-smoothstep(.05,.2,length(ef)))*(1.-uDia)*smoothstep(.05,.4,el)*.7; gl_FragColor = vec4(c,1.); }` });
 /** Agua de temple: azul hondo, vetas de cobre que corren con la corriente y reflejos de paja. */
-export const matAgua = (): ShaderMaterial => new ShaderMaterial({ transparent: true, depthWrite: false, side: DoubleSide, uniforms: { uT: U.uT, uNiebla: U.uNiebla, uRango: U.uRango, uCorre: { value: new Vector3() } }, vertexShader: VERT, fragmentShader: /* glsl */ `
-  uniform float uT; uniform vec3 uNiebla,uRango,uCorre; varying vec3 vMundo,vNorm; ${RUIDO}
-  void main(){ float v = length(uCorre.xz); vec2 d = v > .1 ? uCorre.xz/v : vec2(.6,.8), l = vec2(-d.y,d.x), p = vMundo.xz, q = vec2(dot(p,l), dot(p,d) - uT*(v > .1 ? v*.55 : .5));
-    float a = ruido(vec2(q.x*(v > .1 ? 1.3 : .5), q.y*(v > .1 ? .16 : .42)) + ruido(p*.3 + uT*.1)*1.2), b = ruido(q*.23+9.), veta = smoothstep(.045,.0,abs(a-.52)), paja = smoothstep(.68,.86,a*.6+b*.5);
-    vec3 ojo = normalize(cameraPosition-vMundo); float canto = pow(1.-abs(ojo.y),3.); vec3 c = mix(vec3(${rgb(P.agua)})*.62, vec3(${rgb(P.cobre)})*.55, canto*.7+b*.18); c += vec3(${rgb(P.cobre)})*veta*(v > .1 ? .75 : .4) + vec3(${rgb(P.paja)})*paja*(.25+.6*canto);
-    float n = smoothstep(uRango.x,uRango.y,distance(vMundo,cameraPosition))*uRango.z; gl_FragColor = vec4(mix(c,uNiebla,n), mix(.74,.95,max(canto,veta*.6))); }` });
+/** Lo que el agua sabe de su sala: hasta dónde llega, los muros y techo que refleja, la altura de la línea y los sólidos que la cortan. */
+export interface Cuenca { borde: Vector4; techo: number; linea: Vector2; cajas: { c: Vector4; y: Vector2 }[] }
+const CAJAS = 8;
+/** Agua de temple: honda y fría, con espuma recortada en las orillas, ondas donde algo la toca y el reflejo de los muros con su línea. */
+export function matAgua(q: Cuenca): ShaderMaterial {
+  const cajas = Array.from({ length: CAJAS }, (_, i) => q.cajas[i]?.c ?? new Vector4(1e6, 1e6, 0, 0)), altos = Array.from({ length: CAJAS }, (_, i) => q.cajas[i]?.y ?? new Vector2());
+  return new ShaderMaterial({ transparent: true, depthWrite: false, side: DoubleSide, uniforms: { uT: U.uT, uNiebla: U.uNiebla, uRango: U.uRango, uCenit: U.uCenit, uSol: U.uSol, uSolColor: U.uSolColor, uDia: U.uDia, uLinea: U.uLinea, uPaso: U.uPaso, uEstela: U.uEstela, uOndas: U.uOndas, uCorre: { value: new Vector3() }, uBorde: { value: q.borde }, uTecho: { value: q.techo }, uYY: { value: q.linea }, uCajas: { value: cajas }, uAltos: { value: altos } }, vertexShader: VERT, fragmentShader: /* glsl */ `
+  uniform float uT,uDia,uTecho; uniform vec3 uNiebla,uRango,uCorre,uCenit,uSol,uSolColor; uniform vec4 uLinea,uPaso,uEstela,uBorde,uOndas[6],uCajas[${CAJAS}]; uniform vec2 uYY,uAltos[${CAJAS}]; varying vec3 vMundo,vNorm; ${RUIDO}
+  void main(){ float v = length(uCorre.xz), lejos = distance(vMundo,cameraPosition); vec2 d = v > .1 ? uCorre.xz/v : vec2(.6,.8), l = vec2(-d.y,d.x), p = vMundo.xz, q = vec2(dot(p,l), dot(p,d) - uT*(v > .1 ? v*.55 : .5));
+    float a = ruido(vec2(q.x*(v > .1 ? 1.3 : .5), q.y*(v > .1 ? .16 : .42)) + ruido(p*.3 + uT*.1)*1.2), b = ruido(q*.23+9.), cerca = 1.-smoothstep(30.,70.,lejos);
+    float e = min(min(p.x-uBorde.x,uBorde.z-p.x),min(p.y-uBorde.y,uBorde.w-p.y)); for (int i = 0; i < ${CAJAS}; i++) { vec2 k = abs(p-uCajas[i].xy)-uCajas[i].zw; float s = length(max(k,0.))+min(max(k.x,k.y),0.); if (vMundo.y > uAltos[i].x-.1 && vMundo.y < uAltos[i].y) e = min(e, max(s,0.)); }
+    float rz = ruido(p*1.3+uT*.4), espuma = step(e, .1+.34*rz) + .55*smoothstep(.07,.03,abs(e-(.62+.5*rz+.22*sin(uT*.8+p.x*.2+p.y*.2)))), aro = 0.;
+    for (int i = 0; i < 6; i++) { float t = uT-uOndas[i].z; if (t < 2.4) { float r = distance(p,uOndas[i].xy), f = .3+t*5.; aro += (smoothstep(.5,.0,abs(r-f)) + .6*smoothstep(.35,0.,abs(r-f*.6)))*uOndas[i].w*(1.-t/2.4); } }
+    if (uEstela.z > .01) { vec2 r = p-uPaso.xy; float at = -dot(r,uEstela.xy), la = abs(dot(r,vec2(-uEstela.y,uEstela.x))); if (at > -.4 && at < 15.) { float m = 1.-max(at,0.)/15.; aro += uEstela.z*m*smoothstep(.3+at*.03,0.,abs(la-max(at,0.)*.3-.25))*1.4; espuma += uEstela.z*m*step(la,.25+at*.09)*step(.5,ruido(vec2(la*4.,at*.8+uT*9.))); } }
+    aro *= cerca; espuma *= cerca; float veta = smoothstep(.05,.0,abs(a-.52));
+    if (!gl_FrontFacing) { gl_FragColor = vec4(mix(vec3(.03,.2,.26), vec3(${rgb(P.vapor)})*.8, clamp(veta*.7+espuma*.5+aro*.6,0.,1.))*(.35+.65*uDia), .86); return; }
+    vec3 n = normalize(vec3((a-.5)*.2+aro*.12, 1., (b-.5)*.24-aro*.1)), o = normalize(vMundo-cameraPosition), r = reflect(o,n); r.y = max(r.y,.015); float roza = pow(1.-clamp(-o.y,0.,1.),2.6);
+    vec2 t2 = vec2(((r.x > 0. ? uBorde.z : uBorde.x)-vMundo.x)/r.x, ((r.z > 0. ? uBorde.w : uBorde.y)-vMundo.z)/r.z); float tt = min(t2.x,t2.y), y = vMundo.y + r.y*tt; vec3 refl = mix(uNiebla,uCenit,smoothstep(0.,.55,r.y))*vec3(.42,.68,.74); // el agua enfría todo lo que devuelve
+    if (y < uTecho) { vec2 h = p+r.xz*tt; float yl = mix(uYY.x,uYY.y,uLinea.x) + (ruido(vec2((h.x+h.y)*.18,3.))-.5)*1.5, k = y-yl; refl = mix(vec3(.02,.085,.13), mix(vec3(.1,.3,.36), vec3(${rgb(P.paja)})*vec3(.5,.62,.6), smoothstep(.1,.7,k)*smoothstep(2.6,.8,k)), smoothstep(-.2,.2,k))*(.25+.75*uDia); refl += vec3(${rgb(P.hilo)})*smoothstep(.34,.0,abs(k))*.9; }
+    else { float s = dot(r,uSol); refl += uSolColor*(step(.972,s)*step(.018,abs(r.y-uSol.y+(r.x-uSol.x)*.3))*1.3 + pow(max(s,0.),40.)*.35)*uDia; }
+    vec3 c = mix(vec3(.012,.075,.115), vec3(.05,.27,.31), smoothstep(2.6,.0,e)*.7+b*.16)*(.4+.6*uDia); c = mix(c, refl, .1+.66*roza); c += vec3(${rgb(P.cobre)})*veta*(v > .1 ? .5 : .16)*(.35+.65*uDia); c = mix(c, vec3(${rgb(P.vapor)})*(.42+.5*uDia), clamp(espuma*.85+aro*.55,0.,.92));
+    float vaho = smoothstep(.45,.85,ruido(p*.11+uT*.06)*.65+ruido(p*.27-uT*.09)*.45)*smoothstep(5.,26.,lejos); c = mix(c, vec3(${rgb(P.vapor)})*(.2+.42*uDia), vaho*.34); gl_FragColor = vec4(mix(c,uNiebla,smoothstep(uRango.x,uRango.y,lejos)*uRango.z), mix(.84,.97,max(roza,min(1.,espuma)))); }` });
+}
+/** Lo que se junta: disco de tiempo y gema de vida, con canto, brillo de metal y un destello que los recorre. `dato.x` = 1: aro de acero. */
+export const matJoya = (h: number): ShaderMaterial => new ShaderMaterial({ uniforms: { uT: U.uT, uSol: U.uSol, uNiebla: U.uNiebla, uRango: U.uRango, uC: { value: col(h) } }, vertexShader: /* glsl */ `attribute vec4 cara; attribute vec3 dato; varying vec4 vCara; varying vec3 vDato,vMundo,vNorm,vLocal; void main(){ vCara = cara; vDato = dato; vLocal = position; vec4 w = modelMatrix*vec4(position,1.); vMundo = w.xyz; vNorm = normalize(mat3(modelMatrix)*normal); gl_Position = projectionMatrix*viewMatrix*w; }`, fragmentShader: /* glsl */ `
+  uniform float uT; uniform vec3 uSol,uNiebla,uRango,uC; varying vec4 vCara; varying vec3 vDato,vMundo,vNorm,vLocal;
+  void main(){ vec3 v = normalize(cameraPosition-vMundo), n = normalize(vNorm); float luz = max(dot(n,uSol),0.), rim = pow(1.-abs(dot(n,v)),2.), br = pow(max(dot(reflect(-v,n),normalize(uSol+vec3(0.,.4,0.))),0.),18.), e = vCara.z > .001 ? min(min(vCara.x,vCara.z-vCara.x),min(vCara.y,vCara.w-vCara.y)) : 1., pasa = smoothstep(.09,.0,abs(fract(dot(vLocal,vec3(.5,.7,.3))*.45-uT*.35)-.5));
+    vec3 c = vDato.x > .5 ? vec3(.07,.075,.12)*(1.+3.*luz)+uC*.35*rim : uC*(.5+.5*luz+.18*n.y)+vec3(${rgb(P.hilo)})*(pasa*.7+rim*.35); c += vec3(${rgb(P.hilo)})*(br*.9+.55*smoothstep(.035,.015,e)*step(.001,vCara.z)); gl_FragColor = vec4(mix(c,uNiebla,smoothstep(uRango.x,uRango.y,distance(vMundo,cameraPosition))*uRango.z*.6),1.); }` });
 /** Chorro de vapor: columna que sube a jirones. `uK`: 0 callado, hasta 1 reventando. */
 export const matVapor = (): ShaderMaterial => new ShaderMaterial({ transparent: true, depthWrite: false, side: DoubleSide, uniforms: { uT: U.uT, uK: { value: 0 }, uTam: { value: new Vector3(1, 1, 1) } }, vertexShader: VERT, fragmentShader: /* glsl */ `
   uniform float uT,uK; uniform vec3 uTam; varying vec2 vUv; ${RUIDO}
@@ -175,5 +198,6 @@ export const matRiel = (h: number): ShaderMaterial => new ShaderMaterial({ unifo
   uniform float uT; uniform vec4 uVibra; attribute vec3 dato; varying vec3 vMundo, vNorm; varying float vS, vLuz;
   void main(){ vS = dato.x; vLuz = dato.y; vNorm = normal; vec3 p = position; float d = abs(dato.x - uVibra.x), k = exp(-d*.16 - uVibra.z*2.6)*min(1., abs(uVibra.y)/14.); p.y += sin(d*2.4 - uVibra.z*46.)*.1*k; vec4 w = modelMatrix*vec4(p,1.); vMundo = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`, fragmentShader: /* glsl */ `
   uniform float uT; uniform vec3 uC,uNiebla,uRango; uniform vec4 uVibra; varying vec3 vMundo,vNorm; varying float vS,vLuz;
-  void main(){ float onda = exp(-abs(vS-uVibra.x)*.12 - uVibra.z*2.2), pasa = pow(.5+.5*sin(vS*.55-uT*5.), 14.); vec3 c = vLuz > .5 ? uC*(.85+.5*pasa+.45*onda)*uVibra.w : vec3(.055,.06,.09)*(1.+1.2*max(vNorm.y,0.)); c = mix(c, uNiebla, smoothstep(uRango.x,uRango.y,distance(vMundo,cameraPosition))*uRango.z*.7); gl_FragColor = vec4(c,1.); }` });
+  void main(){ float onda = exp(-abs(vS-uVibra.x)*.12 - uVibra.z*2.2), pasa = pow(.5+.5*sin(vS*.55-uT*5.), 14.); vec3 c = vLuz > .5 ? uC*(.85+.5*pasa+.45*onda)*uVibra.w : vec3(.055,.06,.09)*(1.+1.2*max(vNorm.y,0.)); c += vec3(${rgb(P.peligro)})*1.6*exp(-abs(vS-uVibra.x)*.55-uVibra.z*1.7)*min(1.,abs(uVibra.y)/18.); // el acero se calienta por donde pasaste
+    c = mix(c, uNiebla, smoothstep(uRango.x,uRango.y,distance(vMundo,cameraPosition))*uRango.z*.7); gl_FragColor = vec4(c,1.); }` });
 export const matLuz = (h: number, k = 1.4): ShaderMaterial => new ShaderMaterial({ uniforms: { uC: { value: col(h).multiplyScalar(k) }, uNiebla: U.uNiebla, uRango: U.uRango }, vertexShader: VERT, fragmentShader: /* glsl */ `uniform vec3 uC,uNiebla,uRango; varying vec3 vMundo,vNorm; void main(){ float l = smoothstep(uRango.x,uRango.y,distance(vMundo,cameraPosition))*uRango.z*.7; gl_FragColor = vec4(mix(uC*(.75+.25*abs(vNorm.y)),uNiebla,l),1.); }` });
