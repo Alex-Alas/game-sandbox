@@ -44,7 +44,8 @@ export class Castillo3D {
       t.tinte(s.mat === 'muro' ? A.piedra : s.mat === 'piso' ? A.piso : s.mat === 'pieza' ? 0x4c4866 : s.mat === 'viga' ? 0x24243a : 0xffffff);
       if (s.casco) t.casco(s.casco); else t.caja(s.c, s.ejes, s.h);
     }
-    this.fachada(c.i, t, [y0, y1]); t.bisel = 0.07; this.cadenas(c.i, t); this.umbrales(c.i, t); this.marcos(c.i, t); t.bisel = 0; decorar(g, c, t, [y0, y1], gr, this.mat);
+    this.fachada(c.i, t, [y0, y1]); t.bisel = 0.07; const fino = new Talla(); this.cadenas(c.i, fino); this.umbrales(c.i, t); this.marcos(c.i, t); t.bisel = 0; decorar(g, c, c.dato.exterior ? t : fino, [y0, y1], gr, this.mat);
+    if (!fino.vacia) { const f = new Mesh(fino.geometria(), this.mat); f.receiveShadow = true; f.matrixAutoUpdate = false; gr.add(f); } // lo labrado solo se dibuja en las salas cercanas y sin repasos
     const m = new Mesh(t.geometria(), this.mat); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; fuera.add(m, fondo(m)); this.peligros(i); this.sueltos(i);
   }
   private luz(h: number, k = 1.4): Material { const c = `${h}-${k}`; let m = this.luces.get(c); if (!m) { m = matLuz(h, k); this.luces.set(c, m); } return m; }

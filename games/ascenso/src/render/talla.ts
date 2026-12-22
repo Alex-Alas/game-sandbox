@@ -74,7 +74,7 @@ export class Talla {
     return this.anillos(an, { tapas: false });
   }
   /** Cabeza de remache mirando hacia `n`. */
-  remache(p: V3, n: V3, r: number): this { const s = unidad(cruz(Math.abs(n.y) > 0.9 ? v3(1) : v3(0, 1), n)), u = cruz(n, s), an = (k: number, h: number): V3[] => Array.from({ length: 6 }, (_, j) => { const g = (j / 6) * Math.PI * 2; return mas(mas(mas(p, n, h), s, Math.cos(g) * k), u, Math.sin(g) * k); }); return this.anillos([an(r, 0), an(r * 0.8, r * 0.45), an(r * 0.02, r * 0.65)], { tapas: false }); }
+  remache(p: V3, n: V3, r: number): this { const s = unidad(cruz(Math.abs(n.y) > 0.9 ? v3(1) : v3(0, 1), n)), u = cruz(n, s), an = (k: number, h: number): V3[] => Array.from({ length: 5 }, (_, j) => { const g = (j / 5) * Math.PI * 2; return mas(mas(mas(p, n, h), s, Math.cos(g) * k), u, Math.sin(g) * k); }); return this.anillos([an(r, 0), an(r * 0.74, r * 0.5), an(0, r * 0.64)], { tapas: false }); }
   private vert(p: V3, n: V3, u: number, v: number, w: number, h: number): void {
     this.v.set(p.x, p.y, p.z); this.n.set(n.x, n.y, n.z); if (this.m) { this.v.applyMatrix4(this.m); this.n.transformDirection(this.m); }
     this.pos.push(this.v.x, this.v.y, this.v.z); this.nor.push(this.n.x, this.n.y, this.n.z); this.col.push(this.color.r, this.color.g, this.color.b); this.cara.push(u, v, w, h); this.dato.push(...this.extra);

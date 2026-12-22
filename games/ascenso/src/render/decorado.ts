@@ -71,23 +71,25 @@ class Decorado {
   }
   /** Medias columnas con basa y capitel, cornisa moldurada, friso y un arco apuntado por vano. Cada región las labra a su modo. */
   private estructura(k: Cara, alta: number): void {
-    const t = this.piedraDe(0.8), H = k.y1 - k.y0, n = Math.max(1, Math.round(k.l / 8.4)), ancho = k.l / n, arriba = k.y1 > alta - 2.5, R = this.R, y0 = k.y0, y1 = k.y1, facetas = R === 'fragua' || R === 'filo', N = R === 'filo' ? 4 : R === 'fragua' ? 6 : 9;
+    const n = Math.max(1, Math.round(k.l / 8.4)), ancho = k.l / n; let suelo = Infinity; // el muro sigue por debajo del piso: la obra nace donde se pisa
+    for (let i = 0; i < n; i++) { const p = this.en(k, -k.l / 2 + (i + 0.5) * ancho, k.y1 - 1.5, 0.9), h = this.g.mundo.rayo(p, v3(0, -1, 0), k.y1 - k.y0); if (h) suelo = Math.min(suelo, h.p.y); }
+    const t = this.piedraDe(1.02), y1 = k.y1, y0 = suelo < y1 - 4 ? Math.max(k.y0, suelo) : k.y0, H = y1 - y0, arriba = k.y1 > alta - 2.5, R = this.R, facetas = R === 'fragua' || R === 'filo', N = R === 'filo' ? 4 : R === 'fragua' ? 6 : 9;
     const media = (x: number, perfil: [number, number][], a = 1, b = 0.72, z = 0, m = N): void => { t.anillos(perfil.map(([r, y]) => Array.from({ length: m + 1 }, (_, i) => { const g = -Math.PI / 2 + (i / m) * Math.PI; return v3(x + Math.sin(g) * r * a, y, z + Math.cos(g) * r * b); })), { abierto: true, suave: !facetas, cantos: true }); };
     const moldura = (x0: number, x1: number, p: [number, number][]): void => { t.anillos([x0, x1].map((x) => p.map(([z, y]) => v3(x, y, z))), { abierto: true, suave: false, cantos: true }); };
     en(t, this.marco(k.r, Y, k.n, v3(k.c.x, 0, k.c.z)), () => {
       for (let i = 0; i <= n; i++) {
         const x = -k.l / 2 + i * ancho + (i === 0 ? 0.55 : i === n ? -0.55 : 0); if (!this.limpio(this.bulto(k, x, y0, 1.1, H, 0.3))) continue; const cap = arriba ? y1 - 2.6 : y1 - 0.9;
-        media(x, [[0.62, y0], [0.62, y0 + 0.5], [0.54, y0 + 0.58], [0.6, y0 + 0.7], [0.56, y0 + 0.86], [0.42, y0 + 0.98]]); this.piedraDe(0.72);
+        media(x, [[0.62, y0], [0.62, y0 + 0.5], [0.54, y0 + 0.58], [0.6, y0 + 0.7], [0.56, y0 + 0.86], [0.42, y0 + 0.98]]); this.piedraDe(0.9);
         if (R === 'viento') for (const s of [-1, 0, 1]) media(x + s * 0.27, [[s ? 0.15 : 0.22, y0 + 0.9], [s ? 0.14 : 0.2, cap]], 1, 1, s ? 0 : 0.06, 6); else media(x, [[0.43, y0 + 0.96], [0.42, y0 + H * 0.35], [0.36, cap]]);
-        this.piedraDe(0.95); for (let y = y0 + 5.2; y < cap - 2; y += 5.6) media(x, R === 'filo' ? [[0.4, y - 0.3], [0.56, y], [0.4, y + 0.3]] : [[0.42, y - 0.2], [0.5, y - 0.14], [0.52, y], [0.5, y + 0.14], [0.42, y + 0.2]]);
-        media(x, [[0.36, cap - 0.1], [0.46, cap], [0.4, cap + 0.12], [0.44, cap + 0.4], [0.62, cap + 0.74], [0.66, cap + 0.78], [0.66, cap + 0.94], [0.01, cap + 0.94]]); for (const s of [-1, 0, 1]) hoz(t, [[x + s * 0.3, cap + 0.12], [x + s * 0.36, cap + 0.45], [x + s * 0.5, cap + 0.72]], [0.2, 0.24, 0], 0.09, 0.06, 0.36 - Math.abs(s) * 0.12, 2); this.piedraDe(0.8);
+        this.piedraDe(1.3); for (let y = y0 + 5.2; y < cap - 2; y += 5.6) media(x, R === 'filo' ? [[0.4, y - 0.3], [0.56, y], [0.4, y + 0.3]] : [[0.42, y - 0.2], [0.5, y - 0.14], [0.52, y], [0.5, y + 0.14], [0.42, y + 0.2]]);
+        media(x, [[0.36, cap - 0.1], [0.46, cap], [0.4, cap + 0.12], [0.44, cap + 0.4], [0.62, cap + 0.74], [0.66, cap + 0.78], [0.66, cap + 0.94], [0.01, cap + 0.94]]); for (const s of [-1, 0, 1]) hoz(t, [[x + s * 0.3, cap + 0.12], [x + s * 0.36, cap + 0.45], [x + s * 0.5, cap + 0.72]], [0.2, 0.24, 0], 0.09, 0.06, 0.36 - Math.abs(s) * 0.12, 2); this.piedraDe(1.02);
         if (arriba) en(t, mt(x, 0, 0, 0, -Math.PI / 2, 0), () => t.placa([[0, y1 - 1.66], [0.42, y1 - 1.66], [0.5, y1 - 1.5], [0.6, y1 - 1.1], [0.86, y1 - 0.78], [1.22, y1 - 0.62], [1.3, y1 - 0.5], [1.3, y1 - 0.3], [0, y1 - 0.3]], 0.62, 0.07)); // ménsula en curva
       }
       for (let i = 0; i < n; i++) {
-        const x = -k.l / 2 + (i + 0.5) * ancho, a = ancho / 2; this.piedraDe(0.85);
+        const x = -k.l / 2 + (i + 0.5) * ancho, a = ancho / 2; this.piedraDe(1.15);
         if (arriba && this.limpio(this.bulto(k, x, y1 - 1.1, ancho, 0.8, 0.4))) { moldura(x - a, x + a, [[0, y1 - 0.3], [0.5, y1 - 0.3], [0.5, y1 - 0.44], [0.42, y1 - 0.5], [0.34, y1 - 0.66], [0.2, y1 - 0.74], [0.2, y1 - 0.98], [0.1, y1 - 1.06], [0, y1 - 1.06]]); const d = Math.max(2, Math.round(ancho / 0.95)); for (let q = 0; q < d; q++) { const X = x - a + ((q + 0.5) / d) * ancho; if (R === 'filo') t.tri(v3(X - 0.26, y1 - 0.76, 0.24), v3(X, y1 - 1.3, 0.1), v3(X + 0.26, y1 - 0.76, 0.24)); else t.recta(X, y1 - 0.86, 0.26, 0.4, 0.2, 0.14); } }
         const yf = y0 + Math.min(H * 0.55, 11); if (H > 13 && this.limpio(this.bulto(k, x, yf - 0.3, ancho - 1, 0.6, 0.2))) moldura(x - a + 0.4, x + a - 0.4, [[0, yf + 0.2], [0.16, yf + 0.16], [0.2, yf + 0.06], [0.1, yf - 0.02], [0.13, yf - 0.16], [0, yf - 0.26]]);
-        const w = a - 0.75, h = Math.min(w * 1.15, 3.6), ya = H > 13 ? yf - h - 0.7 : y1 - (arriba ? 2 : 1) - h; if (w > 1.6 && w < 4.4 && ya > y0 + 3 && this.limpio(this.bulto(k, x, ya, w * 2, h, 0.25))) { this.piedraDe(1); ojiva(t, x, ya, 0.04, w, h, 0.17, 0.17); this.piedraDe(0.7); ojiva(t, x, ya, 0.02, w - 0.36, h - 0.46, 0.08, 0.13); this.piedraDe(0.95); for (const s of [-1, 1]) t.prisma(x + s * (w - 0.08), ya - 0.42, 0.12, 0.26, 0.2, 0.66, 0.38, 0.42); this.metal(P.paja, 0.5); en(t, mt(x, ya + h, 0.22), () => t.placa([[0, -0.46], [0.3, 0], [0, 0.5], [-0.3, 0]], 0.16, 0.1)); }
+        const w = a - 0.75, h = Math.min(w * 1.15, 3.6), ya = H > 13 ? yf - h - 0.7 : y1 - (arriba ? 2 : 1) - h; if (w > 1.6 && w < 4.4 && ya > y0 + 3 && this.limpio(this.bulto(k, x, ya, w * 2, h, 0.25))) { this.piedraDe(1.35); ojiva(t, x, ya, 0.04, w, h, 0.17, 0.17); this.piedraDe(0.7); ojiva(t, x, ya, 0.02, w - 0.36, h - 0.46, 0.08, 0.13); this.piedraDe(1.3); for (const s of [-1, 1]) t.prisma(x + s * (w - 0.08), ya - 0.42, 0.12, 0.26, 0.2, 0.66, 0.38, 0.42); this.metal(P.paja, 0.5); en(t, mt(x, ya + h, 0.22), () => t.placa([[0, -0.46], [0.3, 0], [0, 0.5], [-0.3, 0]], 0.16, 0.1)); }
       }
     });
   }

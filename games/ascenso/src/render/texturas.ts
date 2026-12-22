@@ -19,7 +19,7 @@ function hornear(f: (u: number, v: number) => [number, number], fuerza: number, 
 /** Piedra a golpe de cincel: planos quebrados, grietas y poros. */
 export const piedra = (): DataTexture => hornear((u, v) => {
   const m = capas(u, v, 5, 3), w = (m - 0.5) * 0.1, [a, , id, dx, dy] = celdas(u + w + 1, v + w + 1, 9, 11), [p, q] = celdas(u + w * 1.6 + 1, v - w * 1.6 + 1, 4, 23), poro = celdas(u, v, 46, 31);
-  const plano = 0.5 + (dx * (id - 0.5) + dy * (azar(Math.floor(id * 997), 1, 7) - 0.5)) * 0.62, grieta = (1 - paso(0.0, 0.035, q - p)) * paso(0.42, 0.62, nube(u, v, 6, 41)), hoyo = (1 - paso(0.1, 0.3, poro[0])) * (poro[2] > 0.66 ? 1 : 0);
+  const plano = 0.5 + (dx * (id - 0.5) + dy * (azar(Math.floor(id * 997), 1, 7) - 0.5)) * 0.62, grieta = (1 - paso(0.0, 0.035, q - p)) * paso(0.42, 0.62, nube(u, v, 6, 41)), hoyo = (1 - paso(0.1, 0.3, poro[0])) * (poro[2] > 0.84 ? 0.7 : 0);
   return [0.18 + plano * 0.42 + m * 0.42 + nube(u, v, 64, 5) * 0.07 - grieta * 0.3 - hoyo * 0.16 - a * 0.04, Math.min(1, grieta + hoyo * 0.6 + paso(0.55, 0.8, m) * 0.35)];
 }, 3.2);
 /** Metal de yunque: cazoletas de martillo, grano y rayas sueltas. */

@@ -5,7 +5,10 @@ import { curva, type Talla, type Vuelta } from './talla.ts';
 
 export const TAU = Math.PI * 2;
 /** Tintes de taller. */
-export const HI = 0x4a4f66, AC = 0x8b94ae, BR = 0xa8843f, CU = 0x57364a, NE = 0x2c2e40;
+export const HI = 0x4a4f66, AC = 0x8b94ae, BR = 0x97815a, CU = 0x57364a, NE = 0x2c2e40;
+/** Esmaltes: el color propio de cada autómata. El sombreador los gasta hasta el acero en los cantos. */
+export const MARFIL = 0xcfc9b8, COBALTO = 0x4e689c, VERDE = 0x64887c, CELESTE = 0x7c9cc4, LILA = 0x8f86ad, OLIVA = 0x7f875c, PETROLEO = 0x42707c, BARRO = 0xa4786a, PERLA = 0xa5bdba, CIRUELA = 0x86557f, PATINA = 0x628f86;
+export const ESMALTES = new Set<number>([MARFIL, COBALTO, VERDE, CELESTE, LILA, OLIVA, PETROLEO, BARRO, PERLA, CIRUELA, PATINA]);
 export const mt = (x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, s = 1): Matrix4 => new Matrix4().compose(new Vector3(x, y, z), new Quaternion().setFromEuler(new Euler(rx, ry, rz)), new Vector3(s, s, s));
 /** Talla `f` dentro de un marco, encima del que ya hubiera. */
 export const en = (t: Talla, m: Matrix4, f: () => void): Talla => { const a = t.m; t.m = a ? a.clone().multiply(m) : m; f(); t.m = a; return t; };
@@ -29,3 +32,8 @@ export function eslabones(t: Talla, a: V3, b: V3, R: number, r: number, n = 10, 
 /** Cincho: banda con cantos vivos alrededor de un torno. */
 export const cincho = (t: Talla, y: number, r: number, alto: number, sale: number, n = 20, x = 0, z = 0): Talla => t.torno([[r, y], [r + sale, y + alto * 0.2], [r + sale, y + alto * 0.8], [r, y + alto]], n, { cantos: [1, 2], tapas: false }, x, 0, z);
 export const remaches = (t: Talla, n: number, r: number, y: number, g: number): void => vuelta(n, (a) => t.remache(v3(Math.sin(a) * r, y, Math.cos(a) * r), v3(Math.sin(a), 0, Math.cos(a)), g), 0.13);
+/** Miembro de caras planas entre puntos: la forma base de los autómatas. */
+export const viga = (t: Talla, ps: V3[], rs: (number | [number, number])[], n = 6, arriba?: V3): Talla => t.tubo(ps, rs, n, { pasos: 1, suave: false, cantos: true, ...(arriba ? { arriba } : {}) });
+/** Bloque de secciones con caras planas: [y, ancho/2, fondo/2, x, z]. */
+export const bloque = (t: Talla, sec: [number, number, number, number?, number?][], n = 8, e = 2.6): Talla => t.cuerpo(sec, e, n, { suave: false, cantos: true });
+export const espejo = (f: (s: 1 | -1) => void): void => { f(1); f(-1); };
