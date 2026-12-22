@@ -11,6 +11,6 @@ export const css = (h: number): string => `#${h.toString(16).padStart(6, '0')}`;
 /** Carácter de cada región: tinte de la piedra, ambiente, cielo y niebla. */
 export const AIRE = {
   fragua: { piedra: 0x565069, piso: 0x4a4560, ambiente: 0x6a5f7e, rebote: 0x94705c, cenit: 0xc79a5e, horizonte: 0x2c2338, niebla: 0x3a2c40, fuerza: 1.05 },
-  viento: { piedra: 0x5b6890, piso: 0x586284, ambiente: 0x8696bd, rebote: 0x4d5a7c, cenit: 0xe2cf96, horizonte: 0x46527a, niebla: 0x5d6a92, fuerza: 1.3 },
+  viento: { piedra: 0x5b6890, piso: 0x586284, ambiente: 0x9095ab, rebote: 0x6c6a78, cenit: 0xe2cf96, horizonte: 0x46527a, niebla: 0x5d6a92, fuerza: 1.12 },
   filo: { piedra: 0x514868, piso: 0x4b4365, ambiente: 0x776a96, rebote: 0x86607a, cenit: 0xf0a860, horizonte: 0x4d2f55, niebla: 0x6a4358, fuerza: 1.2 },
 } as const;

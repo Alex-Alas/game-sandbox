@@ -36,7 +36,7 @@ export class Menus {
   verFin(g: Partida): void {
     const r = g.resumen(), m = `${Math.floor(r.t / 60)}:${String(Math.floor(r.t % 60)).padStart(2, '0')}`, dato = (i: string, v: string | number): string => `<div>${icono(i)}<b>${v}</b></div>`;
     this.abrir('fin', `<div class="fin ${r.fin}"><canvas id="fin-mapa"></canvas><div class="der">${icono(r.fin === 'gano' ? 'sol' : r.fin === 'tiempo' ? 'reloj' : 'muerte', 'sello')}<h2>${r.fin === 'gano' ? 'EL DÍA HA MUERTO' : r.fin === 'tiempo' ? 'CAYÓ LA NOCHE' : 'CAÍSTE'}</h2><canvas id="fin-hoja"></canvas>
-      <div class="datos">${dato('altura', `${Math.round((100 * r.paso) / (r.pasos - 1))}%`)}${dato('reloj', m)}${dato('puntos', r.puntaje.toLocaleString('es'))}${dato('bajas', r.bajas)}${dato('parry', r.parrys)}${dato('velocidad', `${Math.round(r.velMax * 3.6)} km/h`)}<b class="rango">${LETRAS[r.rango]}</b></div>
+      <div class="datos">${dato('altura', `${Math.round((100 * r.paso) / Math.max(1, r.pasos - 1))}%`)}${dato('reloj', m)}${dato('puntos', r.puntaje.toLocaleString('es'))}${dato('bajas', r.bajas)}${dato('parry', r.parrys)}${dato('velocidad', `${Math.round(r.velMax * 3.6)} km/h`)}<b class="rango">${LETRAS[r.rango]}</b></div>
       <div class="pie"><button data-o="titulo" aria-label="título">${icono('casa')}</button><button class="ppal" data-o="otra" data-p>OTRA VEZ</button><button data-o="elegir" aria-label="cambiar clase">${icono('rama')}</button></div></div></div>`);
     dibujarMapa(this.el.querySelector('#fin-mapa')!, g.castillo, g.visitados, g.tramo); this.hamon(this.el.querySelector('#fin-hoja')!, r.muestras);
   }
