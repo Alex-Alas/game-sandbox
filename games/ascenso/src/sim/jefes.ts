@@ -1,4 +1,4 @@
-// Los tres jefes y el final. Cada ataque obliga a moverse o a cambiar de altura, y siempre se dibuja antes de doler.
+// Los cuatro jefes y el final. Cada ataque obliga a moverse o a cambiar de altura, y siempre se dibuja antes de doler.
 // Un jefe es un Enemigo grande: todas las armas y mejoras le sirven igual. Acá vive solo lo que piensa.
 import { aMundo } from './castillo.ts';
 import type { Clave, Enemigo, Jefazo } from './enemigos.ts';
@@ -10,13 +10,15 @@ import { copia, dist, largo, lim, mas, por, resta, suma, unidad, v3, type V3 } f
 
 interface Cita { t: number; f: () => void }
 export interface Jefe { en: Enemigo; tramo: number; fase: number; ataque: string; t: number; dura: number; previo: string[]; agenda: Cita[]; tajadas: number; n: number }
-export const NOMBRES: Record<Jefazo, string> = { fraguador: 'EL FRAGUADOR', veleta: 'LA VELETA', astro: 'EL SOL PARTIDO' };
-const DE_ARENA: Record<string, Jefazo> = { arenaFragua: 'fraguador', arenaViento: 'veleta', arenaFilo: 'astro' };
+export const NOMBRES: Record<Jefazo, string> = { fraguador: 'EL FRAGUADOR', veleta: 'LA VELETA', campana: 'LA CAMPANA', astro: 'EL SOL PARTIDO' };
+const DE_ARENA: Record<string, Jefazo> = { arenaFragua: 'fraguador', arenaViento: 'veleta', arenaTemple: 'campana', arenaFilo: 'astro' };
+/** Dónde aparece cada uno, en coordenadas de su arena. */
+const CUNA: Record<Jefazo, [number, number, number]> = { fraguador: [0, 4.05, 36], veleta: [0, 16, 44], campana: [0, N.campana.altura, 36], astro: [0, 14, 48] };
 const lugar = (g: Partida, tramo: number, x: number, y: number, z: number): V3 => aMundo(g.castillo.tramos[tramo], v3(x, y, z));
 
 /** Pone al jefe de una arena y lo deja al mando de `g.jefe`. */
 export function llamarJefe(g: Partida, tramo: number): void {
-  const k = DE_ARENA[g.castillo.tramos[tramo].id]; if (!k) return; const p = k === 'fraguador' ? lugar(g, tramo, 0, 4.05, 36) : k === 'veleta' ? lugar(g, tramo, 0, 16, 44) : lugar(g, tramo, 0, 14, 48);
+  const k = DE_ARENA[g.castillo.tramos[tramo].id]; if (!k) return; const p = lugar(g, tramo, ...CUNA[k]);
   const en = g.nacer(k, p, tramo, 0, g.vidaJefe); en.jefe = true; g.jefe = { en, tramo, fase: 0, ataque: '', t: 0, dura: 1.4, previo: [], agenda: [], tajadas: N.jefe.tajadas, n: 0 }; g.ev('jefe', { k, nombre: NOMBRES[k] });
 }
 /** Elige el próximo ataque sin repetir los dos últimos y corre su agenda. */
@@ -58,6 +60,25 @@ const veleta: Mente = (e, g, dt, d) => {
   }, () => e.estado === 'sigue');
 };
 
+/** La Campana: hierro de buzo colgado sobre su cisterna. Sus toques corren por el piso y por el agua; cuando se enciende y se hunde, se quiebra: ahí se la hiere. */
+const campana: Mente = (e, g, dt) => {
+  const J = g.jefe!, C = N.campana, j = g.jugador, F = J.fase, medio = lugar(g, J.tramo, 0, 0, 36), alto = medio.y + C.altura, agua = medio.y - 5.6 + 6.35 * g.marea; e.yaw += dt * 0.25;
+  const hunde = J.ataque === 'inmersion' && J.t > 1.7 && J.t < 1.7 + C.hundida, vuela = J.ataque === 'badajazo' && J.t > 0.9 && J.t < 0.9 + 2.9 * (1 + F); e.aviso = J.ataque === 'inmersion' ? lim(J.t / 1.6, 0, hunde ? 0 : 1) : J.ataque === 'badajazo' ? lim(J.t / 0.9, 0, 1) : J.ataque === 'toque' ? (J.t % 1) * 0.8 : 0;
+  if (e.quiebre > 0 || hunde) { const y = agua - 1.6; e.vel = v3(0, y < e.pos.y ? Math.max(e.vel.y - 40 * dt, -26) : Math.min(e.vel.y + 30 * dt, 5)); e.pos = v3(medio.x, Math.max(e.pos.y + e.vel.y * dt, Math.min(y, e.pos.y + 5 * dt)), medio.z); if (e.pos.y <= y) e.vel.y = 0; }
+  else if (vuela) { // péndulo desde el techo, hacia donde estabas
+    const f = J.t - 0.9, a = Math.sin((f / 2.9) * Math.PI * 2) * C.vaiven, u = unidad(v3(e.blanco.x - medio.x, 0, e.blanco.z - medio.z)), o = copia(e.centro); if (Math.abs(Math.sin((f / 2.9) * Math.PI * 2)) < 0.08) { e.blanco = copia(j.pos); e.tiros = 0; }
+    e.pos = v3(medio.x + u.x * Math.sin(a) * C.cadena, alto + C.cadena * (1 - Math.cos(a)) - 6.5 * Math.cos(a) ** 6, medio.z + u.z * Math.sin(a) * C.cadena); if (!e.tiros && aSegmento(j.centro, o, e.centro).d < e.radio + 0.9) { e.tiros = 1; if (g.clase.para(g, e)) e.abierto = 2; else g.herir(C.dano, medio, 'campana'); }
+  } else { e.vel = v3(); e.pos = mas(e.pos, resta(v3(medio.x, alto + Math.sin(g.t * 1.3) * 0.4, medio.z), e.pos), Math.min(1, 1.8 * dt)); }
+  const toque = (): void => { for (const y of [Math.max(0, agua - medio.y), 6, 12]) g.ondas.push({ c: v3(medio.x, medio.y + y, medio.z), r: 2.5, dio: false, dano: 15, hasta: 50 }); g.ev('campana', { p: e.centro, r: 50 }); };
+  pensar(g, e, dt, {
+    toque: () => ({ dura: 3 + F * 0.7, citas: cada(2 + F, 1, 1 - F * 0.1, toque) }),
+    badajazo: () => { e.blanco = copia(j.pos); e.tiros = 0; return { dura: 0.9 + 2.9 * (1 + F) + 0.6, citas: [] }; },
+    geiseres: () => ({ dura: 3.6, citas: cada(6 + F * 2, 0.2, 0.42 - F * 0.05, (i) => { columna(g, medio.y - 8, i % 2 ? 0.5 : 0, 2.8); }) }),
+    crias: () => ({ dura: 2.2, citas: [[0.2, () => { const l = g.lev.puestos[J.tramo].filter((p) => p.k === 'agua'); for (let i = 0; i < 1 + F; i++) if (g.enemigos.length < 6) g.nacer('anguila', g.az.de(l).p, J.tramo); }], [1, () => { abanico(g, e, 5, 0.15); }]] }),
+    inmersion: () => { e.rojo = true; g.mareaFija = 1; g.ev('campana-arde', { p: e.centro }); return { dura: 1.7 + C.hundida + 1.6, citas: [[2.6, toque], [1.7 + C.hundida, () => { e.rojo = false; g.mareaFija = F === 1 ? 1 : null; g.mareaRitmo = g.mareaBase * (F > 1 ? 1.8 : 1); }]] }; },
+  }, (a) => (J.n % 3 === 2 ? a === 'inmersion' : a !== 'inmersion' && (a !== 'crias' || g.enemigos.length < 4)));
+};
+
 /** El Sol Partido: manecillas que barren y capas enteras que se encienden. Solo un piso es seguro, y cambia. */
 const CAPAS: [number, number][] = [[-8, 4.6], [5, 10.6], [11, 18.4], [19, 38]];
 const astro: Mente = (e, g, dt, d) => {
@@ -86,4 +107,4 @@ export function anochecer(g: Partida, dt: number): void {
 }
 const nucleo: Mente = (e, _g, dt) => { if (!e.arriba) { e.arriba = 1; e.blanco = copia(e.pos); } e.yaw += dt * 2; e.pos = suma(e.blanco, v3(0, Math.sin(e.t * 1.6 + e.id) * 0.8, 0)); };
 const dia: Mente = (e, _g, dt) => { e.yaw += dt * 0.3; if (e.blanco.y) e.pos = mas(e.pos, resta(e.blanco, e.pos), Math.min(1, dt * 1.3)); };
-export const JEFES: Partial<Record<Clave, Mente>> = { fraguador, veleta, astro, nucleo, dia };
+export const JEFES: Partial<Record<Clave, Mente>> = { fraguador, veleta, campana, astro, nucleo, dia };

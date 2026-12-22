@@ -26,13 +26,13 @@ export const DIFICULTADES: Dificultad[] = [
   { id: 'NOCHE', dano: 1.35, vida: 1.3, ritmo: 1.12, gasto: 1.12, creditos: 1.25, premio: 1.4 }, { id: 'ECLIPSE', dano: 1.8, vida: 1.65, ritmo: 1.22, gasto: 1.25, creditos: 1.5, premio: 2 },
 ];
 export interface Opciones { semilla: number; clase: ClaseId; arma?: number; dificultad?: number; infinito?: boolean; /** Mejoras con candado que ya se ganaron. */ abiertas?: string[]; /** Altura a batir en el infinito. */ record?: number; castillo?: Castillo; conEnemigos?: boolean }
-const VALOR: Record<Clave, number> = { enjambre: 60, tirador: 100, vigia: 130, guardian: 200, plomada: 130, zarza: 110, arpia: 110, mortero: 130, anguila: 110, rondana: 140, fraguador: 900, veleta: 1100, astro: 1400, nucleo: 200, dia: 2000 };
+const VALOR: Record<Clave, number> = { enjambre: 60, tirador: 100, vigia: 130, guardian: 200, plomada: 130, zarza: 110, arpia: 110, mortero: 130, anguila: 110, rondana: 140, fraguador: 900, veleta: 1100, campana: 1250, astro: 1400, nucleo: 200, dia: 2000 };
 
 export class Partida {
   semilla: number; castillo: Castillo; lev: Levantado; mundo: Mundo; jugador: Jugador; clase: Clase; dif: Dificultad; infinito: boolean; record: number; private o: Opciones;
   enemigos: Enemigo[] = []; bolas: Bola[] = []; ondas: Onda[] = []; zonas: Zona[] = []; director: Director; estilo = new Estilo(); jefe: Jefe | null = null; final: Final | null = null;
   /** La marea, 0 baja y 1 alta, igual en todo el castillo. `mareaFija` la clava en un nivel (jefe); `mareaRitmo` la apura. */
-  marea = 0; mareaFija: number | null = null; mareaRitmo = 1; private tMarea = 0; private mareaVa = 0;
+  marea = 0; mareaFija: number | null = null; mareaRitmo = 1; /** El ritmo de siempre en esta partida. */ mareaBase = 1; private tMarea = 0; private mareaVa = 0;
   mejoras: Mejoras; oferta: Oferta | null = null; private porOfrecer: Motivo[] = []; nivel = 1; az: Azar;
   t = 0; reloj = N.reloj.inicio; escala = 1; congelado = 0; dtReal = DT; ritmo = 1; conEnemigos: boolean; conReloj = true;
   tramo = 0; paso = 0; visitados: number[] = [0]; fin: Fin | null = null; tFin = 0;
@@ -141,7 +141,7 @@ export class Partida {
   }
   /** Daño final de un golpe del jugador, con todo lo que sumen sus mejoras. */
   private potencia(en: Enemigo, dano: number, tipo: string): number {
-    if (tipo === 'peligro') return en.jefe ? Math.min(dano, 90) : dano; const j = this.jugador, q = j.mods; let k = q.dano; if (!j.enSuelo) k *= 1 + q.altura; if (q.vertigo) k *= 1 + q.vertigo * lim((largo(j.vel) - 8) / 20, 0, 1); if (en.vida < en.vidaMax * 0.35) k *= 1 + q.verdugo; if (en.abierto > 0) k *= 1.6; if (en.quiebre > 0) k *= N.quiebre.dano;
+    if (tipo === 'peligro') return en.jefe ? Math.min(dano, 90) : dano; const j = this.jugador, q = j.mods; let k = q.dano; if (!j.enSuelo) k *= 1 + q.altura; if (q.vertigo) k *= 1 + q.vertigo * lim((largo(j.vel) - 8) / 20, 0, 1); if (en.vida < en.vidaMax * 0.35) k *= 1 + q.verdugo; if (en.abierto > 0) k *= 1.6; if (en.quiebre > 0) k *= N.quiebre.dano; else if (en.k === 'campana') k *= N.campana.coraza;
     if (q.critico && tipo !== 'brasa' && this.az.sig() < q.critico) { k *= N.mejora.critico; this.ev('critico', { p: en.centro }); } return dano * k;
   }
   golpear(en: Enemigo, dano: number, tipo: string, dir: V3, desde?: V3): 'muerto' | 'golpe' | 'escudo' {
@@ -158,7 +158,7 @@ export class Partida {
     if (q.frenesi) this.frenesi = 3; if (en.elite === 1) this.zona({ c: copia(en.pos), r: 3.2, alto: 1.4, aviso: 0.7, dura: 3, dano: 8, causa: 'fuego', cada: 0.6 });
     if (q.rayo && tipo !== 'rayo') for (const o of this.cercanosA(p, M.rayo, q.rayo)) { this.ev('salta', { a: p, b: o.centro }); this.golpear(o, M.rayoDano, 'rayo', unidad(resta(o.centro, p))); }
     if (q.detona && en.arde > 0) this.reventar(p, M.detonaR, M.detona * q.detona, 'detona');
-    if (this.jefe?.en === en) { const i = this.jefe.tramo; this.jefe = null; this.jefes++; this.calmar(i); this.porOfrecer.push('jefe'); this.sumarReloj(20 + 8 * q.ladron); this.curar(60); this.congelar(0.18); this.ev('jefe-muere', { p }); } else if (en.k === 'dia') { this.calmar(en.tramo); this.acabar('gano'); }
+    if (this.jefe?.en === en) { const i = this.jefe.tramo; this.jefe = null; this.jefes++; this.mareaFija = null; this.mareaRitmo = this.mareaBase; this.calmar(i); this.porOfrecer.push('jefe'); this.sumarReloj(20 + 8 * q.ladron); this.curar(60); this.congelar(0.18); this.ev('jefe-muere', { p }); } else if (en.k === 'dia') { this.calmar(en.tramo); this.acabar('gano'); }
   }
   /** Apaga lo que quede en el aire de una pelea terminada. */
   private calmar(tramo: number): void { this.zonas = []; this.ondas = []; this.bolas = this.bolas.filter((b) => b.de === 'jugador'); for (const o of this.enemigos) if (o.tramo === tramo && !o.jefe && o.vida > 0) this.golpear(o, 1e6, 'tajo', v3(0, 1, 0)); }

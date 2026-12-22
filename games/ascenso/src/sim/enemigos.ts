@@ -9,8 +9,8 @@ import type { Riel } from './rieles.ts';
 import { copia, difAng, dist, distH, largo, largoH, lim, mas, mezcla, por, punto, resta, suma, unidad, unidadH, v3, type V3 } from './vec.ts';
 
 export type Clave = 'enjambre' | 'tirador' | 'guardian' | 'vigia' | 'plomada' | 'zarza' | 'arpia' | 'mortero' | 'anguila' | 'rondana' | Jefazo | 'nucleo' | 'dia';
-export type Jefazo = 'fraguador' | 'veleta' | 'astro';
-export const VOLADOR = new Set<Clave>(['vigia', 'plomada', 'arpia', 'anguila', 'rondana', 'veleta', 'astro', 'nucleo', 'dia']);
+export type Jefazo = 'fraguador' | 'veleta' | 'campana' | 'astro';
+export const VOLADOR = new Set<Clave>(['vigia', 'plomada', 'arpia', 'anguila', 'rondana', 'veleta', 'campana', 'astro', 'nucleo', 'dia']);
 /** Marca de élite: 1 ígneo (deja fuego), 2 veloz, 3 acorazado. */
 export type Elite = 0 | 1 | 2 | 3;
 export type Estado = 'nace' | 'sigue' | 'prepara' | 'golpe' | 'recupera' | 'salta' | 'aturdido';
@@ -20,7 +20,7 @@ export interface Onda { c: V3; r: number; dio: boolean; dano?: number; hasta?: n
 const TALLA: Record<Clave, { radio: number; alto: number; mira: number }> = { enjambre: { radio: 0.42, alto: 1.8, mira: 1 }, tirador: { radio: 0.5, alto: 2.1, mira: 1.45 }, guardian: { radio: 0.8, alto: 2.7, mira: 1.5 }, vigia: { radio: 0.6, alto: 1.2, mira: 0.6 },
   plomada: { radio: 0.7, alto: 1.4, mira: 0.7 }, zarza: { radio: 0.6, alto: 1.7, mira: 0.9 }, arpia: { radio: 0.6, alto: 1, mira: 0.5 }, mortero: { radio: 0.75, alto: 1.7, mira: 0.9 },
   anguila: { radio: 0.55, alto: 1, mira: 0.5 }, rondana: { radio: 0.7, alto: 1.5, mira: 0.8 },
-  fraguador: { radio: 2.3, alto: 7, mira: 3.4 }, veleta: { radio: 1.9, alto: 3, mira: 1.5 }, astro: { radio: 2.1, alto: 4.2, mira: 2.1 }, nucleo: { radio: 1.1, alto: 2.2, mira: 1.1 }, dia: { radio: 3.2, alto: 6.4, mira: 3.2 } };
+  campana: { radio: 2.6, alto: 5.6, mira: 2.6 }, fraguador: { radio: 2.3, alto: 7, mira: 3.4 }, veleta: { radio: 1.9, alto: 3, mira: 1.5 }, astro: { radio: 2.1, alto: 4.2, mira: 2.1 }, nucleo: { radio: 1.1, alto: 2.2, mira: 1.1 }, dia: { radio: 3.2, alto: 6.4, mira: 3.2 } };
 
 export class Enemigo {
   id: number; k: Clave; pos: V3; vel = v3(); yaw = 0; vida: number; vidaMax: number; radio: number; alto: number; tramo: number;

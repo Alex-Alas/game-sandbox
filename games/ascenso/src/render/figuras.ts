@@ -31,7 +31,7 @@ const moldes = (): Record<Clave, Partes> => (molde ??= {
     poste: t((x) => x.prisma(0, -0.1, 0, 0.12, 0.12, 0.34, 0.34, 0.75).prisma(0, 0.65, 0, 0.34, 0.34, 0.04, 0.04, 0.6)), viga: t((x) => { x.recta(0, 0, 0, 2.3, 0.16, 0.24); for (const s of [-1, 1]) x.prisma(s * 1.05, -0.62, 0, 0.16, 0.16, 0.5, 0.42, 0.56); }), ojo: t((x) => x.barra(v3(0, 0.6, 0.1), v3(0, 0.6, 0.5), 0.42).barra(v3(0, 0.6, 0.5), v3(0, 0.6, 0.6), 0.2), 2),
   },
 });
-export const ALTO: Record<Clave, number> = { enjambre: 1.85, tirador: 2.2, guardian: 2.75, vigia: 1.5, plomada: 1.8, zarza: 2, arpia: 1.1, mortero: 2, anguila: 1, rondana: 1.7, fraguador: 7.4, veleta: 3.8, astro: 5.2, nucleo: 2.3, dia: 9 };
+export const ALTO: Record<Clave, number> = { enjambre: 1.85, tirador: 2.2, guardian: 2.75, vigia: 1.5, plomada: 1.8, zarza: 2, arpia: 1.1, mortero: 2, anguila: 1, rondana: 1.7, campana: 6, fraguador: 7.4, veleta: 3.8, astro: 5.2, nucleo: 2.3, dia: 9 };
 /** Color del canto de cada élite: ígneo, veloz, acorazado. */
 const ELITE = [P.canto, P.peligro, P.correr, P.tiempo];
 const CLASICOS = new Set<Clave>(['enjambre', 'tirador', 'guardian', 'vigia']);

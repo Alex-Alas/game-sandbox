@@ -72,6 +72,12 @@ export class Efectos {
       case 'zona': if (d.r < 12) { this.anillo(d.p, d.r, P.peligro, 0.3); this.chispas(d.p, v3(0, 1, 0), 16, P.peligro, 13, 0.6, 0.8, 2.2); this.destello(d.p, P.peligro, 220); } break;
       case 'picada': case 'fase': case 'dia-cae': this.aro(d.p, 0.8, s.t === 'picada' ? 3 : 16, P.hilo, s.t === 'picada' ? 0.25 : 0.8); break;
       case 'jefe-muere': this.aro(d.p, 1, 26, P.hilo, 1.1); this.chispas(d.p, v3(0, 0.5, 0), 90, P.paja, 26, 1.6, 1.6, 2.4, 9, 1.1); this.destello(d.p, P.solCima, 1600); break;
+      case 'salpica': { const k = Math.min(1.6, d.v / 12); this.anillo(d.p, 1.2 + k * 2.4, P.cobre, 0.5); this.chispas(d.p, v3(0, 1, 0), 6 + Math.round(k * 14), P.vapor, 5 + k * 6, 0.7, 0.5, 1.1, 16, 0.5); break; }
+      case 'surca': this.anillo(d.p, 2.2, P.vapor, 0.3); break;
+      case 'corriente-lanza': case 'vapor-lanza': this.anillo(d.p, 2.6, P.vapor, 0.35); this.chispas(d.p, v3(0, 1, 0), 18, P.vapor, 12, 0.5, 0.7, 1.2, 6, 0.6); break;
+      case 'quiebre': this.aro(d.p, 0.4, d.k === 'campana' ? 12 : 2.6, P.cobre, 0.35); this.chispas(d.p, v3(0, 0.9, 0), d.k === 'campana' ? 70 : 20, P.vapor, d.k === 'campana' ? 18 : 9, 1.1, 0.8, 1.2, -3, 0.7); this.chispas(d.p, v3(0, 0.3, 0), 10, P.hilo, 13, 1.3, 0.6, 2.2); this.destello(d.p, P.cobre, 200); break;
+      case 'campana': this.aro(d.p, 2, 16, P.hilo, 0.6); this.destello(d.p, P.peligro, 500); break;
+      case 'campana-arde': this.aro(d.p, 14, 3, P.peligro, 1.2); this.destello(d.p, P.peligro, 900); break;
       case 'cruje': this.chispas(d.p, v3(0, -1, 0), 8, P.paja, 3, 0.8, 0.4, 0.8); break;
     }
   }
@@ -116,6 +122,7 @@ export class Efectos {
     const pd = cl instanceof Pendulo ? cl : null; this.disco.visible = !!pd && pd.disco.modo !== 'mano'; if (pd && this.disco.visible) { const k = pd.disco; this.disco.position.set(k.pos.x, k.pos.y, k.pos.z); this.disco.rotation.set(0.15 * Math.sin(g.t * 9), g.t * 26, 0.1); if (Math.random() < dt * 90) this.chispas(k.pos, v3(0, 0, 0), 1, P.impulsoF, 2.5, 1, 0.55, 1.5, 0, 0.3); } if (pd?.lance && Math.random() < dt * 150) this.chispas(mas(j.centro, pd.lance.dir, 4), por(pd.lance.dir, -1), 2, P.impulsoF, 20, 0.25, 1.6, 1.4, 0, 0.18);
     const cz = cl instanceof Cazador ? cl : null; this.cuerda.visible = !!cz?.gancho; if (cz?.gancho) this.entre(this.cuerda, mano, cz.gancho.p, 0.035);
     this.marcas.forEach((m, i) => { const e = cz?.tajo?.ens[i], on = !!e && e.vida > 0 && cz!.tajo!.t * 14 + (cz!.tajo!.fase === 'corta' ? 99 : 0) > i; m.visible = on; if (on) { m.position.set(e!.centro.x, e!.centro.y, e!.centro.z); m.quaternion.copy(cam.quaternion); m.rotateZ(0.7 + i * 1.3); } });
+    if (j.surca && Math.random() < dt * 90) this.chispas(mas(j.pos, unidad(j.vel), 0.4), v3(-j.vel.x * 0.04, 0.9, -j.vel.z * 0.04), 2, P.vapor, 4.5, 0.6, 0.35, 1, 14, 0.4);
     if (j.riel && Math.random() < dt * j.riel.v * 4) this.chispas(mas(j.pos, unidad(j.vel), -0.2), por(unidad(j.vel), -1), 1, Math.random() < 0.4 ? P.peligro : P.riel, j.riel.v * 0.5, 0.35, 0.5, 2.2, 16, 0.4);
     // vida corta
     for (const l of this.luces) l.intensity *= Math.exp(-dt * 14);

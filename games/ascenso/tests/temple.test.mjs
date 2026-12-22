@@ -5,6 +5,7 @@ import { suelto } from '../src/sim/castillo.ts';
 import { quieto } from '../src/sim/jugador.ts';
 import { N } from '../src/sim/numeros.ts';
 import { DT, Partida } from '../src/sim/partida.ts';
+import { llamarJefe } from '../src/sim/jefes.ts';
 import { TRAMOS, tramo } from '../src/sim/tramos.ts';
 import { cercaDe } from '../src/sim/rieles.ts';
 import { largoH, v3 } from '../src/sim/vec.ts';
@@ -28,3 +29,8 @@ test('la anguila vive en el agua y salta; la rondana no deja su riel', () => {
   const g = en('cisterna'), j = g.jugador; g.mareaFija = 1; anda(g, 2.5); const a = g.nacer('anguila', v3(12, -4, 30)), r = g.nacer('rondana', v3(9, 5, 26)); j.pos = v3(24, -1.4, 26); let salto = false, d = 0; for (let i = 0; i < 9 * 120; i++) { j.vida = 100; g.tick({ ...quieto(), yaw: i / 60 }); g.vaciar(); if (a.estado === 'golpe') salto = true; if (r.via) d = Math.max(d, cercaDe(r.via.r, r.pos).d); } assert.ok(salto && a.vida > 0 && r.via && g.danoRecibido > 0 && d < 0.01);
 });
 test('la región tiene seis tramos propios o más, de cuatro tipos o más y uno exterior', () => { const l = TRAMOS.filter((f) => f.regiones.length === 1 && f.regiones[0] === 'temple').map((f) => tramo(f.id)); assert.ok(l.length >= 6 && new Set(l.map((d) => d.tipo)).size >= 4 && l.some((d) => d.exterior)); });
+test('la campana aguanta hasta que se hunde al rojo; ahí se quiebra y duele de verdad', () => {
+  const g = new Partida({ semilla: 3, clase: 'cazador', castillo: suelto('arenaTemple'), conEnemigos: false }), j = g.jugador; g.conReloj = false; llamarJefe(g, 0); const e = g.jefe.en, vistos = new Set(); let duro = 0, fragil = 0;
+  for (let i = 0; i < 60 * 120 && !fragil; i++) { j.vida = 100; j.gracia = 1; g.tick(quieto()); vistos.add(g.jefe.ataque); for (const s of g.vaciar()) if (s.t === 'quiebre' && s.d.k === 'campana') { const v = e.vida; g.golpear(e, 10, 'katana', v3(0, 0, 1)); fragil = v - e.vida; assert.ok(g.marea > 0.8); } if (!duro && e.estado !== 'nace') { const v = e.vida; g.golpear(e, 10, 'katana', v3(0, 0, 1)); duro = v - e.vida; } }
+  assert.ok(vistos.has('inmersion') && vistos.size >= 3, [...vistos].join()); assert.ok(fragil > duro * 3, `${duro} ${fragil}`);
+});

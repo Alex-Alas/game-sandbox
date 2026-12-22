@@ -35,7 +35,7 @@ export const N = {
   mortero: { vida: 85, espera: 2.8, alcance: 48, radio: 3.6, aviso: 1.35, dano: 20, fuego: 2.6, danoFuego: 7 },
   anguila: { vida: 55, velocidad: 12, alcance: 17, espera: 2.1, carga: 0.6, dano: 14 },
   rondana: { vida: 75, velocidad: 9, carga: 0.55, embiste: 27, dura: 1, espera: 1.9, dano: 15, bola: 23, danoBola: 12, alcance: 38 },
-  fraguador: { vida: 6800 }, veleta: { vida: 11000 }, astro: { vida: 17000 }, nucleo: { vida: 700 }, dia: { vida: 2200 },
+  fraguador: { vida: 6800 }, veleta: { vida: 11000 }, campana: { vida: 9500, coraza: 0.5, altura: 11, cadena: 17, vaiven: 1.05, hundida: 6.2, dano: 20 }, astro: { vida: 17000 }, nucleo: { vida: 700 }, dia: { vida: 2200 },
   jefe: { tajadas: 10, porTajada: 4, abierto: 1.6, dano: 1, fases: [0.66, 0.33] },
   elite: { desde: 5, prob: 0.1, porPaso: 0.012, max: 0.5, tiempo: 4, xp: 2.5 },
   mejora: { rayo: 12, rayoDano: 34, brasa: 9, dura: 3, detona: 55, detonaR: 4.5, meteoro: 30, estela: 38, escudo: 13, critico: 2.5 },
