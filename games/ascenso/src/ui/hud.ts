@@ -33,7 +33,7 @@ export class Hud {
   private repite(e: HTMLElement, cls: string): void { e.classList.remove(cls); void e.offsetWidth; e.classList.add(cls); }
   /** Presentación de jefe: solo queda su nombre. */
   cine(si: boolean): void { this.raiz.classList.toggle('cine', si); }
-  cartel(t: string): void { this.flota(this.avisos, t, 'region', 2600); }
+  cartel(t: string): void { this.avisos.querySelectorAll('.region').forEach((e) => { e.remove(); }); this.flota(this.avisos, t, 'region', 2600); }
   suceso(s: Sucedido, g: Partida): void {
     const d = s.d;
     switch (s.t) {

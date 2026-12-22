@@ -46,6 +46,7 @@ menus.alElegir = (o) => {
   else if (o === 'elegir') { menus.semilla = semillaNueva(); if (partida !== fondo) { partida = fondo; vista.empezar(fondo, false); } pantalla = 'clase'; menus.verClase(); } else if (o === 'jugar') jugar();
   else if (o === 'seguir') { menus.cerrar(); pantalla = 'juego'; mando.tomar(); if (partida.oferta) ofrecer(); } else if (o === 'otra' && delDia) jugarDia(); else if (o === 'otra') { menus.semilla = semillaNueva(); jugar(); } else titulo();
 };
+menus.alLucir = (c) => { vista.vitrina(c); };
 menus.alMejorar = (i) => { if (!partida.elegir(i)) return false; menus.cerrar(); pantalla = 'juego'; mando.tomar(); return true; }; menus.alCambiar = aplicar; menus.alTocar = (f) => { sonido.toque(f); };
 for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => { sonido.despertar(); }, true);
 mando.alSoltar = () => { if (!panel.abierto) pausar(); };

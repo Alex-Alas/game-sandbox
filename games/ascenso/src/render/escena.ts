@@ -1,6 +1,6 @@
 // La escena: cielo, sol con sombras, cámara con peso, efectos y posproceso. Lee la partida; nunca la cambia.
 import { Color, DirectionalLight, HemisphereLight, Mesh, NoToneMapping, PCFShadowMap, PerspectiveCamera, PointLight, Quaternion, Scene, SphereGeometry, Vector3, WebGLRenderer } from 'three';
-import { Cazador, Pendulo } from '../sim/clases.ts';
+import { Cazador, Pendulo, type ClaseId } from '../sim/clases.ts';
 import { N } from '../sim/numeros.ts';
 import type { Enemigo } from '../sim/enemigos.ts';
 import type { Partida, Sucedido } from '../sim/partida.ts';
@@ -41,9 +41,11 @@ export class Vista {
   /** Prepara la vista de una partida nueva. Sin arma, sirve de fondo para el título. */
   empezar(g: Partida, conArma = true): void {
     if (this.castillo) { this.escena.remove(this.castillo.raiz); this.castillo.liberar(); } if (this.efectos) this.escena.remove(this.efectos.raiz);
-    this.partida = g; this.castillo = new Castillo3D(g); this.efectos = new Efectos(); this.efectos.alCaer = (p, a) => { this.alCaer(p, a); }; this.cita = null; this.tFranja = this.franja = 0; this.escena.add(this.castillo.raiz, this.efectos.raiz); this.arma = conArma ? new Arma(g.clase.id) : null;
+    this.partida = g; this.castillo = new Castillo3D(g); this.efectos = new Efectos(); this.efectos.alCaer = (p, a) => { this.alCaer(p, a); }; this.cita = null; this.tFranja = this.franja = 0; this.escena.add(this.castillo.raiz, this.efectos.raiz); this.vitrina(conArma ? g.clase.id : null);
     this.linea = this.borde = fraccion(g.reloj); this.aire = g.castillo.tramos[g.tramo].region; this.pintarAire(1); this.roll = this.herido = this.temblor = this.baja = this.ocaso = this.avisa = 0; this.previa = copia(g.jugador.pos); this.yaw = g.jugador.yaw; this.medir();
   }
+  /** Cambia el arma en pantalla: en el menú se exhibe, en la partida se empuña. */
+  vitrina(c: ClaseId | null): void { this.arma?.liberar(); this.arma = c ? new Arma(c) : null; if (this.arma) { this.arma.camara.aspect = innerWidth / innerHeight; this.arma.camara.updateProjectionMatrix(); } }
   suceso(s: Sucedido): void {
     const g = this.partida!; this.efectos!.suceso(s, g); this.arma?.suceso(s); const d = s.d, S = (x: number): void => { this.temblor = Math.min(1.4, this.temblor + x * N.camara.sacude * (this.calma ? 0 : this.ajustes.sacudida)); };
     switch (s.t) {
@@ -98,7 +100,7 @@ export class Vista {
   /** Fondo del título: el castillo-árbol entero, girando despacio. */
   orbitar(g: Partida, dt: number): void {
     U.uT.value += dt; const a = U.uT.value * 0.035 + 2.4, b = { min: v3(1e9, 1e9, 1e9), max: v3(-1e9, -1e9, -1e9) }; for (const c of g.castillo.tramos) for (const v of c.vols) for (const k of ['x', 'y', 'z'] as const) { b.min[k] = Math.min(b.min[k], v.min[k]); b.max[k] = Math.max(b.max[k], v.max[k]); } const m = mezcla(b.min, b.max, 0.5), r = Math.max(b.max.x - b.min.x, b.max.z - b.min.z) * 0.62 + 60;
-    this.camara.fov = 48; this.camara.updateProjectionMatrix(); this.camara.position.set(m.x + Math.sin(a) * r, m.y - 34, m.z + Math.cos(a) * r); this.camara.up.set(0, 1, 0); this.camara.lookAt(m.x, m.y + 14, m.z); this.mundo(g, dt, this.camara.position); U.uRango.value.set(140, 950, 0.8); this.efectos!.actualizar(g, dt, this.camara, g.jugador.pos); const f = this.rev.u; f.uAvisa.value = f.uVel.value = f.uHerido.value = f.uAb.value = f.uLento.value = f.uNoche.value = f.uHondo.value = f.uBandas.value = 0; this.render(); U.uRango.value.set(30, 420, 0.86);
+    this.camara.fov = 48; this.camara.updateProjectionMatrix(); this.camara.position.set(m.x + Math.sin(a) * r, m.y - 34, m.z + Math.cos(a) * r); this.camara.up.set(0, 1, 0); this.camara.lookAt(m.x, m.y + 14, m.z); this.mundo(g, dt, this.camara.position); U.uRango.value.set(140, 950, 0.8); this.efectos!.actualizar(g, dt, this.camara, g.jugador.pos); this.arma?.exhibir(dt, this.mira.copy(U.uSol.value).applyQuaternion(this.camara.quaternion.clone().invert()), this.calma); const f = this.rev.u; f.uAvisa.value = f.uVel.value = f.uHerido.value = f.uAb.value = f.uLento.value = f.uNoche.value = f.uHondo.value = f.uBandas.value = 0; this.render(); U.uRango.value.set(30, 420, 0.86);
   }
   private render(): void { this.r.info.reset(); this.rev.dibujar(this.escena, this.camara, this.cita ? null : this.arma); }
   /** Baja o sube la resolución interna según lo que tarde el cuadro. */
