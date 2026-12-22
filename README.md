@@ -17,10 +17,12 @@ La portada (`index.html`) muestra un póster y un loop de gameplay de cada juego
 ### ASCENSO — `games/ascenso/`
 Shooter de movimiento en primera persona, para teclado y ratón. Three.js, todo procedural (castillo, sonido y música).
 
-- **Juego**: subí un castillo distinto en cada partida antes de que el sol se vaya. El reloj se recupera peleando
-  y moviéndote con estilo; cuatro regiones, cuatro jefes y, arriba, matar el día.
-- **Clases**: Cazador (katana, desvío y gancho), Artillera (salto de cohete y planeo), Péndulo (un disco al que
-  te lanzás) e Hilandera (tiende hilos por los que se desliza), cada una con un arma alterna. 61 mejoras acumulables.
+- **Historia**: el pueblo pidió un día más largo, el castillo lo fabricó y quedó tan bien que no sabe acabarse.
+  Los cuatro que lo hicieron suben a quitarle lo que le pusieron. Un cuaderno junta herramientas vencidas y hojas sueltas.
+- **Juego**: subí un castillo distinto en cada partida antes de que se vaya la luz. El reloj se recupera peleando
+  y moviéndote con estilo; cuatro regiones, cuatro jefes y, arriba, el Día.
+- **Clases**: Afilador (sable, desvío y gancho), Fogonera (salto de cohete y planeo), Relojero (una rueda a la que
+  se lanza) e Hilandera (tiende hilos por los que se desliza), cada una con dos armas y su final. 61 mejoras acumulables.
 - **EL TEMPLE**: rieles y cadenas, una región inundada con marea, salas selladas, juramentos y un castillo del día.
 - **Infinito**: sin barra de vida, el tiempo es la vida; el castillo sigue brotando y el puntaje es estilo × altura.
 

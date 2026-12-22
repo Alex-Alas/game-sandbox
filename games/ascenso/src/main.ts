@@ -1,6 +1,7 @@
 // Arranque y flujo: título → clase → castillo → resultados → otra vez.
 // La simulación corre a 120 Hz fijos y no depende de los cuadros; render, HUD y oyentes solo leen.
 import { Mando, nombreTecla } from './entrada.ts';
+import { APUNTES, HOJAS, hojaNueva } from './historia.ts';
 import { Vista } from './render/escena.ts';
 import { Bot } from './sim/bot.ts';
 import { suelto } from './sim/castillo.ts';
@@ -31,7 +32,7 @@ const presentar = (p: Partida): void => { const e = p.jefe?.en; if (!e || bot ||
 const saltar = (): void => { if (vista.presentando && performance.now() - desde > 500) vista.presentar(null); };
 const semillaNueva = (): number => Number(parametros.get('semilla')) || 1 + Math.floor(Math.random() * 99999);
 
-function poner(p: Partida): void { partida = p; antes = copia(p.jugador.pos); acumulado = 0; mando.yaw = p.jugador.yaw; mando.pitch = 0; bot = null; vista.empezar(p); hud.empezar(p); lecciones.empezar(p); menus.cerrar(); pantalla = 'juego'; }
+function poner(p: Partida): void { partida = p; antes = copia(p.jugador.pos); acumulado = 0; mando.yaw = p.jugador.yaw; mando.pitch = 0; bot = null; vista.empezar(p); hud.empezar(p); lecciones.empezar(p); menus.cerrar(); apuntes = []; pantalla = 'juego'; }
 function jugarDia(): void { const f = hoy(), d = diario(f); delDia = true; poner(new Partida({ semilla: d.semilla, clase: d.clase, arma: 0, dificultad: d.dificultad, juramentos: d.juramentos, diario: f, abiertas: progreso.mejoras })); mando.tomar(); }
 function jugar(): void { delDia = false; const u = progreso.ultima; guardar(); poner(new Partida({ semilla: menus.semilla, clase: u.clase, arma: u.arma, dificultad: u.dificultad, infinito: u.infinito, juramentos: u.juramentos, abiertas: progreso.mejoras, record: u.infinito ? progreso.infinito[u.clase].altura : 0 })); mando.tomar(); }
 /** Lleva las opciones a la imagen, el sonido y los controles, y las guarda. */
@@ -42,11 +43,14 @@ function titulo(): void { pantalla = 'titulo'; sonido.callar(); lecciones.quitar
 function pausar(): void { if (pantalla !== 'juego' && pantalla !== 'oferta') return; pantalla = 'pausa'; mando.soltar(); sonido.callar(); menus.verPausa(partida); }
 menus.semilla = semillaNueva(); menus.hoy = hoy;
 menus.alElegir = (o) => {
+  if ((o === 'elegir' || o === 'dia') && !progreso.cuaderno.includes('prologo')) { progreso.cuaderno.push('prologo'); guardar(); menus.verPrologo(o); return; }
   if (o === 'dia') { if (partida !== fondo) { partida = fondo; vista.empezar(fondo, false); } pantalla = 'clase'; menus.verDia(diario(hoy())); } else if (o === 'subir-dia') jugarDia();
   else if (o === 'elegir') { menus.semilla = semillaNueva(); if (partida !== fondo) { partida = fondo; vista.empezar(fondo, false); } pantalla = 'clase'; menus.verClase(); } else if (o === 'jugar') jugar();
   else if (o === 'seguir') { menus.cerrar(); pantalla = 'juego'; mando.tomar(); if (partida.oferta) ofrecer(); } else if (o === 'otra' && delDia) jugarDia(); else if (o === 'otra') { menus.semilla = semillaNueva(); jugar(); } else titulo();
 };
-menus.alLucir = (c) => { vista.vitrina(c); };
+menus.alLucir = (c, a, corre) => { vista.vitrina(c, a, corre); }; menus.alMostrar = (k) => { vista.vitrina(null); vista.mostrar(k); };
+/** Lo que se anotó en el cuaderno durante la subida; los resultados lo cuentan. */ let apuntes: string[] = [];
+function apuntar(k: string | null): boolean { if (bot || !k || !APUNTES.has(k) || progreso.cuaderno.includes(k)) return false; progreso.cuaderno.push(k); apuntes.push(k); guardar(); return true; }
 menus.alMejorar = (i) => { if (!partida.elegir(i)) return false; menus.cerrar(); pantalla = 'juego'; mando.tomar(); return true; }; menus.alCambiar = aplicar; menus.alTocar = (f) => { sonido.toque(f); };
 for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => { sonido.despertar(); }, true);
 mando.alSoltar = () => { if (!panel.abierto) pausar(); };
@@ -60,10 +64,11 @@ addEventListener('keydown', (e) => {
 addEventListener('keyup', (e) => { if (e.code === 'Tab') hud.mapaVer(false); });
 
 function paso(): void { antes = copia(partida.jugador.pos); const e = bot ? bot.piensa(partida) : mando.leer(); if (bot) { mando.yaw = e.yaw; mando.pitch = e.pitch; } partida.tick(e); }
-function terminar(p: Partida): void { if (pantalla !== 'juego' || partida !== p) return; pantalla = 'fin'; mando.soltar(); sonido.callar(); lecciones.quitar(); hud.mostrar(false); const n = anotar(progreso, p.resumen()); guardar(); menus.verFin(p, n); }
+function terminar(p: Partida): void { if (pantalla !== 'juego' || partida !== p) return; pantalla = 'fin'; mando.soltar(); sonido.callar(); lecciones.quitar(); hud.mostrar(false); const n = anotar(progreso, p.resumen()); guardar(); menus.verFin(p, n, apuntes); }
 function repartir(): void {
   for (const s of partida.vaciar()) {
     vista.suceso(s); hud.suceso(s, partida); sonido.suceso(s, partida); lecciones.suceso(s);
+    if (s.t === 'muerte') apuntar(s.d.k); else if (s.t === 'sello-abre') { const h = hojaNueva(progreso.cuaderno); if (apuntar(h)) hud.cartel('HOJA SUELTA', HOJAS[Number(h!.slice(4)) - 1].de); }
     if (s.t === 'caida' || s.t.startsWith('sello-') && 'yaw' in s.d) { mando.yaw = s.d.yaw; mando.pitch = 0; } if (s.t === 'jefe') presentar(partida); if (s.t === 'fin') setTimeout(terminar, s.d.f === 'gano' ? 3600 : 1300, partida);
   }
 }

@@ -11,6 +11,9 @@ import { mejora, paraNivel } from '../sim/mejoras.ts';
 import { fraccion } from '../render/escena.ts';
 import { P, css } from '../render/paleta.ts';
 import { icono } from './iconos.ts';
+import { CIMA, DE_JEFE, REGION } from '../historia.ts';
+import type { Jefazo } from '../sim/enemigos.ts';
+import type { Region } from '../sim/obra.ts';
 import { dibujarMapa, nombreRegion } from './mapa.ts';
 
 /** Icono de cada habilidad y la acción que la dispara. */
@@ -25,7 +28,7 @@ export class Hud {
   private raiz = $('#hud'); private hoja = $<HTMLCanvasElement>('#hoja'); private mira = $<HTMLCanvasElement>('#mira'); private cifra = $('#cifra'); private deltas = $('#deltas'); private vida = $('#vida'); private tajo = $('#tajo'); private letra = $('#letra'); private barraE = $('#barra-e'); private lista = $('#lista'); private avisos = $('#avisos'); private habs = $('#habs'); private olas = $('#olas'); private mapa = $<HTMLCanvasElement>('#mapa');
   private tictac = 0; private gana = 0; private marca = 0; private mata = 0; private golpes: { a: number; t: number }[] = []; private verMapa = false; private jefe = $('#jefe'); private nivel = $('#nivel'); private mejoras = $('#mejoras'); private puntos = $('#puntos'); private pura = 0;
   teclas: Record<Accion, string> | null = null;
-  empezar(g: Partida): void { this.habs.innerHTML = HABILIDADES[g.clase.id].map(([i, t]) => `<div class="hab"><i></i>${icono(i)}<kbd>${nombreTecla(this.teclas![t])}</kbd></div>`).join(''); this.raiz.classList.toggle('sin-vida', g.infinito); this.cine(false); this.jefe.hidden = true; this.pintarMejoras(g); this.vida.innerHTML = '<b></b>'.repeat(5); this.lista.innerHTML = this.avisos.innerHTML = this.olas.innerHTML = ''; this.golpes = []; this.mostrar(true); this.cartel(nombreRegion[g.castillo.tramos[0].region]); }
+  empezar(g: Partida): void { this.habs.innerHTML = HABILIDADES[g.clase.id].map(([i, t]) => `<div class="hab"><i></i>${icono(i)}<kbd>${nombreTecla(this.teclas![t])}</kbd></div>`).join(''); this.raiz.classList.toggle('sin-vida', g.infinito); this.cine(false); this.jefe.hidden = true; this.pintarMejoras(g); this.vida.innerHTML = '<b></b>'.repeat(5); this.lista.innerHTML = this.avisos.innerHTML = this.olas.innerHTML = ''; this.golpes = []; this.mostrar(true); this.region(g.castillo.tramos[0].region); }
   /** Las mejoras juntadas, con el número de copias. */
   private pintarMejoras(g: Partida): void { this.mejoras.innerHTML = [...g.mejoras.tiene].map(([id, n]) => `<span class="r${mejora(id).r}">${icono(id)}${n > 1 ? `<b>${n}</b>` : ''}</span>`).join(''); }
   mostrar(si: boolean): void { this.raiz.hidden = !si; if (!si) this.mapaVer(false); }
@@ -34,20 +37,22 @@ export class Hud {
   private repite(e: HTMLElement, cls: string): void { e.classList.remove(cls); void e.offsetWidth; e.classList.add(cls); }
   /** Presentación de jefe: solo queda su nombre. */
   cine(si: boolean): void { this.raiz.classList.toggle('cine', si); }
-  cartel(t: string): void { this.avisos.querySelectorAll('.region').forEach((e) => { e.remove(); }); this.flota(this.avisos, t, 'region', 2600); }
+  /** Un nombre grande y, debajo, su línea de la historia. */
+  cartel(t: string, sub = ''): void { this.avisos.querySelectorAll('.region').forEach((e) => { e.remove(); }); this.flota(this.avisos, sub ? `${t}<small>${sub}</small>` : t, 'region', sub ? 3400 : 2600); }
+  region(r: Region): void { this.cartel(nombreRegion[r], REGION[r]); }
   suceso(s: Sucedido, g: Partida): void {
     const d = s.d;
     switch (s.t) {
       case 'tiempo': if (d.s >= 0.5) { this.gana = 1; this.flota(this.deltas, `+${d.s.toFixed(1)}`, 'mas', 900); } else if (d.s <= -0.5) this.flota(this.deltas, `−${(-d.s).toFixed(1)}`, 'menos', 900); break;
       case 'caida': if (d.s) this.flota(this.deltas, `−${d.s}`, 'menos', 900); break;
       case 'mejora': this.pintarMejoras(g); break; case 'nivel': this.repite(this.nivel, 'pega'); break;
-      case 'jefe': this.jefe.hidden = false; this.jefe.innerHTML = `<h3>${d.nombre}</h3><div><i></i><u style="left:33%"></u><u style="left:66%"></u></div>`; this.flota(this.avisos, d.nombre, 'region nombre', 2600); break;
-      case 'dia': this.jefe.hidden = false; this.jefe.innerHTML = '<h3>EL DÍA</h3><div><i></i></div>'; this.cartel('MATÁ EL DÍA'); break;
+      case 'jefe': this.jefe.hidden = false; this.jefe.innerHTML = `<h3>${d.nombre}</h3><div><i></i><u style="left:33%"></u><u style="left:66%"></u></div>`; this.flota(this.avisos, `${d.nombre}<small>${DE_JEFE[d.k as Jefazo] ?? ''}</small>`, 'region nombre', 3400); break;
+      case 'dia': this.jefe.hidden = false; this.jefe.innerHTML = '<h3>EL DÍA</h3><div><i></i></div>'; this.cartel('CERRALE LOS OJOS', CIMA); break;
       case 'jefe-muere': this.jefe.hidden = true; break; case 'record': this.flota(this.avisos, `${icono('copa')} RÉCORD`, 'libre', 2200); break; case 'alba': this.flota(this.avisos, icono('alba'), 'libre', 1800); break; case 'critico': this.mata = Math.max(this.mata, 0.5); break;
       case 'premio': this.flota(this.avisos, icono(d.p === 'tiempo' ? 'reloj' : d.p === 'vida' ? 'temple' : 'filo'), 'libre', 1600); break;
       case 'golpe': this.marca = 1; break;
       case 'muerte': this.marca = 1; this.mata = 1; break;
-      case 'region': this.cartel(nombreRegion[d.region as keyof typeof nombreRegion]); break;
+      case 'region': this.region(d.region); break;
       case 'herido': if (d.desde) this.golpes.push({ a: Math.atan2(d.desde.x - g.jugador.pos.x, d.desde.z - g.jugador.pos.z), t: 1 }); this.repite(this.vida, 'pega'); break;
       case 'combo': this.flota(this.lista, `${icono(DE_MOV[d.mov] ?? 'impulso')}<i>+</i>${icono(DE_TIPO[d.tipo] ?? 'puntos')}<span>COMBO${d.n > 1 ? ` ×${d.n}` : ''}</span>`, 'ent combo', 1700); break;
       case 'estilo': if (!String(d.tipo).startsWith('roce') && !String(d.tipo).startsWith('combo')) this.flota(this.lista, `${icono(DE_TIPO[d.tipo] ?? 'puntos')}<span>${d.p}</span>`, `ent${d.tipo === 'peligro' ? ' pel' : ''}`, 1700); break;

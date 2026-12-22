@@ -106,5 +106,5 @@ export function anochecer(g: Partida, dt: number): void {
   const ritmo = F.fase === 1 ? 1.5 + nucleos * 0.35 : 2.2; if (F.t > ritmo) { F.t = 0; F.n++; if (F.n % 3 === 0 && F.dia!.vida > 0) abanico(g, F.dia!, 5, 0.14, 24, 12); else columna(g, L(0, -20, 0).y, F.n % 2 ? 0.45 : 0, 2.8, 1.1); }
 }
 const nucleo: Mente = (e, _g, dt) => { if (!e.arriba) { e.arriba = 1; e.blanco = copia(e.pos); } e.yaw += dt * 2; e.pos = suma(e.blanco, v3(0, Math.sin(e.t * 1.6 + e.id) * 0.8, 0)); };
-const dia: Mente = (e, _g, dt) => { e.yaw += dt * 0.3; if (e.blanco.y) e.pos = mas(e.pos, resta(e.blanco, e.pos), Math.min(1, dt * 1.3)); };
+const dia: Mente = (e, g, dt) => { e.yaw = Math.atan2(g.jugador.pos.x - e.pos.x, g.jugador.pos.z - e.pos.z); e.arriba = Math.atan2(e.centro.y - g.jugador.ojo.y, Math.hypot(g.jugador.pos.x - e.pos.x, g.jugador.pos.z - e.pos.z)); /* mira siempre a quien sube: yaw y, en `arriba`, cuánto baja la vista */ if (e.blanco.y) e.pos = mas(e.pos, resta(e.blanco, e.pos), Math.min(1, dt * 1.3)); };
 export const JEFES: Partial<Record<Clave, Mente>> = { fraguador, veleta, campana, astro, nucleo, dia };

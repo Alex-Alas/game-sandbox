@@ -1,8 +1,8 @@
 // La escena: cielo, sol con sombras, cámara con peso, efectos y posproceso. Lee la partida; nunca la cambia.
 import { Color, DirectionalLight, HemisphereLight, Mesh, NoToneMapping, PCFShadowMap, PerspectiveCamera, PointLight, Quaternion, Scene, SphereGeometry, Vector3, WebGLRenderer } from 'three';
-import { Cazador, Pendulo, type ClaseId } from '../sim/clases.ts';
+import { Cazador, HIERROS, Pendulo, type ClaseId } from '../sim/clases.ts';
 import { N } from '../sim/numeros.ts';
-import type { Enemigo } from '../sim/enemigos.ts';
+import type { Clave, Enemigo } from '../sim/enemigos.ts';
 import type { Partida, Sucedido } from '../sim/partida.ts';
 import { copia, difAng, dist, lim, mas, mezcla, mirada, unidad, v3, type V3 } from '../sim/vec.ts';
 import { toca } from '../sim/zonas.ts';
@@ -10,6 +10,7 @@ import { Polvo } from './aire.ts';
 import { Arma } from './armas.ts';
 import { Castillo3D } from './castillo3d.ts';
 import { Efectos } from './efectos.ts';
+import { Muestra } from './muestra.ts';
 import { U, matCielo } from './materiales.ts';
 import { AIRE, P } from './paleta.ts';
 import { Revelado } from './revelado.ts';
@@ -38,17 +39,20 @@ export class Vista {
     this.rev = new Revelado(this.r); this.medir();
   }
   medir(): void { const w = innerWidth, h = innerHeight, retro = this.ajustes.retro > 0, real = h * devicePixelRatio, lado = Math.max(1, Math.round(real / LINEAS[this.ajustes.retro] || 1)) + (this.escalaPix < 0.8 ? 1 : 0); this.r.domElement.style.imageRendering = retro ? 'pixelated' : ''; // en retro, cada punto ocupa un cuadro entero de pantalla
-    this.r.setPixelRatio(retro ? devicePixelRatio / lado : Math.min(devicePixelRatio, [0.6, 0.8, 1, 1.5][this.ajustes.calidad]) * this.escalaPix); this.r.setSize(w, h, false); this.rev.medir(w * this.r.getPixelRatio(), h * this.r.getPixelRatio()); this.camara.aspect = w / h; this.camara.updateProjectionMatrix(); if (this.arma) { this.arma.camara.aspect = w / h; this.arma.camara.updateProjectionMatrix(); } this.rev.u.uAsp.value = w / h; }
+    this.r.setPixelRatio(retro ? devicePixelRatio / lado : Math.min(devicePixelRatio, [0.6, 0.8, 1, 1.5][this.ajustes.calidad]) * this.escalaPix); this.r.setSize(w, h, false); this.rev.medir(w * this.r.getPixelRatio(), h * this.r.getPixelRatio()); this.camara.aspect = w / h; this.camara.updateProjectionMatrix(); if (this.arma) { this.arma.camara.aspect = w / h; this.arma.camara.updateProjectionMatrix(); } this.pieza?.medir(w, h); this.rev.u.uAsp.value = w / h; }
   /** Aplica las opciones: resolución, sombras, resplandor y ángulo de visión. */
   ajustar(a: Ajustes): void { this.ajustes = a; U.uRetro.value = this.rev.u.uRetro.value = a.retro > 0 ? 1 : 0; const m = [512, 1024, 2048, 2048][a.calidad], s = this.sol.shadow; this.sol.castShadow = a.calidad > 0; if (s.mapSize.x !== m) { s.mapSize.set(m, m); s.map?.dispose(); s.map = null; } this.rev.resplandor = a.calidad > 0; this.rev.u.uBrillo.value = 0.5 * (0.4 + 0.6 * a.destellos); this.escalaPix = 1; this.rev.muestras = a.calidad > 2 && !a.retro ? 4 : 0; this.medir(); }
   /** Prepara la vista de una partida nueva. Sin arma, sirve de fondo para el título. */
   empezar(g: Partida, conArma = true): void {
     if (this.castillo) { this.escena.remove(this.castillo.raiz); this.castillo.liberar(); } if (this.efectos) this.escena.remove(this.efectos.raiz);
-    this.partida = g; this.castillo = new Castillo3D(g); this.efectos = new Efectos(); this.efectos.alCaer = (p, a) => { this.alCaer(p, a); }; this.cita = null; this.tFranja = this.franja = 0; this.escena.add(this.castillo.raiz, this.efectos.raiz); this.vitrina(conArma ? g.clase.id : null);
+    this.partida = g; this.castillo = new Castillo3D(g); this.efectos = new Efectos(); this.efectos.alCaer = (p, a) => { this.alCaer(p, a); }; this.cita = null; this.tFranja = this.franja = 0; this.escena.add(this.castillo.raiz, this.efectos.raiz); this.vitrina(conArma ? g.clase.id : null, HIERROS[g.clase.id].indexOf(g.clase.arma));
     this.linea = this.borde = fraccion(g.reloj); this.aire = g.castillo.tramos[g.tramo].region; this.pintarAire(1); this.roll = this.herido = this.temblor = this.baja = this.ocaso = this.avisa = 0; this.previa = copia(g.jugador.pos); this.yaw = g.jugador.yaw; this.medir(); if (conArma && !this.ensayado) { this.ensayado = true; this.efectos.ensayar(); this.rev.compilar(this.escena, this.camara); }
   }
   /** Cambia el arma en pantalla: en el menú se exhibe, en la partida se empuña. */
-  vitrina(c: ClaseId | null): void { this.arma?.liberar(); this.arma = c ? new Arma(c) : null; if (this.arma) { this.arma.camara.aspect = innerWidth / innerHeight; this.arma.camara.updateProjectionMatrix(); } }
+  /** `corre`: cuánto se aparta hacia la derecha, en anchos de pantalla. */
+  vitrina(c: ClaseId | null, cual = 0, corre = 0): void { this.mostrar(null); this.arma?.liberar(); this.arma = c ? new Arma(c, cual) : null; if (this.arma) { this.arma.camara.aspect = innerWidth / innerHeight; if (corre) this.arma.camara.setViewOffset(innerWidth, innerHeight, -innerWidth * corre, 0, innerWidth, innerHeight); this.arma.camara.updateProjectionMatrix(); } }
+  /** Lo que el cuaderno tiene abierto; null lo guarda. */ private pieza: Muestra | null = null;
+  mostrar(k: Clave | null): void { this.pieza?.liberar(); this.pieza = k ? new Muestra(k) : null; this.pieza?.medir(innerWidth, innerHeight); }
   suceso(s: Sucedido): void {
     const g = this.partida!; this.efectos!.suceso(s, g); this.arma?.suceso(s); const d = s.d, S = (x: number): void => { this.temblor = Math.min(1.4, this.temblor + x * N.camara.sacude * (this.calma ? 0 : this.ajustes.sacudida)); };
     switch (s.t) {
@@ -103,9 +107,9 @@ export class Vista {
   /** Fondo del título: el castillo-árbol entero, girando despacio. */
   orbitar(g: Partida, dt: number): void {
     U.uT.value += dt; const a = U.uT.value * 0.035 + 2.4, b = { min: v3(1e9, 1e9, 1e9), max: v3(-1e9, -1e9, -1e9) }; for (const c of g.castillo.tramos) for (const v of c.vols) for (const k of ['x', 'y', 'z'] as const) { b.min[k] = Math.min(b.min[k], v.min[k]); b.max[k] = Math.max(b.max[k], v.max[k]); } const m = mezcla(b.min, b.max, 0.5), r = Math.max(b.max.x - b.min.x, b.max.z - b.min.z) * 0.62 + 60;
-    this.camara.fov = 48; this.camara.updateProjectionMatrix(); this.camara.position.set(m.x + Math.sin(a) * r, m.y - 34, m.z + Math.cos(a) * r); this.camara.up.set(0, 1, 0); this.camara.lookAt(m.x, m.y + 14, m.z); this.mundo(g, dt, this.camara.position); U.uRango.value.set(140, 950, 0.8); this.efectos!.actualizar(g, dt, this.camara, g.jugador.pos); this.arma?.exhibir(dt, this.mira.copy(U.uSol.value).applyQuaternion(this.camara.quaternion.clone().invert()), this.calma); const f = this.rev.u; f.uAvisa.value = f.uVel.value = f.uHerido.value = f.uAb.value = f.uLento.value = f.uNoche.value = f.uHondo.value = f.uBandas.value = 0; this.render(); U.uRango.value.set(30, 420, 0.86);
+    this.camara.fov = 48; this.camara.updateProjectionMatrix(); this.camara.position.set(m.x + Math.sin(a) * r, m.y - 34, m.z + Math.cos(a) * r); this.camara.up.set(0, 1, 0); this.camara.lookAt(m.x, m.y + 14, m.z); this.mundo(g, dt, this.camara.position); U.uRango.value.set(140, 950, 0.8); this.efectos!.actualizar(g, dt, this.camara, g.jugador.pos); this.pieza?.exhibir(dt, this.calma); this.arma?.exhibir(dt, this.mira.copy(U.uSol.value).applyQuaternion(this.camara.quaternion.clone().invert()), this.calma); const f = this.rev.u; f.uAvisa.value = f.uVel.value = f.uHerido.value = f.uAb.value = f.uLento.value = f.uNoche.value = f.uHondo.value = f.uBandas.value = 0; this.render(); U.uRango.value.set(30, 420, 0.86);
   }
-  private render(): void { this.r.info.reset(); this.rev.dibujar(this.escena, this.camara, this.cita ? null : this.arma); }
+  private render(): void { this.r.info.reset(); this.rev.dibujar(this.escena, this.camara, this.cita ? null : this.pieza ?? this.arma); }
   /** Baja o sube la resolución interna según lo que tarde el cuadro. */
   adaptar(ms: number): void { this.ms += (ms - this.ms) * 0.05; if (this.ms > (this.escalaPix > 0.8 ? 19 : 21)) this.lentos++; else this.lentos = 0; if (this.ms < 11) this.rapidos++; else this.rapidos = 0; if (this.lentos > 45 && this.rev.muestras) { this.rev.muestras = 0; this.lentos = 0; this.ms = 16; } else if (this.lentos > 90 && this.escalaPix > 0.6 && this.ajustes.calidad > 0) { this.escalaPix -= 0.12; this.lentos = 0; this.medir(); } else if (this.rapidos > 900 && this.escalaPix < 1) { this.escalaPix = Math.min(1, this.escalaPix + 0.12); this.rapidos = 0; this.medir(); } }
 }

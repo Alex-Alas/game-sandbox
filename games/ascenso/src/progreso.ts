@@ -2,11 +2,12 @@
 // Todo lo que se lee puede venir roto o de otra versión: cada campo se valida por separado y lo malo vuelve a su valor inicial.
 import type { ClaseId } from './sim/clases.ts';
 import { JURAMENTOS, jurar, type JuramentoId } from './sim/juramentos.ts';
+import { APUNTES } from './historia.ts';
 import type { Resumen } from './sim/partida.ts';
 
 export const VERSION = 3, LLAVE = 'ascenso';
 /** Número de la última actualización con novedades que contar en el título. */
-export const NOVEDADES = 5;
+export const NOVEDADES = 6;
 export type Accion = 'adelante' | 'atras' | 'izquierda' | 'derecha' | 'salto' | 'slide' | 'fuego' | 'alt' | 'impulso' | 'especial' | 'final';
 /** Se evita Ctrl a propósito: Ctrl+W cierra la pestaña. */
 export const TECLAS: Record<Accion, string> = { adelante: 'KeyW', atras: 'KeyS', izquierda: 'KeyA', derecha: 'KeyD', salto: 'Space', slide: 'ShiftLeft', fuego: 'Mouse0', alt: 'Mouse2', impulso: 'KeyQ', especial: 'KeyE', final: 'KeyF' };
@@ -16,11 +17,11 @@ export const RANGOS: Record<keyof Opciones, [number, number, number, number]> = 
 export interface Marca { altura: number; puntos: number; victorias: number; tiempo: number }
 /** El castillo del día: lo mejor de la última fecha jugada y los días seguidos. */
 export interface MarcaDia { fecha: string; puntos: number; altura: number; gano: boolean; veces: number; racha: number; mejor: number }
-export interface Progreso { v: number; opciones: Opciones; teclas: Record<Accion, string>; normal: Record<ClaseId, Marca>; infinito: Record<ClaseId, Marca>; armas: ClaseId[]; mejoras: string[]; /** Cuántas dificultades hay abiertas. */ dificultades: number; aprendido: string[]; ultima: { clase: ClaseId; arma: number; dificultad: number; infinito: boolean; juramentos: JuramentoId[] }; partidas: number; diario: MarcaDia; /** Juramentos con los que ya se mató el día. */ jurados: JuramentoId[]; /** Última actualización que el título ya contó. */ novedad: number }
+export interface Progreso { v: number; opciones: Opciones; teclas: Record<Accion, string>; normal: Record<ClaseId, Marca>; infinito: Record<ClaseId, Marca>; armas: ClaseId[]; mejoras: string[]; /** Cuántas dificultades hay abiertas. */ dificultades: number; aprendido: string[]; ultima: { clase: ClaseId; arma: number; dificultad: number; infinito: boolean; juramentos: JuramentoId[] }; partidas: number; diario: MarcaDia; /** Juramentos con los que ya se mató el día. */ jurados: JuramentoId[]; /** Última actualización que el título ya contó. */ novedad: number; /** Lo anotado en el cuaderno: ver APUNTES en historia.ts. */ cuaderno: string[] }
 
 const IDS: ClaseId[] = ['cazador', 'artillera', 'pendulo', 'hilandera'], CANDADOS = ['ladron', 'eclipse'];
 const vacia = (): Marca => ({ altura: 0, puntos: 0, victorias: 0, tiempo: 0 }), porClase = <T>(f: (c: ClaseId) => T): Record<ClaseId, T> => ({ cazador: f('cazador'), artillera: f('artillera'), pendulo: f('pendulo'), hilandera: f('hilandera') });
-export const nuevo = (): Progreso => ({ v: VERSION, opciones: Object.fromEntries(Object.entries(RANGOS).map(([k, r]) => [k, r[3]])) as unknown as Opciones, teclas: { ...TECLAS }, normal: porClase(vacia), infinito: porClase(vacia), armas: [], mejoras: [], dificultades: 2, aprendido: [], ultima: { clase: 'cazador', arma: 0, dificultad: 0, infinito: false, juramentos: [] }, partidas: 0, diario: { fecha: '', puntos: 0, altura: 0, gano: false, veces: 0, racha: 0, mejor: 0 }, jurados: [], novedad: NOVEDADES });
+export const nuevo = (): Progreso => ({ v: VERSION, opciones: Object.fromEntries(Object.entries(RANGOS).map(([k, r]) => [k, r[3]])) as unknown as Opciones, teclas: { ...TECLAS }, normal: porClase(vacia), infinito: porClase(vacia), armas: [], mejoras: [], dificultades: 2, aprendido: [], ultima: { clase: 'cazador', arma: 0, dificultad: 0, infinito: false, juramentos: [] }, partidas: 0, diario: { fecha: '', puntos: 0, altura: 0, gano: false, veces: 0, racha: 0, mejor: 0 }, jurados: [], novedad: NOVEDADES, cuaderno: [] });
 
 const obj = (x: unknown): Record<string, any> => (x && typeof x === 'object' && !Array.isArray(x) ? (x as Record<string, any>) : {});
 const num = (x: unknown, a: number, b: number, si: number): number => (typeof x === 'number' && Number.isFinite(x) ? Math.min(b, Math.max(a, x)) : si);
@@ -39,6 +40,7 @@ export function leer(texto: string | null): Progreso {
   const t = obj(d.teclas); for (const k of Object.keys(TECLAS) as Accion[]) if (typeof t[k] === 'string' && /^[A-Za-z0-9]{2,20}$/.test(t[k])) p.teclas[k] = t[k]; if (new Set(Object.values(p.teclas)).size < Object.keys(TECLAS).length) p.teclas = { ...TECLAS };
   for (const modo of ['normal', 'infinito'] as const) for (const c of IDS) { const m = obj(obj(d[modo])[c]); for (const k of ['altura', 'puntos', 'victorias', 'tiempo'] as const) p[modo][c][k] = num(m[k], 0, 1e12, 0); }
   p.armas = lista(d.armas, (s) => IDS.includes(s as ClaseId)) as ClaseId[]; p.mejoras = lista(d.mejoras, (s) => CANDADOS.includes(s)); p.dificultades = Math.round(num(d.dificultades, 2, 4, 2)); p.aprendido = lista(d.aprendido, (s) => s.length < 20).slice(0, 40); p.partidas = Math.round(num(d.partidas, 0, 1e9, 0));
+  p.cuaderno = lista(d.cuaderno, (s) => APUNTES.has(s));
   const u = obj(d.ultima); if (IDS.includes(u.clase)) p.ultima = { clase: u.clase, arma: u.arma === 1 && p.armas.includes(u.clase) ? 1 : 0, dificultad: Math.round(num(u.dificultad, 0, p.dificultades - 1, 0)), infinito: u.infinito === true, juramentos: [] }; p.ultima.juramentos = jurar(lista(u.juramentos, () => true)); p.jurados = lista(d.jurados, (s) => JURAMENTOS.some((j) => j.id === s)) as JuramentoId[];
   const q = obj(d.diario); if (typeof q.fecha === 'string' && FECHA.test(q.fecha)) { const racha = Math.round(num(q.racha, 1, 1e5, 1)); p.diario = { fecha: q.fecha, puntos: num(q.puntos, 0, 1e12, 0), altura: num(q.altura, 0, 1e6, 0), gano: q.gano === true, veces: Math.round(num(q.veces, 1, 1e6, 1)), racha, mejor: Math.round(num(q.mejor, racha, 1e5, racha)) }; } return p;
 }

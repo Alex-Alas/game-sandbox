@@ -61,11 +61,11 @@ export const MEJORAS: Mejora[] = [
   m('guia', 1, 2, 'Los cohetes buscan', (q, n) => { q.guia += n; }, 'artillera'),
   m('racimo', 2, 2, 'Cada explosión siembra otras', (q, n) => { q.racimo += n; }, 'artillera'),
   // ── Péndulo ──
-  m('dentado', 0, 3, 'Disco más ancho', (q, n) => { q.disco += 0.3 * n; }, 'pendulo'),
-  m('nudillo', 1, 3, 'El disco rebota de enemigo en enemigo', (q, n) => { q.rebotes += 2 * n; }, 'pendulo'),
+  m('dentado', 0, 3, 'Rueda más ancha', (q, n) => { q.disco += 0.3 * n; }, 'pendulo'),
+  m('nudillo', 1, 3, 'La rueda rebota de enemigo en enemigo', (q, n) => { q.rebotes += 2 * n; }, 'pendulo'),
   m('choque', 1, 3, 'Lanzarte revienta al llegar', (q, n) => { q.pinball += n; }, 'pendulo'),
   m('eslabon', 1, 3, 'Cada lance sin tocar suelo suma daño', (q, n) => { q.eslabon += 0.12 * n; }, 'pendulo'),
-  m('remolino', 1, 2, 'El disco quieto atrae y dura más', (q, n) => { q.remolino += n; }, 'pendulo'),
+  m('remolino', 1, 2, 'La rueda quieta atrae y dura más', (q, n) => { q.remolino += n; }, 'pendulo'),
   m('orbita', 2, 3, 'Una hoja gira a tu alrededor', (q, n) => { q.orbita += n; }, 'pendulo'),
   // ── Hilandera ──
   m('ojal', 0, 3, 'Jalar las hebras pega más', (q, n) => { q.hebra += n; }, 'hilandera'),

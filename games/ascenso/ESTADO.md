@@ -13,9 +13,18 @@ Completo de punta a punta: título → clase, arma, modo, dificultad y juramento
 - `juramentos.ts`: las siete reglas y `diario(fecha)`. `sellos.ts`: puertas selladas y sus pruebas.
 - `mejoras.ts`: 61 mejoras, tres rarezas, ofertas y modificadores. `estilo.ts`: rango, pureza, flujo (sube con `MOVIMIENTOS` distintos; da daño, velocidad y sostiene el rango) y combos (baja justo después de un movimiento). `bot.ts`: el que juega solo.
 
-`src/progreso.ts`: guardado versionado (v3), desbloqueos y racha del día. `src/entrada.ts`: teclado y ratón remapeables. `src/sonido.ts`: efectos y música por capas. `src/render/`: `moldes.ts` y `figuras.ts` (enemigos), `castillo3d.ts`, `efectos.ts`, `armas.ts`, `materiales.ts`, `escena.ts`, `revelado.ts`, `decorado.ts`, `piezas.ts` y `aire.ts`. `src/ui/`: HUD, menús, mapa, iconos, lecciones y panel. `src/main.ts`: flujo y `window.__ascenso`.
+`src/progreso.ts`: guardado versionado (v3), desbloqueos y racha del día. `src/entrada.ts`: teclado y ratón remapeables. `src/sonido.ts`: efectos y música por capas. `src/render/`: `moldes.ts` y `figuras.ts` (enemigos), `castillo3d.ts`, `efectos.ts`, `armas.ts` y `arsenal.ts`, `muestra.ts`, `materiales.ts`, `escena.ts`, `revelado.ts`, `decorado.ts`, `piezas.ts` y `aire.ts`. `src/ui/`: HUD, menús, mapa, iconos, lecciones y panel. `src/main.ts`: flujo y `window.__ascenso`.
 
 Convenciones: metros, Y arriba, yaw 0 mira a +Z y la derecha es −X. En el infinito los arreglos del castillo quedan con huecos: recorrerlos con `forEach`/`filter`. Un tramo nuevo se escribe con `Obra` y se agrega a `TRAMOS`; las pruebas exigen que un bot lo recorra solo con correr, saltar y trepar. Una mejora nueva necesita su icono en `iconos.ts`. Al levantar una sala, `despejar` y `subida` recortan cuchillas y prensas a lo que la piedra deja libre; `recorridos.test.mjs` lo comprueba en todas las salas.
+
+## Historia
+
+`src/historia.ts` tiene todos los textos y el canon; los sistemas nuevos se explican desde ahí o no entran. En corto: el castillo era un taller y fabricó un día más largo que no sabe acabarse. Cada tarde el Día baja a que lo forjen de nuevo (el reloj es esa luz) y, si no llegás, vuelve a salir el mismo. Los cuatro que lo hicieron le quitan lo que le pusieron: filo, fuego, cuerda e hilo. Los enemigos son sus herramientas.
+
+- Los nombres visibles cambiaron y los internos no: `cazador` es el Afilador, `artillera` la Fogonera, `pendulo` el Relojero. Armas: `nodachi` media tijera, `cohete` tobera, `mortero` crisol, `disco` rueda, `sierra` rueda mayor, `punzon` bastidor.
+- El cuaderno guarda en `Progreso.cuaderno` las claves de `APUNTES`: enemigos vencidos (suceso `muerte`), una hoja por sala sellada (`sello-abre`) y `prologo`. Con el bot no se anota nada.
+- `Muestra` (`render/muestra.ts`) pone un enemigo entero sobre el menú; `Vista.mostrar(k)` la abre y la cierra.
+- La letra rúnica dibuja la coma casi como un punto: evitarla en los títulos.
 
 ## Imagen y sonido
 
@@ -32,6 +41,8 @@ Todo sale de los sucesos `{t, d}` y del estado de `Partida`; nada de esto cambia
 - **Imagen retro (opción `retro`):** SUAVE, de unas 540 líneas y por defecto, o FUERTE, de 360 (`LINEAS`), ampliadas en cuadros enteros, color de 15 bits con tramado 4×4 en el paso final y grano de piedra a cuadros (`uRetro`). La interfaz queda nítida a propósito, para que se lea.
 - **La Hilandera** hiló la luz del día y sube a descoserla. La puntadora es el cabezal de una máquina de coser vuelto pistola (volante, cono de hilo, prensatelas y una barra que clava en cada disparo); la lanzadera, la barca del telar que lleva el hilo de lado a lado. Su hilo es luz cálida; el que queda tendido se ve celeste como todo riel, porque ese color dice «por acá se corre».
 - **Manos (`armas.ts`):** el puño deja un hueco a lo largo de Y en `HUECO`; todo lo que se empuña pasa por ahí con `mango`. Un arma nueva se modela hacia +Y desde el mango y se inclina con la pose, nunca flotando delante del puño.
+- **`arsenal.ts`:** los ocho modelos, dos por oficio, cada oficio con su color. El orden de los hijos de `brazo` importa (ver `Arma`). Los proyectiles del mundo usan esos mismos modelos.
+- **El Día** es un ojo que sigue a quien sube (`arriba` guarda cuánto baja la vista) y los párpados se le cierran con la vida.
 - **`efectos.ts`:** las mitades caen, rebotan o silban en el agua (`alCaer` avisa al sonido). `ensayar()` compila los efectos antes de jugar.
 - **Presentación de jefe:** `Vista.presentar(jefe)`, una vez por jefe y por visita, con la simulación quieta; se salta con clic, Espacio o Enter y no existe con movimiento reducido ni con el bot.
 - **Sonido:** `continuo()` lleva los bucles de riel, agua e hilo; la sexta capa de música es la de EL TEMPLE; el rango abre el filtro de la música.
