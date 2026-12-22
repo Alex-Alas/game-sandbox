@@ -25,12 +25,16 @@ export class Bot {
     const cerrado = g.director.encuentro?.cierre ? g.director.encuentro.tramo : -1;
     // avanzar por la lista
     for (let n = 0; n < 3; n++) { const h = this.lista[this.k]; if (!h) break; const llega = distH(h.p, p) < (j.enSuelo ? 1.5 : 1.1) && Math.abs(h.p.y - p.y) < 1.7 && (j.enSuelo || (h.p.y < p.y + 0.3 && (this.lista[this.k + 1]?.p.y ?? 0) < h.p.y + 1)); if (!llega && !(j.empujado && distH(h.p, p) < 2.6 && (this.lista[this.k + 1]?.p.y ?? 0) > h.p.y + 4)) break; const sig = this.k + this.sentido; if (cerrado >= 0 && (this.lista[sig]?.tramo !== cerrado || this.lista[sig + this.sentido]?.tramo !== cerrado)) { this.sentido = -this.sentido; break; } this.k = Math.max(0, sig); this.mejor = 1e9; this.atascado = 0; this.espera = 0; if (cerrado < 0) this.sentido = 1; }
-    if (cerrado < 0) this.sentido = 1;
+    if (cerrado < 0) this.sentido = 1; else if (g.enemigos.length && this.reloj % 90 === 0) { // encerrado: ir hacia el enemigo más cercano, no dar vueltas
+      const en = g.enemigos.reduce((a, b) => (dist(b.pos, p) < dist(a.pos, p) ? b : a)), a = this.lista[this.k], c = [1, -1].map((s) => this.lista[this.k + s]).map((x) => (x?.tramo === cerrado ? dist(x.p, en.pos) : 1e9)); if (a && Math.min(...c) < dist(a.p, en.pos)) this.sentido = c[0] < c[1] ? 1 : -1;
+    }
     const h = this.lista[this.k] ?? this.lista[this.lista.length - 1], dh = distH(h.p, p), total = dist(h.p, p); if (total < this.mejor - 0.4) { this.mejor = total; this.atascado = 0; } else this.atascado += 1 / 120;
     if (this.atascado > 2.6 && j.enSuelo) { // se cayó o se trabó: retomar en el hito a mano más avanzado
       let n = -1, md = 1e9; for (let i = Math.max(0, this.k - 14); i < Math.min(this.lista.length, this.k + 3); i++) { const q = this.lista[i].p, d = distH(q, p) + Math.abs(q.y - p.y) * 4 - (i - this.k) * 0.3 + (i === this.k ? 4 : 0); if (d < md) { md = d; n = i; } } this.k = n; this.mejor = 1e9; this.atascado = 0;
     }
-    let meta = this.lista[this.k]?.p ?? h.p; const T = meta;
+    let meta = this.lista[this.k]?.p ?? h.p;
+    if (cerrado >= 0 && g.clase.id === 'cazador') { const en = g.enemigos.filter((x) => x.enSuelo && x.pos.y < p.y + 1 && distH(x.pos, p) < 18 && g.mundo.libre(j.centro, x.centro)).sort((a, b) => distH(a.pos, p) - distH(b.pos, p))[0]; if (en) meta = en.pos; }
+    const T = meta;
     const col = g.lev.porTramo[g.tramo].find((q) => q.t === 'viento' && q.dir.y > 0.5 && q.vel > 0 && dentro(q.caja, v3(p.x, Math.max(p.y + 0.6, q.caja.min.y + 0.1), p.z)) && p.y > q.caja.min.y - 1.5);
     if (col && col.t === 'viento' && T.y > p.y + 0.25 && T.y - p.y > (j.empujado ? 0 : 3.2)) meta = v3((col.caja.min.x + col.caja.max.x) / 2, T.y, (col.caja.min.z + col.caja.max.z) / 2);
     const d = resta(meta, p), u = unidadH(d), D = largoH(d); let w = v3(u.x, 0, u.z), salta = false;
@@ -40,7 +44,7 @@ export class Bot {
       if (!abajo && !(T.y < p.y - 3.5)) salta = true; else if (frente && Math.abs(frente.n.y) < 0.5 && T.y > p.y + 0.4) salta = true; else if (T.y - p.y > 1 && D < 5.2 && abajo && abajo.p.y < p.y + 0.12) salta = true;
       if (salta && j.aguante < 1 && this.atascado < 4 && (T.y - p.y > 1.3 || D > 5.5)) { salta = false; if (!abajo || D < 5) w = v3(); } // juntar aguante antes de un salto doble
       if (this.peligroso(g, p, T, u)) { this.espera += 1 / 120; if (this.espera < 7) { w = v3(); salta = false; } }
-      if (this.atascado > 1.2 && this.reloj % 60 < 3) salta = true;
+      if (this.atascado > 1.2 && j.aguante >= 1 && this.reloj % 60 < 3) salta = true;
     } else if (!j.empujado || T.y < p.y) {
       const G = N.aire.gravedad, vy = j.vel.y, dy = T.y - p.y, disc = vy * vy - 2 * G * dy, t = disc > 0 ? (vy + Math.sqrt(disc)) / G : 0.25, quiere = lim(D / Math.max(t, 0.12), 0, 18), dif = v3(u.x * quiere - j.vel.x, 0, u.z * quiere - j.vel.z), l = largoH(dif); w = l > 0.6 ? unidadH(dif) : v3();
       const tl = Math.max(0, D - 1.4) / Math.max(5, Math.min(12, punto(j.vel, u))), y = p.y + vy * tl - 0.5 * G * tl * tl; if (vy < 1.2 && y < T.y - 0.15 && T.y > p.y - 12) salta = true;
