@@ -126,9 +126,15 @@ export class Partida {
   }
   /** El premio que prometía el icono de la rama. */
   private premiar(p: string): void { const j = this.jugador; if (p === 'tiempo') { const a = this.reloj; this.reloj = Math.min(this.jura.has('hoja-corta') ? N.juramento.hoja : N.reloj.max, a + 22); this.ev('tiempo', { s: this.reloj - a }); } else if (p === 'vida') { this.dar('temple'); this.curar(999); } else this.porOfrecer.push('rama'); this.ev('premio', { p, en: copia(j.pos) }); }
+  /** Caídas seguidas en el mismo tramo sin avanzar de él. */ private tropiezo = { paso: -1, n: 0 };
+  /** Tras varias caídas en el mismo lugar, el próximo punto firme del camino, para que nadie se quede a vivir en un hueco. */
+  private adelantar(): void {
+    const c = this.castillo.tramos[this.tramo], p = this.seguro.p, r = this.lev.rutas[c.i].slice().sort((a, b) => Math.min(...a.map((h) => dist(h.p, p))) - Math.min(...b.map((h) => dist(h.p, p))))[0]; let k = 0, m = Infinity; r.forEach((h, i) => { const d = dist(h.p, p); if (d < m) { m = d; k = i; } });
+    for (let i = k + 1; i < r.length - 1; i++) { const q = r[i].p, h = this.mundo.rayo(v3(q.x, q.y + 1, q.z), v3(0, -1, 0), 1.8), s = r[i + 1].p; if (!h || h.s.movil || h.s.mat === 'fragil' || h.n.y < 0.9 || dist(q, p) < 5) continue; this.seguro = { p: copia(h.p), yaw: Math.atan2(s.x - q.x, s.z - q.z) }; return; }
+  }
   /** Cayó al vacío: vuelve al último piso firme y paga. */
   caer(): void {
-    if (this.tCaida < 0.3) return; this.tCaida = 0; const j = this.jugador; this.caidas++; j.lanzar(v3()); j.pos = v3(this.seguro.p.x, this.seguro.p.y + 0.05, this.seguro.p.z); this.fuera = 0; this.tSeguro = 0; if (this.conReloj) this.reloj = Math.max(1, this.reloj - N.reloj.caida * this.dif.gasto); this.ev('caida', { yaw: this.seguro.yaw }); this.herir(N.vida.caida, null, 'vacio', true); j.gracia = 1; const k = this.clase as any; if ('gancho' in k) k.gancho = null; if ('lance' in k) k.lance = null;
+    if (this.tCaida < 0.3) return; this.tCaida = 0; const j = this.jugador, X = this.tropiezo; this.caidas++; if (X.paso === this.paso) X.n++; else this.tropiezo = { paso: this.paso, n: 1 }; const n = this.tropiezo.n; if (n > N.tropiezo.salta && !this.prueba) this.adelantar(); j.lanzar(v3()); j.pos = v3(this.seguro.p.x, this.seguro.p.y + 0.05, this.seguro.p.z); this.fuera = 0; this.tSeguro = 0; if (this.conReloj) this.reloj = Math.max(1, this.reloj - (n > N.tropiezo.gratis ? 0 : N.reloj.caida * this.dif.gasto)); this.ev('caida', { yaw: this.seguro.yaw, s: n > N.tropiezo.gratis ? 0 : N.reloj.caida }); if (n <= N.tropiezo.gratis) this.herir(N.vida.caida, null, 'vacio', true); j.gracia = 1; const k = this.clase as any; if ('gancho' in k) k.gancho = null; if ('lance' in k) k.lance = null;
   }
   sumarReloj(s: number): void {
     if (!this.conReloj) return; if (this.infinito) s /= 1 + N.infinito.vuelta * this.paso;

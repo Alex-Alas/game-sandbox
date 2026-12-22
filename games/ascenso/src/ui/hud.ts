@@ -36,7 +36,7 @@ export class Hud {
     const d = s.d;
     switch (s.t) {
       case 'tiempo': if (d.s >= 0.5) { this.gana = 1; this.flota(this.deltas, `+${d.s.toFixed(1)}`, 'mas', 900); } else if (d.s <= -0.5) this.flota(this.deltas, `−${(-d.s).toFixed(1)}`, 'menos', 900); break;
-      case 'caida': this.flota(this.deltas, `−${N.reloj.caida}`, 'menos', 900); break;
+      case 'caida': if (d.s) this.flota(this.deltas, `−${d.s}`, 'menos', 900); break;
       case 'mejora': this.pintarMejoras(g); break; case 'nivel': this.repite(this.nivel, 'pega'); break;
       case 'jefe': this.jefe.hidden = false; this.jefe.innerHTML = `<h3>${d.nombre}</h3><div><i></i><u style="left:33%"></u><u style="left:66%"></u></div>`; this.cartel(d.nombre); break;
       case 'dia': this.jefe.hidden = false; this.jefe.innerHTML = '<h3>EL DÍA</h3><div><i></i></div>'; this.cartel('MATÁ EL DÍA'); break;
