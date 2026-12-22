@@ -26,7 +26,7 @@ const unica = (k: string, f: () => BufferGeometry): BufferGeometry => { let g = 
 export class Efectos {
   raiz = new Group(); figuras = new Map<number, Figura>(); private ast: Astilla[] = []; private inst: InstancedMesh; private fug: Fugaz[] = []; private bolas = new Map<number, Group>(); private cohetes = new Map<number, Group>(); private rayos = new Map<number, Group>(); private ondas: Mesh[] = []; private zonas = new Map<number, Group>(); private hojas: Object3D[] = [];
   private luces: PointLight[] = []; private il = 0; private piso = -1e9; private tPiso = 0; private io = 0; private tOnda = 0; /** Avisa al sonido: una mitad al rojo tocó el agua, o un cuerpo el suelo. */ alCaer: (p: V3, agua: boolean) => void = () => {}; private m = new Matrix4(); private v = new Vector3(); private q = new Quaternion(); disco: Group; private cuerda: Mesh; private marcas: Mesh[] = [];
-  private hilos = new Map<number, { o: Mesh; m: ShaderMaterial; r: Riel }>(); private agujas = new Map<number, Group>(); private hebras = new Map<number, Group>(); private guia: Mesh; private marca: Mesh; private gAguja: Group; private gHebra: Group; private larga = false;
+  private hilos = new Map<number, { o: Mesh; m: ShaderMaterial; r: Riel }>(); private agujas = new Map<number, Group>(); private hebras = new Map<number, Group>(); private guia: Mesh; private marca: Mesh; private gAguja: Group; private gHebra: Group; private tirantes = new Map<number, Group>(); private tenso = 0; private larga = false;
   private gBola: Group; private gCohete: Group; private gGota: Group; private gAgujon: Group;
   constructor() {
     this.inst = new InstancedMesh(unica('Box0.05,0.02,1', () => new BoxGeometry(0.05, 0.02, 1)), new MeshBasicMaterial({ color: 0xffffff }), MAX); this.inst.instanceMatrix.setUsage(DynamicDrawUsage); this.inst.frustumCulled = false; for (let i = 0; i < MAX; i++) { this.inst.setMatrixAt(i, new Matrix4().makeScale(0, 0, 0)); this.inst.setColorAt(i, new Color()); } this.raiz.add(this.inst);
@@ -66,7 +66,7 @@ export class Efectos {
     const d = s.d;
     switch (s.t) {
       case 'golpe': this.chispas(d.p, d.dir, 7, P.hilo, 9, 0.8, 0.45); if (d.tipo !== 'peligro') this.destello(d.p, P.hilo, 40); break;
-      case 'escudo': { const u = unidad(v3(g.jugador.pos.x - d.p.x, 0.4, g.jugador.pos.z - d.p.z)); this.chispas(d.p, u, 16, P.canto, 13, 0.6, 0.7); this.destello(d.p, P.canto, 90); break; }
+      case 'escudo': { if (g.final?.dia?.id === d.id) this.tenso = 1; const u = unidad(v3(g.jugador.pos.x - d.p.x, 0.4, g.jugador.pos.z - d.p.z)); this.chispas(d.p, u, 16, P.canto, 13, 0.6, 0.7); this.destello(d.p, P.canto, 90); break; }
       case 'muerte': this.morir(d, g); break;
       case 'explosion': this.explosion(d.p, d.r); break;
       case 'choca': this.chispas(d.p, d.n, 8, P.peligro, 7, 0.8, 0.4, 2); break;
@@ -78,6 +78,16 @@ export class Efectos {
       case 'salto-pared': this.chispas(mas(d.p, v3(0, 0.8, 0), 1), d.n, 8, P.correrF, 7, 0.7, 0.4); break;
       case 'impulso': this.hilo(mas(d.p, v3(0, 0.9, 0), 1), mas(mas(d.p, v3(0, 0.9, 0), 1), d.dir, 4), 0.12, P.impulsoF, 1.6, 0.22); break;
       case 'aterriza': if (d.v > 15) { this.anillo(d.p, Math.min(4, d.v / 8), P.paja, 0.35); this.chispas(d.p, v3(0, 0.7, 0), 10, P.paja, 6, 1.2, 0.4, 1); if (d.v > 20) this.bocanada(mas(d.p, v3(0, 0.1, 0), 1), Math.min(3.4, d.v / 9), P.canto, 0.5, 0.3, 0.22); } break;
+      case 'patada': this.aro(d.p, 0.2, 1.5, P.hilo, 0.16); this.chispas(d.p, d.dir, 12, P.canto, 15, 0.6, 0.6, 1.8); this.destello(d.p, P.canto, 90); break;
+      case 'estampa': { const q = Math.min(1.6, d.v / 16), m = new Mesh(unica('Ring0.55,1,9', () => new RingGeometry(0.55, 1, 9)), new MeshBasicMaterial({ color: P.paja, transparent: true, side: DoubleSide, depthWrite: false })); m.position.set(d.p.x - d.n.x * 0.05, d.p.y, d.p.z - d.n.z * 0.05); m.quaternion.setFromUnitVectors(uno, this.v.set(d.n.x, d.n.y, d.n.z)); this.fugaz(m, 0.4, (k) => { m.scale.setScalar(0.5 + 2.2 * q * Math.sqrt(k)); (m.material as MeshBasicMaterial).opacity = 0.9 * (1 - k); }); this.bocanada(mas(d.p, d.n, 0.4), 1.2 * q, P.canto, 0.5, 0.5); this.chispas(d.p, d.n, Math.round(20 * q), P.paja, 14, 1.1, 0.6, 1.4); this.destello(d.p, P.paja, 160); break; }
+      case 'bolos': this.aro(d.p, 0.3, 2.2, P.impulsoF, 0.2); this.chispas(d.p, v3(0, 0.4, 0), 16, P.hilo, 14, 1.3, 0.6, 2); break;
+      case 'rinde': this.aro(d.p, 1.8, 0.5, P.solCima, 0.35); this.chispas(d.p, v3(0, 1, 0), 8, P.solCima, 6, 0.7, 0.4, 2); break;
+      case 'ejecuta': this.aro(d.p, 0.4, 4.2, P.solCima, 0.3); this.chispas(d.p, d.dir, 34, P.solCima, 20, 0.8, 0.9, 2.4); this.hilo(d.p, mas(d.p, d.dir, 7), 0.22, P.solCima, 3, 0.25); this.destello(d.p, P.solCima, 380); break;
+      case 'pisa': this.hilo(d.p, mas(d.p, v3(0, 1, 0), 5), 0.1, P.impulsoF, 1.8, 0.25); break;
+      case 'pisoton': this.anillo(d.p, d.r, P.hilo, 0.4); this.anillo(d.p, d.r * 0.6, P.paja, 0.3); this.bocanada(mas(d.p, v3(0, 0.1, 0), 1), d.r * 0.75, P.canto, 0.55, 0.3, 0.25); this.chispas(d.p, v3(0, 1, 0), 26, P.paja, 13, 1.2, 0.7, 1.5); this.destello(d.p, P.hilo, 200); break;
+      case 'bota': this.anillo(d.p, 2.4, P.impulsoF, 0.3); this.chispas(d.p, v3(0, 1, 0), 12, P.impulsoF, 12, 0.5, 0.7, 2); break;
+      case 'caldero': this.chispas(d.p, v3(0, 1, 0), 34, P.peligro, 17, 1.1, 1, 2.6, 26, 0.9); this.anillo(d.p, 5.4, P.peligro, 0.35); break;
+      case 'dorada': this.aro(d.p, 1, 24, P.solCima, 0.7); this.chispas(d.p, v3(0, 1, 0), 40, P.solCima, 16, 1.4, 0.9, 2.2); break;
       case 'yunque': this.anillo(d.p, 3, P.aviso, 0.4); break;
       case 'onda': this.chispas(d.p, v3(0, 0.6, 0), 24, P.peligro, 12, 1.4, 0.8, 2); this.destello(d.p, P.peligro, 300); break;
       case 'quema': this.chispas(d.p, v3(0, 1, 0), 18, P.peligro, 10, 0.7, 0.6, 2.6, 18, 0.6); this.destello(d.p, P.peligro, 160); break;
@@ -133,7 +143,7 @@ export class Efectos {
   /** Muerte: corte limpio, dos mitades que se separan con el canto al rojo y se enfrían mientras caen. */
   private morir(d: any, g: Partida): void {
     const f = this.figuras.get(d.id); if (!f) return; this.figuras.delete(d.id); const c = v3(d.p.x, d.p.y + (d.k === 'vigia' ? 0.6 : ALTO[d.k as Clave] * 0.5), d.p.z), dir = unidad(d.dir as V3), lado = v3(Math.cos(d.yaw), 0, -Math.sin(d.yaw)); let n = unidad(v3(dir.y * lado.z - dir.z * lado.y + 0.001, Math.abs(dir.x * lado.z - dir.z * lado.x) + 0.35, dir.x * lado.y - dir.y * lado.x)); if (d.tipo === 'remate') n = lado; const o = f.partir(n, c);
-    this.chispas(c, n, 14, P.paja, 8, 1.1, 0.6, 1.3); this.chispas(c, v3(0, 0.4, 0), 8, P.hilo, 12, 1.2, 0.7, 2.2); this.destello(c, P.paja, 90); this.hilo(mas(c, unidad(v3(-n.y, n.x, 0.3)), -1.8), mas(c, unidad(v3(-n.y, n.x, 0.3)), 1.8), 0.07, P.hilo, 3, 0.2); const explota = d.tipo === 'explosion' || d.tipo === 'peligro' ? 2.4 : 1;
+    this.chispas(c, n, 14, P.paja, 8, 1.1, 0.6, 1.3); this.chispas(c, v3(0, 0.4, 0), 8, P.hilo, 12, 1.2, 0.7, 2.2); this.destello(c, P.paja, 90); this.hilo(mas(c, unidad(v3(-n.y, n.x, 0.3)), -1.8), mas(c, unidad(v3(-n.y, n.x, 0.3)), 1.8), 0.07, P.hilo, 3, 0.2); const explota = d.tipo === 'ejecuta' ? 3 : d.tipo === 'explosion' || d.tipo === 'peligro' || d.tipo === 'estampa' ? 2.4 : 1;
     // cada mitad cae de verdad: gira sobre su centro, rebota una vez en el piso o silba al tocar el agua
     const suelo = g.mundo.rayo(c, v3(0, -1, 0), 40)?.p.y ?? c.y - 60, charco = g.jugador.aguas.find((a) => c.x > a.caja.min.x && c.x < a.caja.max.x && c.z > a.caja.min.z && c.z < a.caja.max.z && a.y > suelo), eje = new Vector3(n.z, 0.2, -n.x).normalize();
     for (const [x, s] of [[f, -1], [o, 1]] as const) {
@@ -158,6 +168,9 @@ export class Efectos {
     this.sincro(this.zonas, g.zonas, () => this.nuevaZona(), (o, z) => { this.ponerZona(o, z); });
     const hj = cl instanceof Pendulo ? cl.hojas : []; while (this.hojas.length < hj.length) { const m = this.disco.clone(); m.scale.setScalar(0.62); this.hojas.push(m); this.raiz.add(m); } this.hojas.forEach((m, i) => { const h = hj[i]; m.visible = !!h; if (h) { m.position.set(h.x, h.y, h.z); m.rotation.y = g.t * 24; } });
     for (const e of g.enemigos) if (e.arde > 0 && Math.random() < dt * 22) this.chispas(mas(e.pos, v3(0, 1, 0), Math.random() * e.alto), v3(0, 1, 0), 1, P.peligro, 3, 0.5, 0.45, 2.2, -4, 0.5);
+    for (const e of g.enemigos) if (e.rendido > 0 && Math.random() < dt * 14) this.chispas(mas(e.pos, v3(0, 1, 0), e.alto * (0.6 + 0.5 * Math.random())), v3(0, 1, 0), 1, P.solCima, 2.5, 0.8, 0.35, 2.2, -3, 0.5); else if (e.lanzado > 0 && Math.random() < dt * 70) this.chispas(e.centro, por(unidad(e.vel), -1), 1, e.neutro ? P.peligro : P.canto, 4, 0.5, 0.6, 1.6, 0, 0.3); else if (e.neutro && Math.random() < dt * 2.5) this.chispas(mas(e.pos, v3(0, 1, 0), 1.05), v3(0, 1, 0), 1, P.peligro, 3, 0.6, 0.2, 2.2, 5, 0.5);
+    // las pesas tiran de los párpados del Día: el cable va del ojo a cada una y brilla cuando le pegan al ojo sin haberlas soltado
+    const ojo = g.final?.fase === 1 ? g.final.dia : null; this.tenso = Math.max(0, this.tenso - dt * 1.6); this.sincro(this.tirantes, ojo ? g.enemigos.filter((e) => e.k === 'nucleo' && e.vida > 0) : [], () => { const o = new Group(); o.add(new Mesh(unica('Box1,1,1', () => new BoxGeometry(1, 1, 1)), matLuz(P.hilo, 1.5))); return o; }, (o, e) => { const a = ojo!.centro, b = e.centro, u = unidad(v3(b.x - a.x, b.y - a.y, b.z - a.z)); this.entre(o, mas(a, u, ojo!.radio), mas(b, u, -e.radio), 0.09 + 0.05 * Math.sin(g.t * 5 + e.id) ** 2 + 0.22 * this.tenso); });
     // hilos, agujas y hebras de la Hilandera
     for (const r of g.tejido) if (!this.hilos.has(r.id)) { const m = matRiel(P.hilo), o = new Mesh(tallarRiel(r), m); this.raiz.add(o); this.hilos.set(r.id, { o, m, r }); }
     for (const [id, h] of this.hilos) if (g.tejido.includes(h.r)) { const f = h.r.vence! - g.t; h.m.uniforms.uVibra.value.set(h.r.vibra.s, h.r.vibra.v, g.t - h.r.vibra.t, f < 1.5 ? 0.6 + 0.5 * Math.sin(g.t * 26) : 0.95); } else { this.raiz.remove(h.o); h.o.geometry.dispose(); h.m.dispose(); this.hilos.delete(id); }

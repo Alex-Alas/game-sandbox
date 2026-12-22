@@ -68,7 +68,7 @@ function terminar(p: Partida): void { if (pantalla !== 'juego' || partida !== p)
 function repartir(): void {
   for (const s of partida.vaciar()) {
     vista.suceso(s); hud.suceso(s, partida); sonido.suceso(s, partida); lecciones.suceso(s);
-    if (s.t === 'muerte') apuntar(s.d.k); else if (s.t === 'sello-abre') { const h = hojaNueva(progreso.cuaderno); if (apuntar(h)) hud.cartel('HOJA SUELTA', HOJAS[Number(h!.slice(4)) - 1].de); }
+    if (s.t === 'muerte') apuntar(s.d.k); else if (s.t === 'sello-abre') { const h = hojaNueva(progreso.cuaderno); if (apuntar(h)) hud.suelta(); }
     if (s.t === 'caida' || s.t.startsWith('sello-') && 'yaw' in s.d) { mando.yaw = s.d.yaw; mando.pitch = 0; } if (s.t === 'jefe') presentar(partida); if (s.t === 'fin') setTimeout(terminar, s.d.f === 'gano' ? 3600 : 1300, partida);
   }
 }

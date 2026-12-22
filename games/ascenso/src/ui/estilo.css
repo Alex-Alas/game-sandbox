@@ -54,7 +54,7 @@ h1, h2 { font-family: var(--serif); margin: 0; }
 @media (prefers-reduced-motion: reduce) { #tajo.llena, #letra.sube, #jefe.falla, .mej, .muescas .va { animation: none; } }
 
 /* ── Mejoras, jefes, infinito y lecciones ── */
-.r0 { --r: #a9a7bd; } .r1 { --r: #6f97e8; } .r2 { --r: #f9d545; }
+.r0 { --r: #a9a7bd; } .r1 { --r: #6f97e8; } .r2 { --r: #f9d545; } .r3 { --r: #ffb36b; }
 #nivel { position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: linear-gradient(90deg, #f0c4ea calc(var(--k) * 100%), rgba(10, 12, 16, .6) 0); } #nivel::after { content: 'NIVEL ' attr(data-n); position: absolute; left: 44px; bottom: 14px; letter-spacing: .08em; font: 700 15px/1 var(--cond); color: #f0c4ea; } #nivel.pega { animation: brilla .7s; } @keyframes brilla { 20% { filter: brightness(2.4); height: 12px; } }
 #mejoras { position: absolute; left: 44px; top: 112px; width: 176px; display: flex; flex-wrap: wrap; gap: 7px 9px; font-size: 21px; } #mejoras span { position: relative; color: var(--r); } #mejoras b { position: absolute; right: -5px; bottom: -4px; font: 700 12px/1 var(--cond); color: var(--texto); }
 .sin-vida #vida { display: none; } #vida.canto b { border-color: var(--gancho); box-shadow: 0 0 7px var(--gancho); }
@@ -142,3 +142,7 @@ h1, h2, h3, nav.izq b, .region, .cab, #letra, #jefe h3 { font-weight: 400 !impor
 @media (prefers-reduced-motion: reduce) { .prologo p { animation: none; opacity: 1; } }
 .nuevas h2 { white-space: nowrap; font-size: clamp(26px, 2.3vw, 40px); }
 @media (max-height: 800px) { .nuevas li { margin-block: 7px; line-height: 1.22; } }
+/* Obras maestras y hora dorada */
+.mej.r3 { box-shadow: 0 0 46px rgba(255, 179, 107, .5), inset 0 0 60px rgba(255, 179, 107, .13); } .mej h4 { margin: -6px 0 0; font: 400 25px/1 var(--serif); letter-spacing: .06em; color: var(--r); text-align: center; } .junta { display: flex; align-items: center; gap: 9px; font-size: 26px; color: var(--texto); opacity: .85; } .junta i { font: 700 18px/1 var(--cond); }
+#hud.dorada #cifra { color: #ffe08a; text-shadow: 0 0 22px rgba(255, 190, 70, .85), 0 2px 0 var(--hierro); } #hud.dorada #hoja { filter: drop-shadow(0 0 12px rgba(255, 196, 80, .8)); } .nuevas li kbd { font-size: 13px; padding: 1px 6px; }
+#jefe .prueba { display: flex; justify-content: center; align-items: center; gap: 7px; font-size: 34px; } #jefe .prueba b { width: 9px; height: 9px; border: 1px solid var(--hilo); transform: rotate(45deg); } #jefe .prueba b.va { background: var(--hilo); }

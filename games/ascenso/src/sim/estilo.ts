@@ -4,7 +4,7 @@ import type { Partida } from './partida.ts';
 
 export const LETRAS = ['D', 'C', 'B', 'A', 'S'];
 /** Sucesos que cuentan como un movimiento para el flujo. */
-export const MOVIMIENTOS = new Set(['salto-aire', 'pared', 'salto-pared', 'slide', 'impulso', 'riel', 'trepa', 'surca', 'corriente-lanza', 'gancho', 'embiste', 'lance']);
+export const MOVIMIENTOS = new Set(['salto-aire', 'pared', 'salto-pared', 'slide', 'impulso', 'riel', 'trepa', 'surca', 'corriente-lanza', 'gancho', 'embiste', 'lance', 'bota']);
 export class Estilo {
   /** Solo en el infinito: sube matando sin que te toquen y se desploma con cada golpe. */ pureza = 1;
   puntos = 0; total = 0; rango = 0; mejor = 0; carga = 0; private fresco = new Map<string, number>(); private tCadena = 9; cadena = 0;
@@ -29,7 +29,7 @@ export class Estilo {
   limpia(): void { this.pureza = Math.min(N.infinito.multMax, this.pureza + N.infinito.sube); }
   golpe(): void { this.flujo *= N.flujo.golpe; this.puntos *= 0.55; this.cadena = 0; this.pureza = Math.max(0.5, this.pureza * (1 - N.infinito.castigo)); }
   tick(g: Partida, dt: number): void {
-    const E = N.estilo, F = N.flujo, j = g.jugador; this.tCadena += dt; this.tMov += dt; this.flujo = Math.max(0, this.flujo - (j.rapidez > F.corre || !j.enSuelo ? F.baja : F.frena) * dt); this.puntos = Math.max(0, this.puntos - (E.baja + E.bajaPorRango * this.rango) * dt * (g.enemigos.length ? 1 : 0.35) * (1 - F.retiene * this.flujo));
+    const E = N.estilo, F = N.flujo, j = g.jugador; this.tCadena += dt; this.tMov += dt; this.flujo = Math.max(0, this.flujo - (j.rapidez > F.corre || !j.enSuelo ? F.baja : F.frena) * dt); this.puntos = Math.max(0, this.puntos - (E.baja + E.bajaPorRango * this.rango) * dt * (g.dorada > 0 ? 0 : g.rivales.length ? 1 : 0.35) * (1 - F.retiene * this.flujo));
     for (const [k, v] of this.fresco) this.fresco.set(k, Math.min(1, v + E.frescoVuelve * dt));
     let r = 0; while (r + 1 < E.rangos.length && this.puntos >= E.rangos[r + 1]) r++; if (r !== this.rango) { g.ev('rango', { r, sube: r > this.rango }); this.rango = r; } this.mejor = Math.max(this.mejor, r);
   }

@@ -42,8 +42,8 @@ export class Bot {
     if (!this.atajo && this.rieles && cerrado < 0 && antes && distH(antes.p, p) < 7) { const r = j.rieles.find((q) => q.tramo === antes.tramo && q.de === antes.n && !this.malos.has(q.id)); if (r) this.atajo = { r, t: 0 }; }
     // avanzar por la lista
     for (let n = 0; n < 3; n++) { const h = this.lista[this.k]; if (!h) break; const llega = distH(h.p, p) < (j.enSuelo ? 1.5 : 1.1) && Math.abs(h.p.y - p.y) < 1.7 && (j.enSuelo || (h.p.y < p.y + 0.3 && (this.lista[this.k + 1]?.p.y ?? 0) < h.p.y + 1)); if (!llega && !(j.empujado && distH(h.p, p) < 2.6 && (this.lista[this.k + 1]?.p.y ?? 0) > h.p.y + 4)) break; const sig = this.k + this.sentido; if (cerrado >= 0 && (this.lista[sig]?.tramo !== cerrado || this.lista[sig + this.sentido]?.tramo !== cerrado)) { this.sentido = -this.sentido; break; } this.k = Math.max(0, sig); this.mejor = 1e9; this.atascado = 0; this.espera = 0; if (cerrado < 0) this.sentido = 1; }
-    if (cerrado < 0) this.sentido = 1; else if (g.enemigos.length && this.reloj % 90 === 0) { // encerrado: ir hacia el enemigo más cercano, no dar vueltas
-      const en = g.enemigos.reduce((a, b) => (dist(b.pos, p) < dist(a.pos, p) ? b : a)), a = this.lista[this.k], c = [1, -1].map((s) => this.lista[this.k + s]).map((x) => (x?.tramo === cerrado ? dist(x.p, en.pos) : 1e9)); if (a && Math.min(...c) < dist(a.p, en.pos)) this.sentido = c[0] < c[1] ? 1 : -1;
+    if (cerrado < 0) this.sentido = 1; else if (g.rivales.length && this.reloj % 90 === 0) { // encerrado: ir hacia el enemigo más cercano, no dar vueltas
+      const en = g.rivales.reduce((a, b) => (dist(b.pos, p) < dist(a.pos, p) ? b : a)), a = this.lista[this.k], c = [1, -1].map((s) => this.lista[this.k + s]).map((x) => (x?.tramo === cerrado ? dist(x.p, en.pos) : 1e9)); if (a && Math.min(...c) < dist(a.p, en.pos)) this.sentido = c[0] < c[1] ? 1 : -1;
       if (g.jefe) { let b = this.k, m = 1e9; this.lista.forEach((x, i) => { if (x.tramo !== cerrado) return; const l = dist(x.p, g.jefe!.en.pos); if (l < m) { m = l; b = i; } }); if (b !== this.k) this.sentido = Math.sign(b - this.k); }
     }
     const h = this.lista[this.k] ?? this.lista[this.lista.length - 1], dh = distH(h.p, p), total = dist(h.p, p); if (total < this.mejor - 0.4) { this.mejor = total; this.atascado = 0; } else this.atascado += 1 / 120;
@@ -52,7 +52,7 @@ export class Bot {
     }
     if (g.paso !== this.vistoPaso) { this.vistoPaso = g.paso; this.probados.clear(); }
     let meta = this.lista[this.k]?.p ?? h.p;
-    if (cerrado >= 0 && g.clase.id === 'cazador') { const en = g.enemigos.filter((x) => x.enSuelo && x.pos.y < p.y + 1 && distH(x.pos, p) < 18 && g.mundo.libre(j.centro, x.centro)).sort((a, b) => distH(a.pos, p) - distH(b.pos, p))[0]; if (en) meta = en.pos; }
+    if (cerrado >= 0 && g.clase.id === 'cazador') { const en = g.rivales.filter((x) => x.enSuelo && x.pos.y < p.y + 1 && distH(x.pos, p) < 18 && g.mundo.libre(j.centro, x.centro)).sort((a, b) => distH(a.pos, p) - distH(b.pos, p))[0]; if (en) meta = en.pos; }
     const J = g.jefe?.en ?? (g.final?.fase === 2 ? g.final.dia : null); if (J && distH(J.pos, p) > 19) { const u = unidadH(resta(J.pos, p)), firme = (l: number): V3 | null => { const x = mas(p, u, l), piso = g.mundo.rayo(v3(x.x, p.y + 1, x.z), v3(0, -1, 0), 8); return piso && g.mundo.libre(j.centro, v3(x.x, j.centro.y, x.z)) && !g.lev.porTramo[g.tramo].some((q) => (q.t === 'fundido' || q.t === 'vacio') && dentro(q.caja, v3(piso.p.x, Math.min(piso.p.y, q.caja.max.y - 0.1), piso.p.z), 1.5) && piso.p.y < q.caja.max.y + 1.7) ? piso.p : null; }, a = firme(3); if (a && firme(6) && firme(9)) meta = a; else if (distH(J.pos, p) < 34 && j.enSuelo && dist(meta, p) > 1) { meta = mas(p, v3(-u.z, 0, u.x), Math.sin(g.t * 0.8) * 2); } }
     if (g.prueba) meta = g.lev.sellos.find((s) => s.vuelta)?.p ?? meta; // las salas selladas no son lo suyo: se da vuelta y sale
     // asalto: con el aguante lleno, cruza el foso a impulsos hasta pegarse al jefe
@@ -107,10 +107,11 @@ export class Bot {
     return false;
   }
   private pelear(g: Partida, e: Entrada, cerrado: boolean): void {
-    const j = g.jugador, o = j.ojo, ens = g.enemigos.filter((x) => x.estado !== 'nace' && dist(x.centro, o) < 45 && g.mundo.libre(o, x.centro)).sort((a, b) => dist(a.pos, j.pos) - dist(b.pos, j.pos)), en = ens[0]; if (!en) return;
+    const j = g.jugador, o = j.ojo, ens = g.rivales.filter((x) => x.estado !== 'nace' && dist(x.centro, o) < 45 && g.mundo.libre(o, x.centro)).sort((a, b) => dist(a.pos, j.pos) - dist(b.pos, j.pos)), en = ens[0]; if (!en) return;
     const l = dist(en.centro, o); if (!cerrado && l > 16) return; const pulso = this.reloj % 24 < 12, T = resta(mas(en.centro, en.vel, g.clase.id === 'cazador' ? 0 : l / 40), o), id = g.clase.id;
     e.yaw = Math.atan2(T.x, T.z); e.pitch = Math.atan2(T.y, largoH(T));
     if (en.k === 'dia' && g.final?.fase === 1) { const nu = ens.find((x) => x.k === 'nucleo'); if (nu) { const q = resta(nu.centro, o); e.yaw = Math.atan2(q.x, q.z); e.pitch = Math.atan2(q.y, largoH(q)); } }
+    e.patada = l < en.radio + 2.8 && !en.jefe && (en.rendido > 0 || en.aviso > 0.7) && this.reloj % 16 < 5;
     if (id === 'cazador') { e.fuego = l < 7 && pulso; e.impulso = l > 4 && l < 22 && this.reloj % 50 < 6 && !en.cubre(j.pos); e.alt = g.bolas.some((b) => b.de === 'enemigo' && dist(b.pos, o) < 5) && pulso; e.final = ens.length >= 3 && pulso; }
     else if (id === 'artillera') { if (l > 5) e.pitch -= VOLADOR.has(en.k) || en.jefe ? 0 : 0.6 / l; e.fuego = l > 3.5; e.alt = l < 9 && pulso; e.final = ens.length >= 3 && pulso; }
     else if (id === 'hilandera') { const k = g.clase as Hilandera, n = [...k.cosidos.values()].reduce((a, c) => a + c.n, 0); e.fuego = l < 34; e.especial = (k.cosidos.size > 1 ? n >= 6 : n >= 5) && pulso; e.alt = l > 5 && l < 30 && this.reloj % 200 < 6; e.final = (ens.length >= 3 || !!en.jefe) && pulso; }

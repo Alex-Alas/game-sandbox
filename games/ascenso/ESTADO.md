@@ -11,11 +11,22 @@ Completo de punta a punta: título → clase, arma, modo, dificultad y juramento
 - `obra.ts`, `tramos.ts`, `temple.ts` y `pruebas.ts`: piezas, tramos, los de EL TEMPLE y las salas selladas. `castillo.ts`: `generar(semilla)`, `infinito(semilla)`, `brotar`, `podar` y `levantar`.
 - `enemigos.ts` (los cuatro básicos), `mentes.ts` (plomada, zarza, arpía, mortero, anguila y rondana), `jefes.ts` (Fraguador, Veleta, Campana, Sol Partido y el final), `zonas.ts` (ataques avisados), `director.ts`, `peligros.ts`.
 - `juramentos.ts`: las siete reglas y `diario(fecha)`. `sellos.ts`: puertas selladas y sus pruebas.
-- `mejoras.ts`: 61 mejoras, tres rarezas, ofertas y modificadores. `estilo.ts`: rango, pureza, flujo (sube con `MOVIMIENTOS` distintos; da daño, velocidad y sostiene el rango) y combos (baja justo después de un movimiento). `bot.ts`: el que juega solo.
+- `mejoras.ts`: 64 mejoras en tres rarezas, ocho obras maestras (`OBRAS`: aparecen al tener las dos que juntan), ofertas y modificadores. `estilo.ts`: rango, pureza, flujo (sube con `MOVIMIENTOS` distintos; da daño, velocidad y sostiene el rango) y combos (baja justo después de un movimiento). `bot.ts`: el que juega solo.
 
 `src/progreso.ts`: guardado versionado (v3), desbloqueos y racha del día. `src/entrada.ts`: teclado y ratón remapeables. `src/sonido.ts`: efectos y música por capas. `src/render/`: `moldes.ts` y `figuras.ts` (enemigos), `castillo3d.ts`, `efectos.ts`, `armas.ts` y `arsenal.ts`, `muestra.ts`, `materiales.ts`, `escena.ts`, `revelado.ts`, `decorado.ts`, `piezas.ts` y `aire.ts`. `src/ui/`: HUD, menús, mapa, iconos, lecciones y panel. `src/main.ts`: flujo y `window.__ascenso`.
 
 Convenciones: metros, Y arriba, yaw 0 mira a +Z y la derecha es −X. En el infinito los arreglos del castillo quedan con huecos: recorrerlos con `forEach`/`filter`. Un tramo nuevo se escribe con `Obra` y se agrega a `TRAMOS`; las pruebas exigen que un bot lo recorra solo con correr, saltar y trepar. Una mejora nueva necesita su icono en `iconos.ts`. Al levantar una sala, `despejar` y `subida` recortan cuchillas y prensas a lo que la piedra deja libre; `recorridos.test.mjs` lo comprueba en todas las salas.
+
+## Patada, pisotón, calderos y hora dorada
+
+- `patada.ts`: golpea, interrumpe (cuenta como parada), devuelve disparos y remata a los `rendido`. Lo despedido usa `lanzado` y `rodar`: se estampa (`estampa`), voltea a otros (`bolos`) o cae en el metal. El portón se abre, no vuela, y no dos veces en `firme` segundos.
+- Pisotón: agacharse en el aire con altura. Saltar justo al caer rebota.
+- Un caldero es un `Enemigo` con `neutro`: para contar o apuntar a los que pelean, usar `g.rivales`, no `g.enemigos`.
+- Hora dorada (`g.dorada`): al llegar a S el reloj se detiene unos segundos. Salas cerradas con `evento`: horda, duelo o polvorín.
+
+## Mostrar, no contar
+
+En la partida solo se escriben nombres propios (regiones y jefes) y números. Nada de carteles que digan qué hacer ni frases que lo expliquen: eso lo muestra el castillo. Ejemplos: unos cables tensos unen al Día con las pesas que le sostienen los párpados, y bajan un tercio con cada una; las pruebas usan el dibujo tallado en su puerta; la hora dorada cambia la luz. La historia se lee en el cuaderno, y las teclas se enseñan una vez, con icono, cuando hacen falta.
 
 ## Historia
 

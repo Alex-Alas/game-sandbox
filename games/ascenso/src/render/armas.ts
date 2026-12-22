@@ -37,6 +37,17 @@ function antebrazo(): Talla {
   t.tinte(P.paja, 0.75).torno([[0.055, 0.012], [0.062, 0.018], [0.062, 0.034], [0.055, 0.04]], 16, { cantos: [1, 2], tapas: false }).torno([[0.072, 0.306], [0.079, 0.31], [0.079, 0.326], [0.072, 0.33]], 16, { cantos: [1, 2], tapas: false });
   return t;
 }
+/** La bota de taller: suela claveteada, puntera de acero y caña con canillera. La pierna viene de +Z y pisa hacia −Z, con la punta arriba. */
+function bota(): Talla {
+  const t = new Talla(); t.extra = [0, 0, 0]; en(t, mt(0, 0, 0, Math.PI / 2), () => {
+    t.tinte(TELA, 1.35).torno([[0.05, 0.02], [0.066, 0.08], [0.07, 0.24], [0.094, 0.27], [0.088, 0.32], [0.106, 0.38], [0.1, 0.45], [0.122, 0.56], [0.13, 0.9]], 14, { sombra: [1, 1, 0.5, 1.1, 0.6, 1.1, 0.6, 1.1, 1] }); t.tinte(CUERO, 1.8).torno([[0.055, -0.03], [0.07, 0.03], [0.078, 0.13], [0.084, 0.235], [0.092, 0.24], [0.092, 0.262], [0.08, 0.265]], 16, { cantos: [3, 4, 5], tapas: false });
+    t.tinte(P.paja, 0.75); for (const y of [0.055, 0.165]) t.torno([[0.074 + y * 0.05, y], [0.084 + y * 0.05, y + 0.004], [0.084 + y * 0.05, y + 0.018], [0.074 + y * 0.05, y + 0.022]], 16, { cantos: [1, 2], tapas: false });
+  });
+  en(t, mt(0, 0.078, 0.15, -Math.PI / 2 + 0.06), () => { t.tinte(METAL, 1.6).placa([[-0.036, -0.12], [0.036, -0.12], [0.052, 0.05], [0, 0.11], [-0.052, 0.05]], 0.014, 0.006); t.tinte(MARFIL, 0.85).placa([[-0.012, -0.09], [0.012, -0.09], [0.02, 0.03], [0, 0.07], [-0.02, 0.03]], 0.008, 0.003, 0.01); }); // canillera
+  t.tinte(CUERO, 1.7).tubo([v3(0, -0.045, -0.01), v3(0, 0.03, -0.03), v3(0, 0.11, -0.055), v3(0, 0.185, -0.075)], [[0.055, 0.05], [0.056, 0.052], [0.055, 0.04], [0.045, 0.026]], 14, { arriba: v3(0, 0, 1), pasos: 3 }); t.tinte(METAL, 1.7).tubo([v3(0, 0.135, -0.058), v3(0, 0.175, -0.066), v3(0, 0.212, -0.078)], [[0.056, 0.038], [0.053, 0.034], [0.03, 0.016]], 14, { arriba: v3(0, 0, 1), pasos: 3, cantos: [0] });
+  t.tinte(NEGRO, 1.5).placa([[-0.046, -0.1], [0.046, -0.1], [0.05, 0.02], [0.062, 0.13], [0.046, 0.215], [0, 0.236], [-0.046, 0.215], [-0.062, 0.13], [-0.05, 0.02]], 0.03, 0.007, -0.105); t.tinte(P.paja, 0.8); for (const y of [0.045, 0.085]) t.tubo([v3(-0.056, y, -0.03), v3(-0.03, y + 0.004, 0.012 - y * 0.25), v3(0.03, y + 0.004, 0.012 - y * 0.25), v3(0.056, y, -0.03)], [0.006, 0.006], 6, { pasos: 3 }); // cordones de latón
+  return t;
+}
 /** Escopeta de dos caños para la otra mano, apuntando a −Z. */
 function dosCanos(i: Talla): void {
   for (const s of [-1, 1]) en(i, mt(s * 0.0245, 0.026, 0, -Math.PI / 2), () => { i.tinte(METAL, 1.4).torno([[0.019, 0], [0.0225, 0.02], [0.0225, 0.1], [0.0195, 0.12], [0.018, 0.36], [0.021, 0.38], [0.0225, 0.405], [0.0175, 0.41], [0.0145, 0.39], [0.001, 0.36]], 14, { cantos: [2, 6, 7], sombra: [1, 1, 1, 1, 1, 1, 1, 0.8, 0.3, 0.15], tapas: false }); i.tinte(P.paja, 0.8); for (const y of [0.125, 0.25, 0.352]) cincho(i, y, 0.0186, 0.014, 0.0035, 14); });
@@ -97,7 +108,7 @@ function acerico(t: Talla): void {
   t.extra = [0, 0, 0]; en(t, mt(0, 0.036, 0.078), () => { t.tinte(P.paja, 0.8).torno([[0.028, 0], [0.031, 0.003], [0.028, 0.007]], 16, { cantos: [1] }); t.tinte(0x8a3a4a, 1.3).torno([[0.027, 0.005], [0.031, 0.014], [0.026, 0.026], [0.013, 0.033], [0.001, 0.034]], 14); for (const [x, z, h] of [[-0.012, 0.004, 0.03], [0.008, -0.01, 0.036], [0.013, 0.01, 0.026], [-0.003, 0.014, 0.032], [-0.008, -0.013, 0.027]]) { t.tinte(0xc8d0de).tubo([v3(x, 0.026, z), v3(x * 1.7, 0.03 + h, z * 1.7)], [0.0014, 0.0014], 5, { pasos: 1 }); t.tinte(P.paja).remache(v3(x * 1.7, 0.03 + h, z * 1.7), v3(0, 1), 0.0045); } });
 }
 export class Arma {
-  escena = new Scene(); camara = new PerspectiveCamera(58, 1, 0.01, 10); private mat = matArma(); private brazo = new Group(); private izq = new Group(); private id: ClaseId; private balanceo = 0; private vaiven = v3(); private empuje = v3(); private golpe = 0; private retro = 0; private retro2 = 0; private atrapa = 0; private pose: Pose = [0.27, -0.6, -0.5, -0.62, -0.32, 0.32]; private arco: Mesh; private arcoT = 9; private mov = 0; private sacudon = 0; private brazos: { m: Mesh; en: Vector3; de: Group; hombro: Vector3 }[] = [];
+  escena = new Scene(); camara = new PerspectiveCamera(58, 1, 0.01, 10); private mat = matArma(); private brazo = new Group(); private izq = new Group(); private id: ClaseId; private balanceo = 0; private vaiven = v3(); private empuje = v3(); private golpe = 0; private retro = 0; private retro2 = 0; private atrapa = 0; private pose: Pose = [0.27, -0.6, -0.5, -0.62, -0.32, 0.32]; private arco: Mesh; private arcoT = 9; private mov = 0; private sacudon = 0; private pierna = new Group(); private tPie = 9; private brazos: { m: Mesh; en: Vector3; de: Group; hombro: Vector3 }[] = [];
   /** `cual`: 0 la primera arma del oficio, 1 la segunda. */ constructor(id: ClaseId, cual = 0) {
     this.id = id; this.escena.add(this.brazo, this.izq); const d = new Talla(), i = new Talla(); d.extra = i.extra = [0, 0, 0];
     if (id === 'cazador') { const k = new Talla(); k.extra = [0, 0, 0]; (cual ? mediaTijera : sable)(k); mano(k, 0.012, 0.045, 0.012, 1); mano(k, -0.01, -0.1, 0.02, -1); this.brazo.add(new Mesh(k.geometria(), this.mat)); mano(i, 0, 0, 0, -1); }
@@ -113,7 +124,7 @@ export class Arma {
     this.izq.add(new Mesh(i.geometria(), this.mat)); const ga = antebrazo().geometria().rotateX(Math.PI / 2), pon = (de: Group, x: number, y: number, z: number, lado: number): void => { const m = new Mesh(ga, this.mat); this.escena.add(m); this.brazos.push({ m, en: new Vector3(x, y, z), de, hombro: new Vector3(lado * 0.42, -0.62, 0.12) }); };
     if (id === 'cazador') { pon(this.brazo, 0.012, 0.045, 0.05, 1); pon(this.brazo, -0.01, -0.1, 0.05, -1); } else pon(this.brazo, 0, id === 'artillera' ? -0.125 : 0, id === 'artillera' ? 0.07 : 0.05, 1); pon(this.izq, 0, id === 'artillera' ? -0.068 : 0, id === 'artillera' ? 0.095 : 0.05, -1);
     this.arco = new Mesh(new RingGeometry(0.62, 1.2, 48, 1, -0.95, 1.9), new ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, side: DoubleSide, blending: AdditiveBlending, uniforms: { k: { value: 0 }, c: { value: new Color(P.hilo) } }, vertexShader: 'varying vec2 q; void main(){ q = vec2(atan(position.y,position.x), length(position.xy)); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'uniform float k; uniform vec3 c; varying vec2 q; void main(){ float a = (q.x+.95)/1.9, e = smoothstep(0.,.08,k*1.5-a)*smoothstep(-.15,.75,a-k*1.5+.62), w = sin(a*3.1416); float b = smoothstep(1.2-.5*w, 1.2, q.y)*step(q.y,1.19); float f = smoothstep(.93,1.17,q.y); gl_FragColor = vec4(c*(.5+2.4*f)*b*e*(1.-k), b*e); }' }));
-    this.arco.visible = false; this.escena.add(this.arco);
+    this.arco.visible = false; this.escena.add(this.arco); this.pierna.add(new Mesh(bota().geometria(), this.mat)); this.pierna.visible = false; this.escena.add(this.pierna);
   }
   /** En el menú: el arma sostenida en el aire, girando apenas para que se vea entera. */
   exhibir(dt: number, sol: Vector3, quieta: boolean): void {
@@ -127,6 +138,7 @@ export class Arma {
   liberar(): void { this.escena.traverse((o) => { if (o instanceof Mesh) o.geometry.dispose(); }); this.mat.dispose(); (this.arco.material as ShaderMaterial).dispose(); }
   suceso(s: Sucedido): void {
     if (s.t === 'corte') { this.arcoT = 0; const n = s.d.n as number; const a = n === 1 ? -0.7 : n === 2 ? -1.4 : 0.06; this.arco.rotation.z = a; this.arco.scale.y = n === 2 ? 1 : -1; this.arco.position.set(-Math.cos(a) * 0.95, -Math.sin(a) * 0.95 - 0.06, -0.95); }
+    else if (s.t === 'patea') this.tPie = 0; else if (s.t === 'pisoton') { this.sacudon = 1; this.empuje.y -= 14; }
     else if (s.t === 'cohete') this.retro = 1; else if (s.t === 'escopeta') this.retro2 = 1; else if (s.t === 'atrapa') this.atrapa = 1; else if (s.t === 'disco' || s.t === 'aguja') this.golpe = 1; else if (s.t === 'hilo' || s.t === 'jala' || s.t === 'cierre' || s.t === 'honda') this.retro2 = 1; else if (s.t === 'aterriza') { this.sacudon = Math.min(1, s.d.v / 24); this.empuje.y -= Math.min(14, s.d.v * 0.45); } else if (s.t === 'parry' && s.d.perfecto) this.mat.uniforms.uBrillo.value = 1;
   }
   /** Punto del mundo que en pantalla cae justo sobre la mano izquierda: de ahí sale la cuerda. */
@@ -144,6 +156,8 @@ export class Arma {
     else { const pd = cl as Pendulo, m = pd.disco.modo === 'mano'; p = m ? [0.29, -0.27, -0.52, -0.72, -0.25, 0.3] : [0.27, -0.24, -0.52, -0.5, -0.1, 0.15]; if (this.golpe > 0) { const k = 1 - this.golpe; p = entre([0.42, -0.12, -0.38, -0.3, -0.7, 0.2], [0.08, -0.2, -0.66, -1.3, 0.4, 0.2], sale(k * 1.6)); rap = 60; } if (this.atrapa > 0) p = [0.29, -0.24, -0.52 + this.atrapa * 0.1, -0.5, -0.25, 0.3]; if (pd.lance) p = [0.15, -0.16, -0.6, -0.9, 0, 0.1]; this.brazo.children[1].visible = m; this.brazo.children[1].rotation.y += dt * (m ? 2 : 0); }
     this.pose = entre(this.pose, p, Math.min(1, dt * rap)); const s = this.vaiven, pon = (o: Group, a: Pose, k: number): void => { o.position.set(a[0] + bx * k + s.x * 0.03, a[1] + by + s.y * 0.025, a[2] - 0.1); o.rotation.set(a[3] + s.y * 0.1, a[4] + s.x * 0.14, a[5] + roll * 0.7 + s.x * 0.08); };
     pon(this.brazo, this.pose, 1); this.izq.visible = this.id !== 'cazador' || (cl instanceof Cazador && !!cl.gancho); if (q) pon(this.izq, q, -1); const cuerda = this.id === 'cazador' && this.izq.visible; this.asir(cuerda);
+    // la patada: la rodilla sube, el pie sale hasta el centro de la mira y vuelve; las manos se abren para dejarlo pasar
+    this.tPie += dt; const tp = this.tPie, ida = sale(tp / 0.085), vuelve = Math.max(0, Math.min(1, (tp - 0.17) / 0.24)), pie = ida * (1 - vuelve * vuelve); this.pierna.visible = tp < 0.41; if (this.pierna.visible) { this.pierna.position.set(0.24 - 0.17 * pie, -0.85 + 0.6 * pie, -0.5 - 0.62 * pie); this.pierna.rotation.set(1.05 - 0.45 * pie, 0.2, -0.1 * pie); this.brazo.position.x += 0.1 * pie; this.brazo.position.y -= 0.1 * pie; this.izq.position.x -= 0.1 * pie; this.izq.position.y -= 0.08 * pie; this.asir(cuerda); }
     this.arcoT += dt; const k = this.arcoT / 0.2; this.arco.visible = k < 1; (this.arco.material as ShaderMaterial).uniforms.k.value = k;
   }
 }

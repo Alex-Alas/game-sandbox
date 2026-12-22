@@ -49,7 +49,7 @@ const moldes = (): Record<Clave, Partes> => (molde ??= {
     ojo: t((x) => en(x, mt(0, 0.6, 0.06, Math.PI / 2), () => { x.torno([[0.2, 0], [0.23, 0.08], [0.23, 0.2], [0.17, 0.24], [0.17, 0.4], [0.2, 0.44], [0.2, 0.5], [0.12, 0.44], [0.01, 0.48]], 16, { cantos: [1, 2, 3, 5, 6], tapas: false }); }), 2),
   },
 });
-export const ALTO: Record<Clave, number> = { enjambre: 1.85, tirador: 2.2, guardian: 2.75, vigia: 1.5, plomada: 1.8, zarza: 2, arpia: 1.1, mortero: 2, anguila: 1, rondana: 1.7, campana: 6, fraguador: 7.4, veleta: 3.8, astro: 5.2, nucleo: 2.3, dia: 9 };
+export const ALTO: Record<Clave, number> = { enjambre: 1.85, tirador: 2.2, guardian: 2.75, vigia: 1.5, plomada: 1.8, zarza: 2, arpia: 1.1, mortero: 2, anguila: 1, rondana: 1.7, caldero: 1.2, campana: 6, fraguador: 7.4, veleta: 3.8, astro: 5.2, nucleo: 2.3, dia: 9 };
 /** Color del canto de cada élite: ígneo, veloz, acorazado. */
 const ELITE = [P.canto, P.peligro, P.correr, P.tiempo];
 const CLASICOS = new Set<Clave>(['enjambre', 'tirador', 'guardian', 'vigia']);
@@ -61,11 +61,12 @@ export class Figura {
     this.k = k; this.mat = matEnemigo(ALTO[k]); this.mat.uniforms.uCanto.value = new Color(ELITE[elite]).multiplyScalar(elite ? 1.9 : 1); const m = moldes()[k], mk = (n: string, g = n): Mesh => { const x = new Mesh(m[g], this.mat); x.castShadow = true; this.p[n] = x; this.raiz.add(x); return x; };
     if (k === 'enjambre') { mk('pi', 'pierna'); mk('pd', 'pierna'); mk('cuerpo'); mk('bi', 'brazo'); mk('fi', 'filo'); mk('bd', 'brazo'); mk('fd', 'filo'); }
     else if (k === 'guardian') { mk('zocalo'); mk('torso'); mk('espalda'); mk('escudo'); mk('bi', 'brazo'); mk('bd', 'brazo'); } else for (const n of Object.keys(m)) { mk(n); if (PARES[k as Nueva]?.includes(n)) mk(`${n}S`, n).scale.x = -1; }
-    this.raiz.scale.setScalar(this.talla);
+    this.raiz.scale.setScalar(this.talla); this.raiz.rotation.order = 'YXZ'; if (k === 'caldero') this.mat.uniforms.uAlto.value = -1; // encendida la colada, no la olla
   }
   actualizar(e: Enemigo, dt: number): void {
     const p = this.p, u = this.mat.uniforms, v = Math.hypot(e.vel.x, e.vel.z), nace = e.estado === 'nace'; this.fase += dt * (4 + v * 1.7); this.nace = nace ? Math.min(1, e.t / 0.9) : 1; this.golpe = e.golpeado < 0.12 ? 1 - e.golpeado / 0.12 : 0;
-    this.raiz.position.set(e.pos.x, e.pos.y, e.pos.z); this.raiz.rotation.y = e.yaw; const s = this.talla; this.raiz.scale.set(s * (nace ? 0.03 + 0.97 * this.nace * this.nace : 1), s, s); u.uNace.value = this.nace; u.uAviso.value = e.aviso; u.uGolpe.value = Math.max(this.golpe, e.abierto > 0 ? 0.3 + 0.18 * Math.sin(this.fase * 2) : 0, e.arde > 0 ? 0.18 : 0) * (e.jefe ? 0.35 : 1); u.uTemple.value += ((e.quiebre > 0 ? -1 : e.rojo ? 1 : 0) - u.uTemple.value) * Math.min(1, dt * (e.quiebre > 0 ? 14 : 3)); u.uY.value = e.pos.y - (e.k === 'vigia' ? 0.8 : 0);
+    this.raiz.position.set(e.pos.x, e.pos.y, e.pos.z); const s = this.talla, vuelca = e.lanzado > 0 ? -Math.min(9, e.vuela * 11) * (1 - 0.5 * (e.vez ? 1 : 0)) : e.rendido > 0 ? 0.3 + 0.05 * Math.sin(this.fase * 3) : 0, medio = ALTO[e.k] * s * 0.45; this.raiz.rotation.set(vuelca, e.yaw, 0); if (e.lanzado > 0) { const q = Math.sin(vuelca) * medio; this.raiz.position.x -= Math.sin(e.yaw) * q; this.raiz.position.z -= Math.cos(e.yaw) * q; this.raiz.position.y += medio * (1 - Math.cos(vuelca)); } // gira sobre su centro, no sobre los pies
+    this.raiz.scale.set(s * (nace ? 0.03 + 0.97 * this.nace * this.nace : 1), s, s); u.uNace.value = this.nace; u.uAviso.value = e.aviso; u.uGolpe.value = Math.max(this.golpe, e.rendido > 0 ? 0.42 + 0.3 * Math.sin(e.rendido * 16) : e.abierto > 0 ? 0.3 + 0.18 * Math.sin(this.fase * 2) : 0, e.arde > 0 ? 0.18 : 0) * (e.jefe ? 0.35 : 1); u.uTemple.value += ((e.quiebre > 0 ? -1 : e.rojo ? 1 : 0) - u.uTemple.value) * Math.min(1, dt * (e.quiebre > 0 ? 14 : 3)); u.uY.value = e.pos.y - (e.k === 'vigia' ? 0.8 : 0);
     const a = e.aviso, atur = e.estado === 'aturdido' ? 1 : 0, aire = !e.enSuelo && e.k !== 'vigia' ? 1 : 0, golpe = e.estado === 'golpe' ? 1 : 0;
     if (!CLASICOS.has(e.k)) { animar(e.k as Nueva, p, e, this.fase / 4); return; }
     if (e.k === 'enjambre') {

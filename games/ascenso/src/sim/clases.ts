@@ -74,7 +74,7 @@ export class Cazador implements Clase {
   private katana(g: Partida, dir: V3, dt: number): void {
     const K = N.katana, j = g.jugador, A = this.arma, dura = K.corte / (j.cadencia * A.ritmo);
     if (j.pulso.fuego && this.recupera <= 0 && this.tDesvio > 0.15 && (!this.corte || this.corte.t > dura * K.encadena)) {
-      j.pulso.fuego = false; this.combo = this.tCorte < K.ventana + dura ? (this.combo % 3) + 1 : 1; this.corte = { n: this.combo, t: 0, dio: new Set(), toco: false }; this.tCorte = 0; g.ev('corte', { n: this.combo }); if (this.combo === 3 && j.mods.onda) for (let k = 0; k < j.mods.onda; k++) { const a = j.yaw + (j.mods.onda > 1 ? (k - 0.5) * 0.22 : 0); g.disparar({ pos: mas(j.ojo, dir, 1), vel: por(mirada(a, j.pitch), 46), de: 'jugador', dano: 55, filo: true }); }
+      j.pulso.fuego = false; this.combo = this.tCorte < K.ventana + dura ? (this.combo % 3) + 1 : 1; this.corte = { n: this.combo, t: 0, dio: new Set(), toco: false }; this.tCorte = 0; g.ev('corte', { n: this.combo }); if ((this.combo === 3 || j.mods.guadana) && j.mods.onda) for (let k = 0; k < j.mods.onda; k++) { const a = j.yaw + (j.mods.onda > 1 ? (k - 0.5) * 0.22 : 0); g.disparar({ pos: mas(j.ojo, dir, 1), vel: por(mirada(a, j.pitch), 46), de: 'jugador', dano: 55, filo: true }); }
       const en = g.objetivo(j.ojo, dir, K.iman, K.imanArco); // el imán cierra la distancia
       if (en && !this.ocupa) { const u = resta(en.centro, j.centro), l = largo(u); if (l > 2.3) { const h = unidadH(u), s = Math.max(K.imanVel, largoH(j.vel)); j.vel.x = h.x * s; j.vel.z = h.z * s; if (!j.enSuelo) j.vel.y = lim(u.y * 4 + 2, -10, 12); } }
     }
@@ -95,7 +95,7 @@ export class Cazador implements Clase {
     const p = this.tDesvio <= D.perfecto * amplia; si(); g.parry(p, pos); if (p && j.mods.espejo) for (const en of g.cercanosA(j.centro, 32, 1 + j.mods.espejo)) g.disparar({ pos: mas(j.centro, unidad(resta(en.centro, j.centro)), 0.8), vel: por(unidad(resta(en.centro, j.centro)), 52), de: 'jugador', dano: 60, filo: true }); if (p) { this.perfecto = 0; this.tDesvio = Math.min(this.tDesvio, 0.05); } return true;
   }
   private empezarTajo(g: Partida, dir: V3): boolean {
-    const T = N.tajo, j = g.jugador, o = j.ojo; const ens = g.enemigos.filter((e) => e.estado !== 'nace' && dist(e.centro, o) < T.alcance && Math.acos(lim(punto(unidad(resta(e.centro, o)), dir), -1, 1)) < T.cono && g.mundo.libre(o, e.centro)).sort((a, b) => dist(a.pos, j.pos) - dist(b.pos, j.pos)).slice(0, T.objetivos);
+    const T = N.tajo, j = g.jugador, o = j.ojo; const ens = g.rivales.filter((e) => e.estado !== 'nace' && dist(e.centro, o) < T.alcance && Math.acos(lim(punto(unidad(resta(e.centro, o)), dir), -1, 1)) < T.cono && g.mundo.libre(o, e.centro)).sort((a, b) => dist(a.pos, j.pos) - dist(b.pos, j.pos)).slice(0, T.objetivos);
     if (!ens.length) return false; g.estilo.carga = 0; this.tajo = { fase: 'marca', t: 0, ens, i: 0 }; this.gancho = null; this.embiste = null; j.impulso = null; g.escala = T.lento; j.gracia = 9; g.ev('tajo', { n: ens.length }); return true;
   }
   private tajar(g: Partida): void {
@@ -118,7 +118,7 @@ export class Artillera implements Clase {
     j.tick(g.mundo, e, dt, g.ev, planea ? { caida: P.caida, giro: P.giro, empuje: P.empuje * (1 + j.mods.planeo * 0.5) } : null);
     if (e.fuego && this.tCohete > N.cohete.espera / (j.cadencia * this.arma.ritmo)) { this.tCohete = 0; j.pulso.fuego = false; this.lanzar(g, dir, j.mods.guia ? g.objetivo(j.ojo, dir, 60, 0.18 + 0.12 * j.mods.guia) : null); g.ev('cohete'); }
     if (j.pulso.final && g.estilo.carga >= 1) { g.estilo.carga = 0; this.salva = { n: N.cohete.salva, t: 0 }; g.ev('salva'); } j.pulso.final = false;
-    if (this.salva) { this.salva.t -= dt; if (this.salva.t <= 0) { this.salva.t = 0.09; const k = this.salva.n--, r = derecha(j.yaw), d = unidad(suma(suma(dir, por(r, (k % 2 ? 0.5 : -0.5) * (0.4 + k * 0.12))), v3(0, 0.45, 0))), cerca = g.enemigos.filter((q) => q.estado !== 'nace').sort((a, b) => dist(a.pos, j.pos) - dist(b.pos, j.pos)); this.lanzar(g, d, cerca.length ? cerca[k % cerca.length] : null); g.ev('cohete'); if (this.salva.n <= 0) this.salva = null; } }
+    if (this.salva) { this.salva.t -= dt; if (this.salva.t <= 0) { this.salva.t = 0.09; const k = this.salva.n--, r = derecha(j.yaw), d = unidad(suma(suma(dir, por(r, (k % 2 ? 0.5 : -0.5) * (0.4 + k * 0.12))), v3(0, 0.45, 0))), cerca = g.rivales.filter((q) => q.estado !== 'nace').sort((a, b) => dist(a.pos, j.pos) - dist(b.pos, j.pos)); this.lanzar(g, d, cerca.length ? cerca[k % cerca.length] : null); g.ev('cohete'); if (this.salva.n <= 0) this.salva = null; } }
     if (j.pulso.alt && this.tEscopeta > N.escopeta.espera / j.cadencia) { j.pulso.alt = false; this.tEscopeta = 0; this.perdigonada(g, dir); }
     this.volar(g, dt);
   }
@@ -153,7 +153,7 @@ export class Pendulo implements Clase {
   get ocupa(): boolean { return !!this.lance; }
   tick(g: Partida, e: Entrada, dt: number): void {
     const j = g.jugador, dir = mirada(j.yaw, j.pitch), k = this.disco; this.tLance += dt; this.tTiro += dt; this.tAtrapa += dt; if (j.enSuelo && j.tCoyote === 0 && !this.lance) this.cadena = 0;
-    if (j.pulso.final && g.estilo.carga >= 1) { const ps = g.enemigos.filter((q) => q.estado !== 'nace' && dist(q.pos, j.pos) < 45).sort((a, b) => dist(a.pos, j.pos) - dist(b.pos, j.pos)).slice(0, 8); if (ps.length) { g.estilo.carga = 0; if (k.modo === 'mano') k.pos = mas(j.ojo, dir, 0.6); k.modo = 'caza'; k.presas = ps; k.t = 0; g.ev('caza'); } } j.pulso.final = false;
+    if (j.pulso.final && g.estilo.carga >= 1) { const ps = g.rivales.filter((q) => q.estado !== 'nace' && dist(q.pos, j.pos) < 45).sort((a, b) => dist(a.pos, j.pos) - dist(b.pos, j.pos)).slice(0, 8); if (ps.length) { g.estilo.carga = 0; if (k.modo === 'mano') k.pos = mas(j.ojo, dir, 0.6); k.modo = 'caza'; k.presas = ps; k.t = 0; g.ev('caza'); } } j.pulso.final = false;
     if (j.pulso.fuego && this.tTiro > 0.14) { j.pulso.fuego = false; if (k.modo === 'mano') { k.modo = 'va'; k.pos = mas(j.ojo, dir, 0.6); k.vel = suma(por(dir, N.disco.velocidad * this.arma.vel), por(j.vel, 0.35)); k.hecho = 0; k.rebotes = 0; k.t = 0; k.dio.clear(); this.tTiro = 0; g.ev('disco'); } else if (k.modo !== 'caza') k.modo = 'vuelve'; }
     if (j.toma('especial') && (k.modo === 'va' || k.modo === 'vuelve')) { k.modo = 'quieto'; k.t = 0; g.ev('clava', { p: copia(k.pos) }); }
     if (j.pulso.alt && k.modo !== 'mano' && !this.lance && this.tLance > N.lance.espera) { j.pulso.alt = false; const u = resta(k.pos, j.centro); if (largo(u) > 1.5) { this.lance = { t: 0, antes: largo(j.vel), dir: unidad(u), dio: new Set() }; j.impulso = null; j.pared = null; j.trepa = null; g.ev('lance', { p: copia(j.pos) }); } }
@@ -163,9 +163,9 @@ export class Pendulo implements Clase {
   /** Hojas que giran alrededor del cuerpo (mejora). */
   hojas: V3[] = []; private corta = new Map<number, number>();
   private orbitar(g: Partida, dt: number): void {
-    const j = g.jugador, n = j.mods.orbita; if (!n) return; this.hojas = Array.from({ length: n }, (_, i) => { const a = g.t * 4.6 + (i * Math.PI * 2) / n; return v3(j.pos.x + Math.sin(a) * 3, j.pos.y + 1, j.pos.z + Math.cos(a) * 3); });
+    const j = g.jugador, gr = j.mods.planetario, n = j.mods.orbita + 2 * gr, R = gr ? 4.4 : 3; if (!j.mods.orbita) return; this.hojas = Array.from({ length: n }, (_, i) => { const a = g.t * 4.6 + (i * Math.PI * 2) / n; return v3(j.pos.x + Math.sin(a) * R, j.pos.y + 1, j.pos.z + Math.cos(a) * R); });
     for (const [id, t] of this.corta) { if (t <= dt) this.corta.delete(id); else this.corta.set(id, t - dt); }
-    for (const en of g.enemigos) if (en.estado !== 'nace' && !this.corta.has(en.id)) for (const h of this.hojas) if (Math.hypot(h.x - en.pos.x, h.z - en.pos.z) < en.radio + 0.75 && h.y > en.pos.y - 0.3 && h.y < en.pos.y + en.alto + 0.3) { this.corta.set(en.id, 0.4); g.golpear(en, 24, 'orbita', unidad(resta(en.pos, j.pos)), h); break; }
+    for (const en of g.enemigos) if (en.estado !== 'nace' && !this.corta.has(en.id)) for (const h of this.hojas) if (Math.hypot(h.x - en.pos.x, h.z - en.pos.z) < en.radio + 0.75 && h.y > en.pos.y - 0.3 && h.y < en.pos.y + en.alto + 0.3) { this.corta.set(en.id, 0.4); g.golpear(en, gr ? 44 : 24, 'orbita', unidad(resta(en.pos, j.pos)), h); break; }
   }
   private lanzarse(g: Partida, dt: number): void {
     const j = g.jugador, L = N.lance, q = this.lance!, k = this.disco; q.t += dt; const u = resta(k.pos, j.centro), l = largo(u); j.gracia = Math.max(j.gracia, 0.1);

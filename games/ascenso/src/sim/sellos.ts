@@ -10,7 +10,6 @@ export type ClasePrueba = 'aire' | 'riel' | 'cadena';
 export interface Sello { tramo: number; p: V3; yaw: number; k: ClasePrueba; usado: boolean; /** La que lleva de vuelta, dentro de la sala. */ vuelta: boolean }
 export interface Prueba { sala: number; k: ClasePrueba; sello: Sello; fase: 'lista' | 'va' | 'hecha'; /** Segundos que quedan, si hay reloj. */ queda: number; limite: number; n: number; meta: number; t: number; ini: V3; altar: V3; volver: { p: V3; yaw: number; tramo: number } }
 const DATO: Record<ClasePrueba, string> = { aire: 'selloAire', riel: 'selloRiel', cadena: 'selloCadena' };
-export const REGLA: Record<ClasePrueba, string> = { aire: 'SIN TOCAR EL SUELO', riel: 'CONTRARRELOJ', cadena: 'EN CADENA' };
 
 /** Mira si se cruzó una puerta sellada. Solo con la sala en paz. */
 export function buscarSello(g: Partida): void {
@@ -21,7 +20,7 @@ function entrar(g: Partida, s: Sello): void {
   const c: Colocado = { i, id: DATO[s.k], dato, region: h.region, paso: h.paso, rama: -1, o, q: 0, espejo: false, vols: [] }; c.vols = dato.volumenes.map((v) => ({ min: mas(v.min, o, 1), max: mas(v.max, o, 1) })); k.tramos.push(c); alzar(g.lev, c);
   const ruta = dato.rutas[0], ini = aMundo(c, ruta[0].p), P = N.prueba, u = v3(Math.sin(s.yaw), 0, Math.cos(s.yaw));
   g.prueba = { sala: i, k: s.k, sello: s, fase: 'lista', queda: 0, limite: s.k === 'riel' ? P.reloj : s.k === 'cadena' ? P.eslabon : 0, n: 0, meta: s.k === 'cadena' ? P.presas : 1, t: 0, ini, altar: aMundo(c, ruta[ruta.length - 1].p), volver: { p: mas(s.p, u, 2.6), yaw: s.yaw, tramo: s.tramo } };
-  g.lev.sellos.push({ tramo: i, p: mas(ini, v3(0, 0, -2.6), 1), yaw: 0, k: s.k, usado: false, vuelta: true }); g.ev('brota', { tramos: [i] }); llevar(g, ini, 0, i); g.ev('sello-entra', { k: s.k, yaw: 0, regla: REGLA[s.k] }); j.gracia = 1;
+  g.lev.sellos.push({ tramo: i, p: mas(ini, v3(0, 0, -2.6), 1), yaw: 0, k: s.k, usado: false, vuelta: true }); g.ev('brota', { tramos: [i] }); llevar(g, ini, 0, i); g.ev('sello-entra', { k: s.k, yaw: 0, meta: g.prueba.meta }); j.gracia = 1;
 }
 function llevar(g: Partida, p: V3, yaw: number, i: number): void { const j = g.jugador; g.bolas = []; g.tejido = []; j.lanzar(v3()); j.pos = v3(p.x, p.y + 0.05, p.z); j.yaw = yaw; j.pitch = 0; g.pasarA(i, { p: copia(p), yaw }); }
 function salir(g: Partida): void {
@@ -38,7 +37,7 @@ export function probar(g: Partida, dt: number): void {
   if (q.k !== 'cadena' && j.pos.y < q.ini.y - P.piso) { fallar(g); return; }
   if (q.fase === 'lista') { if (dist(j.pos, q.ini) > P.larga) { q.fase = 'va'; q.queda = q.limite; if (q.k === 'cadena') { q.queda = q.limite * 2; brotar(g, 5); } g.ev('sello-va', { k: q.k }); } return; }
   if (q.limite) { q.queda -= dt; if (q.queda <= 0) { fallar(g); return; } }
-  if (q.k === 'cadena') { const vivos = g.enemigos.filter((e) => e.tramo === q.sala).length, faltan = q.meta - q.n; if (vivos < Math.min(4, faltan)) brotar(g, Math.min(4, faltan) - vivos); if (q.n >= q.meta) lograr(g); } else if (dist(j.pos, q.altar) < 3) lograr(g);
+  if (q.k === 'cadena') { const vivos = g.rivales.filter((e) => e.tramo === q.sala).length, faltan = q.meta - q.n; if (vivos < Math.min(4, faltan)) brotar(g, Math.min(4, faltan) - vivos); if (q.n >= q.meta) lograr(g); } else if (dist(j.pos, q.altar) < 3) lograr(g);
 }
 function brotar(g: Partida, n: number): void { const q = g.prueba!, l = g.lev.puestos[q.sala].slice().sort((a, b) => dist(b.p, g.jugador.pos) - dist(a.p, g.jugador.pos)); for (let i = 0; i < n; i++) g.nacer('enjambre', l[(q.n + i) % Math.min(5, l.length)].p, q.sala); }
 function lograr(g: Partida): void { const q = g.prueba!; q.fase = 'hecha'; q.t = 0; for (const e of g.enemigos) if (e.tramo === q.sala) e.vida = 0; g.jugador.gracia = 2; g.ofrecer('sello'); g.ev('sello-abre', { p: copia(g.jugador.pos), k: q.k }); }

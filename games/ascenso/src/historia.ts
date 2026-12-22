@@ -5,8 +5,7 @@
 // Los cuatro que lo hicieron suben a quitarle lo que le puso cada uno: filo, fuego, cuerda e hilo. Los enemigos son sus herramientas, que siguen trabajando solas.
 // El Día es un ojo que nunca aprendió a cerrarse. El Sol Partido, el primer intento, sí dormía.
 import type { ClaseId } from './sim/clases.ts';
-import type { Clave, Jefazo } from './sim/enemigos.ts';
-import type { Region } from './sim/obra.ts';
+import type { Clave } from './sim/enemigos.ts';
 
 export const LEMA = 'Siempre es hoy.', LEMA_FIN = 'Por fin es mañana.';
 export const PROLOGO: string[] = [
@@ -34,10 +33,6 @@ export const OFICIO: Record<ClaseId, Oficio> = {
 /** Se lee cuando los cuatro terminaron su parte. */
 export const FINAL = ['Sin filo, sin fuego, sin cuerda y sin hilo, el Día se acabó como se acaban los días: sin que nadie se diera cuenta.', 'A la mañana siguiente el pan estaba duro, los gallos desafinaron y alguien dijo «ayer». Hacía mucho que nadie usaba esa palabra.', 'El castillo no sabe hacer otra cosa y sigue probando días nuevos. Por si acaso, los cuatro siguen subiendo.'];
 
-export const REGION: Record<Region, string> = { fragua: 'Acá lo fundieron', viento: 'Por acá lo subieron', temple: 'Acá lo enfriaron para que durara', filo: 'Acá le sacaron filo' };
-export const CIMA = 'Es lo único que no le enseñaron';
-/** Lo que se dice al presentar a cada jefe. */
-export const DE_JEFE: Record<Jefazo, string> = { fraguador: 'La primera hoja del Día. Nadie la sacó del yunque', veleta: 'Señalaba por dónde se iba el sol', campana: 'Tocaba la hora de irse. La hundieron', astro: 'El primer intento. Este sí sabía dormir' };
 
 /** Cada enemigo es una herramienta del taller: qué era y qué hace desde que nadie la guarda. */
 export const HERRAMIENTAS: { k: Clave; nombre: string; texto: string; jefe?: boolean }[] = [
@@ -76,6 +71,10 @@ export const REGLAS: [string, string, string][] = [
   ['nivel', 'Las mejoras', 'Tu arma llega al rojo y la volvés a templar: en bruto, templada o de luz.'],
   ['altar', 'Los altares', 'Fraguas de paso que siguen prendidas. Cobran en luz.'],
   ['impulso', 'El flujo', 'El ritmo del taller: quien no repite el gesto trabaja mejor y más rápido.'],
+  ['mediodia', 'La hora dorada', 'A veces el trabajo sale tan bien que el Día se queda mirando. Mientras mira, no avanza.'],
+  ['derrumbe', 'Las obras maestras', 'Dos mejoras que encajan. Cada oficio exigía una antes de dar el título.'],
+  ['caldero', 'Los calderos', 'Colada que nadie llegó a verter. Sigue hirviendo: no hay noche que la enfríe.'],
+  ['patada', 'La patada', 'Lo primero que se aprende en un taller: si la herramienta se traba, una patada.'],
   ['riel', 'Los rieles', 'Por ahí subían el Día en partes. Aguantan tu peso.'],
   ['marea', 'La marea', 'En El Temple enfriaban el Día. Lo que está al rojo y toca el agua se quiebra.'],
   ['sello', 'Las salas selladas', 'Donde cada uno rindió su examen de oficio. En cada una quedó una hoja del cuaderno.'],

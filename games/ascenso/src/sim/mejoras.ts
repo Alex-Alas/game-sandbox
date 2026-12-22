@@ -3,8 +3,8 @@ import type { Azar } from './azar.ts';
 import type { ClaseId } from './clases.ts';
 import { modsBase, type Mods } from './jugador.ts';
 
-export type Rareza = 0 | 1 | 2; // común, rara, épica
-export interface Mejora { id: string; r: Rareza; max: number; texto: string; clase?: ClaseId; /** Hay que ganársela: ver progreso. */ candado?: boolean; pon: (m: Mods, n: number) => void }
+export type Rareza = 0 | 1 | 2 | 3; // común, rara, épica, obra maestra
+export interface Mejora { id: string; r: Rareza; max: number; texto: string; clase?: ClaseId; /** Hay que ganársela: ver progreso. */ candado?: boolean; /** Solo las obras maestras: su nombre y las dos mejoras que junta. */ nombre?: string; de?: [string, string]; pon: (m: Mods, n: number) => void }
 const m = (id: string, r: Rareza, max: number, texto: string, pon: Mejora['pon'], clase?: ClaseId, candado = false): Mejora => ({ id, r, max, texto, pon, clase, candado });
 
 export const MEJORAS: Mejora[] = [
@@ -38,6 +38,10 @@ export const MEJORAS: Mejora[] = [
   m('detona', 2, 2, 'Lo que arde explota al morir', (q, n) => { q.detona += n; }),
   m('alba', 2, 1, 'Volvés una vez', (q, n) => { q.vidas += n; }),
   m('eclipse', 2, 1, 'Mucho daño, poca vida', (q) => { q.dano += 0.8; q.vidaMax -= 45; }, undefined, true),
+  // ── Patada y pisotón ──
+  m('puntera', 0, 4, 'Patada: más fuerte y más lejos', (q, n) => { q.patada += n; }),
+  m('suela', 0, 3, 'Pisotón: más ancho y más fuerte', (q, n) => { q.suela += n; }),
+  m('bolos', 1, 3, 'Lo que estampás revienta alrededor', (q, n) => { q.bolos += n; }),
   // ── Rieles, agua y lo que pasa cuando se juntan ──
   m('engrase', 0, 3, 'Más velocidad en los rieles', (q, n) => { q.riel += n; }),
   m('aletas', 0, 3, 'El agua te lleva más rápido', (q, n) => { q.agua += n; }),
@@ -76,11 +80,24 @@ export const MEJORAS: Mejora[] = [
   m('telar', 1, 2, 'Un hilo más tendido a la vez', (q, n) => { q.telar += n; }, 'hilandera'),
   m('puntada', 2, 2, 'La aguja salta y cose a otro', (q, n) => { q.puntada += n; }, 'hilandera'),
 ];
-export const mejora = (id: string): Mejora => MEJORAS.find((x) => x.id === id)!;
+/** Obras maestras: aparecen al tener las dos mejoras que juntan, y cambian la forma de jugar. */
+const obra = (id: string, nombre: string, de: [string, string], texto: string, pon: (m: Mods) => void, clase?: ClaseId): Mejora => ({ id, r: 3, max: 1, texto, pon, clase, nombre, de });
+export const OBRAS: Mejora[] = [
+  obra('tormenta', 'TORMENTA SECA', ['rayo', 'brasa'], 'Cada baja salta a dos más y los prende', (q) => { q.tormenta = 1; }),
+  obra('cometa', 'COMETA', ['meteoro', 'suela'], 'Pisotón: doble daño, recarga el aguante y rebota más alto', (q) => { q.cometa = 1; }),
+  obra('derrumbe', 'DERRUMBE', ['bolos', 'puntera'], 'Lo que estampás explota como un caldero', (q) => { q.derrumbe = 1; }),
+  obra('mediodia', 'MEDIODÍA', ['vertigo', 'frenesi'], 'La hora dorada llega con rango A y dura más', (q) => { q.dorada = 1; }),
+  obra('guadana', 'GUADAÑA', ['media-luna', 'pulso'], 'Todos los cortes vuelan, no solo el tercero', (q) => { q.guadana = 1; }, 'cazador'),
+  obra('avispero', 'AVISPERO', ['racimo', 'guia'], 'Las explosiones que siembra cada cohete buscan enemigos', (q) => { q.avispero = 1; }, 'artillera'),
+  obra('planetario', 'PLANETARIO', ['orbita', 'nudillo'], 'Dos hojas más, más lejos y con casi el doble de filo', (q) => { q.planetario = 1; }, 'pendulo'),
+  obra('mortaja', 'MORTAJA', ['puntada', 'nudo-ciego'], 'La aguja cose a dos más y el nudo revienta el doble', (q) => { q.puntada += 2; q.nudo *= 2; }, 'hilandera'),
+];
+const TODAS = [...MEJORAS, ...OBRAS];
+export const mejora = (id: string): Mejora => TODAS.find((x) => x.id === id)!;
 export type Motivo = 'nivel' | 'altar' | 'jefe' | 'rama' | 'sello';
 export interface Oferta { motivo: Motivo; ops: { id: string; costo: number }[] }
 /** Segundos que pide el altar según la rareza. */
-export const PRECIO: Record<Rareza, number> = { 0: 8, 1: 15, 2: 26 };
+export const PRECIO: Record<Rareza, number> = { 0: 8, 1: 15, 2: 26, 3: 30 };
 const PESO: Record<Motivo, [number, number, number]> = { nivel: [68, 26, 6], rama: [0, 82, 18], jefe: [0, 55, 45], altar: [45, 40, 15], sello: [0, 0, 100] };
 
 export class Mejoras {
@@ -89,14 +106,17 @@ export class Mejoras {
   n(id: string): number { return this.tiene.get(id) ?? 0; }
   get total(): number { let t = 0; for (const n of this.tiene.values()) t += n; return t; }
   sumar(id: string): void { this.tiene.set(id, this.n(id) + 1); }
-  mods(): Mods { const q = modsBase(); for (const [id, n] of this.tiene) mejora(id).pon(q, n); return q; }
+  /** Las obras van al final: multiplican lo que ya hay. */ mods(): Mods { const q = modsBase(), l = [...this.tiene].map(([id, n]) => ({ x: mejora(id), n })).sort((a, b) => Number(a.x.r === 3) - Number(b.x.r === 3)); for (const { x, n } of l) x.pon(q, n); return q; }
+  /** Las obras maestras que ya se pueden forjar. */
+  get obras(): Mejora[] { return OBRAS.filter((o) => (!o.clase || o.clase === this.clase) && !this.n(o.id) && o.de!.every((id) => this.n(id) > 0)); }
   /** Tres mejoras distintas que todavía entran. Las de tu clase salen el doble. */
   ofrecer(az: Azar, motivo: Motivo): Oferta {
     const pool = MEJORAS.filter((x) => (!x.clase || x.clase === this.clase) && (!x.candado || this.abiertas.has(x.id)) && this.n(x.id) < x.max), ops: Oferta['ops'] = [], P = PESO[motivo];
     while (ops.length < 3 && pool.length) {
-      const hay = ([0, 1, 2] as Rareza[]).map((r) => (pool.some((x) => x.r === r) ? P[r] + 0.01 : 0)); let t = az.sig() * (hay[0] + hay[1] + hay[2]), r = 0; while (r < 2 && (t -= hay[r]) > 0) r++; while (!hay[r]) r = (r + 1) % 3;
+      const hay = ([0, 1, 2] as const).map((r) => (pool.some((x) => x.r === r) ? P[r] + 0.01 : 0)); let t = az.sig() * (hay[0] + hay[1] + hay[2]), r = 0; while (r < 2 && (t -= hay[r]) > 0) r++; while (!hay[r]) r = (r + 1) % 3;
       const l = pool.filter((x) => x.r === r).flatMap((x) => (x.clase ? [x, x] : [x])), e = az.de(l); pool.splice(pool.indexOf(e), 1); ops.push({ id: e.id, costo: motivo === 'altar' ? PRECIO[e.r] : 0 });
     }
+    const o = this.obras; if (o.length) ops[Math.min(1, ops.length)] = { id: az.de(o).id, costo: motivo === 'altar' ? PRECIO[3] : 0 }; // una obra lista siempre ocupa el centro
     return { motivo, ops };
   }
 }

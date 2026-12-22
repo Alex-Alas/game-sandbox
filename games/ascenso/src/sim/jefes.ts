@@ -74,9 +74,9 @@ const campana: Mente = (e, g, dt) => {
     toque: () => ({ dura: 3 + F * 0.7, citas: cada(2 + F, 1, 1 - F * 0.1, toque) }),
     badajazo: () => { e.blanco = copia(j.pos); e.tiros = 0; return { dura: 0.9 + 2.9 * (1 + F) + 0.6, citas: [] }; },
     geiseres: () => ({ dura: 3.6, citas: cada(6 + F * 2, 0.2, 0.42 - F * 0.05, (i) => { columna(g, medio.y - 8, i % 2 ? 0.5 : 0, 2.8); }) }),
-    crias: () => ({ dura: 2.2, citas: [[0.2, () => { const l = g.lev.puestos[J.tramo].filter((p) => p.k === 'agua'); for (let i = 0; i < 1 + F; i++) if (g.enemigos.length < 6) g.nacer('anguila', g.az.de(l).p, J.tramo); }], [1, () => { abanico(g, e, 5, 0.15); }]] }),
+    crias: () => ({ dura: 2.2, citas: [[0.2, () => { const l = g.lev.puestos[J.tramo].filter((p) => p.k === 'agua'); for (let i = 0; i < 1 + F; i++) if (g.rivales.length < 6) g.nacer('anguila', g.az.de(l).p, J.tramo); }], [1, () => { abanico(g, e, 5, 0.15); }]] }),
     inmersion: () => { e.rojo = true; g.mareaFija = 1; g.ev('campana-arde', { p: e.centro }); return { dura: 1.7 + C.hundida + 1.6, citas: [[2.6, toque], [1.7 + C.hundida, () => { e.rojo = false; g.mareaFija = F === 1 ? 1 : null; g.mareaRitmo = g.mareaBase * (F > 1 ? 1.8 : 1); }]] }; },
-  }, (a) => (J.n % 3 === 2 ? a === 'inmersion' : a !== 'inmersion' && (a !== 'crias' || g.enemigos.length < 4)));
+  }, (a) => (J.n % 3 === 2 ? a === 'inmersion' : a !== 'inmersion' && (a !== 'crias' || g.rivales.length < 4)));
 };
 
 /** El Sol Partido: manecillas que barren y capas enteras que se encienden. Solo un piso es seguro, y cambia. */
@@ -100,9 +100,9 @@ export interface Final { fase: 0 | 1 | 2; tramo: number; t: number; n: number; d
 export function anochecer(g: Partida, dt: number): void {
   const F = g.final!, L = (x: number, y: number, z: number): V3 => lugar(g, F.tramo, x, y, z), j = g.jugador; F.t += dt;
   if (F.fase === 0) {
-    if (dist(j.pos, L(0, 13, 66)) > 24 || g.enemigos.length > 2) return; F.fase = 1; F.t = 0; F.dia = g.nacer('dia', L(0, 32, 68), F.tramo, 0, g.dif.vida); F.dia.jefe = true; for (const [x, y, z] of [[-15, 17, 54], [15, 21, 54], [0, 25, 76]]) g.nacer('nucleo', L(x, y, z), F.tramo, 0, g.dif.vida); g.sumarReloj(20); g.ev('dia', {}); return;
+    if (dist(j.pos, L(0, 13, 66)) > 24 || g.rivales.length > 2) return; F.fase = 1; F.t = 0; F.dia = g.nacer('dia', L(0, 32, 68), F.tramo, 0, g.dif.vida); F.dia.jefe = true; for (const [x, y, z] of [[-15, 17, 54], [15, 21, 54], [0, 25, 76]]) g.nacer('nucleo', L(x, y, z), F.tramo, 0, g.dif.vida); g.sumarReloj(20); g.ev('dia', {}); return;
   }
-  const nucleos = g.enemigos.filter((e) => e.k === 'nucleo').length; F.dia!.blanco = F.fase === 1 ? L(0, 32, 68) : L(0, 14.2, 60); if (F.fase === 1 && !nucleos) { F.fase = 2; F.t = 0; F.dia!.abierto = 999; g.ev('dia-cae', { p: F.dia!.centro }); }
+  const nucleos = g.enemigos.filter((e) => e.k === 'nucleo').length; F.dia!.traba += (nucleos / 3 - F.dia!.traba) * Math.min(1, dt * 7); F.dia!.blanco = F.fase === 1 ? L(0, 32, 68) : L(0, 14.2, 60); if (F.fase === 1 && !nucleos) { F.fase = 2; F.t = 0; F.dia!.abierto = 999; g.ev('dia-cae', { p: F.dia!.centro }); }
   const ritmo = F.fase === 1 ? 1.5 + nucleos * 0.35 : 2.2; if (F.t > ritmo) { F.t = 0; F.n++; if (F.n % 3 === 0 && F.dia!.vida > 0) abanico(g, F.dia!, 5, 0.14, 24, 12); else columna(g, L(0, -20, 0).y, F.n % 2 ? 0.45 : 0, 2.8, 1.1); }
 }
 const nucleo: Mente = (e, _g, dt) => { if (!e.arriba) { e.arriba = 1; e.blanco = copia(e.pos); } e.yaw += dt * 2; e.pos = suma(e.blanco, v3(0, Math.sin(e.t * 1.6 + e.id) * 0.8, 0)); };

@@ -6,16 +6,16 @@ import { cercaDe, enRiel, roza, type Riel } from './rieles.ts';
 import { adelante, copia, derecha, difAng, distH, largo, largoH, lim, mas, por, punto, resta, unidadH, v3, type V3 } from './vec.ts';
 
 /** Lo que manda el jugador en un paso. Los botones van sostenidos; la simulación detecta los pulsos. */
-export interface Entrada { mx: number; mz: number; yaw: number; pitch: number; salto: boolean; slide: boolean; fuego: boolean; alt: boolean; especial: boolean; impulso: boolean; final: boolean }
-export const BOTONES = ['salto', 'slide', 'fuego', 'alt', 'especial', 'impulso', 'final'] as const;
+export interface Entrada { mx: number; mz: number; yaw: number; pitch: number; salto: boolean; slide: boolean; fuego: boolean; alt: boolean; especial: boolean; impulso: boolean; patada: boolean; final: boolean }
+export const BOTONES = ['salto', 'slide', 'fuego', 'alt', 'especial', 'impulso', 'patada', 'final'] as const;
 export type Boton = (typeof BOTONES)[number];
-export const quieto = (): Entrada => ({ mx: 0, mz: 0, yaw: 0, pitch: 0, salto: false, slide: false, fuego: false, alt: false, especial: false, impulso: false, final: false });
+export const quieto = (): Entrada => ({ mx: 0, mz: 0, yaw: 0, pitch: 0, salto: false, slide: false, fuego: false, alt: false, especial: false, impulso: false, patada: false, final: false });
 
 /** Números que tocan las mejoras. El núcleo nunca lee mejoras: solo esto. Los que valen 1 multiplican; los que valen 0 suman o encienden algo. */
 export const modsBase = () => ({
   velocidad: 1, salto: 1, dano: 1, cadencia: 1, cura: 1, radio: 1, reloj: 1, estilo: 1, gravedad: 1, saltosAereos: 1, cargas: 0, vidaMax: 0, curaBaja: 0, aguanteAire: 0, slide: 0, pared: 0,
   critico: 0, verdugo: 0, meteoro: 0, estela: 0, rayo: 0, brasa: 0, altura: 0, vertigo: 0, frenesi: 0, escudo: 0, ladron: 0, detona: 0, vidas: 0,
-  gancho: 0, desvio: 0, latigazo: 0, embiste: 0, espejo: 0, onda: 0, empuje: 0, planeo: 0, culata: 0, colchon: 0, guia: 0, racimo: 0, disco: 0, rebotes: 0, pinball: 0, eslabon: 0, remolino: 0, orbita: 0, hebra: 0, hilo: 0, corte: 0, nudo: 0, telar: 0, honda: 0, puntada: 0, riel: 0, agua: 0, chispero: 0, descarrile: 0, quiebre: 0, olla: 0, pleamar: 0,
+  gancho: 0, desvio: 0, latigazo: 0, embiste: 0, espejo: 0, onda: 0, empuje: 0, planeo: 0, culata: 0, colchon: 0, guia: 0, racimo: 0, disco: 0, rebotes: 0, pinball: 0, eslabon: 0, remolino: 0, orbita: 0, hebra: 0, hilo: 0, corte: 0, nudo: 0, telar: 0, honda: 0, puntada: 0, riel: 0, agua: 0, chispero: 0, descarrile: 0, quiebre: 0, olla: 0, pleamar: 0, patada: 0, bolos: 0, suela: 0, tormenta: 0, cometa: 0, derrumbe: 0, dorada: 0, guadana: 0, avispero: 0, planetario: 0,
 });
 export type Mods = ReturnType<typeof modsBase>;
 
@@ -37,8 +37,9 @@ export class Jugador {
   /** Las aguas a mano (también las pone la partida), cuánto tapan los pies y si va deslizándose por encima. */
   aguas: Agua[] = []; hondo = 0; surca = false; private corria = false;
   mods = modsBase(); /** Prisa pasajera (frenesí). */ prisa = 1; /** Velocidad de la última caída contra el piso, para quien la quiera usar. */ choque = 0;
+  /** Pisotón en curso: a qué altura empezó. */ pisoton: { y: number } | null = null; /** Metros del que acaba de terminar, y hace cuánto. */ cayo = 0; tPiso = 9; private altoPiso = 0;
   /** Pulsos sin consumir y estado anterior de cada botón. */
-  pulso: Record<Boton, boolean> = { salto: false, slide: false, fuego: false, alt: false, especial: false, impulso: false, final: false };
+  pulso: Record<Boton, boolean> = { salto: false, slide: false, fuego: false, alt: false, especial: false, impulso: false, patada: false, final: false };
   private previo = { ...this.pulso };
   tBuffer = 9; tCoyote = 9; private tSlide = 9; private tPared = 9; private tImpulso = 9; tAire = 0;
   private ultimaPared: V3 | null = null; private repetidas = 0;
@@ -65,7 +66,7 @@ export class Jugador {
 
   /** Un paso de movimiento libre. `planeo` es el modificador de caída de la clase; null si no planea. */
   tick(m: Mundo, e: Entrada, dt: number, ev: Suceso, planeo: { caida: number; giro: number; empuje: number } | null = null): void {
-    this.tBuffer += dt; this.tSlide += dt; this.tPared += dt; this.tImpulso += dt; this.tRiel += dt; this.topo = Math.max(0, this.topo - dt);
+    this.tBuffer += dt; this.tSlide += dt; this.tPared += dt; this.tImpulso += dt; this.tRiel += dt; this.tPiso += dt; if (this.riel || this.trepa || this.impulso || this.pared || this.hondo > 0) this.pisoton = null; this.topo = Math.max(0, this.topo - dt);
     if (this.enSuelo || this.riel) { this.tCoyote = 0; this.tAire = 0; } else { this.tCoyote += dt; this.tAire += dt; }
     this.aguante = Math.min(this.cargas, this.aguante + dt / (this.enSuelo || this.pared || this.riel ? N.aguante.recargaSuelo : N.aguante.recargaAire / (1 + this.mods.aguanteAire)));
     const f = adelante(this.yaw), r = derecha(this.yaw); let w = v3(f.x * e.mz + r.x * e.mx, 0, f.z * e.mz + r.z * e.mx); const lw = largoH(w); if (lw > 1) w = por(w, 1 / lw); this.deseo = w;
@@ -78,6 +79,8 @@ export class Jugador {
     if (this.mojar(m, e, w, dt, ev)) return;
     this.saltar(m, w, ev);
     this.altura(m, e.slide);
+    const baja = this.toma('slide'); // en el aire y con altura, agacharse es caer de golpe; cerca del piso sigue preparando el deslizamiento
+    if (baja && !planeo && !this.enSuelo && !this.pared && !this.pisoton && this.tAire > 0.12 && !m.rayo(v3(this.pos.x, this.pos.y + 0.1, this.pos.z), v3(0, -1, 0), N.pisoton.minimo)) { const h = m.rayo(this.pos, v3(0, -1, 0), N.pisoton.alcance); if (h && h.n.y > N.cuerpo.pisoMinY) { this.pisoton = { y: this.pos.y }; ev('pisa', { p: copia(this.pos) }); } }
     if (this.enSuelo) this.suelo(w, e.slide, dt, ev);
     else { if (this.pared) this.correrPared(m, w, dt, ev); else this.buscarPared(m, w, e.mz, ev); if (!this.pared) this.aire(w, dt, planeo); }
     this.avanzar(m, dt, ev); if (this.buscarRiel(e.slide, ev)) return;
@@ -93,7 +96,7 @@ export class Jugador {
     if (this.tBuffer > N.salto.buffer) return;
     if (this.enSuelo || this.tCoyote < N.salto.coyote) {
       this.tBuffer = 9; this.tCoyote = 9; const s = Math.max(0, this.vel.y) * N.salto.conservaSubida;
-      this.vel.y = N.salto.fuerza * this.mods.salto + s; this.enSuelo = false; this.slide = false; ev('salto', { p: copia(this.pos) }); return;
+      const bota = this.tPiso < N.pisoton.ventana ? Math.min(N.pisoton.rebote, this.altoPiso * 0.55) * (this.mods.cometa ? 1.4 : 1) : 0; this.vel.y = N.salto.fuerza * this.mods.salto + s + bota; this.tPiso = 9; this.enSuelo = false; this.slide = false; ev(bota > 1.5 ? 'bota' : 'salto', { p: copia(this.pos) }); return;
     }
     const c = this.pared ? { n: this.pared.n } : this.paredCerca(m, N.pared.alcanceSalto);
     if (c && (this.pared || this.tPared > 0.12)) {
@@ -106,7 +109,7 @@ export class Jugador {
     }
     if (this.saltosAire < this.mods.saltosAereos && this.aguante >= 1) {
       this.tBuffer = 9; this.aguante -= 1; this.saltosAire++;
-      this.vel.y = Math.max(this.vel.y * 0.35, 0) + N.salto.aereo * this.mods.salto;
+      this.pisoton = null; this.vel.y = Math.max(this.vel.y * 0.35, 0) + N.salto.aereo * this.mods.salto;
       if (largoH(w) > 0.2) { // el salto en el aire permite cambiar de rumbo sin perder rapidez
         const v = this.rapidez, d = unidadH(w), a = Math.atan2(this.vel.x, this.vel.z), g = difAng(Math.atan2(d.x, d.z), a), n = a + g * N.salto.aereoGiro, s = Math.max(v, N.salto.aereoMinH * largoH(w));
         this.vel.x = Math.sin(n) * s; this.vel.z = Math.cos(n) * s;
@@ -146,7 +149,7 @@ export class Jugador {
       if (planeo && largoH(h) < tope * 1.6) h = mas(h, d, planeo.empuje * dt);
     }
     let y = this.vel.y - A.gravedad * this.mods.gravedad * dt; if (planeo && y < -planeo.caida) y = Math.min(-planeo.caida, this.vel.y + 40 * dt);
-    this.vel = v3(h.x, Math.max(y, -A.caidaMax), h.z);
+    this.vel = v3(h.x, this.pisoton ? -N.pisoton.velocidad : Math.max(y, -A.caidaMax), h.z);
     const l = largo(this.vel); if (l > A.topeTotal) this.vel = por(this.vel, A.topeTotal / l);
   }
 
@@ -282,12 +285,12 @@ export class Jugador {
     }
     if (this.empujado) piso = undefined;
     if (piso) {
-      if (!era) { this.choque = -va.y; if (va.y < -3) { this.topo = Math.min(1, -va.y / 25); ev('aterriza', { v: -va.y, p: copia(this.pos) }); } this.vel = mas(va, piso.n, -Math.min(0, punto(va, piso.n))); if (piso.n.y > 0.985) this.vel.y = 0; }
+      if (!era) { this.choque = -va.y; if (this.pisoton) { this.cayo = this.altoPiso = Math.max(0.5, this.pisoton.y - this.pos.y); this.tPiso = 0; this.pisoton = null; } if (va.y < -3) { this.topo = Math.min(1, -va.y / 25); ev('aterriza', { v: -va.y, p: copia(this.pos) }); } this.vel = mas(va, piso.n, -Math.min(0, punto(va, piso.n))); if (piso.n.y > 0.985) this.vel.y = 0; }
       this.enSuelo = true; this.nSuelo = piso.n; this.pisado = piso.s; this.saltosAire = 0; this.pared = null; this.repetidas = 0; this.ultimaPared = null;
     } else { this.enSuelo = false; if (era) this.slide = false; }
   }
   /** Lanza al jugador (explosiones, rebotes): suelta suelo y pared. */
-  lanzar(v: V3): void { this.vel = v; this.enSuelo = false; this.pared = null; this.impulso = null; this.trepa = null; this.riel = null; this.tCoyote = 9; }
+  lanzar(v: V3): void { this.vel = v; this.enSuelo = false; this.pared = null; this.impulso = null; this.trepa = null; this.riel = null; this.pisoton = null; this.tCoyote = 9; }
 }
 
 function girarHacia(h: V3, d: V3, tope: number): V3 {

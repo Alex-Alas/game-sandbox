@@ -4,7 +4,7 @@ import { N } from './sim/numeros.ts';
 import { quieto, type Entrada } from './sim/jugador.ts';
 
 /** Segundas teclas que siempre valen, mientras nadie las haya usado para otra cosa. */
-const TAMBIEN: Record<string, Accion> = { ArrowUp: 'adelante', ArrowDown: 'atras', ArrowLeft: 'izquierda', ArrowRight: 'derecha', KeyC: 'slide', Mouse3: 'impulso', Mouse4: 'impulso' };
+const TAMBIEN: Record<string, Accion> = { ArrowUp: 'adelante', ArrowDown: 'atras', ArrowLeft: 'izquierda', ArrowRight: 'derecha', KeyC: 'slide', Mouse1: 'patada', Mouse3: 'impulso', Mouse4: 'patada' };
 const NOMBRES: Record<string, string> = { Space: '⎵', ShiftLeft: '⇧', ShiftRight: '⇧', Mouse0: 'M1', Mouse2: 'M2', Mouse1: 'M3', Mouse3: 'M4', Mouse4: 'M5', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', AltLeft: 'Alt', CapsLock: '⇪', Enter: '⏎' };
 export const nombreTecla = (c: string): string => NOMBRES[c] ?? c.replace(/^Key|^Digit/, '').replace(/^Numpad/, 'N');
 export class Mando {
@@ -23,5 +23,5 @@ export class Mando {
   tomar(): void { this.activo = true; this.alMover = null; this.limpiar(); if (!this.tomado) void Promise.resolve(this.el.requestPointerLock()).catch(() => {}); }
   soltar(): void { this.activo = false; this.alMover = null; this.abajo.clear(); if (document.pointerLockElement) document.exitPointerLock(); }
   /** La entrada de este paso. Un toque más corto que un cuadro igual cuenta una vez. */
-  leer(): Entrada { const e = quieto(), on = (k: Accion): boolean => this.abajo.has(k) || this.tocado.has(k); e.mz = Number(on('adelante')) - Number(on('atras')); e.mx = Number(on('derecha')) - Number(on('izquierda')); for (const b of ['salto', 'slide', 'fuego', 'alt', 'especial', 'impulso', 'final'] as const) e[b] = on(b); e.yaw = this.yaw; e.pitch = this.pitch; this.tocado.clear(); return e; }
+  leer(): Entrada { const e = quieto(), on = (k: Accion): boolean => this.abajo.has(k) || this.tocado.has(k); e.mz = Number(on('adelante')) - Number(on('atras')); e.mx = Number(on('derecha')) - Number(on('izquierda')); for (const b of ['salto', 'slide', 'fuego', 'alt', 'especial', 'impulso', 'patada', 'final'] as const) e[b] = on(b); e.yaw = this.yaw; e.pitch = this.pitch; this.tocado.clear(); return e; }
 }

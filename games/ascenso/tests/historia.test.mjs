@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { APUNTES, DE_JEFE, FINAL, HERRAMIENTAS, HOJAS, OFICIO, PROLOGO, REGION, TITULO_FIN, cierre, hojaNueva } from '../src/historia.ts';
+import { APUNTES, FINAL, HERRAMIENTAS, HOJAS, OFICIO, PROLOGO, TITULO_FIN, cierre, hojaNueva } from '../src/historia.ts';
 import { leer, nuevo } from '../src/progreso.ts';
 import { suelto } from '../src/sim/castillo.ts';
 import { CLASES } from '../src/sim/clases.ts';
@@ -9,9 +9,9 @@ import { Partida } from '../src/sim/partida.ts';
 import { v3 } from '../src/sim/vec.ts';
 
 const ENEMIGOS = ['enjambre', 'tirador', 'guardian', 'vigia', 'plomada', 'zarza', 'arpia', 'mortero', 'anguila', 'rondana', 'fraguador', 'veleta', 'campana', 'astro', 'nucleo', 'dia'];
-test('todo lo que se enfrenta tiene su entrada, y cada clase, región y jefe su línea', () => {
+test('todo lo que se enfrenta tiene su entrada, y cada clase su línea', () => {
   assert.deepEqual(HERRAMIENTAS.map((h) => h.k).sort(), [...ENEMIGOS].sort()); for (const k of ENEMIGOS) assert.ok(N[k], k); assert.equal(new Set(HERRAMIENTAS.map((h) => h.nombre)).size, HERRAMIENTAS.length);
-  for (const c of CLASES) for (const k of ['nombre', 'el', 'puso', 'frase', 'historia', 'final']) assert.ok(OFICIO[c][k].length > 1, `${c} ${k}`); assert.equal(new Set(CLASES.map((c) => OFICIO[c].puso)).size, 4); for (const r of ['fragua', 'viento', 'temple', 'filo']) assert.ok(REGION[r]); for (const j of ['fraguador', 'veleta', 'campana', 'astro']) assert.ok(DE_JEFE[j]); assert.ok(PROLOGO.length && FINAL.length);
+  for (const c of CLASES) for (const k of ['nombre', 'el', 'puso', 'frase', 'historia', 'final']) assert.ok(OFICIO[c][k].length > 1, `${c} ${k}`); assert.equal(new Set(CLASES.map((c) => OFICIO[c].puso)).size, 4); assert.ok(PROLOGO.length && FINAL.length);
 });
 test('las hojas salen en orden y se terminan', () => { const q = []; for (let i = 0; i < HOJAS.length; i++) { const h = hojaNueva(q); assert.equal(h, `hoja${i + 1}`); assert.ok(APUNTES.has(h)); q.push(h); } assert.equal(hojaNueva(q), null); assert.equal(hojaNueva(['hoja2']), 'hoja1'); });
 test('cada final se cuenta distinto', () => { assert.equal(new Set(Object.values(TITULO_FIN)).size, 3); assert.equal(new Set(CLASES.map((c) => cierre('gano', c, false))).size, 4); for (let n = 0; n < 7; n++) assert.ok(cierre('murio', 'cazador', false, n)); assert.notEqual(cierre('tiempo', 'cazador', true), cierre('tiempo', 'cazador', false)); });
