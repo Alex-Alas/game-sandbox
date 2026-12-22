@@ -44,6 +44,8 @@ export class Efectos {
   chispas(p: V3, dir: V3, n: number, h: number, vel = 9, abre = 0.7, s = 0.5, k = 1.6, g = 14, dura = 0.35): void {
     for (let i = 0; i < n; i++) { const r = (): number => Math.random() - 0.5, d = unidad(v3(dir.x + r() * 2 * abre, dir.y + r() * 2 * abre, dir.z + r() * 2 * abre)), e = vel * (0.4 + Math.random()), j = this.ast.length < MAX ? this.ast.push(null as never) - 1 : Math.floor(Math.random() * MAX); this.ast[j] = { p: new Vector3(p.x, p.y, p.z), v: new Vector3(d.x * e, d.y * e, d.z * e), t: 0, dura: dura * (0.6 + Math.random() * 0.8), s: s * (0.5 + Math.random()), q: new Quaternion(), w: new Vector3(r(), r(), r()).multiplyScalar(12), g, y: this.piso }; this.inst.setColorAt(j, new Color(h).multiplyScalar(k)); } this.inst.instanceColor!.needsUpdate = true;
   }
+  /** Pone lejos, por un instante, un ejemplar de cada efecto con sombreador propio: así se compilan antes de jugar. */
+  ensayar(): void { const p = v3(0, -4000, 0); this.explosion(p, 0.1); this.bocanada(p, 0.1, P.vapor); this.anillo(p, 0.1, P.paja, 0.2); const z = this.nuevaZona(), f = new Figura('enjambre', false).raiz; for (const o of [z, f]) { o.position.y = -4000; this.fugaz(o, 0.2, () => {}); } }
   /** Una onda en el agua, que crece sola en el sombreador. */
   onda(p: V3, k: number): void { U.uOndas.value[this.io++ % 6].set(p.x, p.z, U.uT.value, k); }
   /** Bocanada de vapor o de polvo: crece, sube y se deshace a jirones recortados. */

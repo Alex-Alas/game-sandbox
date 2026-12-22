@@ -28,6 +28,8 @@ export class Revelado {
   /** Tamaño en píxeles reales. */
   medir(w: number, h: number): void { w = Math.max(1, Math.floor(w)); h = Math.max(1, Math.floor(h)); this.mundo.setSize(w, h); this.luz.forEach((l, i) => { l.setSize(Math.max(1, w >> (i < 2 ? 2 : 4)), Math.max(1, h >> (i < 2 ? 2 : 4))); }); }
   private pinta(m: ShaderMaterial, a: WebGLRenderTarget | null, t?: Texture, x = 0, y = 0): void { if (t) { m.uniforms.t.value = t; (m.uniforms.p.value as Vector2).set(x, y); } this.tri.material = m; this.r.setRenderTarget(a); this.r.render(this.escena, this.cam); }
+  /** Compila de antemano todo lo que hay en una escena, para que nada tironee al aparecer. */
+  compilar(escena: Scene, cam: PerspectiveCamera): void { this.r.setRenderTarget(this.mundo); this.r.compile(escena, cam); this.r.setRenderTarget(null); }
   dibujar(escena: Scene, cam: PerspectiveCamera, arma: { escena: Scene; camara: PerspectiveCamera } | null): void {
     const r = this.r, [a, b, c, d] = this.luz; r.autoClear = false; r.setRenderTarget(this.mundo); r.clear(); r.render(escena, cam); if (arma) { r.clearDepth(); r.render(arma.escena, arma.camara); }
     if (this.resplandor) {

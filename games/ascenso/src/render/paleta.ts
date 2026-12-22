@@ -12,6 +12,6 @@ export const css = (h: number): string => `#${h.toString(16).padStart(6, '0')}`;
 export const AIRE = {
   fragua: { piedra: 0x6a6280, piso: 0x5f5876, ambiente: 0x84779a, rebote: 0xb0805f, cenit: 0xc79a5e, horizonte: 0x2c2338, niebla: 0x43324a, fuerza: 1.34 },
   viento: { piedra: 0x5b6890, piso: 0x586284, ambiente: 0x9095ab, rebote: 0x6c6a78, cenit: 0xe2cf96, horizonte: 0x46527a, niebla: 0x5d6a92, fuerza: 1.12 },
-  temple: { piedra: 0x4f6e80, piso: 0x476474, ambiente: 0x86a4aa, rebote: 0x5f9488, cenit: 0xdccf97, horizonte: 0x1f4560, niebla: 0x4a7484, fuerza: 1.16 },
+  temple: { piedra: 0x4a6388, piso: 0x546478, ambiente: 0x8d9fb6, rebote: 0x5f8f98, cenit: 0xdccf97, horizonte: 0x1f4560, niebla: 0x4a6d88, fuerza: 1.16 },
   filo: { piedra: 0x514868, piso: 0x4b4365, ambiente: 0x776a96, rebote: 0x86607a, cenit: 0xf0a860, horizonte: 0x4d2f55, niebla: 0x6a4358, fuerza: 1.2 },
 } as const;
