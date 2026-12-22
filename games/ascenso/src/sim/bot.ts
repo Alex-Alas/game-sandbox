@@ -1,0 +1,68 @@
+// Un bot sencillo que juega con la misma Entrada que una persona: sigue la ruta de cada tramo con el kit común
+// (correr, saltar, saltar en el aire, trepar) y, si hay enemigos, pelea con lo básico de su clase.
+import { quieto, type Entrada } from './jugador.ts';
+import { N } from './numeros.ts';
+import type { Hito } from './obra.ts';
+import type { Partida } from './partida.ts';
+import { anguloDe, aSegmento, dentro, prensaEn } from './peligros.ts';
+import { adelante, derecha, dist, distH, largoH, lim, mas, punto, resta, unidadH, v3, type V3 } from './vec.ts';
+
+interface Paso extends Hito { tramo: number }
+export class Bot {
+  lista: Paso[] = []; k = 0; private atascado = 0; private mejor = 1e9; private espera = 0; private sentido = 1; private previo = { salto: false, fuego: false }; private reloj = 0;
+  /** `rama` elige el lado en cada bifurcación. */
+  constructor(g: Partida, rama: (paso: number) => number = () => 0) {
+    let lado = 0; for (const [n, ids] of g.castillo.pasos.entries()) {
+      if (ids.length > 1) lado = rama(n) % 2; const c = g.castillo.tramos[ids[ids.length > 1 ? lado : 0]], rs = g.lev.rutas[c.i];
+      if (c.id === 'horqueta') lado = rama(n + 1) % 2; const fin = this.lista.at(-1)?.p; const r = rs.length === 1 ? rs[0] : c.id === 'horqueta' ? rs[lado] : fin ? rs.slice().sort((a, b) => dist(a[0].p, fin) - dist(b[0].p, fin))[0] : rs[0];
+      for (const h of r) this.lista.push({ ...h, tramo: c.i });
+    }
+  }
+  get listo(): boolean { return this.k >= this.lista.length; }
+
+  piensa(g: Partida): Entrada {
+    const e = quieto(), j = g.jugador, p = j.pos; e.yaw = j.yaw; e.pitch = 0; this.reloj++; if (g.fin) return e;
+    const cerrado = g.director.encuentro?.cierre ? g.director.encuentro.tramo : -1;
+    // avanzar por la lista
+    for (let n = 0; n < 3; n++) { const h = this.lista[this.k]; if (!h) break; const llega = distH(h.p, p) < (j.enSuelo ? 1.5 : 1.1) && Math.abs(h.p.y - p.y) < 1.7 && (j.enSuelo || h.p.y < p.y + 0.3); if (!llega && !(j.empujado && distH(h.p, p) < 2.6 && (this.lista[this.k + 1]?.p.y ?? 0) > h.p.y + 4)) break; const sig = this.k + this.sentido; if (cerrado >= 0 && (this.lista[sig]?.tramo !== cerrado || this.lista[sig + this.sentido]?.tramo !== cerrado)) { this.sentido = -this.sentido; break; } this.k = Math.max(0, sig); this.mejor = 1e9; this.atascado = 0; this.espera = 0; if (cerrado < 0) this.sentido = 1; }
+    if (cerrado < 0) this.sentido = 1;
+    const h = this.lista[this.k] ?? this.lista[this.lista.length - 1], dh = distH(h.p, p), total = dist(h.p, p); if (total < this.mejor - 0.4) { this.mejor = total; this.atascado = 0; } else this.atascado += 1 / 120;
+    if (this.atascado > 2.6 && j.enSuelo) { // se cayó o se trabó: retomar en el hito a mano más avanzado
+      let n = -1, md = 1e9; for (let i = Math.max(0, this.k - 14); i < Math.min(this.lista.length, this.k + 3); i++) { const q = this.lista[i].p, d = distH(q, p) + Math.abs(q.y - p.y) * 4 - (i - this.k) * 0.3 + (i === this.k ? 4 : 0); if (d < md) { md = d; n = i; } } this.k = n; this.mejor = 1e9; this.atascado = 0;
+    }
+    let meta = this.lista[this.k]?.p ?? h.p; const T = meta;
+    const col = g.lev.porTramo[g.tramo].find((q) => q.t === 'viento' && q.dir.y > 0.5 && q.vel > 0 && dentro(q.caja, v3(p.x, Math.max(p.y + 0.6, q.caja.min.y + 0.1), p.z)) && p.y > q.caja.min.y - 1.5);
+    if (col && col.t === 'viento' && T.y > p.y + 0.25 && T.y - p.y > (j.empujado ? 0 : 3.2)) meta = v3((col.caja.min.x + col.caja.max.x) / 2, T.y, (col.caja.min.z + col.caja.max.z) / 2);
+    const d = resta(meta, p), u = unidadH(d), D = largoH(d); let w = v3(u.x, 0, u.z), salta = false;
+    e.yaw = D > 0.3 ? Math.atan2(u.x, u.z) : j.yaw;
+    if (j.enSuelo) {
+      const v = Math.max(3, j.rapidez), borde = mas(p, u, Math.min(D, 0.35 + v * 0.05)), abajo = g.mundo.rayo(v3(borde.x, p.y + 1.2, borde.z), v3(0, -1, 0), 2.4), frente = g.mundo.rayo(v3(p.x, p.y + 0.6, p.z), u, 1.2 + v * 0.05);
+      if (!abajo && !(T.y < p.y - 3.5)) salta = true; else if (frente && Math.abs(frente.n.y) < 0.5 && T.y > p.y + 0.4) salta = true; else if (T.y - p.y > 1 && D < 5.2 && abajo && abajo.p.y < p.y + 0.12) salta = true;
+      if (salta && j.aguante < 1 && this.atascado < 4 && (T.y - p.y > 1.3 || D > 5.5)) { salta = false; if (!abajo || D < 5) w = v3(); } // juntar aguante antes de un salto doble
+      if (this.peligroso(g, p, T, u)) { this.espera += 1 / 120; if (this.espera < 7) { w = v3(); salta = false; } }
+      if (this.atascado > 1.2 && this.reloj % 60 < 3) salta = true;
+    } else if (!j.empujado || T.y < p.y) {
+      const G = N.aire.gravedad, vy = j.vel.y, dy = T.y - p.y, disc = vy * vy - 2 * G * dy, t = disc > 0 ? (vy + Math.sqrt(disc)) / G : 0.25, quiere = lim(D / Math.max(t, 0.12), 0, 18), dif = v3(u.x * quiere - j.vel.x, 0, u.z * quiere - j.vel.z), l = largoH(dif); w = l > 0.6 ? unidadH(dif) : v3();
+      const tl = Math.max(0, D - 1.4) / Math.max(5, Math.min(12, punto(j.vel, u))), y = p.y + vy * tl - 0.5 * G * tl * tl; if (vy < 1.2 && y < T.y - 0.15 && T.y > p.y - 12) salta = true;
+      const cara = g.mundo.rayo(v3(p.x, p.y + 0.9, p.z), u, 0.9); if (cara && Math.abs(cara.n.y) < 0.4 && T.y > p.y) w = u; // empujar contra el borde para trepar
+    }
+    this.pelear(g, e, cerrado >= 0);
+    const f = adelante(e.yaw), r = derecha(e.yaw); e.mz = lim(punto(w, f), -1, 1); e.mx = lim(punto(w, r), -1, 1);
+    e.salto = salta && !this.previo.salto; this.previo.salto = e.salto; return e;
+  }
+  private peligroso(g: Partida, p: V3, T: V3, u: V3): boolean {
+    for (const q of g.lev.porTramo[g.tramo]) {
+      if (q.t === 'prensa') { const dx = Math.abs(p.x - q.c.x) - q.h.x, dz = Math.abs(p.z - q.c.z) - q.h.z, afuera = Math.max(dx, dz); if (afuera < 0.6 || afuera > 5 || p.y > q.c.y + 2 || p.y < q.c.y - 3) continue; const cruza = aSegmento(v3(q.c.x, p.y, q.c.z), p, v3(T.x, p.y, T.z)).d < Math.max(q.h.x, q.h.z) * 0.95 && punto(resta(q.c, p), u) > 0; if (!cruza) continue; const a = (afuera - 0.4) / 9.6, b = a + (2 * Math.min(q.h.x, q.h.z) + 1.4) / 8; for (let t = a; t <= b; t += 0.05) { const s = prensaEn(g.t + t, q.periodo, q.fase, q.recorrido); if (s.baja || s.y < 2.1) return true; } }
+      else if (q.t === 'cuchilla' && q.vaiven) { const l = punto(resta(q.c, p), u); if (l < 1 || l > 5 || Math.abs(p.y - q.c.y) > q.largo + 2) continue; const a = l / 9.6; for (let t = a - 0.2; t <= a + 0.25; t += 0.05) { const s = anguloDe(g.t + t, q.vel, q.fase, q.vaiven), punta = mas(mas(q.c, q.u, Math.sin(s) * q.largo), q.w, Math.cos(s) * q.largo), x = mas(p, u, l); if (aSegmento(v3(x.x, p.y + 0.9, x.z), q.c, punta).d < 1.5) return true; } }
+    }
+    return false;
+  }
+  private pelear(g: Partida, e: Entrada, cerrado: boolean): void {
+    const j = g.jugador, o = j.ojo, ens = g.enemigos.filter((x) => x.estado !== 'nace' && dist(x.centro, o) < 45 && g.mundo.libre(o, x.centro)).sort((a, b) => dist(a.pos, j.pos) - dist(b.pos, j.pos)), en = ens[0]; if (!en) return;
+    const l = dist(en.centro, o); if (!cerrado && l > 16) return; const pulso = this.reloj % 24 < 12, T = resta(mas(en.centro, en.vel, g.clase.id === 'cazador' ? 0 : l / 40), o), id = g.clase.id;
+    e.yaw = Math.atan2(T.x, T.z); e.pitch = Math.atan2(T.y, largoH(T));
+    if (id === 'cazador') { e.fuego = l < 7 && pulso; e.impulso = l > 4 && l < 22 && this.reloj % 50 < 6 && !en.cubre(j.pos); e.alt = g.bolas.some((b) => b.de === 'enemigo' && dist(b.pos, o) < 5) && pulso; e.final = ens.length >= 3 && pulso; }
+    else if (id === 'artillera') { if (l > 5) e.pitch -= en.k === 'vigia' ? 0 : 0.6 / l; e.fuego = l > 3.5; e.alt = l < 9 && pulso; e.final = ens.length >= 3 && pulso; }
+    else { e.fuego = pulso && l < 28; e.final = ens.length >= 3 && pulso; }
+  }
+}
