@@ -11,7 +11,7 @@ Completo de punta a punta: título → clase, arma, modo, dificultad y juramento
 - `obra.ts`, `tramos.ts`, `temple.ts` y `pruebas.ts`: piezas, tramos, los de EL TEMPLE y las salas selladas. `castillo.ts`: `generar(semilla)`, `infinito(semilla)`, `brotar`, `podar` y `levantar`.
 - `enemigos.ts` (los cuatro básicos), `mentes.ts` (plomada, zarza, arpía, mortero, anguila y rondana), `jefes.ts` (Fraguador, Veleta, Campana, Sol Partido y el final), `zonas.ts` (ataques avisados), `director.ts`, `peligros.ts`.
 - `juramentos.ts`: las siete reglas y `diario(fecha)`. `sellos.ts`: puertas selladas y sus pruebas.
-- `mejoras.ts`: 61 mejoras, tres rarezas, ofertas y modificadores. `estilo.ts`: rango y pureza. `bot.ts`: el que juega solo.
+- `mejoras.ts`: 61 mejoras, tres rarezas, ofertas y modificadores. `estilo.ts`: rango, pureza, flujo (sube con `MOVIMIENTOS` distintos; da daño, velocidad y sostiene el rango) y combos (baja justo después de un movimiento). `bot.ts`: el que juega solo.
 
 `src/progreso.ts`: guardado versionado (v3), desbloqueos y racha del día. `src/entrada.ts`: teclado y ratón remapeables. `src/sonido.ts`: efectos y música por capas. `src/render/`: `moldes.ts` y `figuras.ts` (enemigos), `castillo3d.ts`, `efectos.ts`, `armas.ts`, `materiales.ts`, `escena.ts`, `revelado.ts`, `decorado.ts`, `piezas.ts` y `aire.ts`. `src/ui/`: HUD, menús, mapa, iconos, lecciones y panel. `src/main.ts`: flujo y `window.__ascenso`.
 
@@ -48,10 +48,10 @@ Con 16 castillos, dos o tres victorias de diferencia son ruido. En el infinito c
 ## Fallas conocidas
 
 - La duración por victoria no está comprobada con una persona: los bots tardan menos porque no dudan ni se pierden.
-- El equilibrio salió de bots. Última medición en ACERO, 12 castillos: Cazador 10/12 en 18,6 min, Hilandera 7/12 en 13,4 min. El Cazador sigue cayendo mucho en el salón colgante (23 caídas) y el acueducto (16).
-- En gráfica integrada (Intel UHD) a 1280×720, con el bot: de 52 a 60 cuadros por segundo con la resolución al 88 %; la arena de EL TEMPLE ronda los 50 al 76 %. Hay cuadros sueltos de 50 a 130 ms. La primera carga, con la caché vacía, toma unos 7 s, casi todo compilar shaders.
+- El equilibrio salió de bots. Última medición en ACERO: Cazador 17/24, Hilandera 18/24, Artillera 15/24, Péndulo 23/60 (16/60 antes de subirle el daño del disco). El Péndulo sigue siendo la clase más débil y EL FRAGUADOR corta un tercio de sus partidas. Con 24 partidas el azar mueve varias victorias: para decidir un ajuste hacen falta 60. El Cazador sigue cayendo cerca de una vez por partida en el salón colgante. Castillo del día: 2/7.
+- En gráfica integrada (Intel UHD) a 1280×720, con el bot: 57 a 60 cuadros por segundo, al 100 % de resolución en salas y al 88 % en la arena de EL TEMPLE. Hay cuadros sueltos de 50 a 150 ms. El MSAA ×4 costaba un tercio del cuadro: si el equipo no llega, `adaptar` lo cambia primero por el suavizado del paso final (`Revelado.muestras`) y recién después baja la resolución. La primera carga toma de 7 a 8 s.
 - `ir()` seguido de `bot()` no sirve para juzgar un tramo: el bot arranca apuntando al principio del castillo y empuja la pared.
-- Juramentos y castillo del día: 12 partidas enteras de bots terminaron sin trabarse, pero el Cazador solo ganó 1 de 7 castillos del día.
+- Juramentos y castillo del día: las partidas enteras de bots terminaron sin trabarse.
 - La racha usa el reloj del equipo: cambiar la fecha la altera.
 - Sin gamepad ni controles táctiles.
 

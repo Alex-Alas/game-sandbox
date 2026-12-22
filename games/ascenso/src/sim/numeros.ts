@@ -28,7 +28,7 @@ export const N = {
   aguja: { velocidad: 88, espera: 0.115, dano: 14, radio: 0.4, dura: 0.7 },
   hebra: { max: 5, dura: 7, alcance: 42, espera: 0.7, vel: 26, tiempo: 0.75, choque: 26, porHebra: 13, jefe: 13, nudo: 32 },
   hilo: { alcance: 84, max: 2, espera: 0.45, sostiene: 0.24, dura: 9, dano: 34, cadencia: 0.5, tensa: 0.65, honda: 18, suma: 13, tope: 38, arriba: 6, embiste: 55, sala: 42, cierra: 0.34, cierre: 140, porHebra: 20 },
-  disco: { velocidad: 40, vuelta: 52, alcance: 30, radio: 1.05, dano: 70, reposo: 2.6, danoReposo: 27, cadencia: 0.15, atrapa: 1.5, cura: 3.5 },
+  disco: { velocidad: 40, vuelta: 52, alcance: 30, radio: 1.05, dano: 92, reposo: 2.6, danoReposo: 42, cadencia: 0.15, atrapa: 1.5, cura: 3.5 },
   lance: { velocidad: 58, salida: 17, arriba: 4.2, suma: 1.6, tope: 30, dano: 80, espera: 0.05 },
   enjambre: { vida: 40, velocidad: 8.8, alcance: 3.1, prepara: 0.46, recupera: 0.65, dano: 13, embestida: 11, saltoMax: 12, separa: 2, juntos: 2, ronda: 7 },
   tirador: { vida: 65, alcance: 62, carga: 0.85, espera: 1.35, bola: 24, dano: 17, muda: 6.5 },
@@ -40,7 +40,7 @@ export const N = {
   mortero: { vida: 85, espera: 2.8, alcance: 48, radio: 3.6, aviso: 1.35, dano: 20, fuego: 2.6, danoFuego: 7 },
   anguila: { vida: 55, velocidad: 12, alcance: 17, espera: 2.1, carga: 0.6, dano: 14 },
   rondana: { vida: 75, velocidad: 9, carga: 0.55, embiste: 27, dura: 1, espera: 1.9, dano: 15, bola: 23, danoBola: 12, alcance: 38 },
-  fraguador: { vida: 6800 }, veleta: { vida: 11000 }, campana: { vida: 9500, coraza: 0.5, altura: 11, cadena: 17, vaiven: 1.05, hundida: 6.2, dano: 20 }, astro: { vida: 17000 }, nucleo: { vida: 700 }, dia: { vida: 2200 },
+  fraguador: { vida: 6200 }, veleta: { vida: 11000 }, campana: { vida: 9500, coraza: 0.5, altura: 11, cadena: 17, vaiven: 1.05, hundida: 6.2, dano: 20 }, astro: { vida: 17000 }, nucleo: { vida: 700 }, dia: { vida: 2200 },
   jefe: { tajadas: 10, porTajada: 4, abierto: 1.6, dano: 1, fases: [0.66, 0.33] },
   elite: { desde: 5, prob: 0.1, porPaso: 0.012, max: 0.5, tiempo: 4, xp: 2.5 },
   mejora: { rayo: 12, rayoDano: 34, brasa: 9, dura: 3, detona: 55, detonaR: 4.5, meteoro: 30, estela: 38, escudo: 13, critico: 2.5 },
@@ -48,7 +48,9 @@ export const N = {
   director: { base: 6, porTramo: 0.45, porMinuto: 0.5, sala: 2.7, arena: 2, vivos: 14, aviso: 0.9, oleada: 1.1, atasco: 14, lejos: 13, aire: 1.55, codos: 1.4 },
   peligro: { fundido: 16, fundidoEnemigo: 45, fundidoCada: 0.45, rebote: 10.5, prensa: 38, prensaEnemigo: 400, cuchilla: 24, cuchillaEnemigo: 150, viento: 46, fragilDura: 0.55, fragilVuelve: 4.5 },
   reloj: { inicio: 100, max: 180, holgado: 80, tope: 0.06, muerte: 1.1, porRango: 0.3, parry: 1, tramo: 8, sala: 12, caida: 4, disco: 4, region: 20 },
-  estilo: { rangos: [0, 150, 380, 650, 950], max: 1250, baja: 30, bajaPorRango: 22, aire: 1.3, pared: 1.5, riel: 1.6, peligro: 1.8, cadena: 40, ventanaCadena: 2.5, fresco: 0.22, frescoVuelve: 0.08, frescoMin: 0.3, cargaTajo: 1 / 2000 },
+  /** Flujo: sube al encadenar movimientos distintos. A tope da daño y velocidad, y el estilo cae a la mitad. `combo` paga una baja hecha justo después de un movimiento. */
+  flujo: { nuevo: 0.17, visto: 0.05, memoria: 3, puntos: 14, corre: 11, baja: 0.05, frena: 0.3, golpe: 0.4, dano: 0.2, velocidad: 0.07, retiene: 0.5, ventana: 1.1, combo: 45, tiempo: 0.8 },
+  estilo: { rangos: [0, 150, 380, 650, 950], max: 1250, baja: 30, bajaPorRango: 22, aire: 1.3, pared: 1.5, riel: 1.6, peligro: 1.8, cadena: 40, cadenaSube: 12, ventanaCadena: 2.5, fresco: 0.22, frescoVuelve: 0.08, frescoMin: 0.3, cargaTajo: 1 / 2000 },
   peso: { golpe: 0.05, remate: 0.1, parry: 0.1, herido: 0.05 },
   camara: { fov: 100, fovVel: 14, fovImpulso: 9, rollPared: 0.17, rollCorrer: 0.018, suave: 11, sacude: 1, sensibilidad: 0.0021 },
 };

@@ -46,7 +46,7 @@ export class Castillo3D {
     }
     this.fachada(c.i, t, [y0, y1]); t.bisel = 0.07; const fino = new Talla(); this.cadenas(c.i, fino); this.umbrales(c.i, t); this.marcos(c.i, t); t.bisel = 0; decorar(g, c, c.dato.exterior ? t : fino, [y0, y1], gr, this.mat);
     if (!fino.vacia) { const f = new Mesh(fino.geometria(), this.mat); f.receiveShadow = true; f.matrixAutoUpdate = false; gr.add(f); } // lo labrado solo se dibuja en las salas cercanas y sin repasos
-    const m = new Mesh(t.geometria(), this.mat); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; fuera.add(m, fondo(m)); this.peligros(i); this.sueltos(i);
+    const m = new Mesh(t.geometria(), this.mat); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; const fo = fondo(m); gr.userData.piedra = m; gr.userData.fondo = fo; fuera.add(m, fo); this.peligros(i); this.sueltos(i);
   }
   private luz(h: number, k = 1.4): Material { const c = `${h}-${k}`; let m = this.luces.get(c); if (!m) { m = matLuz(h, k); this.luces.set(c, m); } return m; }
   private libre(b: Caja3, propio = -1): boolean { return this.g.castillo.tramos.every((c) => c.i === propio || c.vols.every((v) => !seTocan(b, v, -0.2))); }
@@ -156,7 +156,7 @@ export class Castillo3D {
   /** Lleva a la vista el estado de la simulación. */
   actualizar(dt: number, ojo: V3): void {
     const g = this.g, paso = g.castillo.tramos[g.tramo].paso; if (this.cola.length) { const i = this.cola.shift()!; if (g.castillo.tramos[i]) this.sumar(i); }
-    if (this.cerca !== paso) { this.cerca = paso; for (const [i, gr] of this.porTramo) gr.visible = Math.abs((g.castillo.tramos[i]?.paso ?? 1e9) - paso) < 4; } // de lejos alcanza con la piedra
+    if (this.cerca !== paso) { this.cerca = paso; for (const [i, gr] of this.porTramo) { const d = Math.abs((g.castillo.tramos[i]?.paso ?? 1e9) - paso), m = gr.userData.piedra as Mesh, f = gr.userData.fondo as Mesh; gr.visible = d < 2; m.castShadow = d < 4; f.visible = d < 4; } } // de lejos alcanza con la piedra
     if (this.aro) { this.aro.position.x = ojo.x; this.aro.position.z = ojo.z; this.aro.visible = Math.abs(ojo.y - g.record) < 90; this.aro.rotation.y += dt * 0.3; } for (const { o, a } of this.altares) { o.visible = !a.usado; o.rotation.y += dt * 1.4; o.position.y = a.p.y + 2.1 + Math.sin(U.uT.value * 2) * 0.12; }
     for (const { o, s } of this.sellos) { o.visible = !s.usado; (o.material as MeshBasicMaterial).opacity = (s.vuelta || g.director.limpios.has(s.tramo) ? 0.62 : 0.2) + 0.12 * Math.sin(U.uT.value * 3); }
     for (const { r, m } of this.rieles) m.uniforms.uVibra.value.set(r.vibra.s, r.vibra.v, g.t - r.vibra.t, 1);

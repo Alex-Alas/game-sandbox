@@ -6,7 +6,7 @@ import type { Resumen } from './sim/partida.ts';
 
 export const VERSION = 3, LLAVE = 'ascenso';
 /** Número de la última actualización con novedades que contar en el título. */
-export const NOVEDADES = 2;
+export const NOVEDADES = 3;
 export type Accion = 'adelante' | 'atras' | 'izquierda' | 'derecha' | 'salto' | 'slide' | 'fuego' | 'alt' | 'impulso' | 'especial' | 'final';
 /** Se evita Ctrl a propósito: Ctrl+W cierra la pestaña. */
 export const TECLAS: Record<Accion, string> = { adelante: 'KeyW', atras: 'KeyS', izquierda: 'KeyA', derecha: 'KeyD', salto: 'Space', slide: 'ShiftLeft', fuego: 'Mouse0', alt: 'Mouse2', impulso: 'KeyQ', especial: 'KeyE', final: 'KeyF' };

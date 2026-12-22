@@ -91,8 +91,8 @@ function martillos(): Obra {
   return o.disco('tiempo', [5, 7.4, 34]).ruta([0, 0, 2], [0, 0, 10], [0, 0, 18.4, 'espera'], [3, 0, 25.4], [3, 0, 34], [3, 0, 37.8, 'espera'], [0, 0, 43.4], [0, 3, 57], [0, 3, 66.6, 'espera'], [0, 3, 77]);
 }
 function cornisa(): Obra {
-  const o = new Obra('cornisa', 'puente', true);
-  o.volumen(-14, -22, 0, 16, 26, 66).salida(0, 8, 66).vacio(1, -17, 33, 30, 66);
+  const o = new Obra('cornisa', 'puente');
+  o.cascaron(28, -22, 26, 66, [{ lado: 's', c: 0, y: 0 }, { lado: 'n', c: 0, y: 8 }, { lado: 'e', c: 33, y: 6, w: 20, h: 9 }], 'reja', false).salida(0, 8, 66).vacio(0, -17, 33, 26, 64);
   o.caja(-11, -22, 33, 6, 40, 66); // el flanco del pilar
   for (const [z, w] of [[8, 3], [27, 4], [47, 4], [62, 3]]) o.prisma(-7, -22, z, 4, w + 1, 2, w, 44, 'pieza').prisma(-7.5, 22, z, 2, 2, 0.2, 0.2, 4, 'viga');
   o.losa(0, 0, 5, 12, 10, 1.4).correr(-7.75, 0.4, 17.4, 14, 6).losa(-3.5, 2, 24.5, 9, 9, 1.4).losa(3, 3, 17.4, 4, 4, 0.8);
@@ -106,8 +106,8 @@ function cornisa(): Obra {
 
 // ── El Viento ──
 function puenteRoto(): Obra {
-  const o = new Obra('puenteRoto', 'puente', true);
-  o.volumen(-16, -30, 0, 16, 24, 88).salida(0, 4, 88).vacio(0, -25, 44, 32, 88);
+  const o = new Obra('puenteRoto', 'puente');
+  o.cascaron(32, -30, 24, 88, [{ lado: 's', c: 0, y: 0 }, { lado: 'n', c: 0, y: 4 }, { lado: 'e', c: 22, y: 5, w: 14, h: 9 }, { lado: 'o', c: 34, y: 5, w: 14, h: 9 }], 'reja', false).salida(0, 4, 88).vacio(0, -25, 44, 30, 86);
   const isla = (x: number, y: number, z: number, w: number, l: number): void => { o.losa(x, y, z, w, l, 1.4); o.prisma(x, y - 12, z, w * 0.2, l * 0.2, w * 0.86, l * 0.86, 10.6); };
   isla(0, 0, 6, 12, 12); isla(-5, 1, 21, 8, 8); isla(4, 2.6, 33, 9, 8); isla(0, 3, 46, 14, 11); isla(0, 3, 70, 11, 9); isla(0, 4, 83, 13, 10);
   for (const s of [-1, 1]) { o.prisma(s * 5.8, 3, 46, 2.4, 4, 1.8, 3, 13, 'pieza'); for (const z of [2, 10]) o.prisma(s * 5.2, 0, z, 1, 1, 0.5, 0.5, 3.4, 'viga'); }
@@ -152,10 +152,10 @@ function caida(): Obra {
 }
 function salonColgante(): Obra {
   const o = new Obra('salonColgante', 'sala');
-  o.cascaron(66, -20, 28, 66, [{ lado: 's', c: 0, y: 0 }, { lado: 'n', c: 0, y: 6 }, { lado: 'e', c: 33, y: 2, w: 34, h: 16 }, { lado: 'o', c: 33, y: 2, w: 34, h: 16 }], 'reja', false).salida(0, 6, 66).vacio(0, -16, 33, 64, 64);
+  o.cascaron(66, -20, 28, 66, [{ lado: 's', c: 0, y: 0 }, { lado: 'n', c: 0, y: 6 }, { lado: 'e', c: 33, y: 5, w: 20, h: 11 }, { lado: 'o', c: 33, y: 5, w: 20, h: 11 }], 'reja', false).salida(0, 6, 66).vacio(0, -16, 33, 64, 64);
   const cuelga = (x: number, y: number, z: number, w: number, l: number): void => { o.losa(x, y, z, w, l, 1.2); o.prisma(x, y - 8, z, w * 0.25, l * 0.25, w * 0.9, l * 0.9, 6.8); for (const i of [-1, 1]) o.adorno('cadena', x + i * (w / 2 - 0.6), y, z + i * (l / 2 - 0.6), 0, 27 - y, 0); };
-  o.losa(0, 0, 6.5, 32, 11, 1.4); cuelga(0, 1, 32, 17, 17); o.prisma(0, 1, 32, 3, 3, 5, 5, 26); cuelga(18, 3, 20, 12, 12); cuelga(-18, 3, 20, 12, 12); cuelga(18, 6, 45, 12, 12); cuelga(-18, 6, 45, 12, 12);
-  o.fragil(0, 0.6, 17.6, 6, 5).rampa(0, 1, 40, 0, 6, 54, 6).losa(0, 6, 59, 34, 12, 1.4).rampa(18, 3, 25.6, 18, 6, 39.4, 5).rampa(-18, 3, 25.6, -18, 6, 39.4, 5).losa(11, 2.4, 25, 4, 4, 0.8).losa(-11, 2.4, 25, 4, 4, 0.8);
+  o.losa(0, 0, 6.5, 32, 11, 1.4); cuelga(0, 1, 32, 21, 19); o.prisma(0, 1, 32, 3, 3, 5, 5, 26); cuelga(18, 3, 20, 12, 12); cuelga(-18, 3, 20, 12, 12); cuelga(18, 6, 45, 12, 12); cuelga(-18, 6, 45, 12, 12);
+  o.fragil(0, 0.6, 17.4, 9, 6).rampa(0, 1, 41, 0, 6, 54, 9).losa(0, 6, 59, 34, 12, 1.4).rampa(18, 3, 25.6, 18, 6, 39.4, 5).rampa(-18, 3, 25.6, -18, 6, 39.4, 5).losa(12, 2.4, 26, 5, 6, 0.8).losa(-12, 2.4, 26, 5, 6, 0.8);
   for (const s of [-1, 1]) { o.losa(s * 29, 13, 33, 5, 30, 0.8).viento(s * 27.4, 0, 14, 6, 16, 6, 14).correr(s * 31.75, 5, 53, 14, 6).puesto('percha', [s * 29, 13, 24], [s * 29, 13, 42]).puesto('suelo', [s * 18, 3, 20], [s * 18, 6, 45], [s * 10, 6, 59], [s * 6, 1, 32]); }
   o.puesto('aire', [-10, 13, 40], [10, 13, 40], [0, 14, 20]).ancla([0, 22, 18], [16, 20, 33], [-16, 20, 33], [0, 22, 48]).cuchilla(0, 2.2, 32, 'y', 7.6, 1.2);
   for (const s of [-1, 1]) o.riel('cadena', [[s * 9, 1.3, 10], [s * 8.6, 3.4, 17], [s * 9.4, 6, 26], [s * 9.4, 8.2, 36], [s * 7.6, 8.4, 46], [s * 5, 7.6, 56]], s > 0 ? 1 : undefined, 6);
@@ -174,7 +174,7 @@ function cano(): Obra {
 // ── El Filo ──
 function reloj(l = false): Obra {
   const o = new Obra('reloj', 'sala');
-  o.cascaron(64, 0, 40, 64, [{ lado: 's', c: 0, y: 1 }, l ? { lado: 'o', c: 57, y: 13 } : { lado: 'n', c: 0, y: 13 }, { lado: 'e', c: 32, y: 15, w: 30, h: 15 }, { lado: 'o', c: 32, y: 15, w: 30, h: 15 }], 'reja');
+  o.cascaron(64, 0, 40, 64, [{ lado: 's', c: 0, y: 1 }, l ? { lado: 'o', c: 57, y: 13 } : { lado: 'n', c: 0, y: 13 }, { lado: 'e', c: 32, y: 17, w: 18, h: 12 }, { lado: 'o', c: 32, y: 17, w: 18, h: 12 }], 'reja');
   if (l) o.salida(-32, 13, 57, 3); else o.salida(0, 13, 64);
   o.d.entradas[0].p = v3(0, 1, 0);
   for (const a of [0, PI / 4]) o.girada(0, 3, 30, 22, 4, 22, a, 0, 'pieza').girada(0, 6.5, 30, 14, 3, 14, a + PI / 8, 0, 'pieza'); // engranajes apilados
@@ -189,8 +189,8 @@ function reloj(l = false): Obra {
   return o.disco('tiempo', [0, 11.8, 44], [28, 21.4, 57]).disco('vida', [-28, 21.4, 57]).cierra().ruta([0, 1, 2], [-20, 1, 5], [-26, 1, 7], [-26, 7, 23], [-26, 7, 37], [-26, 13, 52], ...(l ? [[-31, 13, 57]] : [[-18, 13, 57], [0, 13, 59], [0, 13, 63]]) as [number, number, number][]);
 }
 function agujas(): Obra {
-  const o = new Obra('agujas', 'puente', true);
-  o.volumen(-18, -36, 0, 18, 26, 84).salida(0, 9, 84).vacio(0, -31, 42, 36, 84);
+  const o = new Obra('agujas', 'puente');
+  o.cascaron(36, -36, 26, 84, [{ lado: 's', c: 0, y: 0 }, { lado: 'n', c: 0, y: 9 }, { lado: 'e', c: 42, y: 8, w: 18, h: 11 }, { lado: 'o', c: 46, y: 8, w: 18, h: 11 }], 'reja', false).salida(0, 9, 84).vacio(0, -31, 42, 34, 82);
   const puntas: [number, number, number, number][] = [[-4, 1, 17, 6], [3, 2.4, 26, 5.4], [-3, 4.4, 35, 5.4], [5, 5.4, 45, 9], [-2, 6.6, 55, 5.4], [4, 8, 64, 5.4]];
   o.losa(0, 0, 5.5, 12, 11, 1.4).prisma(0, -30, 5.5, 3, 3, 10, 9, 28.6);
   for (const [x, y, z, w] of puntas) o.prisma(x, -36, z, w * 1.5, w * 1.5, w * 0.8, w * 0.8, 35.2 + y).losa(x, y, z, w, w, 0.8);
@@ -258,8 +258,8 @@ function horqueta(): Obra {
   return o.puesto('aire', [0, 12, 18]).disco('tiempo', [29, 9.2, 20]).disco('vida', [-29, 9.2, 20]).ancla([0, 20, 14]).cierra();
 }
 function ramaPuente(): Obra {
-  const o = new Obra('ramaPuente', 'puente', true); o.d.premio = 'tiempo';
-  o.volumen(-17, -24, 0, 17, 26, 62).salida(0, 6, 62).vacio(0, -19, 31, 34, 62);
+  const o = new Obra('ramaPuente', 'puente'); o.d.premio = 'tiempo';
+  o.cascaron(34, -24, 26, 62, [{ lado: 's', c: 0, y: 0 }, { lado: 'n', c: 0, y: 6 }, { lado: 'o', c: 20, y: 8, w: 14, h: 9 }], 'reja', false).salida(0, 6, 62).vacio(0, -19, 31, 32, 60);
   const f = (x: number, y: number, z: number, w: number, l: number): void => { o.losa(x, y, z, w, l, 1.2); o.prisma(x, y - 10, z, 1, 1, w * 0.8, l * 0.8, 8.8); };
   f(0, 0, 4, 10, 8); f(-6, 1.6, 15, 6, 6); f(-8, 3.6, 25, 7, 7); f(1, 4, 30, 6, 6); f(7, 5, 40, 7, 7); f(0, 6, 56, 12, 12); o.fragil(4, 5.6, 48, 4, 4);
   o.correr(11, 3, 28, 22, 6).prisma(12, -20, 18, 1, 1, 1, 1, 32, 'viga').prisma(12, -20, 38, 1, 1, 1, 1, 32, 'viga').viento(8, -2, 14, 6, 11, 6, 13).prisma(-13, -24, 34, 6, 6, 0.4, 0.4, 44);
@@ -310,7 +310,7 @@ function nudo(l = false): Obra {
 // ── Arenas de cada región (donde entran los jefes) y la cima ──
 function arena(id: string, l: boolean, centro: (o: Obra) => void): Obra {
   const o = new Obra(id, 'sala');
-  o.cascaron(76, -8, 40, 76, [{ lado: 's', c: 0, y: 0 }, l ? { lado: 'o', c: 66, y: 12 } : { lado: 'n', c: 0, y: 12 }, { lado: 'e', c: 36, y: 18, w: 40, h: 14 }, { lado: 'o', c: 36, y: 18, w: 40, h: 14 }], 'reja', false);
+  o.cascaron(76, -8, 40, 76, [{ lado: 's', c: 0, y: 0 }, l ? { lado: 'o', c: 66, y: 12 } : { lado: 'n', c: 0, y: 12 }, { lado: 'e', c: 36, y: 19, w: 24, h: 12 }, { lado: 'o', c: 36, y: 19, w: 24, h: 12 }], 'reja', false);
   if (l) o.salida(-38, 12, 66, 3); else o.salida(0, 12, 76);
   o.caja(0, -8, 8, 74, 8, 14, 'piso').caja(0, -8, 66, 74, 8, 18, 'piso').caja(-29, -8, 36, 16, 8, 42, 'piso').caja(29, -8, 36, 16, 8, 42, 'piso').caja(0, -8, 36, 42, 1.4, 42);
   for (const s of [-1, 1]) {

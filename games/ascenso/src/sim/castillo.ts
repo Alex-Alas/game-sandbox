@@ -48,7 +48,7 @@ function planear(az: Azar): Plan[] {
       const ts = s.map(tipo), todos = [previo, ...ts];
       if (todos.some((t, i) => i > 0 && t === todos[i - 1])) continue;
       if (todos.some((t, i) => t === 'ducto' && i + 1 < todos.length && todos[i + 1] !== 'sala')) continue; // del ducto se sale a una sala que se abre de golpe
-      if (ts[3] === 'sala' || !ts.includes('sala') || !s.some((f) => tramo(f.id).exterior)) continue;
+      if (ts[3] === 'sala' || !ts.includes('sala') || !s.some((f) => tramo(f.id).exterior || tramo(f.id).tipo === 'puente')) continue;
       if (!cola || tipo(cola) === 'sala' || new Set([...ts, tipo(cola), 'sala']).size < 5) continue;
       elegidos = s; break;
     }

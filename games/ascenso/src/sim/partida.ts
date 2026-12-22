@@ -7,7 +7,7 @@ import { nuevaClase, type Clase, type ClaseId } from './clases.ts';
 import type { Mundo } from './colision.ts';
 import { Director, firme } from './director.ts';
 import { Enemigo, moverOndas, VOLADOR, type Bola, type Clave, type Elite, type Onda } from './enemigos.ts';
-import { Estilo } from './estilo.ts';
+import { Estilo, MOVIMIENTOS } from './estilo.ts';
 import { anochecer, type Final, type Jefe } from './jefes.ts';
 import { BOTONES, Jugador, type Entrada, type Suceso } from './jugador.ts';
 import { Mejoras, paraNivel, type Motivo, type Oferta } from './mejoras.ts';
@@ -49,7 +49,7 @@ export class Partida {
     const r = this.lev.rutas[0][0], a = r[0].p, b = r[1].p; this.jugador = new Jugador(v3(a.x, a.y + 0.05, a.z)); this.jugador.yaw = Math.atan2(b.x - a.x, b.z - a.z); this.mejoras = new Mejoras(o.clase, o.abiertas);
     this.seguro = { p: copia(this.jugador.pos), yaw: this.jugador.yaw }; this.clase = nuevaClase(o.clase, o.arma); this.director = new Director(o.semilla); this.cerca(); this.director.entrar(this, 0);
   }
-  ev: Suceso = (t, d = {}) => { this.sucesos.push({ t, d }); };
+  ev: Suceso = (t, d = {}) => { this.sucesos.push({ t, d }); if (MOVIMIENTOS.has(t)) this.estilo.mover(t); };
   /** Saca y vacía los sucesos acumulados. */
   vaciar(): Sucedido[] { const s = this.sucesos; this.sucesos = []; return s; }
 
@@ -57,7 +57,7 @@ export class Partida {
     const j = this.jugador; j.leer(e); this.dtReal = DT; if (this.fin) { this.tFin += DT; return; }
     if (this.oferta) return; if (this.congelado > 0) { this.congelado -= DT; return; }
     if (this.porOfrecer.length && !this.clase.ocupa && this.escala === 1) { const o = this.mejoras.ofrecer(this.az, this.porOfrecer.shift()!); if (o.ops.length) { this.oferta = o; this.ev('oferta', { motivo: o.motivo }); return; } }
-    const dt = DT * this.escala; this.t += dt; j.gracia -= dt; this.turno -= dt; this.tCaida += dt; this.frenesi = Math.max(0, this.frenesi - dt); j.prisa = this.frenesi > 0 ? 1 + j.mods.frenesi : 1; if (j.mods.escudo) this.canto = Math.min(1, this.canto + (dt * j.mods.escudo) / N.mejora.escudo);
+    const dt = DT * this.escala; this.t += dt; j.gracia -= dt; this.turno -= dt; this.tCaida += dt; this.frenesi = Math.max(0, this.frenesi - dt); j.prisa = (this.frenesi > 0 ? 1 + j.mods.frenesi : 1) * (1 + N.flujo.velocidad * this.estilo.flujo); if (j.mods.escudo) this.canto = Math.min(1, this.canto + (dt * j.mods.escudo) / N.mejora.escudo);
     this.subir(dt); moverPeligros(this.cercanos, this.t, dt, this.marea);
     if (this.clase.ocupa) { j.tBuffer += dt; j.tAire += dt; j.riel = null; } this.clase.tick(this, e, dt); if (this.fin) return; this.alMoverse();
     sufrir(this, this.cercanos, dt); if (this.luego.length) this.luego = this.luego.filter((l) => { l.t -= dt; if (l.t > 0) return true; l.f(); return false; });
@@ -160,20 +160,20 @@ export class Partida {
   }
   /** Daño final de un golpe del jugador, con todo lo que sumen sus mejoras. */
   private potencia(en: Enemigo, dano: number, tipo: string): number {
-    if (tipo === 'peligro') return en.jefe ? Math.min(dano, 90) : dano; const j = this.jugador, q = j.mods; let k = q.dano * (1 + 0.25 * q.pleamar * this.marea); if (j.riel) k *= 1 + q.chispero; if (!j.enSuelo) k *= 1 + q.altura; if (q.vertigo) k *= 1 + q.vertigo * lim((largo(j.vel) - 8) / 20, 0, 1); if (en.vida < en.vidaMax * 0.35) k *= 1 + q.verdugo; if (en.abierto > 0) k *= 1.6; if (en.quiebre > 0) k *= N.quiebre.dano + q.quiebre; else if (en.k === 'campana') k *= N.campana.coraza;
+    if (tipo === 'peligro') return en.jefe ? Math.min(dano, 90) : dano; const j = this.jugador, q = j.mods; let k = q.dano * (1 + 0.25 * q.pleamar * this.marea) * (1 + N.flujo.dano * this.estilo.flujo); if (j.riel) k *= 1 + q.chispero; if (!j.enSuelo) k *= 1 + q.altura; if (q.vertigo) k *= 1 + q.vertigo * lim((largo(j.vel) - 8) / 20, 0, 1); if (en.vida < en.vidaMax * 0.35) k *= 1 + q.verdugo; if (en.abierto > 0) k *= 1.6; if (en.quiebre > 0) k *= N.quiebre.dano + q.quiebre; else if (en.k === 'campana') k *= N.campana.coraza;
     if (q.critico && tipo !== 'brasa' && this.az.sig() < q.critico) { k *= N.mejora.critico; this.ev('critico', { p: en.centro }); } return dano * k;
   }
   golpear(en: Enemigo, dano: number, tipo: string, dir: V3, desde?: V3): 'muerto' | 'golpe' | 'escudo' {
     if (en.vida <= 0) return 'muerto'; const p = en.centro, q = this.jugador.mods; if (en.k === 'dia' && this.final?.fase === 1) { this.ev('escudo', { p: mas(p, dir, -3), id: en.id }); return 'escudo'; }
     const alma = tipo === 'peligro' || tipo === 'tajo' || tipo === 'brasa' || tipo === 'rayo'; if (!alma && tipo !== 'explosion' && desde && en.cubre(desde)) { this.ev('escudo', { p: mas(p, en.frente, 1), id: en.id }); return 'escudo'; }
-    if (tipo === 'explosion' && desde && en.cubre(desde)) dano *= 0.4; dano = this.potencia(en, dano, tipo) * (en.jefe && (tipo === 'tajo' || tipo === 'cierre') ? 0.7 : 1); en.vida -= dano; en.golpeado = 0; if (q.brasa && !alma) { en.arde = N.mejora.dura; en.ardeDano = N.mejora.brasa * q.brasa * q.dano; }
+    if (tipo === 'explosion' && desde && en.cubre(desde)) dano *= 0.4; dano = this.potencia(en, dano, tipo) * (en.jefe && (tipo === 'tajo' || tipo === 'cierre') ? 0.7 : 1); en.vida -= dano; en.golpeado = 0; if ((tipo === 'corte' || tipo === 'remate') && !this.jugador.enSuelo) this.jugador.vel.y = Math.max(this.jugador.vel.y, 2.4); /* cortar en el aire sostiene en el aire */ if (q.brasa && !alma) { en.arde = N.mejora.dura; en.ardeDano = N.mejora.brasa * q.brasa * q.dano; }
     if (en.vida > 0) { this.ev('golpe', { p, id: en.id, tipo, dir, d: dano }); this.estilo.sumar(this, `roce-${tipo}`, 6); if (this.jefe?.en === en) { const J = this.jefe, n = Math.ceil((en.vida / en.vidaMax) * N.jefe.tajadas); if (n < J.tajadas) { J.tajadas = n; this.sumarReloj(N.jefe.porTajada); } } return 'golpe'; }
     this.morir(en, tipo, dir); return 'muerto';
   }
   /** Choque térmico: lo que venía al rojo toca el agua y queda frágil. */
   quebrar(en: Enemigo): void { if (en.estado === 'nace') return; en.rojo = false; en.arde = 0; en.quiebre = en.jefe ? N.quiebre.jefe : N.quiebre.dura; if (!en.jefe) { en.aturdir(); this.estilo.sumar(this, 'quiebre', 30); } this.ev('quiebre', { p: en.centro, id: en.id, k: en.k }); if (this.jugador.mods.olla) this.reventar(en.centro, 5.5, 110, 'olla'); }
   private morir(en: Enemigo, tipo: string, dir: V3): void {
-    const q = this.jugador.mods, M = N.mejora, v = VALOR[en.k] * (en.elite ? N.elite.xp : 1), p = en.centro; this.bajas++; if (this.prueba?.fase === 'va' && en.tramo === this.prueba.sala) { this.prueba.n++; this.prueba.queda = this.prueba.limite; } this.estilo.limpia(); this.estilo.sumar(this, tipo, v); this.sumarReloj(N.reloj.muerte + N.reloj.porRango * this.estilo.rango + (en.elite ? N.elite.tiempo * (1 + 0.5 * q.ladron) : 0)); this.director.avisarMuerte(); this.curar(N.vida.baja + q.curaBaja); this.jugador.recargarAire(); this.ev('muerte', { p: copia(en.pos), id: en.id, k: en.k, tipo, dir, yaw: en.yaw, elite: en.elite });
+    const q = this.jugador.mods, M = N.mejora, v = VALOR[en.k] * (en.elite ? N.elite.xp : 1), p = en.centro; this.bajas++; if (this.prueba?.fase === 'va' && en.tramo === this.prueba.sala) { this.prueba.n++; this.prueba.queda = this.prueba.limite; } this.estilo.limpia(); this.estilo.sumar(this, tipo, v); this.estilo.rematar(this, tipo); this.sumarReloj(N.reloj.muerte + N.reloj.porRango * this.estilo.rango + (en.elite ? N.elite.tiempo * (1 + 0.5 * q.ladron) : 0)); this.director.avisarMuerte(); this.curar(N.vida.baja + q.curaBaja); this.jugador.recargarAire(); this.ev('muerte', { p: copia(en.pos), id: en.id, k: en.k, tipo, dir, yaw: en.yaw, elite: en.elite });
     if (q.frenesi) this.frenesi = 3; if (en.elite === 1) this.zona({ c: copia(en.pos), r: 3.2, alto: 1.4, aviso: 0.7, dura: 3, dano: 8, causa: 'fuego', cada: 0.6 });
     if (q.rayo && tipo !== 'rayo') for (const o of this.cercanosA(p, M.rayo, q.rayo)) { this.ev('salta', { a: p, b: o.centro }); this.golpear(o, M.rayoDano, 'rayo', unidad(resta(o.centro, p))); }
     if (q.detona && en.arde > 0) this.reventar(p, M.detonaR, M.detona * q.detona, 'detona');
