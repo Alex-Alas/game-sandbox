@@ -46,11 +46,17 @@ export function matCastillo(): MeshLambertMaterial {
           float fila = floor(vMundo.y/3.2), corr = h21(vec2(fila,7.))*4.; vec2 q = vec2(fract((u+corr)/5.4)*5.4, fract(vMundo.y/3.2)*3.2);
           float junta = min(min(q.x,5.4-q.x), min(q.y,3.2-q.y)), pieza = h21(vec2(floor((u+corr)/5.4),fila));
           base *= mix(1., .9 + .2*pieza, nitido); base *= 1. - .42*(1.-smoothstep(.03,.03+max(.03,fwidth(junta)*1.2),junta))*nitido; base *= 1. + .09*smoothstep(.06,.0,abs(junta-.1))*nitido;
+          float prox = 1.-smoothstep(9.,24.,lejos); vec2 rq = vec2(min(q.x,5.4-q.x), min(q.y,3.2-q.y)); base *= 1. - prox*(.34*(1.-smoothstep(.012,.03,abs(junta-.36))) - .2*(1.-smoothstep(.012,.03,abs(junta-.395)))); // marco grabado
+          base *= 1. - prox*.1*step(.36,junta)*step(.5,fract((q.x+q.y*(pieza > .5 ? 1. : -1.))/.62)); vec2 rv = vec2(min(rq.x, abs(rq.x-1.6)), rq.y); float rr = length(rv-vec2(rq.x < .8 ? .18 : 0., .18)); base = mix(base, base*(rr < .045 ? 1.7 : .5), prox*(1.-smoothstep(.06,.085,rr)));
         } else if (esPiso > .5 && mat < 3.5) {
           vec2 g = abs(fract(vMundo.xz/2.6)-.5)*2.6; float junta = 1.3 - max(g.x,g.y), pieza = h21(floor(vMundo.xz/2.6)); base *= mix(1., .88 + .24*pieza, nitido);
-          base *= 1. - .4*(1.-smoothstep(.02,.02+max(.03,fwidth(junta)),junta))*nitido;
+          base *= 1. - .4*(1.-smoothstep(.02,.02+max(.03,fwidth(junta)),junta))*nitido; base *= 1. - (1.-smoothstep(8.,22.,lejos))*.24*(1.-smoothstep(.012,.03,abs(junta-.2)));
         }
         base *= .94 + .12*ruido(vec2(u*.9, vMundo.y*7.)+vMundo.xz*.3)*nitido;
+        float cerca = 1. - smoothstep(5.,17.,lejos); if (cerca > 0. && mat < 3.5) { // de cerca: cepillado, forja, remaches y rayones
+          vec2 s = abs(vNorm.y) > .7 ? vMundo.xz : vec2(u + vMundo.y*.0, vMundo.y); float cep = ruido(vec2(s.x*3., s.y*58.))*.6 + ruido(vec2(s.x*11., s.y*140.))*.4, forja = ruido(s*2.3)*.6 + ruido(s*6.1)*.4;
+          base *= mix(1., .76 + .26*cep + .3*forja, cerca);
+        }
         // canto pulido de cada arista
         if (vCara.z > .01) {
           float e = min(min(vCara.x, vCara.z-vCara.x), min(vCara.y, vCara.w-vCara.y)), an = clamp(min(vCara.z,vCara.w)*.08,.03,.14), f = 1. - smoothstep(an*.5, an*.5+max(.02,fwidth(e)*1.2), e);
@@ -60,7 +66,7 @@ export function matCastillo(): MeshLambertMaterial {
           float r = abs(fract(vMundo.y/1.15)-.5), fil = 1.-smoothstep(.05,.05+fwidth(vMundo.y)*1.4,r); float pulso = .45 + .9*pow(.5+.5*sin(u*.8 - uT*7.),6.);
           base = mix(vec3(.02,.024,.035), vec3(${rgb(P.correr)}), smoothstep(.36,.3,r)*esMuro); brillo += mix(vec3(${rgb(P.correr)})*.42*smoothstep(.36,.3,r), vec3(${rgb(P.correrF)})*pulso*1.3, fil)*esMuro;
         }
-        float pie = smoothstep(0., 5., vMundo.y - (vDato.x - 5.)); base *= mix(.72, 1., pie);
+        float pie = smoothstep(0., 5., vMundo.y - (vDato.x - 5.)); base *= mix(.86, 1., pie);
         diffuseColor.rgb = base;`)
       .replace('#include <opaque_fragment>', /* glsl */ `
         outgoingLight += brillo; float nk = smoothstep(uRango.x, uRango.y, lejos)*uRango.z; nk = max(nk, smoothstep(-30.,-95., vMundo.y - cameraPosition.y)*.55*smoothstep(20.,90.,lejos));
@@ -87,8 +93,9 @@ export function matEnemigo(alto: number): ShaderMaterial {
   return new ShaderMaterial({ side: DoubleSide, uniforms: { uAviso: { value: 0 }, uGolpe: { value: 0 }, uAlto: { value: alto }, uPlano: { value: new Vector4(0, 1, 0, 1e6) }, uNace: { value: 1 }, uNiebla: U.uNiebla, uRango: U.uRango, uSol: U.uSol, uT: U.uT, uY: { value: 0 } },
     vertexShader: /* glsl */ `attribute vec4 cara; attribute vec3 dato; varying vec4 vCara; varying vec3 vDato, vMundo, vNorm; varying float vAlto; uniform float uY; void main(){ vCara = cara; vDato = dato; vec4 w = modelMatrix*vec4(position,1.); vMundo = w.xyz; vAlto = w.y - uY; vNorm = normalize(mat3(modelMatrix)*normal); gl_Position = projectionMatrix*viewMatrix*w; }`,
     fragmentShader: /* glsl */ `uniform float uAviso,uGolpe,uAlto,uNace,uT; uniform vec4 uPlano; uniform vec3 uNiebla,uRango,uSol; varying vec4 vCara; varying vec3 vDato, vMundo, vNorm; varying float vAlto;
-    void main(){ if (dot(uPlano.xyz,vMundo)-uPlano.w > 0.) discard; float lejos = distance(vMundo,cameraPosition);
-      if (!gl_FrontFacing) { gl_FragColor = vec4(vec3(${rgb(P.paja)})*1.25,1.); return; }
+    float gr(vec2 p){ return fract(52.9829*fract(dot(floor(p),vec2(.06711,.00584)))); }
+    void main(){ if (dot(uPlano.xyz,vMundo)-uPlano.w > 0.) discard; float lejos = distance(vMundo,cameraPosition); if (smoothstep(.7,1.5,lejos) < gr(gl_FragCoord.xy)) discard; // lo que toca la cámara se deshace
+      if (!gl_FrontFacing && uPlano.w < 1e5) { gl_FragColor = vec4(vec3(${rgb(P.paja)})*1.25,1.); return; }
       vec3 v = normalize(cameraPosition-vMundo); float luz = max(dot(vNorm,uSol),0.); vec3 c = vec3(.022,.024,.032)*(1.+2.2*luz) + vec3(.03,.035,.06)*max(vNorm.y,0.);
       float e = vCara.z > .001 ? min(min(vCara.x,vCara.z-vCara.x),min(vCara.y,vCara.w-vCara.y)) : 1., w = max(.022, fwidth(e)*1.35), f = 1.-smoothstep(w*.5,w*1.2,e); float rim = pow(1.-max(dot(v,vNorm),0.),3.);
       c += vec3(${rgb(P.canto)})*(f*.85 + rim*.34);

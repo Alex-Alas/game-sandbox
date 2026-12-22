@@ -75,10 +75,11 @@ export class Enemigo {
     const E = N.enjambre, j = g.jugador;
     if (this.estado === 'sigue') {
       this.aviso = 0; this.girar(d, 12, dt);
-      if (dh < E.alcance && Math.abs(d.y) < 1.7) { this.pasa('prepara'); return; }
+      if (dh < E.alcance && Math.abs(d.y) < 1.7 && g.turnoDeCuerpo()) { this.pasa('prepara'); return; }
+      if (dh < E.ronda && Math.abs(d.y) < 2.5 && !g.turnoDeCuerpo()) { const u = unidadH(d), k = (dh - E.ronda * 0.85) * 0.6; this.caminar(g, v3(u.x * k - u.z * this.lado, 0, u.z * k + u.x * this.lado), E.velocidad * 0.5, dt, 7); return; } // sin turno, ronda
       const camina = this.caminar(g, d, E.velocidad * lim(dh / 3, 0.5, 1) * g.ritmo, dt, 9);
-      if (this.enSuelo && this.tSalto <= 0 && (d.y > 1.6 || !camina || (d.y < -3 && dh < 12)) && dh < 17 && Math.abs(d.y) < 11) { this.tSalto = 0.5; if (!g.mundo.rayo(v3(this.pos.x, this.pos.y + 1.6, this.pos.z), v3(0, 1, 0), 2.5)) this.saltarA(mas(j.pos, unidadH(d), -0.8), E.saltoMax); }
-    } else if (this.estado === 'salta') { if (dh < 1.7 && Math.abs(d.y) < 1.6 && this.t > 0.25) this.pasa('prepara'); }
+      if (this.enSuelo && this.tSalto <= 0 && (d.y > 1.6 || !camina || (d.y < -3 && dh < 12)) && dh < 17 && Math.abs(d.y) < 11) { this.tSalto = 0.5; if (!g.mundo.rayo(v3(this.pos.x, this.pos.y + 1.6, this.pos.z), v3(0, 1, 0), 2.5)) this.saltarA(mas(j.pos, unidadH(d), -2.6), E.saltoMax); }
+    } else if (this.estado === 'salta') { if (dh < 2.9 && Math.abs(d.y) < 1.6 && this.t > 0.25) this.pasa('prepara'); }
     else if (this.estado === 'prepara') { this.frena(dt, 10); this.girar(d, 6, dt); this.aviso = Math.min(1, this.t / E.prepara); if (this.t >= E.prepara) { const f = this.frente; this.vel.x = f.x * E.embestida; this.vel.z = f.z * E.embestida; this.pasa('golpe'); this.tiros = 0; g.ev('tajo-enemigo', { p: this.centro }); } }
     else if (this.estado === 'golpe') { if (!this.tiros && dh < E.alcance + 0.25 && Math.abs(d.y) < 1.7) { this.tiros = 1; if (g.clase.para(g, this)) { this.vel = por(this.frente, -8); this.aturdir(); return; } g.herir(E.dano, this.centro, 'enjambre'); } if (this.t > 0.16) { this.aviso = 0; this.pasa('recupera'); } }
     else if (this.estado === 'recupera') { this.frena(dt, 7); if (this.t > E.recupera) this.pasa('sigue'); }

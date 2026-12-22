@@ -43,7 +43,7 @@ export class Partida {
     moverPeligros(this.cercanos, this.t, dt);
     if (this.clase.ocupa) { j.tBuffer += dt; j.tAire += dt; } this.clase.tick(this, e, dt); if (this.fin) return;
     sufrir(this, this.cercanos, dt);
-    for (const en of this.enemigos) en.tick(this, dt); moverOndas(this, dt); this.moverBolas(dt); this.jefe?.tick(this, dt); this.director.tick(this, dt); this.estilo.tick(this, dt); this.juntarDiscos(); this.ubicar(dt);
+    for (const en of this.enemigos) en.tick(this, dt); this.separar(dt); moverOndas(this, dt); this.moverBolas(dt); this.jefe?.tick(this, dt); this.director.tick(this, dt); this.estilo.tick(this, dt); this.juntarDiscos(); this.ubicar(dt);
     this.enemigos = this.enemigos.filter((x) => x.vida > 0 && x.pos.y > -400);
     this.velMax = Math.max(this.velMax, j.rapidez); this.alturaMax = Math.max(this.alturaMax, j.pos.y); this.tMuestra -= dt; if (this.tMuestra <= 0) { this.tMuestra = 0.5; this.muestras.push(this.reloj); }
     if (this.conReloj) { this.reloj -= dt; if (this.reloj <= 0) { this.reloj = 0; this.acabar('tiempo'); } }
@@ -67,7 +67,7 @@ export class Partida {
   caer(): void {
     if (this.tCaida < 0.3) return; this.tCaida = 0; const j = this.jugador; this.caidas++; j.lanzar(v3()); j.pos = v3(this.seguro.p.x, this.seguro.p.y + 0.05, this.seguro.p.z); this.fuera = 0; this.tSeguro = 0; if (this.conReloj) this.reloj = Math.max(1, this.reloj - N.reloj.caida); this.ev('caida', { yaw: this.seguro.yaw }); this.herir(N.vida.caida, null, 'vacio', true); j.gracia = 1; const k = this.clase as any; if ('gancho' in k) k.gancho = null; if ('lance' in k) k.lance = null;
   }
-  sumarReloj(s: number): void { if (!this.conReloj) return; const a = this.reloj; this.reloj = Math.min(N.reloj.max, this.reloj + s * this.jugador.mods.reloj); this.ev('tiempo', { s: this.reloj - a }); }
+  sumarReloj(s: number): void { if (!this.conReloj) return; const R = N.reloj, a = this.reloj, lleno = lim((a - R.holgado) / (R.max - R.holgado), 0, 1); this.reloj = Math.min(R.max, a + s * this.jugador.mods.reloj * Math.max(R.tope, (1 - lleno) ** 2)); this.ev('tiempo', { s: this.reloj - a }); }
   private juntarDiscos(): void { const c = this.jugador.centro; for (const d of this.lev.discos) if (!d.tomado && Math.abs(d.p.x - c.x) < 2 && dist(d.p, c) < 1.9) { d.tomado = true; if (d.t === 'tiempo') this.sumarReloj(N.reloj.disco); else this.curar(25); this.ev('disco-tomado', { id: d.id, t: d.t, p: d.p }); } }
 
   // ── Daño ──
@@ -95,6 +95,15 @@ export class Partida {
   // ── Enemigos y proyectiles ──
   nacer(k: Clave, p: V3, tramo = this.tramo): Enemigo { const e = new Enemigo(++this.ids, k, p, tramo); this.enemigos.push(e); this.ev('aparece', { p: copia(p), k }); return e; }
   disparar(b: Omit<Bola, 'id' | 't'>): void { this.bolas.push({ ...b, id: ++this.ids, t: 0 }); this.ev('bola', { p: b.pos }); }
+  /** Cuántos pueden estar pegando cuerpo a cuerpo a la vez. */
+  turnoDeCuerpo(): boolean { let n = 0; for (const e of this.enemigos) if (e.k === 'enjambre' && (e.estado === 'prepara' || e.estado === 'golpe')) n++; return n < N.enjambre.juntos; }
+  /** Aire entre los cuerpos: no se amontonan entre ellos ni se suben a la cámara. */
+  private separar(dt: number): void {
+    const es = this.enemigos, j = this.jugador, D = N.director; for (let a = 0; a < es.length; a++) {
+      const e = es[a]; if (e.estado === 'nace') continue; for (let b = a + 1; b < es.length; b++) { const o = es[b], x = e.pos.x - o.pos.x, z = e.pos.z - o.pos.z, l = Math.hypot(x, z), s = e.radio + o.radio + D.codos - l; if (s <= 0 || Math.abs(e.pos.y - o.pos.y) > 2.2) continue; const q = Math.min(s, 4 * dt) * 0.5, ux = l > 0.01 ? x / l : 1, uz = l > 0.01 ? z / l : 0, m = e.radio + o.radio, ke = (2 * o.radio) / m, ko = (2 * e.radio) / m; e.pos.x += ux * q * ke; e.pos.z += uz * q * ke; o.pos.x -= ux * q * ko; o.pos.z -= uz * q * ko; }
+      if (this.clase.ocupa) continue; const x = e.pos.x - j.pos.x, z = e.pos.z - j.pos.z, l = Math.hypot(x, z), s = e.radio + j.radio + D.aire - l, y = e.pos.y - j.pos.y; if (s > 0 && y < j.alto + 1 && y > -e.alto - 0.6) { const q = Math.min(s, 9 * dt), ux = l > 0.05 ? x / l : Math.sin(j.yaw), uz = l > 0.05 ? z / l : Math.cos(j.yaw); e.pos.x += ux * q; e.pos.z += uz * q; }
+    }
+  }
   /** Reparte los turnos para que no disparen todos a la vez. */
   turnoDeTiro(): boolean { if (this.turno > 0) return false; this.turno = 0.38; return true; }
   /** Otro lugar alto desde donde el tirador vea al jugador. */

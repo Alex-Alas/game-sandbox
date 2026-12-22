@@ -29,14 +29,14 @@ export class Director {
     if (q.t < 0.5) return;
     if (vivos === 0 && q.ola >= q.olas) { this.limpios.add(q.tramo); this.encuentro = null; if (q.cierre) { this.abrir(g, q.tramo); g.sumarReloj(N.reloj.sala); g.ev('sala-limpia', { tramo: q.tramo, premio: g.castillo.tramos[q.tramo].id.startsWith('arena') ? 'region' : 'sala' }); } return; }
     if (q.cierre && q.quieto > N.director.atasco) { // nadie espera a un enemigo perdido: vuelve cerca del jugador
-      q.quieto = 0; const cerca = g.lev.puestos[q.tramo].slice().sort((a, b) => dist(a.p, g.jugador.pos) - dist(b.p, g.jugador.pos));
-      for (const [i, e] of g.enemigos.filter((x) => x.tramo === q.tramo).entries()) if (dist(e.pos, g.jugador.pos) > 14 || !g.mundo.libre(e.centro, g.jugador.centro)) { const p = cerca[Math.min(cerca.length - 1, 1 + (i % 4))]; e.pos = { ...p.p, y: p.p.y + 0.1 }; e.vel = { x: 0, y: 0, z: 0 }; e.estado = 'nace'; e.t = 0; g.ev('aparece', { p: e.pos }); }
+      q.quieto = 0; const todos = g.lev.puestos[q.tramo], aire = todos.filter((p) => dist(p.p, g.jugador.pos) > 9), cerca = (aire.length ? aire : todos.slice()).sort((a, b) => dist(a.p, g.jugador.pos) - dist(b.p, g.jugador.pos));
+      for (const [i, e] of g.enemigos.filter((x) => x.tramo === q.tramo).entries()) if (dist(e.pos, g.jugador.pos) > 14 || !g.mundo.libre(e.centro, g.jugador.centro)) { const p = cerca[Math.min(cerca.length - 1, i % 4)]; e.pos = { ...p.p, y: p.p.y + 0.1 }; e.vel = { x: 0, y: 0, z: 0 }; e.estado = 'nace'; e.t = 0; g.ev('aparece', { p: e.pos }); }
     }
   }
   avisarMuerte(): void { if (this.encuentro) this.encuentro.quieto = 0; }
   private oleada(g: Partida, i: number, creditos: number): void {
     const paso = g.castillo.tramos[i].paso, puestos = g.lev.puestos[i], usados = new Set<V3>(); let c = creditos, grupos = 0;
-    const lugar = (k: Carta['lugar']): V3 | null => { const l = this.az.baraja(puestos.filter((p) => p.k === k && !usados.has(p.p) && dist(p.p, g.jugador.pos) > 8)); const p = l.sort((a, b) => Math.abs(dist(a.p, g.jugador.pos) - 20) - Math.abs(dist(b.p, g.jugador.pos) - 20) + (this.az.sig() - 0.5) * 16)[0]; if (!p) return null; usados.add(p.p); return p.p; };
+    const lugar = (k: Carta['lugar']): V3 | null => { let l = this.az.baraja(puestos.filter((p) => p.k === k && !usados.has(p.p) && dist(p.p, g.jugador.pos) > N.director.lejos)); if (!l.length) l = puestos.filter((p) => !usados.has(p.p) && dist(p.p, g.jugador.pos) > N.director.lejos && (k !== 'aire' || p.k === 'aire')); const p = l.sort((a, b) => Math.abs(dist(a.p, g.jugador.pos) - 20) - Math.abs(dist(b.p, g.jugador.pos) - 20) + (this.az.sig() - 0.5) * 16)[0]; if (!p) return null; usados.add(p.p); return p.p; };
     while (c > 1 && grupos < 7 && g.enemigos.length < N.director.vivos) {
       const ops = CARTAS.filter((k) => k.desde <= paso && k.costo <= c && puestos.some((p) => p.k === k.lugar)); if (!ops.length) break; let r = this.az.sig() * ops.reduce((a, o) => a + o.peso, 0); const carta = ops.find((o) => (r -= o.peso) <= 0) ?? ops[0]; grupos++;
       const p0 = lugar(carta.lugar); if (!p0) { c -= 1; continue; }
