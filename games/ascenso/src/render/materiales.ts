@@ -112,7 +112,7 @@ export const matCielo = (): ShaderMaterial => new ShaderMaterial({ side: BackSid
   uniform float uT,uCorte; uniform vec4 uLinea; uniform vec3 uNiebla,uCenit,uSol,uSolColor; varying vec3 vD; ${RUIDO}
   void main(){ vec3 d = normalize(vD); float az = atan(d.x,d.z), el = asin(clamp(d.y,-1.,1.)); float solEl = asin(uSol.y), borde = mix(-.12, solEl*.9, smoothstep(.05,1.,uLinea.x)) + (ruido(vec2(az*7.,2.))-.5)*.09 + (ruido(vec2(az*31.,5.))-.5)*.025; float h = el - borde;
     vec3 noche = mix(uNiebla*.62, uNiebla, smoothstep(-.7,.05,el)); vec3 c = mix(uNiebla*1.25, uCenit, smoothstep(0.,.75,h)); c = mix(vec3(${rgb(P.purpura)}), c, smoothstep(.02,.16,h)); c = mix(vec3(${rgb(P.azul)}), c, smoothstep(0.,.055,h)); c = mix(noche, c, smoothstep(-.004,.004,h)); c += vec3(${rgb(P.hilo)})*(1.-smoothstep(.0,.0042,abs(h)))*.8;
-    c *= 1. + .045*sin(el*170. + ruido(vec2(az*3.,el*8.))*6.)*smoothstep(0.,.1,h);
+    c *= 1. + .012*sin(el*170. + ruido(vec2(az*3.,el*8.))*6.)*smoothstep(0.,.1,h);
     vec3 r = normalize(cross(uSol,vec3(0.,1.,0.))), up = cross(r,uSol); vec2 q = vec2(dot(d,r),dot(d,up)); float del = step(0.,dot(d,uSol)); q.y -= sign(q.y)*uCorte*.05; float a = length(q);
     float disco = (1.-smoothstep(.062,.0635,a))*del, hend = smoothstep(.0026,.0036,abs(q.y+q.x*.18)); c += uSolColor*(exp(-a*7.)*.5 + exp(-a*26.)*.55)*del*smoothstep(-.05,.02,h); c = mix(c, uSolColor*2.6, disco*hend*step(0.,h+.02));
     float nube = ruido(vec2(az*9.+uT*.01, el*26.))*ruido(vec2(az*23.,el*60.)); c = mix(c, uNiebla*1.5, smoothstep(.25,.6,nube)*smoothstep(-.02,-.3,el)*.5); gl_FragColor = vec4(c,1.); }` });

@@ -43,7 +43,7 @@ export class Hud {
     this.gana = Math.max(0, this.gana - dt * 2.5); this.marca = Math.max(0, this.marca - dt * 5); this.mata = Math.max(0, this.mata - dt * 3.2); this.tictac += dt; this.dibujarHoja(r);
     [...this.vida.children].forEach((e, i) => { const k = Math.max(0, Math.min(1, (j.vida / j.vidaMax) * 5 - i)); (e as HTMLElement).style.setProperty('--k', String(k)); e.classList.toggle('rota', k <= 0); }); this.vida.classList.toggle('baja', j.vida < 30);
     const c = g.estilo.carga; this.tajo.style.setProperty('--k', String(c)); this.tajo.classList.toggle('llena', c >= 1);
-    const R = N.estilo.rangos, q = g.estilo.rango, on = g.estilo.puntos > 8; this.letra.textContent = on ? LETRAS[q] : ''; this.letra.dataset.r = String(q); this.barraE.style.setProperty('--k', String(on ? (g.estilo.puntos - R[q]) / ((R[q + 1] ?? N.estilo.max) - R[q]) : 0));
+    const R = N.estilo.rangos, q = g.estilo.rango, on = g.estilo.puntos > 8; this.letra.textContent = on ? LETRAS[q] : ''; this.letra.dataset.r = String(q); this.barraE.hidden = !on; this.barraE.style.setProperty('--k', String(on ? (g.estilo.puntos - R[q]) / ((R[q + 1] ?? N.estilo.max) - R[q]) : 0));
     const cl = g.clase, ag = Math.min(1, j.aguante); let listo: number[];
     if (cl instanceof Cazador) listo = [1, Math.min(1, cl.tDesvio / N.desvio.espera), cl.mira.en ? 1 : ag, cl.mira.gancho ? 1 : 0.35, c];
     else if (cl instanceof Artillera) listo = [Math.min(1, cl.tCohete / N.cohete.espera), Math.min(1, cl.tEscopeta / N.escopeta.espera), ag, cl.combustible / N.planeo.combustible, c];
