@@ -2,7 +2,7 @@
 import { Color } from 'three';
 export const P = {
   arcilla: 0x454a6b, noche: 0x11121f, paja: 0xddc47c, hierro: 0x0a0c0b, canto: 0xc9d6c4, hilo: 0xfff3cf, texto: 0xede6d2, ambiente: 0x5c5f80,
-  solInicio: 0xfff0ce, solCima: 0xffb765, azul: 0x2f4e86, purpura: 0x6e4672, bronce: 0xa8743a, gris: 0x7e8a8c,
+  solInicio: 0xfff0ce, solCima: 0xffb765, solBajo: 0xf0683a, indigo: 0x39427e, azul: 0x2f4e86, purpura: 0x6e4672, bronce: 0xa8743a, gris: 0x7e8a8c,
   correr: 0x3561eb, correrF: 0xa9c4ff, gancho: 0xcde9f3, impulso: 0xb555ac, impulsoF: 0xf0c4ea, encierro: 0xd71f37, encierroF: 0xff9aa5, salida: 0x379f8d, salidaF: 0xa9f0e0,
   riel: 0xcde9f3, agua: 0x24587a, cobre: 0x6fc7a8, vapor: 0xeef3ea, tiempo: 0xf9d545, peligro: 0xf46d17, peligroF: 0xfff1dc, aviso: 0xfbfd8d, vida: 0x7fe0b0,
 } as const;

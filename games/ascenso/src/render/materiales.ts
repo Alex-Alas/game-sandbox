@@ -6,6 +6,7 @@ import { P, col } from './paleta.ts';
 export const U = {
   uT: { value: 0 }, /** x fracción visible 0..1, y borde del mojado, z humedad, w ancho del revenido */ uLinea: { value: new Vector4(0.22, 0.22, 0, 1) },
   uNiebla: { value: new Color(P.noche) }, uCenit: { value: new Color(P.paja) }, uRango: { value: new Vector3(30, 420, 0.86) }, uSol: { value: new Vector3(0, 1, 0) }, uSolColor: { value: new Color(P.solInicio) },
+  /** 1 de día, 0 con el reloj en cero */ uDia: { value: 1 }, /** Rango de estilo, 0..1, y por dónde va el jugador: de ahí nacen los pulsos de la línea. */ uEstilo: { value: 0 }, uPaso: { value: new Vector4() },
 } satisfies Record<string, IUniform>;
 
 export const RUIDO = /* glsl */ `
@@ -22,52 +23,86 @@ vec3 revenido(float h){ // azul, púrpura, bronce, paja: los colores reales del 
 `;
 export function rgb(h: number): string { const c = new Color(h); return [c.r, c.g, c.b].map((x) => x.toFixed(4)).join(','); }
 
-/** Material del castillo: Lambert con sombras de three y la superficie de acero encima. */
+/** Materiales de `dato.z`: 0 muro, 1 piso, 2 pieza, 3 hierro con línea, 4 pared para correr, 5 hoja, 6 ventana, 7 brasa, 8 metal liso. Sumar 10 por región. */
+export const DE_REGION = { fragua: 0, viento: 10, temple: 20, filo: 30 } as const;
+/** Material del castillo: Lambert con sombras de three y, encima, sillares con relieve propio de cada región, la Línea de Temple y los filos pulidos. */
 export function matCastillo(): MeshLambertMaterial {
   const m = new MeshLambertMaterial({ vertexColors: true });
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { uT: U.uT, uLinea: U.uLinea, uNiebla: U.uNiebla, uCenit: U.uCenit, uRango: U.uRango });
+    Object.assign(s.uniforms, { uT: U.uT, uLinea: U.uLinea, uNiebla: U.uNiebla, uCenit: U.uCenit, uRango: U.uRango, uDia: U.uDia, uEstilo: U.uEstilo, uPaso: U.uPaso, uSol: U.uSol, uSolColor: U.uSolColor });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 cara; attribute vec3 dato; varying vec3 vMundo; varying vec3 vNorm; varying vec4 vCara; varying vec3 vDato;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvec4 mw = modelMatrix*vec4(position,1.); vMundo = mw.xyz; vNorm = normalize(mat3(modelMatrix)*normal+1e-5); vCara = cara; vDato = dato;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${TEMPLE}`)
+      .replace('#include <begin_vertex>', /* glsl */ `#include <begin_vertex>
+        mat4 mm = modelMatrix;
+        #ifdef USE_INSTANCING
+          mm = modelMatrix*instanceMatrix;
+        #endif
+        vMundo = (mm*vec4(position,1.)).xyz; vNorm = normalize(mat3(mm)*normal+1e-5); vCara = cara; vDato = dato;`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uDia,uEstilo; uniform vec4 uPaso; uniform vec3 uSol,uSolColor;\n${TEMPLE}`)
       .replace('#include <color_fragment>', /* glsl */ `#include <color_fragment>
-        vec3 brillo = vec3(0.); float lejos = distance(vMundo, cameraPosition), nitido = 1. - smoothstep(60.,170.,lejos);
-        float esPiso = step(.7, vNorm.y), esMuro = step(abs(vNorm.y), .7), mat = vDato.z;
-        float u = abs(vNorm.x) > abs(vNorm.z) ? vMundo.z : vMundo.x;
-        vec3 base = diffuseColor.rgb;
-        if (esMuro > .5 && mat < 3.5) {
+        vec3 brillo = vec3(0.), relieve = vec3(0.); vec3 mira = cameraPosition - vMundo; float lejos = length(mira), nitido = 1. - smoothstep(60.,150.,lejos), cerca = 1. - smoothstep(4.,20.,lejos), noche = 1. - uDia;
+        float reg = floor((vDato.z+.01)*.1), mat = vDato.z - reg*10., esPiso = step(.7, vNorm.y), esMuro = step(abs(vNorm.y), .7);
+        float u = abs(vNorm.x) > abs(vNorm.z) ? vMundo.z : vMundo.x; vec3 eU = abs(vNorm.x) > abs(vNorm.z) ? vec3(0.,0.,1.) : vec3(1.,0.,0.), eV = vec3(0.,1.,0.);
+        vec3 base = diffuseColor.rgb; float e = vCara.z > .01 ? min(min(vCara.x, vCara.z-vCara.x), min(vCara.y, vCara.w-vCara.y)) : 9.;
+        if (mat < 3.5 && esMuro > .5) {
           float yl = mix(vDato.x, vDato.y, uLinea.x) + hamon(u + vMundo.x*.13), d = vMundo.y - yl, h = d / uLinea.w;
-          float dia = smoothstep(-.12,.12,d); vec3 alto = revenido(max(h,0.)) * (mat > .5 && mat < 1.5 ? .8 : 1.);
-          base = mix(base, alto * mix(1., .82, step(1.5,mat)), dia);
-          float hilo = 1. - smoothstep(0., max(.075, fwidth(d)*1.3), abs(d)); brillo += vec3(${rgb(P.hilo)}) * hilo * 1.5;
-          float ashi = smoothstep(.72,.9,ruido(vec2(u*1.6,vMundo.y*.1))) * smoothstep(-1.5,-.1,d) * step(d,0.); base = mix(base, base*1.7, ashi*.5*nitido);
+          vec3 flor = reg < .5 ? vec3(.62,.36,.2) : reg < 1.5 ? vec3(.62,.56,.42) : reg < 2.5 ? vec3(.36,.47,.5) : vec3(.6,.31,.21);
+          vec3 alto = mix(revenido(max(h,0.)), flor, smoothstep(2.6,6.2,h)) * mix(1.,.6,smoothstep(.5,1.,(vMundo.y-vDato.x)/max(1.,vDato.y-vDato.x)));
+          base = mix(base, alto * mix(1., .72, step(1.5,mat)), smoothstep(-.12,.12,d));
+          float hilo = 1. - smoothstep(0., max(.075, fwidth(d)*1.3), abs(d)), onda = length(vMundo.xz-uPaso.xy), pasa = pow(.5+.5*sin(onda*.42 - uPaso.z), 10.)*uEstilo*smoothstep(90.,20.,onda);
+          brillo += vec3(${rgb(P.hilo)}) * hilo * (1.35 + pasa*2.2); brillo += vec3(${rgb(P.bronce)}) * exp(-abs(d)*(2.6-1.2*pasa)) * (pasa*.55 + noche*.16);
           float yb = mix(vDato.x, vDato.y, uLinea.y), moja = step(yl, vMundo.y) * step(vMundo.y, yb + .6) * uLinea.z; base *= 1. - .35*moja; brillo += vec3(${rgb(P.hilo)})*moja*.22;
-          // hiladas de placas
-          float fila = floor(vMundo.y/3.2), corr = h21(vec2(fila,7.))*4.; vec2 q = vec2(fract((u+corr)/5.4)*5.4, fract(vMundo.y/3.2)*3.2);
-          float junta = min(min(q.x,5.4-q.x), min(q.y,3.2-q.y)), pieza = h21(vec2(floor((u+corr)/5.4),fila));
-          base *= mix(1., .9 + .2*pieza, nitido); base *= 1. - .42*(1.-smoothstep(.03,.03+max(.03,fwidth(junta)*1.2),junta))*nitido; base *= 1. + .09*smoothstep(.06,.0,abs(junta-.1))*nitido;
-          float prox = 1.-smoothstep(9.,24.,lejos); vec2 rq = vec2(min(q.x,5.4-q.x), min(q.y,3.2-q.y)); base *= 1. - prox*(.34*(1.-smoothstep(.012,.03,abs(junta-.36))) - .2*(1.-smoothstep(.012,.03,abs(junta-.395)))); // marco grabado
-          base *= 1. - prox*.1*step(.36,junta)*step(.5,fract((q.x+q.y*(pieza > .5 ? 1. : -1.))/.62)); vec2 rv = vec2(min(rq.x, abs(rq.x-1.6)), rq.y); float rr = length(rv-vec2(rq.x < .8 ? .18 : 0., .18)); base = mix(base, base*(rr < .045 ? 1.7 : .5), prox*(1.-smoothstep(.06,.085,rr)));
-        } else if (esPiso > .5 && mat < 3.5) {
-          vec2 g = abs(fract(vMundo.xz/2.6)-.5)*2.6; float junta = 1.3 - max(g.x,g.y), pieza = h21(floor(vMundo.xz/2.6)); base *= mix(1., .88 + .24*pieza, nitido);
-          base *= 1. - .4*(1.-smoothstep(.02,.02+max(.03,fwidth(junta)),junta))*nitido; base *= 1. - (1.-smoothstep(8.,22.,lejos))*.24*(1.-smoothstep(.012,.03,abs(junta-.2)));
+          if (nitido > 0. && mat < 2.5) { // sillares: cada región corta y traba la piedra a su manera
+            vec2 S = reg < .5 ? vec2(5.4,3.2) : reg < 1.5 ? vec2(2.3,4.8) : reg < 2.5 ? vec2(4.6,1.7) : vec2(6.6,2.6);
+            float fila = floor(vMundo.y/S.y), us = u + h21(vec2(fila,7.+reg))*S.x*.8, col = floor(us/S.x); vec2 q = vec2(us-col*S.x, vMundo.y-fila*S.y); float pieza = h21(vec2(col,fila));
+            if (reg > 2.5 && pieza > .45) { float cor = (q.x + (q.y-S.y*.5)*.55) - S.x*.5; q.x = cor < 0. ? S.x*.5 + cor + 1e-3 : cor; S.x = q.x > S.x*.5 ? S.x : S.x*.5; } // en EL FILO, sillares partidos al sesgo
+            vec2 b = min(q, S-q), lado = sign(S*.5-q); float junta = min(b.x,b.y), af = max(.02, fwidth(junta)*1.2);
+            base *= mix(1., .84 + .32*pieza, nitido); base *= 1. - .55*(1.-smoothstep(.02,.02+af,junta))*nitido;
+            float bis = reg > 1.5 && reg < 2.5 ? .2 : .13; vec2 ch = lado*(1.-smoothstep(0.,bis,b)); relieve += (eU*-ch.x + eV*-ch.y)*.85*nitido;
+            if (cerca > 0.) {
+              float v = fract(pieza*7.3), m2 = min(b.x,b.y); // tres labras: marco hundido, cincelado y marca de herrero
+              float marco = (1.-smoothstep(.015,.035,abs(m2-.36))) - .8*(1.-smoothstep(.015,.035,abs(m2-.41))); float usa = step(.3,v)*step(.8,S.y);
+              base *= 1. - cerca*.42*marco*usa; relieve += (b.x < b.y ? eU*lado.x : eV*lado.y)*usa*cerca*.9*(1.-smoothstep(.0,.05,abs(m2-.385)));
+              float cin = fract((q.x*(v > .5 ? 1. : -1.) + q.y)*2.6); base *= 1. - cerca*.2*step(v,.62)*step(.42,m2)*smoothstep(.62,.7,cin)*smoothstep(1.,.92,cin);
+              vec2 rv = vec2(b.x-.2, abs(b.y-.2)); float rr = length(rv); if (reg < 1.5 || reg > 2.5) { base = mix(base, base*(rr < .05 ? 1.8 : .45), cerca*(1.-smoothstep(.07,.09,rr))); relieve += (eU*rv.x*lado.x+eV*(b.y-.2)*lado.y)*-9.*step(rr,.08)*cerca; }
+              if (v > .86) { vec2 g = q-S*.5; float s1 = length(g); float gl = min(abs(s1-.42), max(abs(g.y+g.x*.18), s1-.62)); base *= 1. - .5*cerca*(1.-smoothstep(.02,.045,gl)); }
+            }
+            if (reg > 1.5 && reg < 2.5) { float chorro = smoothstep(.62,.9,ruido(vec2(u*1.9,vMundo.y*.13+3.))); base = mix(base, vec3(.2,.42,.36)*(.6+.5*pieza), chorro*.42*nitido); }
+            else if (reg < .5) base *= 1. - .38*smoothstep(.5,.85,ruido(vec2(u*.5,vMundo.y*.16)))*smoothstep(9.,0.,vMundo.y-vDato.x+3.);
+          }
+          float ashi = smoothstep(.72,.9,ruido(vec2(u*1.6,vMundo.y*.1))) * smoothstep(-1.5,-.1,d) * step(d,0.); base = mix(base, base*1.7, ashi*.5*nitido);
+        } else if (mat < 3.5 && esPiso > .5) {
+          vec2 s = vMundo.xz; float L = reg < .5 ? 2.6 : reg < 1.5 ? 3.4 : reg < 2.5 ? 2. : 4.2; vec2 cel = floor(s/L), q = s - cel*L; float pieza = h21(cel+reg);
+          if (reg > .5 && reg < 1.5 || pieza > .72) { q.x = mod(q.x, L*.5); } vec2 S = vec2(reg > .5 && reg < 1.5 || pieza > .72 ? L*.5 : L, L), b = min(q, S-q), lado = sign(S*.5-q); float junta = min(b.x,b.y);
+          base *= mix(1., .7 + .5*pieza, nitido); base *= .72 + .5*ruido(vMundo.xz*.17); base *= 1. - .5*(1.-smoothstep(.02,.02+max(.03,fwidth(junta)),junta))*nitido; // manchado del paso, a otra escala que la losa
+          brillo += mix(uNiebla,uCenit,.6)*pow(1.-clamp(mira.y/max(lejos,.01),0.,1.),4.)*(.1+.2*pieza)*(.25+.75*uDia)*nitido;
+          vec2 ch = lado*(1.-smoothstep(0.,.12,b)); relieve -= vec3(ch.x,0.,ch.y)*.6*nitido;
+          if (cerca > 0.) { float m2 = junta; base *= 1. - cerca*.32*(1.-smoothstep(.014,.034,abs(m2-.24))); float cin = fract((q.x+q.y*(pieza > .5 ? 1. : -1.))*2.2); base *= 1. - cerca*.13*step(.3,m2)*step(pieza,.5)*smoothstep(.6,.7,cin); }
+          base *= 1. - .3*(1.-smoothstep(.0,.9,e)) ; // el borde gastado se oscurece antes del canto
         }
-        base *= .94 + .12*ruido(vec2(u*.9, vMundo.y*7.)+vMundo.xz*.3)*nitido;
-        float cerca = 1. - smoothstep(5.,17.,lejos); if (cerca > 0. && mat < 3.5) { // de cerca: cepillado, forja, remaches y rayones
-          vec2 s = abs(vNorm.y) > .7 ? vMundo.xz : vec2(u + vMundo.y*.0, vMundo.y); float cep = ruido(vec2(s.x*3., s.y*58.))*.6 + ruido(vec2(s.x*11., s.y*140.))*.4, forja = ruido(s*2.3)*.6 + ruido(s*6.1)*.4;
-          base *= mix(1., .76 + .26*cep + .3*forja, cerca);
+        if (mat < 3.5 || mat > 7.5) { // forja y cepillado: lo que se ve con la nariz en el muro
+          vec2 s = esPiso > .5 ? vMundo.xz : vec2(u, vMundo.y); base *= .93 + .14*ruido(vec2(u*.9, vMundo.y*7.)+vMundo.xz*.3)*nitido;
+          if (cerca > 0.) { vec2 g = s*vec2(2.7,2.1), c0 = floor(g); float mm1 = 9.; vec2 mv = vec2(0.); for (int i = 0; i < 4; i++) { vec2 c1 = c0 + vec2(float(i/2), mod(float(i),2.)), o = c1 + (vec2(h21(c1),h21(c1+4.7))-.5)*.7 - g; float l = dot(o,o); if (l < mm1) { mm1 = l; mv = o; } } relieve += (esPiso > .5 ? vec3(mv.x,0.,mv.y) : eU*mv.x + eV*mv.y)*.42*cerca; base *= 1. + cerca*(.16*ruido(vec2(s.x*9.,s.y*70.)) - .1 + .16*smoothstep(.45,.0,mm1)); }
         }
-        // canto pulido de cada arista
-        if (vCara.z > .01) {
-          float e = min(min(vCara.x, vCara.z-vCara.x), min(vCara.y, vCara.w-vCara.y)), an = clamp(min(vCara.z,vCara.w)*.08,.03,.14), f = 1. - smoothstep(an*.5, an*.5+max(.02,fwidth(e)*1.2), e);
-          base = mix(base, mix(vec3(${rgb(P.canto)}), vec3(${rgb(P.hilo)}), esPiso*.5), f*(mat > 1.5 ? .6 : .42)*(1.-smoothstep(50.,200.,lejos)));
+        if (vCara.z > .01) { // canto pulido de cada arista; de noche es lo que dice por dónde se pisa
+          float an = clamp(min(vCara.z,vCara.w)*.08,.03,.14), f = (1. - smoothstep(an*.5, an*.5+max(.02,fwidth(e)*1.2), e))*(1.-smoothstep(50.,200.,lejos)); vec3 cc = mix(vec3(${rgb(P.canto)}), vec3(${rgb(P.hilo)}), esPiso*.5);
+          base = mix(base, cc, f*(mat > 1.5 ? .6 : .42)); brillo += cc*f*noche*(esPiso > .5 ? .3 : .09);
         }
-        if (mat > 3.5 && mat < 4.5) { // pared para correr: ranuras horizontales con pulso
-          float r = abs(fract(vMundo.y/1.15)-.5), fil = 1.-smoothstep(.05,.05+fwidth(vMundo.y)*1.4,r); float pulso = .45 + .9*pow(max(.5+.5*sin(u*.8 - uT*7.),0.),6.);
-          base = mix(vec3(.02,.024,.035), vec3(${rgb(P.correr)}), smoothstep(.36,.3,r)*esMuro); brillo += mix(vec3(${rgb(P.correr)})*.42*smoothstep(.36,.3,r), vec3(${rgb(P.correrF)})*pulso*1.3, fil)*esMuro;
-        }
-        float pie = smoothstep(0., 5., vMundo.y - (vDato.x - 5.)); base *= mix(.86, 1., pie);
+        if (mat > 3.5 && mat < 4.5) { // pared para correr: acero pavonado en azul, escamas de martillo y dos rieles de luz a la altura del pie
+          float y = vCara.y/max(.1,vCara.w), bor = min(e,.5)*2.; vec2 g = vec2(vCara.x*1.5, vCara.y*2.4); float fi = floor(g.y); g.x += mod(fi,2.)*.5; vec2 c1 = vec2(fract(g.x)-.5, fract(g.y)); float es = length(c1*vec2(1.,.72)); relieve += (eU*c1.x + eV*(c1.y-.5))*-1.1*(1.-smoothstep(20.,50.,lejos));
+          float onda = .5 + (ruido(vec2(vCara.x*.35,4.))-.5)*.3; base = mix(vec3(.035,.06,.16), vec3(.1,.2,.5), smoothstep(onda-.3,onda+.35,y)); base = mix(vec3(.2,.1,.24), base, smoothstep(.0,.55,bor)); base *= .72 + .5*smoothstep(.55,.2,es);
+          float r = min(abs(y-.32),abs(y-.68))*vCara.w, fil = 1.-smoothstep(.05,.06+fwidth(r)*1.4,r), pulso = pow(.5+.5*sin(vCara.x*.55 - uT*5.),12.) + pow(.5+.5*sin(vCara.x*.55 + uT*5. + 2.),12.);
+          base *= 1. - .6*(1.-smoothstep(.07,.2,r)); brillo += (vec3(${rgb(P.correrF)})*fil*(.62 + 1.1*pulso) + vec3(${rgb(P.correr)})*(.1 + .3*exp(-r*5.)*(.4+pulso)))*esMuro;
+        } else if (mat > 4.5 && mat < 5.5) { // hoja: lomo oscuro, filo claro y su propio hamon
+          float k = vCara.x/max(.01,vCara.z), on = .42 + (ruido(vec2((vMundo.x+vMundo.y+vMundo.z)*.8,2.))-.5)*.3, dd = k-on; base = mix(vec3(.1,.11,.17), vec3(.62,.62,.58), smoothstep(-.03,.03,dd))*(.8+.3*ruido(vec2(vCara.x*40.,vCara.y*.7))); brillo += vec3(${rgb(P.hilo)})*(1.-smoothstep(.01,.03,abs(dd)))*.4;
+          vec3 re = reflect(-normalize(mira), normalize(vNorm)); brillo += uSolColor*pow(max(dot(re,uSol),0.),20.)*.7*uDia + mix(uNiebla,uCenit,.5+.5*re.y)*.16;
+        } else if (mat > 5.5 && mat < 6.5) { float rj = min(abs(fract(vCara.x*1.25)-.5), abs(fract(vCara.y*.8)-.5)); base = vec3(.03); brillo += mix(vec3(${rgb(P.purpura)})*.3, uSolColor*1.35, uDia)*smoothstep(.03,.06,rj)*smoothstep(0.,.1,e); }
+        else if (mat > 6.5 && mat < 7.5) { float n = ruido(vMundo.xy*1.7+vMundo.z+vec2(0.,-uT*.8)); base = vec3(.05); brillo += mix(vec3(.5,.07,.01), vec3(1.5,.62,.16), smoothstep(.3,.85,n + .12*sin(uT*3.+vMundo.x))); }
+        if (reg > 1.5 && reg < 2.5 && mat < 4.5) { float ya = vMundo.y - vDato.x + 3.4, k = smoothstep(11.,1.,ya)*smoothstep(70.,20.,lejos); if (k > 0.) { vec2 c = (esPiso > .5 ? vMundo.xz : vec2(u,vMundo.y*1.4))*.8; float n = ruido(c+vec2(uT*.55,-uT*.2)+ruido(c*1.7-uT*.3)); brillo += vec3(${rgb(P.cobre)})*k*(1.-smoothstep(.0,.06,abs(n-.5)))*.11*(.35+.65*uDia); } } // el agua mueve su luz en la piedra
+        float pie = smoothstep(0., 5., vMundo.y - (vDato.x - 5.)); base *= mix(.74, 1., pie);
         diffuseColor.rgb = base;`)
+      .replace('#include <normal_fragment_maps>', /* glsl */ `#include <normal_fragment_maps>
+        vec3 nR = normalize(vNorm + relieve*(gl_FrontFacing ? 1. : -1.)); normal = normalize((viewMatrix*vec4(nR,0.)).xyz);
+        brillo += diffuseColor.rgb*pow(max(dot(nR,normalize(mira)),0.),14.)*cerca*(.2+.12*noche);`)
       .replace('#include <opaque_fragment>', /* glsl */ `
         outgoingLight += brillo; float nk = smoothstep(uRango.x, uRango.y, lejos)*uRango.z; nk = max(nk, smoothstep(-30.,-95., vMundo.y - cameraPosition.y)*.55*smoothstep(20.,90.,lejos));
         outgoingLight = mix(outgoingLight, mix(uNiebla, uCenit, .22*smoothstep(-40.,90.,vMundo.y-cameraPosition.y)), nk);
@@ -90,15 +125,15 @@ export const matViento = (): ShaderMaterial => new ShaderMaterial({ transparent:
     float b = smoothstep(0.,.1,vUv.y)*smoothstep(1.,.8,vUv.y); gl_FragColor = vec4(vec3(${rgb(P.gancho)})*s*b*.5, s*b); }` });
 /** Cuerpo de enemigo: hierro negro, canto claro, relleno de aviso de pies a cabeza y corte plano al morir. */
 export function matEnemigo(alto: number): ShaderMaterial {
-  return new ShaderMaterial({ side: DoubleSide, uniforms: { uAviso: { value: 0 }, uGolpe: { value: 0 }, uAlto: { value: alto }, uCanto: { value: new Color(P.canto) }, uPlano: { value: new Vector4(0, 1, 0, 1e6) }, uNace: { value: 1 }, /** 1 al rojo, -1 quebrado por el agua. */ uTemple: { value: 0 }, uNiebla: U.uNiebla, uRango: U.uRango, uSol: U.uSol, uT: U.uT, uY: { value: 0 } },
+  return new ShaderMaterial({ side: DoubleSide, uniforms: { uAviso: { value: 0 }, uGolpe: { value: 0 }, uAlto: { value: alto }, uCanto: { value: new Color(P.canto) }, uPlano: { value: new Vector4(0, 1, 0, 1e6) }, uNace: { value: 1 }, /** 1 al rojo, -1 quebrado por el agua. */ uTemple: { value: 0 }, uNiebla: U.uNiebla, uRango: U.uRango, uSol: U.uSol, uDia: U.uDia, uT: U.uT, uY: { value: 0 } },
     vertexShader: /* glsl */ `attribute vec4 cara; attribute vec3 dato; varying vec4 vCara; varying vec3 vDato, vMundo, vNorm; varying float vAlto; uniform float uY; void main(){ vCara = cara; vDato = dato; vec4 w = modelMatrix*vec4(position,1.); vMundo = w.xyz; vAlto = w.y - uY; vNorm = normalize(mat3(modelMatrix)*normal+1e-5); gl_Position = projectionMatrix*viewMatrix*w; }`,
-    fragmentShader: /* glsl */ `uniform float uAviso,uGolpe,uAlto,uNace,uT,uTemple; uniform vec4 uPlano; uniform vec3 uCanto,uNiebla,uRango,uSol; varying vec4 vCara; varying vec3 vDato, vMundo, vNorm; varying float vAlto;
+    fragmentShader: /* glsl */ `uniform float uAviso,uGolpe,uAlto,uNace,uT,uTemple,uDia; uniform vec4 uPlano; uniform vec3 uCanto,uNiebla,uRango,uSol; varying vec4 vCara; varying vec3 vDato, vMundo, vNorm; varying float vAlto;
     float gr(vec2 p){ return fract(52.9829*fract(dot(floor(p),vec2(.06711,.00584)))); }
     void main(){ if (dot(uPlano.xyz,vMundo)-uPlano.w > 0.) discard; float lejos = distance(vMundo,cameraPosition); if (smoothstep(.7,1.5,lejos) < gr(gl_FragCoord.xy)) discard; // lo que toca la cámara se deshace
       if (!gl_FrontFacing && uPlano.w < 1e5) { gl_FragColor = vec4(vec3(${rgb(P.paja)})*1.25,1.); return; }
       vec3 v = normalize(cameraPosition-vMundo); float luz = max(dot(vNorm,uSol),0.); vec3 c = vec3(.022,.024,.032)*(1.+2.2*luz) + vec3(.03,.035,.06)*max(vNorm.y,0.);
       float e = vCara.z > .001 ? min(min(vCara.x,vCara.z-vCara.x),min(vCara.y,vCara.w-vCara.y)) : 1., w = max(.022, fwidth(e)*1.35), f = 1.-smoothstep(w*.5,w*1.2,e); float rim = pow(clamp(1.-dot(v,vNorm),0.,1.),3.);
-      c += mix(uCanto, vec3(${rgb(P.peligro)})*1.5, max(uTemple,0.)*.75)*(f*.85 + rim*.34); c += vec3(${rgb(P.peligro)})*max(uTemple,0.)*(.42+.14*sin(uT*3.+vAlto*4.))*smoothstep(1.05,.05,vAlto/uAlto);
+      c += mix(uCanto, vec3(${rgb(P.peligro)})*1.5, max(uTemple,0.)*.75)*(f*(.85+.75*(1.-uDia)) + rim*(.34+.5*(1.-uDia))); c += vec3(${rgb(P.peligro)})*max(uTemple,0.)*(.42+.14*sin(uT*3.+vAlto*4.))*smoothstep(1.05,.05,vAlto/uAlto);
       if (uTemple < -.02) { float g1 = abs(fract(dot(vMundo,vec3(1.7,1.1,-.9)) + .35*sin(vMundo.y*7.))-.5), g2 = abs(fract(dot(vMundo,vec3(-.8,2.3,1.5)))-.5), gr2 = smoothstep(.06,.0,min(g1,g2)); c = mix(c, vec3(${rgb(P.cobre)})*.34 + vec3(${rgb(P.hilo)})*gr2, -uTemple*.85); }
       if (vDato.x > .5 && vDato.x < 1.5) c = vec3(${rgb(P.paja)})*(.58+.42*luz+.18*vNorm.y+.5*uGolpe); if (vDato.x > 1.5) c = mix(c, vec3(${rgb(P.peligro)})*1.7, .35+.65*uAviso);
       float lleno = step(vAlto, uAviso*uAlto*1.02)*step(.01,uAviso); c = mix(c, vec3(${rgb(P.aviso)})*(.86+.3*step(.92,uAviso)), lleno*(.82 - .5*f)); c = mix(c, vec3(1.6,1.5,1.3), uGolpe*.7);
@@ -117,13 +152,13 @@ export function matArma(): ShaderMaterial {
 }
 /** Cielo: la noche sube desde abajo con el mismo borde que los muros, y el sol está cortado por una hendidura. */
 export const matCielo = (): ShaderMaterial => new ShaderMaterial({ side: BackSide, depthWrite: false, uniforms: { ...U, uCorte: { value: 0 } }, vertexShader: /* glsl */ `varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.); gl_Position = p.xyww; }`, fragmentShader: /* glsl */ `
-  uniform float uT,uCorte; uniform vec4 uLinea; uniform vec3 uNiebla,uCenit,uSol,uSolColor; varying vec3 vD; ${RUIDO}
+  uniform float uT,uCorte,uDia; uniform vec4 uLinea; uniform vec3 uNiebla,uCenit,uSol,uSolColor; varying vec3 vD; ${RUIDO}
   void main(){ vec3 d = normalize(vD); float az = atan(d.x,d.z), el = asin(clamp(d.y,-1.,1.)); float solEl = asin(uSol.y), borde = mix(-.12, solEl*.9, smoothstep(.05,1.,uLinea.x)) + (ruido(vec2(az*7.,2.))-.5)*.09 + (ruido(vec2(az*31.,5.))-.5)*.025; float h = el - borde;
     vec3 noche = mix(uNiebla*.62, uNiebla, smoothstep(-.7,.05,el)); vec3 c = mix(uNiebla*1.25, uCenit, smoothstep(0.,.75,h)); c = mix(vec3(${rgb(P.purpura)}), c, smoothstep(.02,.16,h)); c = mix(vec3(${rgb(P.azul)}), c, smoothstep(0.,.055,h)); c = mix(noche, c, smoothstep(-.004,.004,h)); c += vec3(${rgb(P.hilo)})*(1.-smoothstep(.0,.0042,abs(h)))*.8;
     c *= 1. + .012*sin(el*170. + ruido(vec2(az*3.,el*8.))*6.)*smoothstep(0.,.1,h);
     vec3 r = normalize(cross(uSol,vec3(0.,1.,0.))), up = cross(r,uSol); vec2 q = vec2(dot(d,r),dot(d,up)); float del = step(0.,dot(d,uSol)); q.y -= sign(q.y)*uCorte*.05; float a = length(q);
-    float disco = (1.-smoothstep(.062,.0635,a))*del, hend = smoothstep(.0026,.0036,abs(q.y+q.x*.18)); c += uSolColor*(exp(-a*7.)*.5 + exp(-a*26.)*.55)*del*smoothstep(-.05,.02,h); c = mix(c, uSolColor*2.6, disco*hend*step(0.,h+.02));
-    float nube = ruido(vec2(az*9.+uT*.01, el*26.))*ruido(vec2(az*23.,el*60.)); c = mix(c, uNiebla*1.5, smoothstep(.25,.6,nube)*smoothstep(-.02,-.3,el)*.5); gl_FragColor = vec4(c,1.); }` });
+    float tam = mix(1.5,1.,uDia); a /= tam; q /= tam; float disco = (1.-smoothstep(.062,.0635,a))*del, hend = smoothstep(.0026,.0036,abs(q.y+q.x*.18)); c += uSolColor*(exp(-a*7.)*.5 + exp(-a*26.)*.55)*del*smoothstep(-.05,.02,h); c = mix(c, uSolColor*2.6, disco*hend*step(0.,h+.02));
+    float nube = ruido(vec2(az*9.+uT*.01, el*26.))*ruido(vec2(az*23.,el*60.)); c = mix(c, uNiebla*1.5, smoothstep(.25,.6,nube)*smoothstep(-.02,-.3,el)*.5); float es = h21(floor(vec2(az*160.,el*160.))); vec2 ef = fract(vec2(az*160.,el*160.))-.5; c += vec3(.8,.85,1.)*step(.985,es)*(1.-smoothstep(.05,.2,length(ef)))*(1.-uDia)*smoothstep(.05,.4,el)*.7; gl_FragColor = vec4(c,1.); }` });
 /** Agua de temple: azul hondo, vetas de cobre que corren con la corriente y reflejos de paja. */
 export const matAgua = (): ShaderMaterial => new ShaderMaterial({ transparent: true, depthWrite: false, side: DoubleSide, uniforms: { uT: U.uT, uNiebla: U.uNiebla, uRango: U.uRango, uCorre: { value: new Vector3() } }, vertexShader: VERT, fragmentShader: /* glsl */ `
   uniform float uT; uniform vec3 uNiebla,uRango,uCorre; varying vec3 vMundo,vNorm; ${RUIDO}
