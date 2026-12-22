@@ -4,7 +4,7 @@ import type { Partida, Sucedido } from './sim/partida.ts';
 import { difAng, dist, lim, type V3 } from './sim/vec.ts';
 
 interface Golpe { v: number; en?: number; pan?: number; dur: number; f: number; a?: number; q?: number; tipo?: OscillatorType; filtro?: BiquadFilterType; ataque?: number }
-const ESCALA = [0, 1, 3, 5, 7, 8, 10], BPM = 132, PASO = 60 / BPM / 4, RAIZ = { fragua: 38, viento: 41, filo: 36 }; // re frigio, que se corre con la región
+const ESCALA = [0, 1, 3, 5, 7, 8, 10], BPM = 132, PASO = 60 / BPM / 4, RAIZ = { fragua: 38, viento: 41, temple: 40, filo: 36 }; // re frigio, que se corre con la región
 const hz = (n: number): number => 440 * 2 ** ((n - 69) / 12);
 const grado = (raiz: number, i: number): number => hz(raiz + ESCALA[((i % 7) + 7) % 7] + 12 * Math.floor(i / 7));
 

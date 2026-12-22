@@ -4,7 +4,7 @@ import { cruz, mas, resta, unidad, v3, type V3 } from './vec.ts';
 import type { Mat } from './colision.ts';
 import { curvar, type ClaseRiel, type RielDato } from './rieles.ts';
 
-export type Region = 'fragua' | 'viento' | 'filo';
+export type Region = 'fragua' | 'viento' | 'temple' | 'filo';
 export type Tipo = 'pozo' | 'pasillo' | 'sala' | 'ducto' | 'puente' | 'caida';
 export interface Conector { p: V3; q: number } // q: cuartos de vuelta; 0 mira a +Z, 1 a +X
 export interface Caja3 { min: V3; max: V3 }
@@ -14,8 +14,13 @@ export type PeligroDato =
   | { t: 'viento'; caja: Caja3; dir: V3; vel: number }
   | { t: 'prensa'; c: V3; h: V3; recorrido: number; periodo: number; fase: number }
   | { t: 'cuchilla'; c: V3; eje: 'x' | 'y' | 'z'; largo: number; vel: number; fase: number; vaiven: number }
-  | { t: 'fragil'; c: V3; h: V3 };
-export interface Puesto { k: 'suelo' | 'percha' | 'aire'; p: V3 }
+  | { t: 'fragil'; c: V3; h: V3 }
+  /** Agua: el techo de la caja es la marea alta y `baja` la baja. Con `vel` empuja hacia `dir`. */
+  | { t: 'agua'; caja: Caja3; baja: number; dir: V3; vel: number }
+  | { t: 'vapor'; c: V3; r: number; alto: number; periodo: number; fase: number; vel: number }
+  /** Balsa: un sólido que sube `rec` con la marea. */
+  | { t: 'flota'; c: V3; h: V3; rec: number };
+export interface Puesto { k: 'suelo' | 'percha' | 'aire' | 'agua' | 'riel'; p: V3 }
 export interface Hito { p: V3; a?: 'espera' }
 export interface Adorno { t: 'cadena' | 'aguja' | 'brasa' | 'ventana' | 'hoja' | 'marca' | 'altar'; p: V3; e: V3; yaw?: number; d?: string }
 export interface Disco { t: 'tiempo' | 'vida'; p: V3 }
@@ -99,6 +104,10 @@ export class Obra {
   /** Cuchilla: gira sin parar alrededor de su eje, o hace vaivén de ±vaiven si no es 0. */
   cuchilla(x: number, y: number, z: number, eje: 'x' | 'y' | 'z', largo: number, vel: number, fase = 0, vaiven = 0): this { this.d.peligros.push({ t: 'cuchilla', c: v3(x, y, z), eje, largo, vel, fase, vaiven }); return this; }
   fragil(x: number, y: number, z: number, sx: number, sz: number): this { this.d.peligros.push({ t: 'fragil', c: v3(x, y - 0.25, z), h: v3(sx / 2, 0.25, sz / 2) }); return this; }
+  /** Agua desde el fondo y0, entre las alturas baja y alta. `vel` corre hacia +Z (`s` -1: hacia -Z). */
+  agua(x: number, y0: number, z: number, sx: number, sz: number, baja: number, alta: number, vel = 0, s = 1): this { this.d.peligros.push({ t: 'agua', caja: { min: v3(x - sx / 2, y0, z - sz / 2), max: v3(x + sx / 2, alta, z + sz / 2) }, baja, dir: v3(0, 0, s), vel }); return this; }
+  vapor(x: number, y: number, z: number, r: number, alto: number, periodo: number, fase: number, vel: number): this { this.d.peligros.push({ t: 'vapor', c: v3(x, y, z), r, alto, periodo, fase, vel }); return this; }
+  flota(x: number, y: number, z: number, sx: number, sz: number, rec: number): this { this.d.peligros.push({ t: 'flota', c: v3(x, y - 0.3, z), h: v3(sx / 2, 0.3, sz / 2), rec }); return this; }
   puesto(k: Puesto['k'], ...ps: [number, number, number][]): this { for (const p of ps) this.d.puestos.push({ k, p: v3(...p) }); return this; }
   ruta(...ps: ([number, number, number] | [number, number, number, 'espera'])[]): this { for (const p of ps) this.d.rutas[0].push({ p: v3(p[0], p[1], p[2]), a: p[3] }); return this; }
   adorno(t: Adorno['t'], x: number, y: number, z: number, ex: number, ey: number, ez: number, yaw = 0, d?: string): this { this.d.adornos.push({ t, p: v3(x, y, z), e: v3(ex, ey, ez), yaw, d }); return this; }

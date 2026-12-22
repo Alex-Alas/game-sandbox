@@ -20,12 +20,12 @@ test('200 semillas: cada salida toca la entrada que sigue, de la raíz a la cima
   castillos.forEach((k, s) => { assert.equal(k.tramos[k.pasos[0][0]].id, 'raiz'); assert.equal(k.tramos[k.pasos.at(-1)[0]].id, 'cima');
     for (let p = 0; p + 1 < k.pasos.length; p++) for (const b of k.pasos[p + 1]) for (const a of k.pasos.length ? k.pasos[p] : []) { const A = k.tramos[a], B = k.tramos[b], d = Math.min(...A.dato.salidas.flatMap((x) => B.dato.entradas.map((y) => dist(aConector(A, x).p, aConector(B, y).p)))); assert.ok(d < 0.05, `semilla ${SEMILLAS[s]} paso ${p}: ${A.id} -> ${B.id} a ${d.toFixed(2)} m`); } });
 });
-test('200 semillas: variedad de tipos, tres regiones en orden y bifurcaciones que se reúnen', () => {
+test('200 semillas: variedad de tipos, cuatro regiones en orden y bifurcaciones que se reúnen', () => {
   castillos.forEach((k, s) => { const q = `semilla ${SEMILLAS[s]}`; let previo = '', region = 0, ramas = 0;
     for (const ids of k.pasos) { const c = k.tramos[ids[0]]; if (ids.length > 1) { ramas++; assert.equal(ids.length, 2); assert.notEqual(k.tramos[ids[0]].id, k.tramos[ids[1]].id, q); } else { assert.notEqual(c.dato.tipo, previo, `${q}: dos ${previo} seguidos (${c.id})`); previo = c.dato.tipo; } if (ids.length > 1) previo = ''; const r = REGIONES.indexOf(c.region); assert.ok(r >= region, q); region = r; }
-    assert.equal(region, 2); assert.ok(ramas >= 2, `${q}: ${ramas} bifurcaciones`); for (const r of REGIONES) assert.ok(new Set(k.tramos.filter((c) => c.region === r).map((c) => c.dato.tipo)).size >= 4, `${q}: ${r} con pocos tipos`); });
+    assert.equal(region, 3); assert.ok(ramas >= 2, `${q}: ${ramas} bifurcaciones`); for (const r of REGIONES) assert.ok(new Set(k.tramos.filter((c) => c.region === r).map((c) => c.dato.tipo)).size >= 4, `${q}: ${r} con pocos tipos`); });
 });
-test('el castillo sube y casi siempre es compacto', () => { let lejos = 0; for (const k of castillos) { assert.ok(k.tramos.at(-1).o.y - k.tramos[0].o.y > 60); if (Math.max(...k.tramos.map((c) => Math.hypot(c.o.x - k.tramos[0].o.x, c.o.z - k.tramos[0].o.z))) > 700) lejos++; } assert.ok(lejos <= 20, `${lejos} de 200 se alejan más de 700 m`); });
+test('el castillo sube y siempre es compacto', () => { let lejos = 0; for (const k of castillos) { assert.ok(k.tramos.at(-1).o.y - k.tramos[0].o.y > 60, `semilla ${k.semilla}: ${k.tramos.at(-1).o.y}`); if (Math.max(...k.tramos.map((c) => Math.hypot(c.o.x - k.tramos[0].o.x, c.o.z - k.tramos[0].o.z))) > 700) lejos++; } assert.ok(lejos === 0, `${lejos} de 200 se alejan más de 700 m`); });
 
 function recorre(castillo, clase, rama = () => 0, tope = 90) { const g = new Partida({ semilla: 1, clase, castillo, conEnemigos: false }); g.conReloj = false; const b = new Bot(g, rama); b.rieles = false; let n = 0, caidas = 0; while (!g.fin && !b.listo && n++ < tope * 120) { g.tick(b.piensa(g)); g.jugador.vida = g.jugador.vidaMax; for (const s of g.vaciar()) if (s.t === 'caida') caidas++; } return { g, b, n, caidas }; }
 for (const id of TODOS) test(`${id} se recorre solo con correr, saltar y trepar`, () => {

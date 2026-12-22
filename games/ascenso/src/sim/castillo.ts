@@ -2,8 +2,8 @@
 import { Azar } from './azar.ts';
 import { Mundo, type Solido } from './colision.ts';
 import { PUERTA, type Adorno, type Caja3, type Conector, type Disco, type Hito, type PeligroDato, type Puesto, type Region, type Tipo, type TramoDato } from './obra.ts';
-import { RAMA, RAMAS, TRAMOS, formas, tramo, type Ficha } from './tramos.ts';
-import { tender, type Riel } from './rieles.ts';
+import { FIJOS, RAMA, RAMAS, TRAMOS, formas, tramo, type Ficha } from './tramos.ts';
+import { enRiel, tender, type Riel } from './rieles.ts';
 import { largo, mas, resta, suma, v3, type V3 } from './vec.ts';
 
 export interface Colocado { i: number; id: string; dato: TramoDato; region: Region; paso: number; rama: number; o: V3; q: number; espejo: boolean; vols: Caja3[] }
@@ -15,7 +15,7 @@ export interface Castillo {
   /** Castillo infinito: por dónde sigue, cuántas veces brotó y la silueta liviana de lo que ya se soltó. */
   brote?: { sal: Conector; n: number; region: Region }; huella: Pick<Colocado, 'i' | 'region' | 'vols'>[];
 }
-export const REGIONES: Region[] = ['fragua', 'viento', 'filo'];
+export const REGIONES: Region[] = ['fragua', 'viento', 'temple', 'filo'];
 
 const giro = (p: V3, q: number): V3 => { switch (((q % 4) + 4) % 4) { case 1: return v3(p.z, p.y, -p.x); case 2: return v3(-p.x, p.y, -p.z); case 3: return v3(-p.z, p.y, p.x); default: return v3(p.x, p.y, p.z); } };
 export const aDir = (c: Pick<Colocado, 'q' | 'espejo'>, p: V3): V3 => giro(c.espejo ? v3(-p.x, p.y, p.z) : p, c.q);
@@ -29,6 +29,7 @@ export function medir(r: Hito[]): { total: number; sube: number } {
   let total = 0, sube = 0; for (let i = 1; i < r.length; i++) { const d = resta(r[i].p, r[i - 1].p), l = largo(d); total += l; if (d.y > l * 0.12) sube += l; } return { total, sube };
 }
 
+const ARENA: Record<Region, string> = { fragua: 'arenaFragua', viento: 'arenaViento', temple: 'arenaTemple', filo: 'arenaFilo' };
 interface Plan { region: Region; hueco: Hueco }
 type Hueco = { clase: 'suelto'; op: string[] } | { clase: 'fijo'; id: string } | { clase: 'rama'; a: string; b: string };
 /** Qué tramos lleva cada región, cumpliendo las reglas de variedad. */
@@ -53,7 +54,7 @@ function planear(az: Azar): Plan[] {
     for (const f of elegidos) { pon({ clase: 'suelto', op: [f.id] }); usados.add(f.id); }
     const [a, b] = az.baraja(RAMAS); pon({ clase: 'rama', a: a.id, b: b.id });
     pon({ clase: 'suelto', op: [cola!.id] }); usados.add(cola!.id);
-    pon({ clase: 'fijo', id: { fragua: 'arenaFragua', viento: 'arenaViento', filo: 'arenaFilo' }[region] }); previo = 'sala';
+    pon({ clase: 'fijo', id: ARENA[region] }); previo = 'sala';
     if (region === 'filo') { pon({ clase: 'suelto', op: az.baraja(['vaina', 'hojas', 'caida']).filter((id) => tramo(id).tipo !== 'puente') }); pon({ clase: 'fijo', id: 'cima' }); }
   }
   return plan;
@@ -66,8 +67,8 @@ function crecer(az: Azar, plan: Plan[], tramos: Colocado[], pasos: number[][], d
   const armar = (id: string, k: Conector, espejo: boolean, region: Region, rama = -1): Colocado => { const c: Colocado = { i: 0, id: id.split('/')[0], dato: tramo(id), region, paso: 0, rama, o: v3(), q: k.q, espejo, vols: [] }; c.o = resta(k.p, aDir(c, c.dato.entradas[0].p)); c.vols = c.dato.volumenes.map((b) => aCaja(c, b)); return c; };
   const poner = (cs: Colocado[]): void => { for (const c of cs) { c.i = tramos.length; c.paso = pasos.length; tramos.push(c); } pasos.push(cs.map((c) => c.i)); };
   const quitar = (n: number): void => { while (pasos.length > n) { tramos.length -= pasos.pop()!.length; } };
-  // la Fragua crece pegada al pilar, el Viento gira alrededor a lo lejos y el Filo vuelve sobre el centro
-  const nota = (region: Region, k: Conector): number => { const f = giro(v3(0, 0, 60), k.q), r = Math.hypot(k.p.x + f.x, k.p.z + f.z); if (meta) return Math.hypot(k.p.x + f.x - meta.x, k.p.z + f.z - meta.z) * 0.03 + az.sig() * 1.2; return (region === 'fragua' ? r * 0.03 : region === 'viento' ? Math.abs(r - 150) * 0.03 : r * 0.03) + az.sig() * 1.6; };
+  // la Fragua crece pegada al pilar, el Viento gira alrededor a lo lejos, el Temple empieza a volver y el Filo vuelve sobre el centro
+  const nota = (region: Region, k: Conector): number => { const f = giro(v3(0, 0, 60), k.q), r = Math.hypot(k.p.x + f.x, k.p.z + f.z); if (meta) return Math.hypot(k.p.x + f.x - meta.x, k.p.z + f.z - meta.z) * 0.03 + az.sig() * 1.2; return (region === 'fragua' ? r * 0.03 : region === 'viento' ? Math.abs(r - 130) * 0.03 : region === 'temple' ? Math.abs(r - 90) * 0.03 : r * 0.03) + az.sig() * 1.6; };
   const seguir = (n: number, k: Conector): boolean => {
     if (n === plan.length) { sal = k; return true; }
     if (++gasto > (meta ? 120 : 2500)) return false;
@@ -96,10 +97,13 @@ function crecer(az: Azar, plan: Plan[], tramos: Colocado[], pasos: number[][], d
   return seguir(0, desde) ? sal : null;
 }
 
+/** Hasta dónde se puede alejar un tramo de la raíz, en metros. */
+const LEJOS = 640;
 export function generar(semilla: number): Castillo {
-  for (let vuelta = 0; vuelta < 60; vuelta++) {
+  for (let vuelta = 0; vuelta < 90; vuelta++) {
     const az = new Azar(semilla * 977 + vuelta * 7919 + 13), plan = planear(az), tramos: Colocado[] = [], pasos: number[][] = [];
     if (!crecer(az, plan, tramos, pasos, { p: v3(), q: az.entero(4) })) continue;
+    if (tramos.some((t) => Math.hypot(t.o.x, t.o.z) > LEJOS) || tramos[tramos.length - 1].o.y < 70) continue; // todo cerca del pilar: así se ve el castillo entero desde cualquier rama, y siempre termina alto
     let total = 0, sube = 0; for (const t of tramos) for (const r of t.dato.rutas) { const m = medir(r); total += m.total; sube += m.sube; }
     if (sube / total > 0.66) continue;
     return { semilla, tramos, pasos, subida: sube / total, huella: [] };
@@ -108,12 +112,11 @@ export function generar(semilla: number): Castillo {
 }
 /** Un castillo de un solo tramo, para probarlo aislado. */
 export function suelto(id: string): Castillo {
-  const dato = tramo(id), c: Colocado = { i: 0, id, dato, region: [...TRAMOS, ...RAMAS].find((f) => f.id === id)?.regiones[0] ?? 'fragua', paso: 0, rama: -1, o: v3(), q: 0, espejo: false, vols: dato.volumenes };
+  const dato = tramo(id), c: Colocado = { i: 0, id, dato, region: [...TRAMOS, ...RAMAS, ...FIJOS].find((f) => f.id === id.split('/')[0])?.regiones[0] ?? 'fragua', paso: 0, rama: -1, o: v3(), q: 0, espejo: false, vols: dato.volumenes };
   return { semilla: 0, tramos: [c], pasos: [[0]], subida: 0, huella: [] };
 }
 
 // ── Infinito ──
-const ARENA: Record<Region, string> = { fragua: 'arenaFragua', viento: 'arenaViento', filo: 'arenaFilo' };
 /** Cinco pasos más: cuatro tramos (o uno y una bifurcación) y la arena de un jefe. Región distinta de la anterior. */
 function planBrote(az: Azar, previa: Region, conRama: boolean): Plan[] {
   const region = az.de(REGIONES.filter((r) => r !== previa)), baja = az.sig() < 0.3, pool = TRAMOS.filter((f) => f.regiones.includes(region) && (baja || f.id !== 'caida')), pon = (hueco: Hueco): Plan => ({ region, hueco });
@@ -150,7 +153,10 @@ export type Peligro = { tramo: number; solido?: Solido } & (
   | { t: 'viento'; caja: Caja3; dir: V3; vel: number }
   | { t: 'prensa'; c: V3; h: V3; recorrido: number; periodo: number; fase: number; y: number; baja: boolean; avisa: number }
   | { t: 'cuchilla'; c: V3; u: V3; w: V3; largo: number; vel: number; fase: number; vaiven: number; punta: V3 }
-  | { t: 'fragil'; c: V3; h: V3; pisada: number; rota: number });
+  | { t: 'fragil'; c: V3; h: V3; pisada: number; rota: number }
+  | { t: 'agua'; caja: Caja3; baja: number; dir: V3; vel: number; y: number }
+  | { t: 'vapor'; c: V3; r: number; alto: number; periodo: number; fase: number; vel: number; on: boolean; avisa: number }
+  | { t: 'flota'; c: V3; h: V3; rec: number; y: number });
 export interface Puerta { tramo: number; solido: Solido; p: V3; q: number }
 export interface DiscoVivo extends Disco { tramo: number; id: number; tomado: boolean }
 /** Donde se cambia tiempo por una mejora. */
@@ -173,6 +179,9 @@ export function alzar(L: Levantado, c: Colocado): void {
     else if (p.t === 'viento') w = { t: 'viento', tramo: c.i, caja: aCaja(c, p.caja), dir: D(p.dir), vel: p.vel };
     else if (p.t === 'prensa') { const cc = M(p.c), h = hh(p.h); w = { t: 'prensa', tramo: c.i, c: cc, h, recorrido: p.recorrido, periodo: p.periodo, fase: p.fase, y: p.recorrido, baja: false, avisa: 0, solido: mundo.agregar({ c: cc, ejes: [X, Y, Z], h, mat: 'prensa', tramo: c.i, recorrido: v3(0, p.recorrido) }) }; }
     else if (p.t === 'fragil') { const cc = M(p.c), h = hh(p.h); w = { t: 'fragil', tramo: c.i, c: cc, h, pisada: 0, rota: 0, solido: mundo.agregar({ c: cc, ejes: [X, Y, Z], h, mat: 'fragil', tramo: c.i }) }; }
+    else if (p.t === 'agua') w = { t: 'agua', tramo: c.i, caja: aCaja(c, p.caja), baja: p.baja + c.o.y, dir: D(p.dir), vel: p.vel, y: p.baja + c.o.y };
+    else if (p.t === 'vapor') w = { ...p, tramo: c.i, c: M(p.c), on: false, avisa: 0 };
+    else if (p.t === 'flota') { const cc = M(p.c), h = hh(p.h); w = { t: 'flota', tramo: c.i, c: cc, h, rec: p.rec, y: 0, solido: mundo.agregar({ c: cc, ejes: [X, Y, Z], h, mat: 'prensa', tramo: c.i, recorrido: v3(0, p.rec) }) }; }
     else w = { t: p.t, tramo: c.i, caja: aCaja(c, p.caja) };
     L.porTramo[c.i].push(w);
   }
@@ -181,7 +190,7 @@ export function alzar(L: Levantado, c: Colocado): void {
   if (c.id === 'nudo') { const lejos = (p: V3): number => Math.min(...L.rutas[c.i].flat().map((h) => largo(resta(h.p, p)))), l = L.puestos[c.i].filter((p) => p.k === 'suelo').sort((a, b) => lejos(b.p) - lejos(a.p)); if (l[0]) L.altares.push({ tramo: c.i, p: l[0].p, usado: false }); }
   for (const p of d.discos) L.discos.push({ t: p.t, p: M(p.p), tramo: c.i, id: L.ids++, tomado: false });
   for (const p of d.anclas) L.anclas.push({ p: M(p), tramo: c.i });
-  for (const r of d.rieles) L.rieles.push(tender(L.ids++, c.i, { ...r, ps: r.ps.map(M) }));
+  for (const r of d.rieles) { const v = tender(L.ids++, c.i, { ...r, ps: r.ps.map(M) }); L.rieles.push(v); if (v.largo > 18) L.puestos[c.i].push({ k: 'riel', p: enRiel(v, v.largo * 0.7).p }); }
   for (const a of d.adornos) L.adornos.push({ tramo: c.i, a: { ...a, p: M(a.p), e: a.t === 'cadena' ? a.e : hh(a.e), yaw: (a.yaw ?? 0) + (c.q * Math.PI) / 2 } });
 }
 /** Volumen (de tramos) que contiene un punto; -1 si está afuera de todos. Prueba primero el preferido. */

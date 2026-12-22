@@ -5,11 +5,12 @@ import { MENTES } from './mentes.ts';
 import { N } from './numeros.ts';
 import type { Partida } from './partida.ts';
 import { aSegmento } from './peligros.ts';
+import type { Riel } from './rieles.ts';
 import { copia, difAng, dist, distH, largo, largoH, lim, mas, mezcla, por, punto, resta, suma, unidad, unidadH, v3, type V3 } from './vec.ts';
 
-export type Clave = 'enjambre' | 'tirador' | 'guardian' | 'vigia' | 'plomada' | 'zarza' | 'arpia' | 'mortero' | Jefazo | 'nucleo' | 'dia';
+export type Clave = 'enjambre' | 'tirador' | 'guardian' | 'vigia' | 'plomada' | 'zarza' | 'arpia' | 'mortero' | 'anguila' | 'rondana' | Jefazo | 'nucleo' | 'dia';
 export type Jefazo = 'fraguador' | 'veleta' | 'astro';
-export const VOLADOR = new Set<Clave>(['vigia', 'plomada', 'arpia', 'veleta', 'astro', 'nucleo', 'dia']);
+export const VOLADOR = new Set<Clave>(['vigia', 'plomada', 'arpia', 'anguila', 'rondana', 'veleta', 'astro', 'nucleo', 'dia']);
 /** Marca de élite: 1 ígneo (deja fuego), 2 veloz, 3 acorazado. */
 export type Elite = 0 | 1 | 2 | 3;
 export type Estado = 'nace' | 'sigue' | 'prepara' | 'golpe' | 'recupera' | 'salta' | 'aturdido';
@@ -18,6 +19,7 @@ export interface Onda { c: V3; r: number; dio: boolean; dano?: number; hasta?: n
 
 const TALLA: Record<Clave, { radio: number; alto: number; mira: number }> = { enjambre: { radio: 0.42, alto: 1.8, mira: 1 }, tirador: { radio: 0.5, alto: 2.1, mira: 1.45 }, guardian: { radio: 0.8, alto: 2.7, mira: 1.5 }, vigia: { radio: 0.6, alto: 1.2, mira: 0.6 },
   plomada: { radio: 0.7, alto: 1.4, mira: 0.7 }, zarza: { radio: 0.6, alto: 1.7, mira: 0.9 }, arpia: { radio: 0.6, alto: 1, mira: 0.5 }, mortero: { radio: 0.75, alto: 1.7, mira: 0.9 },
+  anguila: { radio: 0.55, alto: 1, mira: 0.5 }, rondana: { radio: 0.7, alto: 1.5, mira: 0.8 },
   fraguador: { radio: 2.3, alto: 7, mira: 3.4 }, veleta: { radio: 1.9, alto: 3, mira: 1.5 }, astro: { radio: 2.1, alto: 4.2, mira: 2.1 }, nucleo: { radio: 1.1, alto: 2.2, mira: 1.1 }, dia: { radio: 3.2, alto: 6.4, mira: 3.2 } };
 
 export class Enemigo {
@@ -27,7 +29,7 @@ export class Enemigo {
   aviso = 0; golpeado = 9; lado = 1; tSalto = 0; sinVer = 0; tiros = 0; arriba = 0; blanco = v3();
   elite: Elite = 0; jefe = false; /** Segundos que queda abierto: recibe más daño. */ abierto = 0; /** Fuego encima (mejora brasa). */ arde = 0; ardeDano = 0; tArde = 0;
   rayo: { hasta: V3; quema: boolean; dentro: number } | null = null;
-  meta: V3 | null = null;
+  meta: V3 | null = null; /** Al rojo: tocar el agua lo quiebra, y pasado el quiebre se vuelve a calentar. */ rojo = false; ardiente = false; /** Segundos que queda frágil. */ quiebre = 0; /** El riel por el que anda (rondana). */ via: { r: Riel; s: number; dir: 1 | -1 } | null = null;
   constructor(id: number, k: Clave, pos: V3, tramo: number, vida = 1, elite: Elite = 0) { this.elite = elite; if (elite) vida *= elite === 3 ? 3.2 : 1.9; this.id = id; this.k = k; this.pos = copia(pos); this.tramo = tramo; const T = TALLA[k]; this.radio = T.radio; this.alto = T.alto; this.vida = this.vidaMax = N[k].vida * vida; this.lado = id % 2 ? 1 : -1; }
   get centro(): V3 { return v3(this.pos.x, this.pos.y + TALLA[this.k].mira, this.pos.z); }
   get frente(): V3 { return v3(Math.sin(this.yaw), 0, Math.cos(this.yaw)); }
@@ -40,7 +42,7 @@ export class Enemigo {
   }
 
   tick(g: Partida, dt: number): void {
-    if (this.elite === 2) dt *= 1.35; this.abierto = Math.max(0, this.abierto - dt); this.t += dt; this.quema -= dt; this.golpeado += dt; this.tSalto -= dt;
+    if (this.elite === 2) dt *= 1.35; this.abierto = Math.max(0, this.abierto - dt); this.t += dt; this.quema -= dt; this.golpeado += dt; this.tSalto -= dt; if (this.quiebre > 0) { this.quiebre -= dt; if (this.quiebre <= 0) this.rojo = this.ardiente; }
     const j = g.jugador, d = resta(j.pos, this.pos), dh = largoH(d);
     if (this.estado === 'nace') { this.yaw = Math.atan2(d.x, d.z); if (this.t > N.director.aviso) this.pasa('sigue'); return; }
     if (this.estado === 'aturdido' && this.t > 1.1) this.pasa('sigue');

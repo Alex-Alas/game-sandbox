@@ -1,6 +1,7 @@
 // El catálogo de tramos del castillo. Cada función dibuja una pieza en coordenadas locales: se entra por el origen
 // mirando a +Z y se sale por su conector. Los pasos de la ruta común caben en un salto doble (hasta 3 m de alto y 6 m de largo).
 import { Obra, type Region, type TramoDato } from './obra.ts';
+import { acequia, acueducto, cisterna, esclusas, rebosadero, sumidero, valvulas } from './temple.ts';
 import { v3 } from './vec.ts';
 
 const PI = Math.PI;
@@ -46,7 +47,7 @@ function cuba(): Obra {
   o.losa(-r, 25, 11, 5, 4).losa(-r, 25, 23, 5, 10).losa(-3, 25, 26, 12, 6).correr(-13.75, 25, 15.5, 12, 5).ancla([0, 34, 15]);
   o.prensa(-r, 7, 25.5, 4.6, 5, 4.4, 3.2).prensa(r, 19, 4.5, 4.6, 5, 4.4, 3.2, 0.5).viento(8.6, 2, 15, 3, 24, 8, 13);
   o.adorno('cadena', 0, 24, 15, 0, 13, 0).adorno('brasa', 0, 22.2, 15, 8, 0.6, 8);
-  o.puesto('suelo', [-12.6, 7, 23.4], [r, 13, 25], [12.6, 19, 6.6], [-r, 25, 23]).puesto('percha', [r, 13, 26], [-r, 25, 23]).puesto('aire', [0, 29, 15], [0, 28, 20]);
+  o.puesto('suelo', [-11.5, 25, 12], [r, 13, 25], [-3, 25, 26], [-r, 25, 23]).puesto('percha', [r, 13, 26], [-r, 25, 23]).puesto('aire', [0, 29, 15], [0, 28, 20]);
   return o.disco('tiempo', [8.6, 24, 15]).ruta([0, 1, 2], [-r, 1, 5], [-r, 7, 23, 'espera'], [-8, 7, 26.5], [8, 13, 26.5], [r, 13, 23], [r, 19, 7, 'espera'], [8.4, 19, 3.6], [-8, 25, 3.6], [-r, 25, 11.4], [-r, 25, 21], [-3, 25, 26], [0, 25, 29]);
 }
 function sangradera(): Obra {
@@ -334,6 +335,10 @@ const arenaFilo = (l = false): Obra => arena('arenaFilo', l, (o) => { // la gran
   o.prisma(0, -6.6, 36, 10, 10, 18, 18, 5.6).prisma(0, 3, 36, 4, 4, 0.5, 0.5, 34, 'viga');
   o.cuchilla(0, 4.3, 36, 'y', 17, 0.8).cuchilla(0, 10, 36, 'y', 17, -0.6).girada(-17, 6, 24, 1.2, 14, 9, 0.6, 0.3).girada(17, 6, 48, 1.2, 14, 9, 0.6, -0.3).puesto('suelo', [-7, 3, 36], [7, 3, 36]);
 });
+const arenaTemple = (l = false): Obra => arena('arenaTemple', l, (o) => { // la cisterna de la campana: la marea la vuelve pileta o pozo
+  o.agua(0, -8, 38, 74, 74, -5.6, 0.75).losa(0, 7.5, 53, 7, 6, 0.8).losa(0, 7.5, 19, 7, 6, 0.8);
+  for (const [x, z] of [[-14, 22], [14, 22], [-14, 50], [14, 50]]) o.flota(x, -5.5, z, 5.5, 5.5, 6.4); for (const s of [-1, 1]) o.vapor(s * 17, -6.6, 36, 2, 24, 4.4, s > 0 ? 0 : 0.5, 19).puesto('agua', [s * 9, -6, 26], [s * 9, -6, 46]);
+});
 function cima(): Obra {
   const o = new Obra('cima', 'puente', true);
   o.volumen(-34, -26, 0, 34, 60, 80).salida(0, 12, 80).losa(0, 0, 8, 26, 16, 2).prisma(0, -26, 8, 6, 4, 22, 12, 24);
@@ -346,13 +351,15 @@ function cima(): Obra {
   return o.ruta([0, 0, 2], [0, 0, 15], [0, 6, 29], [-9, 6, 43], [-9, 12, 57], [0, 13, 68]);
 }
 
-const F: Region[] = ['fragua'], W: Region[] = ['viento'], L: Region[] = ['filo'], T: Region[] = ['fragua', 'viento', 'filo'];
+const F: Region[] = ['fragua'], W: Region[] = ['viento'], A: Region[] = ['temple'], L: Region[] = ['filo'], T: Region[] = ['fragua', 'viento', 'temple', 'filo'];
 /** Tramos sueltos: el generador elige entre estos. */
 export const TRAMOS: Ficha[] = [
   { id: 'chimenea', regiones: F, hacer: chimenea }, { id: 'cuba', regiones: F, hacer: cuba }, { id: 'sangradera', regiones: F, hacer: sangradera },
   { id: 'fundicion', regiones: F, hacer: fundicion, gira: true }, { id: 'martillos', regiones: F, hacer: martillos }, { id: 'cornisa', regiones: ['fragua', 'viento'], hacer: cornisa },
   { id: 'puenteRoto', regiones: W, hacer: puenteRoto }, { id: 'galeria', regiones: W, hacer: galeria }, { id: 'campanario', regiones: W, hacer: campanario },
   { id: 'caida', regiones: T, hacer: caida }, { id: 'salonColgante', regiones: W, hacer: salonColgante }, { id: 'cano', regiones: W, hacer: cano },
+  { id: 'acequia', regiones: A, hacer: acequia }, { id: 'cisterna', regiones: A, hacer: cisterna, gira: true }, { id: 'valvulas', regiones: A, hacer: valvulas }, { id: 'esclusas', regiones: A, hacer: esclusas },
+  { id: 'acueducto', regiones: A, hacer: acueducto }, { id: 'sumidero', regiones: A, hacer: sumidero }, { id: 'rebosadero', regiones: A, hacer: rebosadero },
   { id: 'reloj', regiones: L, hacer: reloj, gira: true }, { id: 'agujas', regiones: L, hacer: agujas }, { id: 'hojas', regiones: L, hacer: hojas },
   { id: 'vaina', regiones: L, hacer: vaina }, { id: 'rendija', regiones: L, hacer: rendija }, { id: 'granTajo', regiones: L, hacer: granTajo },
 ];
@@ -362,7 +369,7 @@ export const RAMAS: Ficha[] = [
 ];
 export const FIJOS: Ficha[] = [
   { id: 'raiz', regiones: F, hacer: raiz }, { id: 'horqueta', regiones: T, hacer: horqueta }, { id: 'nudo', regiones: T, hacer: nudo, gira: true },
-  { id: 'arenaFragua', regiones: F, hacer: arenaFragua, gira: true }, { id: 'arenaViento', regiones: W, hacer: arenaViento, gira: true }, { id: 'arenaFilo', regiones: L, hacer: arenaFilo, gira: true },
+  { id: 'arenaFragua', regiones: F, hacer: arenaFragua, gira: true }, { id: 'arenaViento', regiones: W, hacer: arenaViento, gira: true }, { id: 'arenaTemple', regiones: A, hacer: arenaTemple, gira: true }, { id: 'arenaFilo', regiones: L, hacer: arenaFilo, gira: true },
   { id: 'cima', regiones: L, hacer: cima },
 ];
 const hechos = new Map<string, TramoDato>();

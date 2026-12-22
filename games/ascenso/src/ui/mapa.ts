@@ -22,4 +22,4 @@ export function dibujarMapa(cv: HTMLCanvasElement, k: Castillo, visitados: numbe
   if (record > y0 && record < y1) { c.strokeStyle = css(P.tiempo); c.lineWidth = 2; c.beginPath(); c.moveTo(0, sy(record)); c.lineTo(w, sy(record)); c.stroke(); }
   if (y !== undefined) { c.strokeStyle = css(P.peligro); c.setLineDash([4, 5]); c.lineWidth = 1; c.beginPath(); c.moveTo(0, sy(y)); c.lineTo(w, sy(y)); c.stroke(); }
 }
-export const nombreRegion: Record<Region, string> = { fragua: 'LA FRAGUA', viento: 'EL VIENTO', filo: 'EL FILO' };
+export const nombreRegion: Record<Region, string> = { fragua: 'LA FRAGUA', viento: 'EL VIENTO', temple: 'EL TEMPLE', filo: 'EL FILO' };

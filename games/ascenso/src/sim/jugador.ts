@@ -1,4 +1,5 @@
 // El cuerpo del jugador: correr, slide, saltos, pared, trepar e impulso. Sin saber de clases ni de enemigos.
+import { enAgua, type Agua } from './agua.ts';
 import { cabe, despenetrar, mover, segmentoSolido, type Contacto, type Mundo, type Solido } from './colision.ts';
 import { N } from './numeros.ts';
 import { cercaDe, enRiel, roza, type Riel } from './rieles.ts';
@@ -14,7 +15,7 @@ export const quieto = (): Entrada => ({ mx: 0, mz: 0, yaw: 0, pitch: 0, salto: f
 export const modsBase = () => ({
   velocidad: 1, salto: 1, dano: 1, cadencia: 1, cura: 1, radio: 1, reloj: 1, estilo: 1, gravedad: 1, saltosAereos: 1, cargas: 0, vidaMax: 0, curaBaja: 0, aguanteAire: 0, slide: 0, pared: 0,
   critico: 0, verdugo: 0, meteoro: 0, estela: 0, rayo: 0, brasa: 0, altura: 0, vertigo: 0, frenesi: 0, escudo: 0, ladron: 0, detona: 0, vidas: 0,
-  gancho: 0, desvio: 0, latigazo: 0, embiste: 0, espejo: 0, onda: 0, empuje: 0, planeo: 0, culata: 0, colchon: 0, guia: 0, racimo: 0, disco: 0, rebotes: 0, pinball: 0, eslabon: 0, remolino: 0, orbita: 0, riel: 0,
+  gancho: 0, desvio: 0, latigazo: 0, embiste: 0, espejo: 0, onda: 0, empuje: 0, planeo: 0, culata: 0, colchon: 0, guia: 0, racimo: 0, disco: 0, rebotes: 0, pinball: 0, eslabon: 0, remolino: 0, orbita: 0, riel: 0, agua: 0,
 });
 export type Mods = ReturnType<typeof modsBase>;
 
@@ -33,6 +34,8 @@ export class Jugador {
   /** Sobre un riel: dónde va, para qué lado, a qué velocidad, cuánto lleva y el corrimiento que se borra al engancharse. */
   riel: { r: Riel; s: number; dir: 1 | -1; v: number; t: number; m: number; des: V3 } | null = null;
   /** Los rieles a mano; los pone la partida. */ rieles: Riel[] = []; private tRiel = 9; private ultimo: Riel | null = null;
+  /** Las aguas a mano (también las pone la partida), cuánto tapan los pies y si va deslizándose por encima. */
+  aguas: Agua[] = []; hondo = 0; surca = false; private corria = false;
   mods = modsBase(); /** Prisa pasajera (frenesí). */ prisa = 1; /** Velocidad de la última caída contra el piso, para quien la quiera usar. */ choque = 0;
   /** Pulsos sin consumir y estado anterior de cada botón. */
   pulso: Record<Boton, boolean> = { salto: false, slide: false, fuego: false, alt: false, especial: false, impulso: false, final: false };
@@ -56,7 +59,7 @@ export class Jugador {
   }
   toma(b: Boton): boolean { const x = this.pulso[b]; this.pulso[b] = false; return x; }
   /** Tope de velocidad al correr. */
-  get tope(): number { return N.suelo.velocidad * this.mods.velocidad * this.prisa; }
+  get tope(): number { return N.suelo.velocidad * this.mods.velocidad * this.prisa * (this.hondo > 0.35 && this.enSuelo ? N.agua.vadea : 1); }
   get cadencia(): number { return this.mods.cadencia * this.prisa; }
   recargarAire(): void { this.saltosAire = 0; }
 
@@ -72,6 +75,7 @@ export class Jugador {
     if (this.toma('impulso') && this.aguante >= 1 && this.tImpulso > N.impulso.espera) this.iniciarImpulso(lw > 0.2 ? unidadH(w) : f, ev);
     if (this.impulso) { this.impulsoPaso(m, dt); if (this.impulso) return; }
 
+    if (this.mojar(m, e, w, dt, ev)) return;
     this.saltar(m, w, ev);
     this.altura(m, e.slide);
     if (this.enSuelo) this.suelo(w, e.slide, dt, ev);
@@ -178,6 +182,25 @@ export class Jugador {
     if (como === 'salto') { this.tBuffer = 9; const l = mas(w, t, -punto(w, t)); this.vel = v3(v.x + t.x * R.empuje + l.x * R.lado, Math.max(0, v.y) * 0.85 + R.salto * this.mods.salto, v.z + t.z * R.empuje + l.z * R.lado); }
     else if (como === 'fin') this.vel = v3(v.x, Math.max(0, v.y) * 0.85 + R.fin, v.z); else if (como === 'cae') this.vel.y = Math.min(v.y, -1);
     ev('riel-fin', { p: copia(this.pos), id: q.r.id, m: q.m, v: q.v, como });
+  }
+
+  // ── Agua ──
+  /** Deslizarse por encima no frena; quedarse quieto es nadar, que es lento. Devuelve si el agua se hizo cargo del paso. */
+  private mojar(m: Mundo, e: Entrada, w: V3, dt: number, ev: Suceso): boolean {
+    const A = N.agua, a = enAgua(this.aguas, this.pos, A.roza), h = a ? a.y - this.pos.y : 0, v = this.rapidez; if (a && this.hondo <= 0 && h > 0) ev('salpica', { p: copia(this.pos), v: Math.max(-this.vel.y, v * 0.3) }); this.hondo = Math.max(0, h);
+    if (a && e.slide && v > A.surca && this.vel.y < 2.2 && h < 1.7 && !this.pared) {
+      let q = v3(this.vel.x, 0, this.vel.z); if (!this.surca) { this.surca = true; if (this.tSlide > N.slide.espera && v < A.topeImpulso) q = por(q, Math.min(A.topeImpulso, v + A.impulso + this.mods.agua * 1.5) / v); ev('surca', { p: copia(this.pos), v }); }
+      this.tSlide = 0; this.slide = true; this.enSuelo = true; this.nSuelo = v3(0, 1, 0); this.pisado = null; this.recargarAire(); this.alto = N.cuerpo.altoSlide; this.agachado = true; this.corria = a.vel > 0;
+      if (this.tBuffer <= N.salto.buffer) { this.surca = this.slide = this.enSuelo = false; this.tCoyote = 9; this.tBuffer = 9; this.vel = v3(q.x, N.salto.fuerza * this.mods.salto, q.z); ev('salto', { p: copia(this.pos) }); this.avanzar(m, dt, ev); return true; }
+      if (largoH(w) > 0.2) q = girarHacia(q, w, A.giro * dt); q = por(q, 1 - (A.roce / (1 + this.mods.agua)) * dt); if (a.vel) { const f = a.vel * (1 + this.mods.agua * 0.12) - punto(q, a.dir); if (f > 0) q = mas(q, a.dir, Math.min(f, A.corriente * dt)); }
+      this.vel = v3(q.x, lim((a.y - this.pos.y) * 14, -7, 9), q.z); const cs: Contacto[] = []; mover(m, this, dt, cs); if (cs.some((c) => Math.abs(c.n.y) < 0.5 && punto(c.n, q) < -2)) this.buscarBorde(m, unidadH(q), ev); return true;
+    }
+    if (this.surca) { this.surca = this.slide = this.enSuelo = false; this.tCoyote = 0; if (!a && this.corria && v > 8) { this.vel.y = Math.max(this.vel.y, A.lanza); ev('corriente-lanza', { p: copia(this.pos), v }); } }
+    if (!a || (h < A.hondo && (this.enSuelo || h < 0.6 || this.vel.y > 1)) || this.vel.y > 5) return false;
+    // nadar: flota con la cabeza afuera; agacharse bucea
+    this.enSuelo = this.slide = false; this.pared = null; this.tAire = 0; this.recargarAire(); this.altura(m, false); if (this.tBuffer <= N.salto.buffer && h < 2) { this.tBuffer = 9; this.vel.y = A.salto * this.mods.salto; ev('salto', { p: copia(this.pos) }); this.avanzar(m, dt, ev); return true; }
+    const n = A.nada * (1 + this.mods.agua * 0.25), k = Math.min(1, A.acel * dt), f = Math.max(0, 1 - A.freno * dt); let x = this.vel.x, z = this.vel.z; if (v < n + 0.5) { x += (w.x * n - x) * k; z += (w.z * n - z) * k; } else { x = x * f + w.x * n * (1 - f); z = z * f + w.z * n * (1 - f); }
+    if (a.vel) { x += a.dir.x * A.empuja * dt; z += a.dir.z * A.empuja * dt; } const sube = e.slide ? -A.bucea : lim((h - A.flota) * 4, -3, e.salto ? 7 : 5); this.vel = v3(x, this.vel.y + (sube - this.vel.y) * Math.min(1, 7 * dt), z); mover(m, this, dt, []); if (largoH(w) > 0.3 && !e.slide) this.buscarBorde(m, w, ev); return true;
   }
 
   /** La pared vertical más cercana a menos de `alcance` de la piel. */

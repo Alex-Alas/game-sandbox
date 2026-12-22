@@ -8,7 +8,7 @@ export class Estilo {
   puntos = 0; total = 0; rango = 0; mejor = 0; carga = 0; private fresco = new Map<string, number>(); private tCadena = 9; cadena = 0;
   sumar(g: Partida, tipo: string, base: number): void {
     const E = N.estilo, j = g.jugador, f = this.fresco.get(tipo) ?? 1; let k = f;
-    if (j.riel) k *= E.riel; else if (j.pared) k *= E.pared; else if (!j.enSuelo) k *= E.aire; if (tipo === 'peligro') k *= E.peligro;
+    if (j.riel) k *= E.riel; else if (j.pared || j.surca) k *= E.pared; else if (!j.enSuelo) k *= E.aire; if (tipo === 'peligro') k *= E.peligro;
     this.cadena = this.tCadena < E.ventanaCadena ? this.cadena + 1 : 1; this.tCadena = 0; const p = (base * k + (this.cadena > 1 ? E.cadena : 0)) * j.mods.estilo;
     this.puntos = Math.min(E.max, this.puntos + p); this.total += p * (g.infinito ? this.pureza : 1); g.ganarXp(p); this.carga = Math.min(1, this.carga + p * E.cargaTajo); this.fresco.set(tipo, Math.max(E.frescoMin, f - E.fresco)); g.ev('estilo', { tipo, p: Math.round(p) });
   }

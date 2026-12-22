@@ -1,5 +1,7 @@
 // Peligros del castillo. Los que se mueven son función pura del reloj del mundo: misma hora, misma posición.
+import { vaporEn } from './agua.ts';
 import type { Peligro } from './castillo.ts';
+import { VOLADOR } from './enemigos.ts';
 import { N } from './numeros.ts';
 import type { Partida } from './partida.ts';
 import { largo, lim, mas, por, punto, resta, unidad, v3, type V3 } from './vec.ts';
@@ -17,10 +19,13 @@ export function prensaEn(t: number, periodo: number, fase: number, rec: number):
 export const anguloDe = (t: number, vel: number, fase: number, vaiven: number): number => (vaiven ? Math.sin(t * vel + fase) * vaiven : t * vel + fase);
 
 /** Mueve sólidos y puntas a la hora dada. Se llama antes que a los cuerpos. */
-export function moverPeligros(ps: Peligro[], t: number, dt: number): void {
+export function moverPeligros(ps: Peligro[], t: number, dt: number, marea = 0): void {
   for (const p of ps) {
     if (p.t === 'prensa') { const a = prensaEn(t, p.periodo, p.fase, p.recorrido), y = p.c.y + a.y; p.baja = a.baja; p.avisa = a.avisa; p.y = a.y; p.solido!.vel.y = dt > 0 ? (y - p.solido!.c.y) / dt : 0; p.solido!.c.y = y; }
     else if (p.t === 'cuchilla') { const a = anguloDe(t, p.vel, p.fase, p.vaiven); p.punta = mas(mas(p.c, p.u, Math.sin(a) * p.largo), p.w, Math.cos(a) * p.largo); }
+    else if (p.t === 'agua') p.y = p.baja + (p.caja.max.y - p.baja) * marea;
+    else if (p.t === 'vapor') { const a = vaporEn(t, p.periodo, p.fase); p.on = a.on; p.avisa = a.avisa; }
+    else if (p.t === 'flota') { const y = p.c.y + p.rec * marea; p.y = p.rec * marea; p.solido!.vel.y = dt > 0 ? (y - p.solido!.c.y) / dt : 0; p.solido!.c.y = y; }
     else if (p.t === 'fragil') {
       if (p.rota > 0) { p.rota -= dt; if (p.rota <= 0) { p.rota = 0; p.pisada = 0; p.solido!.on = true; } }
       else if (p.pisada > 0) { p.pisada += dt; if (p.pisada > N.peligro.fragilDura) { p.rota = N.peligro.fragilVuelve; p.solido!.on = false; } }
@@ -45,6 +50,18 @@ export function sufrir(g: Partida, ps: Peligro[], dt: number): void {
         if (!g.clase.ocupa && soplar(j, p, dt, 1) && p.dir.y > 0.5 && p.vel > 0) { j.empujado = true; j.enSuelo = false; }
         for (const e of g.enemigos) if (e.k !== 'guardian') soplar(e, p, dt, 1.4);
         break;
+      case 'agua': // hace flotar a los enemigos, los arrastra y quiebra a los que vienen al rojo; al jugador lo mueve su propio cuerpo
+        for (const e of g.enemigos) {
+          const b = p.caja, h = p.y - e.pos.y; if (h < N.quiebre.hondo || e.pos.y < b.min.y - 1 || e.pos.x < b.min.x || e.pos.x > b.max.x || e.pos.z < b.min.z || e.pos.z > b.max.z) continue; if (e.rojo || e.arde > 0) g.quebrar(e);
+          if (h < 1 || VOLADOR.has(e.k) || e.jefe || e.estado === 'nace') continue; e.vel.y += (N.aire.gravedad + (h - 1) * 12 - e.vel.y * 5) * dt; if (p.vel) e.vel = mas(e.vel, p.dir, p.vel * dt); if (e.estado !== 'salta') e.enSuelo = true;
+        }
+        break;
+      case 'vapor': {
+        if (!p.on) break; const cae = (c: Cuerpo): boolean => (c.pos.x - p.c.x) ** 2 + (c.pos.z - p.c.z) ** 2 < (p.r + c.radio) ** 2 && c.pos.y > p.c.y - 1 && c.pos.y < p.c.y + p.alto && c.vel.y < p.vel;
+        if (!g.clase.ocupa && !j.riel && cae(j)) { if (j.vel.y < p.vel * 0.6) g.ev('vapor-lanza', { p: { ...j.pos } }); j.lanzar(v3(j.vel.x, p.vel, j.vel.z)); j.empujado = true; j.recargarAire(); }
+        for (const e of g.enemigos) if (!e.jefe && !VOLADOR.has(e.k) && e.estado !== 'nace' && cae(e)) { e.vel.y = p.vel * 0.8; e.enSuelo = false; }
+        break;
+      }
       case 'fundido':
         if (dentro(p.caja, v3(j.pos.x, j.pos.y + 0.05, j.pos.z), 0.1) && j.vel.y <= 1) { g.herir(N.peligro.fundido, null, 'fundido', true); j.lanzar(v3(j.vel.x, N.peligro.rebote, j.vel.z)); j.recargarAire(); j.aguante = Math.max(1, j.aguante); g.ev('quema', { p: { ...j.pos } }); }
         for (const e of g.enemigos) if (e.quema <= 0 && dentro(p.caja, v3(e.pos.x, e.pos.y + 0.05, e.pos.z), 0.1)) { e.quema = N.peligro.fundidoCada; g.ev('quema', { p: { ...e.pos } }); g.golpear(e, N.peligro.fundidoEnemigo, 'peligro', v3(0, 1, 0)); e.vel.y = 9; }

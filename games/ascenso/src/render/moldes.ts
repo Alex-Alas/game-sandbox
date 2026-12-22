@@ -29,6 +29,14 @@ export const nuevos = (): Record<Nueva, Partes> => ({
     panza: t((x) => { x.prisma(0, 0, 0, 1, 1, 1.6, 1.6, 0.6).prisma(0, 0.6, 0, 1.6, 1.6, 1.2, 1.2, 0.5); for (const s of [-1, 1]) x.recta(s * 0.72, 0.18, 0, 0.3, 0.36, 1.7); }),
     tubo: t((x) => x.prisma(0, 0, 0, 0.7, 0.7, 0.98, 0.98, 1).prisma(0, 1, 0, 0.98, 0.98, 0.9, 0.9, 0.14)), brasa: t((x) => x.recta(0, 1.12, 0, 0.62, 0.08, 0.62), 2),
   },
+  anguila: { // una hoja que nada: cabeza de cuña, lomo en tres tramos y aletas
+    cabeza: t((x) => x.prisma(0, 0.24, 0.2, 0.5, 0.3, 0.3, 0.2, 0.42, 0, 0.1).barra(v3(0, 0.45, 0.3), v3(0, 0.36, 1.15), 0.42, 0.3)), diente: t((x) => { for (const s of [-1, 1]) x.barra(v3(s * 0.16, 0.34, 0.8), v3(s * 0.05, 0.26, 1.35), 0.1, 0.08); }, 2),
+    medio: t((x) => x.barra(v3(0, 0, 0), v3(0, 0, -0.95), 0.42, 0.4).barra(v3(0, 0.2, -0.1), v3(0, 0.62, -0.7), 0.08, 0.3)), cola: t((x) => x.barra(v3(0, 0, 0), v3(0, 0, -1), 0.26, 0.28).barra(v3(0, 0, -0.9), v3(0, 0.5, -1.6), 0.07, 0.34).barra(v3(0, 0, -0.9), v3(0, -0.35, -1.4), 0.07, 0.26)),
+  },
+  rondana: { // una polea con filo que cuelga del riel
+    rueda: t((x) => x.disco(0, 0, 0, 0.78, 0.16, 14, 0.5)), dientes: t((x) => vuelta(7, (a) => { const s = Math.sin(a), c = Math.cos(a); x.barra(v3(s * 0.76, 0, c * 0.76), v3(s * 1.06 + c * 0.2, 0, c * 1.06 - s * 0.2), 0.2, 0.07); }), 2),
+    yugo: t((x) => { for (const s of [-1, 1]) x.barra(v3(s * 0.2, 0.8, 0), v3(s * 0.26, -0.1, 0), 0.12, 0.22); x.recta(0, 1.62, 0, 0.5, 0.2, 0.4).barra(v3(0, 0.8, 0), v3(0, 1.55, 0), 0.16, 0.16); }), ojo: t((x) => x.disco(0, 0, 0, 0.24, 0.36, 8, 0.2), 1),
+  },
   fraguador: { // un horno con hombros y dos mazas
     base: t((x) => x.prisma(0, 0, 0, 3.8, 3.4, 2.4, 2.2, 1.6)), torso: t((x) => { x.prisma(0, 0, 0, 2.2, 2, 3.9, 2.6, 2.6).prisma(0, 2.6, 0, 4.4, 2.6, 2.6, 1.9, 0.9).prisma(0, 3.5, 0.3, 1, 1, 0.7, 0.8, 0.9); for (const s of [-1, 1]) x.prisma(s * 0.75, 4.2, 0.1, 0.34, 0.34, 0.05, 0.05, 1.4, s * 0.6, 0); }),
     horno: t((x) => { for (const y of [0.9, 1.45, 2]) x.recta(0, y, 1.2, 1.5 + y * 0.2, 0.2, 0.5); x.recta(0, 3.95, 0.72, 0.66, 0.14, 0.2); }, 2),
@@ -60,6 +68,8 @@ export function animar(k: Nueva, p: Record<string, Mesh>, e: Enemigo, reloj: num
   else if (k === 'zarza') { p.espinas.rotation.y = reloj * 0.6; p.espinas.scale.set(1 + a * 0.35, 1 - a * 0.25, 1 + a * 0.35); p.boca.position.y = a * 0.35; p.nudo.rotation.z = atur * 0.3; }
   else if (k === 'arpia') { const pic = e.estado === 'golpe' ? 1 : 0, f = pic ? -0.55 : a ? 0.75 * a : Math.sin(reloj * 7 + e.id) * 0.42; for (const [n, s] of [['ala', 1], ['alaS', -1]] as const) { p[n].position.set(s * 0.12, 0.5, -0.1); p[n].rotation.set(0, pic * s * 0.7, s * f); } p.lomo.rotation.x = pic * 0.3 - a * 0.25; }
   else if (k === 'mortero') { const r = e.estado === 'sigue' && e.t < 0.25 ? 1 - e.t * 4 : 0; for (const n of ['tubo', 'brasa']) { p[n].position.set(0, 0.85 - r * 0.35 - a * 0.12, 0); p[n].rotation.x = 0.28 + atur * 0.8; } p.panza.scale.y = 1 - a * 0.12; }
+  else if (k === 'anguila') { const v = Math.min(1, Math.hypot(e.vel.x, e.vel.y, e.vel.z) / 8), o = (f: number): number => Math.sin(reloj * 9 - f) * (0.16 + 0.22 * v) * (atur ? 1.8 : 1), alza = e.estado === 'golpe' ? Math.max(-0.9, Math.min(0.9, e.vel.y * 0.07)) : 0; p.cabeza.rotation.y = p.diente.rotation.y = o(0) * 0.5; p.cabeza.rotation.x = p.diente.rotation.x = -alza; p.medio.position.set(0, 0.42, 0.15); p.medio.rotation.set(alza * 0.6, o(1.2), atur * 1.2); const g = p.medio.rotation.y; p.cola.position.set(-Math.sin(g) * 0.9, 0.42 - Math.sin(alza * 0.6) * -0.9, 0.15 - Math.cos(g) * 0.9); p.cola.rotation.set(alza, o(2.4) * 1.5 + g * 0.5, atur * 1.2); p.diente.scale.z = 1 + a * 0.3; }
+  else if (k === 'rondana') { const w = reloj * (5 + a * 26 + Math.hypot(e.vel.x, e.vel.z) * 1.4); for (const n of ['rueda', 'dientes', 'ojo']) { p[n].position.y = 0.8; p[n].rotation.set(w, 0, Math.PI / 2, 'ZXY'); } p.yugo.rotation.z = Math.sin(reloj * 3) * 0.05 + atur * 0.5; }
   else if (k === 'fraguador') {
     const g = a, abre = e.abierto > 0 ? 1 : 0, baja = e.t % 100; p.torso.position.y = p.horno.position.y = p.lomo.position.y = 1.5 + Math.sin(reloj * 1.7) * 0.06 - abre * 0.5; p.torso.rotation.x = p.horno.rotation.x = p.lomo.rotation.x = abre * 0.35 - g * 0.12;
     for (const [m, c, s] of [['maza', 'canto', 1], ['mazaS', 'cantoS', -1]] as const) for (const n of [m, c]) { p[n].position.set(s * 2.35, 4.3 - abre * 0.6, 0.2); p[n].rotation.set(g > 0.9 ? 0.35 : -g * 2 + Math.sin(baja * 1.3 + s) * 0.05 + abre * 0.4, s * -0.15, 0); }

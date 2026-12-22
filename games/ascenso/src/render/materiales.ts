@@ -90,15 +90,16 @@ export const matViento = (): ShaderMaterial => new ShaderMaterial({ transparent:
     float b = smoothstep(0.,.1,vUv.y)*smoothstep(1.,.8,vUv.y); gl_FragColor = vec4(vec3(${rgb(P.gancho)})*s*b*.5, s*b); }` });
 /** Cuerpo de enemigo: hierro negro, canto claro, relleno de aviso de pies a cabeza y corte plano al morir. */
 export function matEnemigo(alto: number): ShaderMaterial {
-  return new ShaderMaterial({ side: DoubleSide, uniforms: { uAviso: { value: 0 }, uGolpe: { value: 0 }, uAlto: { value: alto }, uCanto: { value: new Color(P.canto) }, uPlano: { value: new Vector4(0, 1, 0, 1e6) }, uNace: { value: 1 }, uNiebla: U.uNiebla, uRango: U.uRango, uSol: U.uSol, uT: U.uT, uY: { value: 0 } },
+  return new ShaderMaterial({ side: DoubleSide, uniforms: { uAviso: { value: 0 }, uGolpe: { value: 0 }, uAlto: { value: alto }, uCanto: { value: new Color(P.canto) }, uPlano: { value: new Vector4(0, 1, 0, 1e6) }, uNace: { value: 1 }, /** 1 al rojo, -1 quebrado por el agua. */ uTemple: { value: 0 }, uNiebla: U.uNiebla, uRango: U.uRango, uSol: U.uSol, uT: U.uT, uY: { value: 0 } },
     vertexShader: /* glsl */ `attribute vec4 cara; attribute vec3 dato; varying vec4 vCara; varying vec3 vDato, vMundo, vNorm; varying float vAlto; uniform float uY; void main(){ vCara = cara; vDato = dato; vec4 w = modelMatrix*vec4(position,1.); vMundo = w.xyz; vAlto = w.y - uY; vNorm = normalize(mat3(modelMatrix)*normal+1e-5); gl_Position = projectionMatrix*viewMatrix*w; }`,
-    fragmentShader: /* glsl */ `uniform float uAviso,uGolpe,uAlto,uNace,uT; uniform vec4 uPlano; uniform vec3 uCanto,uNiebla,uRango,uSol; varying vec4 vCara; varying vec3 vDato, vMundo, vNorm; varying float vAlto;
+    fragmentShader: /* glsl */ `uniform float uAviso,uGolpe,uAlto,uNace,uT,uTemple; uniform vec4 uPlano; uniform vec3 uCanto,uNiebla,uRango,uSol; varying vec4 vCara; varying vec3 vDato, vMundo, vNorm; varying float vAlto;
     float gr(vec2 p){ return fract(52.9829*fract(dot(floor(p),vec2(.06711,.00584)))); }
     void main(){ if (dot(uPlano.xyz,vMundo)-uPlano.w > 0.) discard; float lejos = distance(vMundo,cameraPosition); if (smoothstep(.7,1.5,lejos) < gr(gl_FragCoord.xy)) discard; // lo que toca la cámara se deshace
       if (!gl_FrontFacing && uPlano.w < 1e5) { gl_FragColor = vec4(vec3(${rgb(P.paja)})*1.25,1.); return; }
       vec3 v = normalize(cameraPosition-vMundo); float luz = max(dot(vNorm,uSol),0.); vec3 c = vec3(.022,.024,.032)*(1.+2.2*luz) + vec3(.03,.035,.06)*max(vNorm.y,0.);
       float e = vCara.z > .001 ? min(min(vCara.x,vCara.z-vCara.x),min(vCara.y,vCara.w-vCara.y)) : 1., w = max(.022, fwidth(e)*1.35), f = 1.-smoothstep(w*.5,w*1.2,e); float rim = pow(clamp(1.-dot(v,vNorm),0.,1.),3.);
-      c += uCanto*(f*.85 + rim*.34);
+      c += mix(uCanto, vec3(${rgb(P.peligro)})*1.5, max(uTemple,0.)*.75)*(f*.85 + rim*.34); c += vec3(${rgb(P.peligro)})*max(uTemple,0.)*(.16+.1*sin(uT*3.+vAlto*4.))*smoothstep(1.,.1,vAlto/uAlto);
+      if (uTemple < -.02) { float g1 = abs(fract(dot(vMundo,vec3(1.7,1.1,-.9)) + .35*sin(vMundo.y*7.))-.5), g2 = abs(fract(dot(vMundo,vec3(-.8,2.3,1.5)))-.5), gr2 = smoothstep(.06,.0,min(g1,g2)); c = mix(c, vec3(${rgb(P.cobre)})*.34 + vec3(${rgb(P.hilo)})*gr2, -uTemple*.85); }
       if (vDato.x > .5 && vDato.x < 1.5) c = vec3(${rgb(P.paja)})*(.58+.42*luz+.18*vNorm.y+.5*uGolpe); if (vDato.x > 1.5) c = mix(c, vec3(${rgb(P.peligro)})*1.7, .35+.65*uAviso);
       float lleno = step(vAlto, uAviso*uAlto*1.02)*step(.01,uAviso); c = mix(c, vec3(${rgb(P.aviso)})*(.86+.3*step(.92,uAviso)), lleno*(.82 - .5*f)); c = mix(c, vec3(1.6,1.5,1.3), uGolpe*.7);
       c = mix(vec3(${rgb(P.canto)})*1.6, c, smoothstep(.0,.9,uNace)); c = mix(c, uNiebla, smoothstep(uRango.x,uRango.y,lejos)*uRango.z*.75); gl_FragColor = vec4(c,1.); }` });
@@ -123,6 +124,17 @@ export const matCielo = (): ShaderMaterial => new ShaderMaterial({ side: BackSid
     vec3 r = normalize(cross(uSol,vec3(0.,1.,0.))), up = cross(r,uSol); vec2 q = vec2(dot(d,r),dot(d,up)); float del = step(0.,dot(d,uSol)); q.y -= sign(q.y)*uCorte*.05; float a = length(q);
     float disco = (1.-smoothstep(.062,.0635,a))*del, hend = smoothstep(.0026,.0036,abs(q.y+q.x*.18)); c += uSolColor*(exp(-a*7.)*.5 + exp(-a*26.)*.55)*del*smoothstep(-.05,.02,h); c = mix(c, uSolColor*2.6, disco*hend*step(0.,h+.02));
     float nube = ruido(vec2(az*9.+uT*.01, el*26.))*ruido(vec2(az*23.,el*60.)); c = mix(c, uNiebla*1.5, smoothstep(.25,.6,nube)*smoothstep(-.02,-.3,el)*.5); gl_FragColor = vec4(c,1.); }` });
+/** Agua de temple: azul hondo, vetas de cobre que corren con la corriente y reflejos de paja. */
+export const matAgua = (): ShaderMaterial => new ShaderMaterial({ transparent: true, depthWrite: false, side: DoubleSide, uniforms: { uT: U.uT, uNiebla: U.uNiebla, uRango: U.uRango, uCorre: { value: new Vector3() } }, vertexShader: VERT, fragmentShader: /* glsl */ `
+  uniform float uT; uniform vec3 uNiebla,uRango,uCorre; varying vec3 vMundo,vNorm; ${RUIDO}
+  void main(){ float v = length(uCorre.xz); vec2 d = v > .1 ? uCorre.xz/v : vec2(.6,.8), l = vec2(-d.y,d.x), p = vMundo.xz, q = vec2(dot(p,l), dot(p,d) - uT*(v > .1 ? v*.55 : .5));
+    float a = ruido(vec2(q.x*(v > .1 ? 1.3 : .5), q.y*(v > .1 ? .16 : .42)) + ruido(p*.3 + uT*.1)*1.2), b = ruido(q*.23+9.), veta = smoothstep(.045,.0,abs(a-.52)), paja = smoothstep(.68,.86,a*.6+b*.5);
+    vec3 ojo = normalize(cameraPosition-vMundo); float canto = pow(1.-abs(ojo.y),3.); vec3 c = mix(vec3(${rgb(P.agua)})*.62, vec3(${rgb(P.cobre)})*.55, canto*.7+b*.18); c += vec3(${rgb(P.cobre)})*veta*(v > .1 ? .75 : .4) + vec3(${rgb(P.paja)})*paja*(.25+.6*canto);
+    float n = smoothstep(uRango.x,uRango.y,distance(vMundo,cameraPosition))*uRango.z; gl_FragColor = vec4(mix(c,uNiebla,n), mix(.74,.95,max(canto,veta*.6))); }` });
+/** Chorro de vapor: columna que sube a jirones. `uK`: 0 callado, hasta 1 reventando. */
+export const matVapor = (): ShaderMaterial => new ShaderMaterial({ transparent: true, depthWrite: false, side: DoubleSide, uniforms: { uT: U.uT, uK: { value: 0 }, uTam: { value: new Vector3(1, 1, 1) } }, vertexShader: VERT, fragmentShader: /* glsl */ `
+  uniform float uT,uK; uniform vec3 uTam; varying vec2 vUv; ${RUIDO}
+  void main(){ float x = abs(vUv.x-.5)*2., y = vUv.y, n = ruido(vec2(vUv.x*uTam.x*1.4, y*uTam.y*.45 - uT*7.)), m = ruido(vec2(vUv.x*uTam.x*3., y*uTam.y*.9 - uT*11.)); float s = smoothstep(.35,.62,n*.65+m*.45 - x*.32 - y*.12)*smoothstep(1.,.7,x)*smoothstep(1.,.72,y)*smoothstep(uK*1.15,uK*1.15-.2,y); gl_FragColor = vec4(vec3(${rgb(P.vapor)})*(.72+.4*m), s*.62*step(.01,uK)); }` });
 /** Riel: acero oscuro con dos filos claros. `dato.x` son los metros desde el comienzo: por ahí corre la vibración de quien lo pisa. */
 export const matRiel = (h: number): ShaderMaterial => new ShaderMaterial({ uniforms: { uT: U.uT, uNiebla: U.uNiebla, uRango: U.uRango, uC: { value: col(h) }, /** metros, velocidad, segundos desde que lo pisaron y brillo */ uVibra: { value: new Vector4(0, 0, 9, 1) } }, vertexShader: /* glsl */ `
   uniform float uT; uniform vec4 uVibra; attribute vec3 dato; varying vec3 vMundo, vNorm; varying float vS, vLuz;

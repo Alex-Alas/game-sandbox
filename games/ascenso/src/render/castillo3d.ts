@@ -7,7 +7,7 @@ import type { Partida } from '../sim/partida.ts';
 import { enRiel, type Riel } from '../sim/rieles.ts';
 import { cruz, dist, mas, mezcla, por, resta, v3, type V3 } from '../sim/vec.ts';
 import { Azar } from '../sim/azar.ts';
-import { U, matCastillo, matFundido, matLuz, matRiel, matViento } from './materiales.ts';
+import { U, matAgua, matCastillo, matFundido, matLuz, matRiel, matVapor, matViento } from './materiales.ts';
 import { AIRE, P } from './paleta.ts';
 import { Talla } from './talla.ts';
 
@@ -17,7 +17,7 @@ export interface Foco { p: V3; h: number; k: number; tramo: number }
 
 export class Castillo3D {
   raiz = new Group(); focos: Foco[] = []; private moviles: Movil[] = []; private discos: { o: Object3D; d: DiscoVivo; tramo: number }[] = []; private anclas: { o: Object3D; p: V3; tramo: number }[] = []; private puertas: { o: Object3D; on: boolean; t: number; w: Puerta; tramo: number }[] = []; private altares: { o: Mesh; a: Altar; tramo: number }[] = []; private rieles: { r: Riel; m: ShaderMaterial; tramo: number }[] = []; private cola: number[] = []; private aro: Mesh | null = null;
-  private mat = matCastillo(); private fundido = matFundido(); private luces = new Map<string, Material>(); private porTramo = new Map<number, Group>(); private formas = sueltas(); private mt = new Matrix4();
+  private mat = matCastillo(); private fundido = matFundido(); private aguas: { p: Extract<Peligro, { t: 'agua' }>; o: Mesh; tramo: number }[] = []; private luces = new Map<string, Material>(); private porTramo = new Map<number, Group>(); private formas = sueltas(); private mt = new Matrix4();
   private altar: Object3D | null = null; altarP: V3 | null = null; private g: Partida;
 
   constructor(g: Partida) {
@@ -30,7 +30,7 @@ export class Castillo3D {
   /** Suelta la malla y todo lo que se movía en los tramos que la simulación olvidó. */
   poda(is: number[]): void {
     const v = new Set(is), queda = (x: { tramo: number }): boolean => !v.has(x.tramo); this.cola = this.cola.filter((i) => !v.has(i)); for (const i of is) { const gr = this.porTramo.get(i); if (gr) { this.raiz.remove(gr); vaciar(gr, this.formas); this.porTramo.delete(i); } }
-    this.focos = this.focos.filter(queda); this.moviles = this.moviles.filter(queda); this.discos = this.discos.filter(queda); this.anclas = this.anclas.filter(queda); this.puertas = this.puertas.filter(queda); this.altares = this.altares.filter(queda); this.rieles = this.rieles.filter(queda);
+    this.focos = this.focos.filter(queda); this.moviles = this.moviles.filter(queda); this.discos = this.discos.filter(queda); this.anclas = this.anclas.filter(queda); this.puertas = this.puertas.filter(queda); this.altares = this.altares.filter(queda); this.rieles = this.rieles.filter(queda); this.aguas = this.aguas.filter(queda);
   }
   /** Talla un tramo entero. */
   private sumar(i: number): void {
@@ -91,7 +91,14 @@ export class Castillo3D {
   private peligros(i: number): void {
     const gr = this.grupo(i); for (const p of this.g.lev.porTramo[i]) {
       if (p.t === 'fundido') { const b = p.caja, g = new PlaneGeometry(b.max.x - b.min.x, b.max.z - b.min.z); g.rotateX(-Math.PI / 2); const m = new Mesh(g, this.fundido); m.position.set((b.min.x + b.max.x) / 2, b.max.y - 0.02, (b.min.z + b.max.z) / 2); gr.add(m); this.focos.push({ p: v3(m.position.x, b.max.y + 3.5, m.position.z), h: P.peligro, k: Math.min(900, 120 + (b.max.x - b.min.x) * (b.max.z - b.min.z) * 1.4), tramo: i }); }
-      else if (p.t === 'viento') gr.add(this.corriente(p));
+      else if (p.t === 'agua') this.agua(p, gr);
+      else if (p.t === 'vapor') {
+        const m = matVapor(), o = new Group(), t = new Talla(); m.uniforms.uTam.value.set(p.r * 2.4, p.alto, 1); for (let k = 0; k < 3; k++) { const q = new Mesh(new PlaneGeometry(p.r * 2.4, p.alto), m); q.position.y = p.alto / 2; q.rotation.y = (k * Math.PI) / 3; q.renderOrder = 4; o.add(q); } o.position.set(p.c.x, p.c.y, p.c.z);
+        const marca = new Mesh(t.disco(0, 0.05, 0, p.r, 0.08, 20, 0.12).disco(0, 0.05, 0, p.r * 0.5, 0.08, 12, 0.1).geometria(), matLuz(P.vapor, 0.4)); marca.position.copy(o.position); gr.add(o, marca); this.moviles.push({ p, o, marca, tramo: p.tramo, cae: 0 });
+      } else if (p.t === 'flota') {
+        const t = new Talla(), n = 3; t.extra = [0, 1, 3]; for (let x = 0; x < n; x++) t.tinte(x % 2 ? 0x7d6a48 : 0x8f7a55).recta((x - 1) * (p.h.x * 2) / n, 0, 0, (p.h.x * 2) / n - 0.1, p.h.y * 2, p.h.z * 2); t.tinte(0x24243a); for (const s of [-1, 1]) t.recta(0, 0.02, s * (p.h.z - 0.35), p.h.x * 2 + 0.1, p.h.y * 2 + 0.12, 0.3);
+        const o = new Mesh(t.geometria(), this.mat); o.castShadow = o.receiveShadow = true; o.position.set(p.c.x, p.c.y, p.c.z); gr.add(o); this.moviles.push({ p, o, tramo: p.tramo, cae: 0 });
+      } else if (p.t === 'viento') gr.add(this.corriente(p));
       else if (p.t === 'prensa') {
         const o = new Group(), t = new Talla(); t.extra = [0, 1, 3]; t.tinte(0x2b2a3b).recta(0, 0, 0, p.h.x * 2, p.h.y * 2, p.h.z * 2).tinte(0x191a26).recta(0, p.h.y + 0.25, 0, p.h.x * 1.5, 0.5, p.h.z * 1.5).recta(0, p.h.y + 8, 0, Math.min(1.4, p.h.x * 0.5), 16, Math.min(1.4, p.h.z * 0.5));
         const m = new Mesh(t.geometria(), this.mat); m.castShadow = m.receiveShadow = true; const d = new Talla().recta(0, -p.h.y + 0.12, 0, p.h.x * 2 + 0.08, 0.24, p.h.z * 2 + 0.08); o.add(m, new Mesh(d.geometria(), this.luz(P.peligro, 1.2))); o.position.set(p.c.x, p.c.y + p.y, p.c.z); gr.add(o);
@@ -107,6 +114,13 @@ export class Castillo3D {
       }
     }
     for (const w of this.g.lev.puertas) { if (w.tramo !== i) continue; const t = new Talla(), a = (w.q * Math.PI) / 2; for (let x = -2.6; x <= 2.7; x += 0.86) t.recta(x, 2.75, 0, 0.3, 5.5, 0.3); t.recta(0, 1.2, 0, 6, 0.22, 0.2).recta(0, 4, 0, 6, 0.22, 0.2); const m = new Mesh(t.geometria(), this.luz(P.encierro, 1.5)); m.rotation.y = a; m.position.set(w.solido.c.x, w.p.y, w.solido.c.z); m.visible = false; gr.add(m); this.puertas.push({ o: m, on: false, t: 1, w, tramo: i }); }
+  }
+  /** La superficie y, si la marea la mueve, su marca en los muros: hasta dónde sube y dónde descansa. */
+  private agua(p: Extract<Peligro, { t: 'agua' }>, gr: Group): void {
+    const b = p.caja, w = b.max.x - b.min.x, l = b.max.z - b.min.z, x = (b.min.x + b.max.x) / 2, z = (b.min.z + b.max.z) / 2, m = matAgua(); m.uniforms.uCorre.value.set(p.dir.x, 0, p.dir.z).multiplyScalar(p.vel);
+    const o = new Mesh(new PlaneGeometry(w, l).rotateX(-Math.PI / 2), m); o.position.set(x, p.y, z); o.renderOrder = 3; gr.add(o); this.aguas.push({ p, o, tramo: p.tramo }); if (b.max.y - p.baja < 1) return;
+    const t = new Talla(); for (const [y, g] of [[b.max.y, 0.16], [p.baja + 0.12, 0.08]]) for (const s of [-1, 1]) { t.recta(x + s * (w / 2 - 0.03), y, z, 0.08, g, l); t.recta(x, y, z + s * (l / 2 - 0.03), w, g, 0.08); }
+    for (const s of [-1, 1]) for (let k = 1; k < 5; k++) for (const n of [-0.3, 0, 0.3]) t.recta(x + s * (w / 2 - 0.03), p.baja + ((b.max.y - p.baja) * k) / 5, z + n * l, 0.08, 0.08, 1.1); gr.add(new Mesh(t.geometria(), this.luz(P.cobre, 0.95)));
   }
   private corriente(p: Extract<Peligro, { t: 'viento' }>): Group {
     const b = p.caja, s = resta(b.max, b.min), c = por(mas(b.min, b.max, 1), 0.5), d = p.vel < 0 ? por(p.dir, 1) : p.dir, L = Math.abs(d.x) * s.x + Math.abs(d.y) * s.y + Math.abs(d.z) * s.z, o = new Group();
@@ -130,9 +144,12 @@ export class Castillo3D {
     const g = this.g, paso = g.castillo.tramos[g.tramo].paso; if (this.cola.length) { const i = this.cola.shift()!; if (g.castillo.tramos[i]) this.sumar(i); }
     if (this.aro) { this.aro.position.x = ojo.x; this.aro.position.z = ojo.z; this.aro.visible = Math.abs(ojo.y - g.record) < 90; this.aro.rotation.y += dt * 0.3; } for (const { o, a } of this.altares) { o.visible = !a.usado; o.rotation.y += dt * 1.4; o.position.y = a.p.y + 2.1 + Math.sin(U.uT.value * 2) * 0.12; }
     for (const { r, m } of this.rieles) m.uniforms.uVibra.value.set(r.vibra.s, r.vibra.v, g.t - r.vibra.t, 1);
+    for (const { p, o } of this.aguas) o.position.y = p.y;
     for (const m of this.moviles) {
       const p = m.p; if (Math.abs((g.castillo.tramos[m.tramo]?.paso ?? 1e9) - paso) > 1) continue;
       if (p.t === 'prensa') { m.o.position.y = p.c.y + p.y + (p.avisa > 0.4 && !p.baja ? Math.sin(g.t * 70) * 0.03 : 0); (m.marca!.material as any).uniforms.uC.value.set(P.peligro).multiplyScalar(0.25 + 2.2 * p.avisa); }
+      else if (p.t === 'flota') m.o.position.y = p.c.y + p.y;
+      else if (p.t === 'vapor') { const k = p.on ? 1 : p.avisa * 0.16, u = ((m.o.children[0] as Mesh).material as ShaderMaterial).uniforms.uK; u.value += (k - u.value) * Math.min(1, dt * (p.on ? 9 : 5)); (m.marca!.material as any).uniforms.uC.value.set(P.vapor).multiplyScalar(0.12 + 0.6 * p.avisa + (p.on ? 0.3 : 0)); }
       else if (p.t === 'cuchilla') { const z = por(resta(p.punta, p.c), 1 / p.largo), n = cruz(p.u, p.w), x = cruz(n, z); this.mt.makeBasis(new Vector3(x.x, x.y, x.z), new Vector3(n.x, n.y, n.z), new Vector3(z.x, z.y, z.z)); m.o.quaternion.setFromRotationMatrix(this.mt); }
       else if (p.t === 'fragil') { if (p.rota > 0) { m.cae += dt; m.o.position.y = p.c.y - 11 * m.cae * m.cae; m.o.rotation.z = m.cae * 0.5; m.o.visible = m.cae < 1.6; } else { m.cae = 0; m.o.visible = true; m.o.rotation.z = 0; const s = p.pisada > 0 ? 0.05 : 0; m.o.position.set(p.c.x + Math.sin(g.t * 90) * s, p.c.y - p.pisada * 0.2, p.c.z + Math.cos(g.t * 77) * s); } }
     }

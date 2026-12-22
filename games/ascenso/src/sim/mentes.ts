@@ -1,11 +1,13 @@
-// Cuatro enemigos que castigan quedarse en un solo plano. La plomada corta a tu altura; la zarza siembra el piso que pisás;
-// la arpía cae sobre quien cuelga del aire; el mortero saca a quien se acomoda en un lugar.
+// Los enemigos que piensan aparte. Cuatro que castigan quedarse en un solo plano. La plomada corta a tu altura; la zarza siembra el piso que pisás;
+// la arpía cae sobre quien cuelga del aire; el mortero saca a quien se acomoda en un lugar. La anguila manda en el agua y la rondana en los rieles.
+import { enAgua, type Agua } from './agua.ts';
 import type { Clave, Enemigo } from './enemigos.ts';
 import { JEFES } from './jefes.ts';
 import { N } from './numeros.ts';
 import type { Partida } from './partida.ts';
 import { aSegmento } from './peligros.ts';
-import { copia, dist, largo, mas, por, resta, unidad, v3, type V3 } from './vec.ts';
+import { cercaDe, enRiel } from './rieles.ts';
+import { copia, dist, distH, largo, lim, mas, por, resta, unidad, v3, type V3 } from './vec.ts';
 
 export type Mente = (e: Enemigo, g: Partida, dt: number, d: V3, dh: number) => void;
 /** El piso debajo de un punto, si lo hay cerca. */
@@ -55,4 +57,32 @@ const mortero: Mente = (e, g, dt, d, dh) => {
     e.aviso = Math.min(1, e.t / 0.6); if (e.t > 0.6) { const q = pisoBajo(g, mas(j.pos, j.vel, 0.3)) ?? copia(j.pos); g.zona({ c: q, r: E.radio, alto: 3, aviso: E.aviso, dura: 0.15, dano: E.dano, causa: 'mortero' }); g.zona({ c: q, r: E.radio * 0.85, alto: 1.3, aviso: E.aviso + 0.15, dura: E.fuego, dano: E.danoFuego, causa: 'fuego', cada: 0.6 }); g.ev('mortero', { p: mas(e.pos, v3(0, 1), 1.6), a: q, t: E.aviso }); e.vel = mas(e.vel, e.frente, -4); e.pasa('sigue'); }
   } e.cuerpo(g, dt);
 };
-export const MENTES: Partial<Record<Clave, Mente>> = { plomada, zarza, arpia, mortero, ...JEFES };
+/** El lugar de un agua más cercano a un punto, y cuánto le falta al punto para estar ahí. */
+const al = (a: Agua, p: V3, m: number): V3 => v3(lim(p.x, a.caja.min.x + m, a.caja.max.x - m), p.y, lim(p.z, a.caja.min.z + m, a.caja.max.z - m));
+const fuera = (a: Agua, p: V3): number => distH(al(a, p, 0), p) + Math.abs(a.y - p.y) * 0.5;
+/** La anguila te sigue por debajo, avisa y salta. Si erra y cae en seco, queda varada. */
+const anguila: Mente = (e, g, dt, d) => {
+  const E = N.anguila, j = g.jugador, as = g.lev.porTramo[e.tramo].filter((p): p is Agua => p.t === 'agua'), cerca = (p: V3): Agua => as.slice().sort((a, b) => fuera(a, p) - fuera(b, p))[0], en = enAgua(as, e.centro); if (!as.length) { e.vida = 0; return; }
+  if (e.estado === 'golpe') {
+    const a = copia(e.centro); e.aviso = 1; e.yaw = Math.atan2(e.vel.x, e.vel.z); e.cuerpo(g, dt); if (!e.tiros && aSegmento(j.centro, a, e.centro).d < 1.5) { e.tiros = 1; if (g.clase.para(g, e)) { e.vel = por(e.vel, -0.3); return; } g.herir(E.dano, a, 'anguila'); }
+    if (en && e.t > 0.35) { g.ev('salpica', { p: copia(e.pos), v: 12 }); e.pasa('sigue'); } else if (e.enSuelo || e.t > 3) { e.arriba = 0; e.pasa('aturdido'); } return;
+  }
+  if (e.estado === 'aturdido') { e.aviso = 0; if (en) { e.pasa('sigue'); return; } e.frena(dt, 5); e.cuerpo(g, dt); if (e.t > 1) { const w = cerca(e.pos), q = al(w, e.pos, 2.5); if (++e.arriba >= 2 && e.saltarA(v3(q.x, w.y, q.z), 14)) e.arriba = 0; else e.t = 0.2; } return; }
+  if (e.estado === 'salta') { e.cuerpo(g, dt); if (en) e.pasa('sigue'); return; }
+  const w = cerca(j.pos), q = al(w, j.pos, 1), hondo = Math.max(w.caja.min.y + 0.4, w.y - 1.1); e.yaw = largo(e.vel) > 2 ? Math.atan2(e.vel.x, e.vel.z) : Math.atan2(d.x, d.z);
+  if (e.estado === 'prepara') { e.aviso = Math.min(1, e.t / E.carga); e.volar(g, v3(e.pos.x, w.y - 0.5, e.pos.z), 4, dt, 6); e.yaw = Math.atan2(d.x, d.z); if (e.t > E.carga) { const p = mas(j.pos, j.vel, 0.45); e.tiros = 0; if (e.saltarA(v3(p.x, Math.max(p.y, w.y), p.z), 13)) { e.pasa('golpe'); g.ev('salpica', { p: copia(e.pos), v: 14 }); } else e.pasa('sigue'); } return; }
+  e.aviso = 0; const a = g.t * 0.9 * e.lado + e.id * 2; e.volar(g, v3(lim(q.x + Math.sin(a) * 5, w.caja.min.x + 0.8, w.caja.max.x - 0.8), hondo, lim(q.z + Math.cos(a) * 5, w.caja.min.z + 0.8, w.caja.max.z - 0.8)), E.velocidad * g.ritmo, dt, 3); if (e.t > E.espera && en && distH(e.pos, j.pos) < E.alcance && Math.abs(d.y) < 7 && g.turnoDeTiro()) { e.pasa('prepara'); g.ev('chilla', { p: e.centro }); }
+};
+
+/** La rondana corre por los rieles: embiste a quien los pisa y le tira hierro a quien no. */
+const rondana: Mente = (e, g, dt, d) => {
+  const E = N.rondana, j = g.jugador; if (!e.via) { const l = g.lev.rieles.filter((r) => r.tramo === e.tramo).map((r) => ({ r, q: cercaDe(r, e.pos) })).sort((a, b) => a.q.d - b.q.d)[0]; if (!l) { e.vida = 0; return; } e.via = { r: l.r, s: l.q.s, dir: 1 }; }
+  const v = e.via, L = v.r.largo, mio = cercaDe(v.r, j.pos), sobre = mio.d < 2.6; let ds = mio.s - v.s, vel = 0; if (v.r.cerrado) ds = (((ds + L / 2) % L) + L) % L - L / 2;
+  if (e.estado === 'aturdido') e.aviso = 0;
+  else if (e.estado === 'prepara') { e.aviso = Math.min(1, e.t / E.carga); v.dir = ds < 0 ? -1 : 1; if (e.t > E.carga) { if (e.tiros) { e.pasa('golpe'); e.tiros = 0; } else { const o = e.centro, u = unidad(resta(mas(j.centro, j.vel, 0.22), o)); g.disparar({ pos: mas(o, u, 0.8), vel: por(u, E.bola), de: 'enemigo', dano: E.danoBola }); e.pasa('sigue'); } } }
+  else if (e.estado === 'golpe') { e.aviso = 1; vel = E.embiste; if (!e.tiros && dist(j.centro, e.centro) < e.radio + 1) { e.tiros = 1; if (g.clase.para(g, e)) return; g.herir(E.dano, e.centro, 'rondana'); } if (e.t > E.dura) e.pasa('sigue'); }
+  else { e.aviso = 0; if (Math.abs(ds) > 7) { v.dir = ds < 0 ? -1 : 1; vel = E.velocidad * g.ritmo; } if (e.t > E.espera && largo(d) < E.alcance && (sobre || g.mundo.libre(e.centro, j.centro)) && g.turnoDeTiro()) { e.pasa('prepara'); e.tiros = sobre && Math.abs(ds) < 22 ? 1 : 0; g.ev('rondana', { p: e.centro, embiste: !!e.tiros }); } }
+  v.s += v.dir * vel * dt; if (v.r.cerrado) v.s = ((v.s % L) + L) % L; else if (v.s < 0.4 || v.s > L - 0.4) { v.s = lim(v.s, 0.4, L - 0.4); if (e.estado === 'golpe') e.pasa('sigue'); }
+  const q = enRiel(v.r, v.s); e.pos = q.p; e.vel = por(q.t, v.dir * vel); e.yaw = Math.atan2(q.t.x * v.dir, q.t.z * v.dir); if (vel > 0 && j.riel?.r !== v.r) v.r.vibra = { s: v.s, v: vel * v.dir, t: g.t };
+};
+export const MENTES: Partial<Record<Clave, Mente>> = { plomada, zarza, arpia, mortero, anguila, rondana, ...JEFES };
