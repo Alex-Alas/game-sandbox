@@ -82,7 +82,7 @@ export class Partida {
     if (tipo !== 'tajo' && tipo !== 'peligro' && tipo !== 'explosion' && desde && en.cubre(desde)) { this.ev('escudo', { p: mas(p, en.frente, 1), id: en.id }); return 'escudo'; }
     if (tipo === 'explosion' && desde && en.cubre(desde)) dano *= 0.4; en.vida -= tipo === 'peligro' ? dano : dano * this.jugador.mods.dano; en.golpeado = 0;
     if (en.vida > 0) { this.ev('golpe', { p, id: en.id, tipo, dir, d: dano }); this.estilo.sumar(this, `roce-${tipo}`, 6); return 'golpe'; }
-    this.bajas++; const v = { enjambre: 60, tirador: 100, vigia: 130, guardian: 200 }[en.k]; this.estilo.sumar(this, tipo, v); this.xp += v; this.sumarReloj(N.reloj.muerte + N.reloj.porRango * this.estilo.rango); this.director.avisarMuerte(); this.jugador.recargarAire(); this.ev('muerte', { p: copia(en.pos), id: en.id, k: en.k, tipo, dir, yaw: en.yaw, xp: v }); return 'muerto';
+    this.bajas++; const v = { enjambre: 60, tirador: 100, vigia: 130, guardian: 200 }[en.k]; this.estilo.sumar(this, tipo, v); this.xp += v; this.sumarReloj(N.reloj.muerte + N.reloj.porRango * this.estilo.rango); this.director.avisarMuerte(); this.curar(N.vida.baja); this.director.avisarMuerte(); this.jugador.recargarAire(); this.ev('muerte', { p: copia(en.pos), id: en.id, k: en.k, tipo, dir, yaw: en.yaw, xp: v }); return 'muerto';
   }
   explotar(p: V3, radio: number, dano: number): void {
     const j = this.jugador, C = N.cohete; this.ev('explosion', { p, r: radio }); let dio = false;

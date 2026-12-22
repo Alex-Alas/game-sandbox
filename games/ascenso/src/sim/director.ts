@@ -26,8 +26,8 @@ export class Director {
   tick(g: Partida, dt: number): void {
     const q = this.encuentro; if (!q) return; q.t += dt; q.quieto += dt; const vivos = g.enemigos.filter((e) => e.tramo === q.tramo).length;
     if (q.ola < q.olas && q.t > N.director.oleada && vivos <= (q.ola ? 1 : 99)) { q.ola++; q.t = 0; q.quieto = 0; this.oleada(g, q.tramo, q.creditos); g.ev('oleada', { n: q.ola, de: q.olas }); return; }
-    if (q.ola < q.olas || q.t < 0.5) return;
-    if (vivos === 0) { this.limpios.add(q.tramo); this.encuentro = null; if (q.cierre) { this.abrir(g, q.tramo); g.sumarReloj(N.reloj.sala); g.ev('sala-limpia', { tramo: q.tramo, premio: g.castillo.tramos[q.tramo].id.startsWith('arena') ? 'region' : 'sala' }); } return; }
+    if (q.t < 0.5) return;
+    if (vivos === 0 && q.ola >= q.olas) { this.limpios.add(q.tramo); this.encuentro = null; if (q.cierre) { this.abrir(g, q.tramo); g.sumarReloj(N.reloj.sala); g.ev('sala-limpia', { tramo: q.tramo, premio: g.castillo.tramos[q.tramo].id.startsWith('arena') ? 'region' : 'sala' }); } return; }
     if (q.cierre && q.quieto > N.director.atasco) { // nadie espera a un enemigo perdido: vuelve cerca del jugador
       q.quieto = 0; const cerca = g.lev.puestos[q.tramo].slice().sort((a, b) => dist(a.p, g.jugador.pos) - dist(b.p, g.jugador.pos));
       for (const [i, e] of g.enemigos.filter((x) => x.tramo === q.tramo).entries()) if (dist(e.pos, g.jugador.pos) > 14 || !g.mundo.libre(e.centro, g.jugador.centro)) { const p = cerca[Math.min(cerca.length - 1, 1 + (i % 4))]; e.pos = { ...p.p, y: p.p.y + 0.1 }; e.vel = { x: 0, y: 0, z: 0 }; e.estado = 'nace'; e.t = 0; g.ev('aparece', { p: e.pos }); }
