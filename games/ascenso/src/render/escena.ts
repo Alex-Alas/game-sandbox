@@ -19,8 +19,8 @@ export function fraccion(s: number): number { const T = [[180, 0.04], [120, 0.15
 
 /** Segundos que dura la presentación de un jefe. */
 const PRESENTA = 2.6;
-/** Alto de la imagen retro, en puntos. */
-const LINEAS = 360;
+/** Alto aproximado de la imagen retro, en puntos: suave y fuerte. */
+const LINEAS = [0, 540, 360];
 /** Lo que el jugador elige en el menú de opciones y toca a la imagen. */
 export interface Ajustes { fov: number; sacudida: number; destellos: number; calidad: number; retro: number }
 export class Vista {
@@ -37,7 +37,7 @@ export class Vista {
     const s = this.sol.shadow; this.sol.castShadow = true; s.mapSize.set(2048, 2048); Object.assign(s.camera, { left: -52, right: 52, top: 52, bottom: -52, near: 1, far: 260 }); s.bias = -0.0004; s.normalBias = 0.06; for (let i = 0; i < 3; i++) { const l = new PointLight(P.peligro, 0, 42, 1.5); this.focos.push(l); this.escena.add(l); }
     this.rev = new Revelado(this.r); this.medir();
   }
-  medir(): void { const w = innerWidth, h = innerHeight, retro = this.ajustes.retro > 0, real = h * devicePixelRatio, lado = Math.max(1, Math.round(real / LINEAS)) + (this.escalaPix < 0.8 ? 1 : 0); this.r.domElement.style.imageRendering = retro ? 'pixelated' : ''; // en retro, cada punto ocupa un cuadro entero de pantalla
+  medir(): void { const w = innerWidth, h = innerHeight, retro = this.ajustes.retro > 0, real = h * devicePixelRatio, lado = Math.max(1, Math.round(real / LINEAS[this.ajustes.retro] || 1)) + (this.escalaPix < 0.8 ? 1 : 0); this.r.domElement.style.imageRendering = retro ? 'pixelated' : ''; // en retro, cada punto ocupa un cuadro entero de pantalla
     this.r.setPixelRatio(retro ? devicePixelRatio / lado : Math.min(devicePixelRatio, [0.6, 0.8, 1, 1.5][this.ajustes.calidad]) * this.escalaPix); this.r.setSize(w, h, false); this.rev.medir(w * this.r.getPixelRatio(), h * this.r.getPixelRatio()); this.camara.aspect = w / h; this.camara.updateProjectionMatrix(); if (this.arma) { this.arma.camara.aspect = w / h; this.arma.camara.updateProjectionMatrix(); } this.rev.u.uAsp.value = w / h; }
   /** Aplica las opciones: resolución, sombras, resplandor y ángulo de visión. */
   ajustar(a: Ajustes): void { this.ajustes = a; U.uRetro.value = this.rev.u.uRetro.value = a.retro > 0 ? 1 : 0; const m = [512, 1024, 2048, 2048][a.calidad], s = this.sol.shadow; this.sol.castShadow = a.calidad > 0; if (s.mapSize.x !== m) { s.mapSize.set(m, m); s.map?.dispose(); s.map = null; } this.rev.resplandor = a.calidad > 0; this.rev.u.uBrillo.value = 0.5 * (0.4 + 0.6 * a.destellos); this.escalaPix = 1; this.rev.muestras = a.calidad > 2 && !a.retro ? 4 : 0; this.medir(); }

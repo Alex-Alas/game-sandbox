@@ -6,13 +6,13 @@ import type { Resumen } from './sim/partida.ts';
 
 export const VERSION = 3, LLAVE = 'ascenso';
 /** Número de la última actualización con novedades que contar en el título. */
-export const NOVEDADES = 4;
+export const NOVEDADES = 5;
 export type Accion = 'adelante' | 'atras' | 'izquierda' | 'derecha' | 'salto' | 'slide' | 'fuego' | 'alt' | 'impulso' | 'especial' | 'final';
 /** Se evita Ctrl a propósito: Ctrl+W cierra la pestaña. */
 export const TECLAS: Record<Accion, string> = { adelante: 'KeyW', atras: 'KeyS', izquierda: 'KeyA', derecha: 'KeyD', salto: 'Space', slide: 'ShiftLeft', fuego: 'Mouse0', alt: 'Mouse2', impulso: 'KeyQ', especial: 'KeyE', final: 'KeyF' };
 export interface Opciones { sensibilidad: number; fov: number; volumen: number; musica: number; efectos: number; calidad: number; retro: number; sacudida: number; destellos: number; invertir: number }
 /** Rango permitido y valor de fábrica: [mínimo, máximo, paso, inicial]. */
-export const RANGOS: Record<keyof Opciones, [number, number, number, number]> = { sensibilidad: [0.2, 3, 0.05, 1], fov: [80, 120, 1, 100], volumen: [0, 1, 0.05, 0.8], musica: [0, 1, 0.05, 0.7], efectos: [0, 1, 0.05, 0.9], calidad: [0, 3, 1, 3], retro: [0, 1, 1, 1], sacudida: [0, 1, 0.05, 1], destellos: [0, 1, 0.05, 1], invertir: [0, 1, 1, 0] };
+export const RANGOS: Record<keyof Opciones, [number, number, number, number]> = { sensibilidad: [0.2, 3, 0.05, 1], fov: [80, 120, 1, 100], volumen: [0, 1, 0.05, 0.8], musica: [0, 1, 0.05, 0.7], efectos: [0, 1, 0.05, 0.9], calidad: [0, 3, 1, 3], retro: [0, 2, 1, 1], sacudida: [0, 1, 0.05, 1], destellos: [0, 1, 0.05, 1], invertir: [0, 1, 1, 0] };
 export interface Marca { altura: number; puntos: number; victorias: number; tiempo: number }
 /** El castillo del día: lo mejor de la última fecha jugada y los días seguidos. */
 export interface MarcaDia { fecha: string; puntos: number; altura: number; gano: boolean; veces: number; racha: number; mejor: number }

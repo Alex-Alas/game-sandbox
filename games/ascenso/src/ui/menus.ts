@@ -13,7 +13,7 @@ import { dibujarMapa } from './mapa.ts';
 
 export type Orden = 'elegir' | 'jugar' | 'dia' | 'subir-dia' | 'seguir' | 'otra' | 'titulo';
 const NOMBRE: Record<ClaseId, string> = { cazador: 'CAZADOR', artillera: 'ARTILLERA', pendulo: 'PÉNDULO', hilandera: 'HILANDERA' };
-const ARMAS: Record<ClaseId, [string, string]> = { cazador: ['katana', 'nodachi'], artillera: ['cohete', 'mortero'], pendulo: ['disco', 'sierra'], hilandera: ['aguja', 'punzon'] }, ARMA_TXT: Record<string, string> = { katana: 'SABLE', nodachi: 'ESPADÓN', cohete: 'LANZACOHETES', mortero: 'MORTERO', disco: 'DISCO', sierra: 'SIERRA', aguja: 'AGUJAS', punzon: 'PUNZÓN' };
+const ARMAS: Record<ClaseId, [string, string]> = { cazador: ['katana', 'nodachi'], artillera: ['cohete', 'mortero'], pendulo: ['disco', 'sierra'], hilandera: ['aguja', 'punzon'] }, ARMA_TXT: Record<string, string> = { katana: 'SABLE', nodachi: 'ESPADÓN', cohete: 'LANZACOHETES', mortero: 'MORTERO', disco: 'DISCO', sierra: 'SIERRA', aguja: 'PUNTADORA', punzon: 'PUNZÓN' };
 const FIRMA: Record<ClaseId, string> = { // cada clase se presenta por la curva con la que vuela
   cazador: '<path d="M70 10 L70 26 L58 96"/><path class="v" d="M12 40 Q40 118 92 88 Q132 62 146 22"/><path class="p" d="M136 29 L146 22 L149 34"/>',
   artillera: '<path class="b" d="M18 118 L30 104 M44 122 L42 106 M8 100 L24 98"/><path class="v" d="M32 100 Q50 8 88 26 Q104 34 112 52 Q126 78 152 80"/><path class="p" d="M142 72 L152 80 L141 87"/>',
@@ -21,10 +21,10 @@ const FIRMA: Record<ClaseId, string> = { // cada clase se presenta por la curva 
   hilandera: '<path d="M14 26 L74 74 M146 14 L74 74 M74 74 L38 122"/><path class="v" d="M14 26 Q52 78 74 74 Q104 70 148 40"/><path class="p" d="M136 38 L148 40 L143 51"/><path class="b" d="M8 18 L22 32 M22 18 L8 32 M138 8 L152 22 M152 8 L138 22"/>',
 };
 /** Una frase por clase: cómo se juega. */
-const FRASE: Record<ClaseId, string> = { cazador: 'Corta de cerca, desvía y se engancha. Nunca frena.', artillera: 'Vuela con sus propias explosiones.', pendulo: 'Lanza el disco, lo hace rebotar y va tras él.', hilandera: 'Tiende su propio camino y cose a los enemigos entre sí.' };
+const FRASE: Record<ClaseId, string> = { cazador: 'Corta de cerca, desvía y se engancha. Nunca frena.', artillera: 'Vuela con sus propias explosiones.', pendulo: 'Lanza el disco, lo hace rebotar y va tras él.', hilandera: 'Hiló la luz del día; ahora sube a descoserla. Tiende su camino y cose enemigos.' };
 const HAB: Record<string, string> = { katana: 'Sable', desvio: 'Desvío', dash: 'Embestida', gancho: 'Gancho', tajo: 'Tajo del ocaso', cohete: 'Cohete', escopeta: 'Escopeta', impulso: 'Impulso', planeo: 'Planeo', salva: 'Salva', disco: 'Disco', lance: 'Lance', clava: 'Clavar el disco', caza: 'Caza', aguja: 'Agujas', hilo: 'Tender hilo', jala: 'Jalar hebras', cierre: 'Cierre' };
 const RAREZA = ['COMÚN', 'RARA', 'ÉPICA'], ACCION: Record<Accion, string> = { adelante: 'Adelante', atras: 'Atrás', izquierda: 'Izquierda', derecha: 'Derecha', salto: 'Saltar', slide: 'Deslizarse', impulso: 'Impulso', fuego: 'Ataque', alt: 'Secundario', especial: 'Especial', final: 'Definitivo' };
-const AJUSTE: Record<keyof Opciones, [string, string[]?]> = { sensibilidad: ['Sensibilidad'], fov: ['Campo de visión'], invertir: ['Invertir vertical', ['NO', 'SÍ']], volumen: ['Volumen'], musica: ['Música'], efectos: ['Efectos'], retro: ['Imagen retro', ['NO', 'SÍ']], calidad: ['Calidad', ['MÍNIMA', 'BAJA', 'MEDIA', 'ALTA']], sacudida: ['Sacudida'], destellos: ['Destellos'] };
+const AJUSTE: Record<keyof Opciones, [string, string[]?]> = { sensibilidad: ['Sensibilidad'], fov: ['Campo de visión'], invertir: ['Invertir vertical', ['NO', 'SÍ']], volumen: ['Volumen'], musica: ['Música'], efectos: ['Efectos'], retro: ['Imagen retro', ['NO', 'SUAVE', 'FUERTE']], calidad: ['Calidad', ['MÍNIMA', 'BAJA', 'MEDIA', 'ALTA']], sacudida: ['Sacudida'], destellos: ['Destellos'] };
 const reloj = (t: number): string => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 
 export class Menus {
@@ -50,7 +50,7 @@ export class Menus {
   /** Quien ya tenía guardado ve una sola vez qué trae la actualización. */
   private novedades(): string {
     if (this.p.novedad >= NOVEDADES) return ''; this.p.novedad = NOVEDADES; this.alCambiar();
-    return `<aside class="nuevas"><small>ACTUALIZACIÓN</small><h2>FLUJO</h2><ul><li>${icono('ajustes')}<span>Imagen retro: píxeles y color de consola vieja. Se apaga en opciones</span></li><li>${icono('impulso')}<span>Encadená movimientos distintos: el flujo da daño, velocidad y sostiene tu rango</span></li><li>${icono('gancho')}<span>Combos: matá justo después de un movimiento y ganás estilo y tiempo</span></li><li>${icono('castillo')}<span>Los puentes ahora van por dentro del castillo</span></li></ul><button data-visto>ENTENDIDO</button></aside>`;
+    return `<aside class="nuevas"><small>ACTUALIZACIÓN</small><h2>FLUJO</h2><ul><li>${icono('ajustes')}<span>Imagen retro, suave o fuerte. Se cambia en opciones</span></li><li>${icono('aguja')}<span>La Hilandera estrena la puntadora y la lanzadera</span></li><li>${icono('impulso')}<span>Encadená movimientos distintos: el flujo da daño, velocidad y sostiene tu rango</span></li><li>${icono('gancho')}<span>Combos: matá justo después de un movimiento y ganás estilo y tiempo</span></li><li>${icono('castillo')}<span>Los puentes ahora van por dentro del castillo</span></li></ul><button data-visto>ENTENDIDO</button></aside>`;
   }
   verTitulo(): void { this.luce = null; const r = rachaDe(this.p, this.hoy()); this.abrir('titulo', `<div class="titulo"><h1>ASCENSO</h1><svg class="corte" viewBox="0 0 600 12" preserveAspectRatio="none"><path d="M0 8 Q300 2 600 5 L590 7 Q300 5 0 9 Z"/></svg><div class="pie"><button class="ppal" data-o="elegir" data-p>SUBIR</button><button data-o="dia">${icono('diario')}<small>CASTILLO DEL DÍA${r > 1 ? ` · ${r} SEGUIDOS` : ''}</small></button><button data-records>${icono('copa')}<small>RÉCORDS</small></button><button data-ajustes>${icono('ajustes')}<small>OPCIONES</small></button></div></div>${this.novedades()}`); this.en('[data-visto]', (b) => { b.closest('aside')!.remove(); }); }
 
