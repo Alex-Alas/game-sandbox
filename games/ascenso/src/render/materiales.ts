@@ -28,7 +28,7 @@ export function matCastillo(): MeshLambertMaterial {
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, { uT: U.uT, uLinea: U.uLinea, uNiebla: U.uNiebla, uCenit: U.uCenit, uRango: U.uRango });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 cara; attribute vec3 dato; varying vec3 vMundo; varying vec3 vNorm; varying vec4 vCara; varying vec3 vDato;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvec4 mw = modelMatrix*vec4(position,1.); vMundo = mw.xyz; vNorm = normalize(mat3(modelMatrix)*normal); vCara = cara; vDato = dato;');
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvec4 mw = modelMatrix*vec4(position,1.); vMundo = mw.xyz; vNorm = normalize(mat3(modelMatrix)*normal+1e-5); vCara = cara; vDato = dato;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${TEMPLE}`)
       .replace('#include <color_fragment>', /* glsl */ `#include <color_fragment>
         vec3 brillo = vec3(0.); float lejos = distance(vMundo, cameraPosition), nitido = 1. - smoothstep(60.,170.,lejos);
@@ -63,7 +63,7 @@ export function matCastillo(): MeshLambertMaterial {
           base = mix(base, mix(vec3(${rgb(P.canto)}), vec3(${rgb(P.hilo)}), esPiso*.5), f*(mat > 1.5 ? .6 : .42)*(1.-smoothstep(50.,200.,lejos)));
         }
         if (mat > 3.5 && mat < 4.5) { // pared para correr: ranuras horizontales con pulso
-          float r = abs(fract(vMundo.y/1.15)-.5), fil = 1.-smoothstep(.05,.05+fwidth(vMundo.y)*1.4,r); float pulso = .45 + .9*pow(.5+.5*sin(u*.8 - uT*7.),6.);
+          float r = abs(fract(vMundo.y/1.15)-.5), fil = 1.-smoothstep(.05,.05+fwidth(vMundo.y)*1.4,r); float pulso = .45 + .9*pow(max(.5+.5*sin(u*.8 - uT*7.),0.),6.);
           base = mix(vec3(.02,.024,.035), vec3(${rgb(P.correr)}), smoothstep(.36,.3,r)*esMuro); brillo += mix(vec3(${rgb(P.correr)})*.42*smoothstep(.36,.3,r), vec3(${rgb(P.correrF)})*pulso*1.3, fil)*esMuro;
         }
         float pie = smoothstep(0., 5., vMundo.y - (vDato.x - 5.)); base *= mix(.86, 1., pie);
@@ -76,7 +76,7 @@ export function matCastillo(): MeshLambertMaterial {
   return m;
 }
 
-const VERT = /* glsl */ `varying vec3 vMundo; varying vec3 vNorm; varying vec2 vUv; void main(){ vUv = uv; vec4 w = modelMatrix*vec4(position,1.); vMundo = w.xyz; vNorm = normalize(mat3(modelMatrix)*normal); gl_Position = projectionMatrix*viewMatrix*w; }`;
+const VERT = /* glsl */ `varying vec3 vMundo; varying vec3 vNorm; varying vec2 vUv; void main(){ vUv = uv; vec4 w = modelMatrix*vec4(position,1.); vMundo = w.xyz; vNorm = normalize(mat3(modelMatrix)*normal+1e-5); gl_Position = projectionMatrix*viewMatrix*w; }`;
 /** Acero fundido: costra oscura que se abre sobre metal vivo. */
 export const matFundido = (): ShaderMaterial => new ShaderMaterial({ uniforms: { uT: U.uT, uNiebla: U.uNiebla, uRango: U.uRango }, vertexShader: VERT, fragmentShader: /* glsl */ `
   uniform float uT; uniform vec3 uNiebla; uniform vec3 uRango; varying vec3 vMundo; varying vec3 vNorm; ${RUIDO}
@@ -91,22 +91,22 @@ export const matViento = (): ShaderMaterial => new ShaderMaterial({ transparent:
 /** Cuerpo de enemigo: hierro negro, canto claro, relleno de aviso de pies a cabeza y corte plano al morir. */
 export function matEnemigo(alto: number): ShaderMaterial {
   return new ShaderMaterial({ side: DoubleSide, uniforms: { uAviso: { value: 0 }, uGolpe: { value: 0 }, uAlto: { value: alto }, uCanto: { value: new Color(P.canto) }, uPlano: { value: new Vector4(0, 1, 0, 1e6) }, uNace: { value: 1 }, uNiebla: U.uNiebla, uRango: U.uRango, uSol: U.uSol, uT: U.uT, uY: { value: 0 } },
-    vertexShader: /* glsl */ `attribute vec4 cara; attribute vec3 dato; varying vec4 vCara; varying vec3 vDato, vMundo, vNorm; varying float vAlto; uniform float uY; void main(){ vCara = cara; vDato = dato; vec4 w = modelMatrix*vec4(position,1.); vMundo = w.xyz; vAlto = w.y - uY; vNorm = normalize(mat3(modelMatrix)*normal); gl_Position = projectionMatrix*viewMatrix*w; }`,
+    vertexShader: /* glsl */ `attribute vec4 cara; attribute vec3 dato; varying vec4 vCara; varying vec3 vDato, vMundo, vNorm; varying float vAlto; uniform float uY; void main(){ vCara = cara; vDato = dato; vec4 w = modelMatrix*vec4(position,1.); vMundo = w.xyz; vAlto = w.y - uY; vNorm = normalize(mat3(modelMatrix)*normal+1e-5); gl_Position = projectionMatrix*viewMatrix*w; }`,
     fragmentShader: /* glsl */ `uniform float uAviso,uGolpe,uAlto,uNace,uT; uniform vec4 uPlano; uniform vec3 uCanto,uNiebla,uRango,uSol; varying vec4 vCara; varying vec3 vDato, vMundo, vNorm; varying float vAlto;
     float gr(vec2 p){ return fract(52.9829*fract(dot(floor(p),vec2(.06711,.00584)))); }
     void main(){ if (dot(uPlano.xyz,vMundo)-uPlano.w > 0.) discard; float lejos = distance(vMundo,cameraPosition); if (smoothstep(.7,1.5,lejos) < gr(gl_FragCoord.xy)) discard; // lo que toca la cámara se deshace
       if (!gl_FrontFacing && uPlano.w < 1e5) { gl_FragColor = vec4(vec3(${rgb(P.paja)})*1.25,1.); return; }
       vec3 v = normalize(cameraPosition-vMundo); float luz = max(dot(vNorm,uSol),0.); vec3 c = vec3(.022,.024,.032)*(1.+2.2*luz) + vec3(.03,.035,.06)*max(vNorm.y,0.);
-      float e = vCara.z > .001 ? min(min(vCara.x,vCara.z-vCara.x),min(vCara.y,vCara.w-vCara.y)) : 1., w = max(.022, fwidth(e)*1.35), f = 1.-smoothstep(w*.5,w*1.2,e); float rim = pow(1.-max(dot(v,vNorm),0.),3.);
+      float e = vCara.z > .001 ? min(min(vCara.x,vCara.z-vCara.x),min(vCara.y,vCara.w-vCara.y)) : 1., w = max(.022, fwidth(e)*1.35), f = 1.-smoothstep(w*.5,w*1.2,e); float rim = pow(clamp(1.-dot(v,vNorm),0.,1.),3.);
       c += uCanto*(f*.85 + rim*.34);
-      if (vDato.x > .5 && vDato.x < 1.5) c = vec3(${rgb(P.paja)})*(.8+.5*uGolpe); if (vDato.x > 1.5) c = mix(c, vec3(${rgb(P.peligro)})*1.7, .35+.65*uAviso);
-      float lleno = step(vAlto, uAviso*uAlto*1.02)*step(.01,uAviso); c = mix(c, vec3(${rgb(P.aviso)})*(.86+.3*step(.92,uAviso)), lleno*(.82 - .5*f)); c = mix(c, vec3(1.6,1.5,1.3), uGolpe*.8);
+      if (vDato.x > .5 && vDato.x < 1.5) c = vec3(${rgb(P.paja)})*(.58+.42*luz+.18*vNorm.y+.5*uGolpe); if (vDato.x > 1.5) c = mix(c, vec3(${rgb(P.peligro)})*1.7, .35+.65*uAviso);
+      float lleno = step(vAlto, uAviso*uAlto*1.02)*step(.01,uAviso); c = mix(c, vec3(${rgb(P.aviso)})*(.86+.3*step(.92,uAviso)), lleno*(.82 - .5*f)); c = mix(c, vec3(1.6,1.5,1.3), uGolpe*.7);
       c = mix(vec3(${rgb(P.canto)})*1.6, c, smoothstep(.0,.9,uNace)); c = mix(c, uNiebla, smoothstep(uRango.x,uRango.y,lejos)*uRango.z*.75); gl_FragColor = vec4(c,1.); }` });
 }
 /** Arma en primera persona: la hoja lleva la misma línea que los muros. */
 export function matArma(): ShaderMaterial {
   return new ShaderMaterial({ side: DoubleSide, uniforms: { uSol: { value: new Vector3(0.4, 0.8, 0.4) }, uAmb: { value: new Color(P.ambiente) }, uFrac: { value: 0.2 }, uBrillo: { value: 0 }, uT: U.uT },
-    vertexShader: /* glsl */ `attribute vec4 cara; attribute vec3 dato; varying vec4 vCara; varying vec3 vDato, vPos, vNorm, vCol, vVista; void main(){ vCara = cara; vDato = dato; vPos = position; vCol = color; vec4 w = modelViewMatrix*vec4(position,1.); vVista = -w.xyz; vNorm = normalize(normalMatrix*normal); gl_Position = projectionMatrix*w; }`, vertexColors: true,
+    vertexShader: /* glsl */ `attribute vec4 cara; attribute vec3 dato; varying vec4 vCara; varying vec3 vDato, vPos, vNorm, vCol, vVista; void main(){ vCara = cara; vDato = dato; vPos = position; vCol = color; vec4 w = modelViewMatrix*vec4(position,1.); vVista = -w.xyz; vNorm = normalize(normalMatrix*normal+1e-5); gl_Position = projectionMatrix*w; }`, vertexColors: true,
     fragmentShader: /* glsl */ `uniform vec3 uSol,uAmb; uniform float uFrac,uBrillo,uT; varying vec4 vCara; varying vec3 vDato, vPos, vNorm, vCol, vVista; ${RUIDO}
     void main(){ vec3 n = normalize(vNorm)*(gl_FrontFacing?1.:-1.), v = normalize(vVista); float l = max(dot(n,uSol),0.), s = pow(max(dot(reflect(-uSol,n),v),0.),28.); vec3 c = vCol*(uAmb*1.1 + vec3(1.,.93,.78)*l*1.15);
       if (vDato.x > .5 && vDato.x < 1.5) { float k = vDato.y, on = (ruido(vec2(k*26.,1.))-.5)*.35, z = vDato.z + on; vec3 no = vec3(.12,.13,.22), di = mix(vec3(${rgb(P.paja)}), vec3(.95,.93,.86), .45); float cam = smoothstep(-.06,.06,z-.45); vec3 h = mix(no, di, cam*step(uFrac,k) + step(k,uFrac)*.12*cam);

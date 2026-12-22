@@ -47,7 +47,7 @@ export class Figura {
   }
   actualizar(e: Enemigo, dt: number): void {
     const p = this.p, u = this.mat.uniforms, v = Math.hypot(e.vel.x, e.vel.z), nace = e.estado === 'nace'; this.fase += dt * (4 + v * 1.7); this.nace = nace ? Math.min(1, e.t / 0.9) : 1; this.golpe = e.golpeado < 0.12 ? 1 - e.golpeado / 0.12 : 0;
-    this.raiz.position.set(e.pos.x, e.pos.y, e.pos.z); this.raiz.rotation.y = e.yaw; const s = this.talla; this.raiz.scale.set(s * (nace ? this.nace * this.nace : 1), s, s); u.uNace.value = this.nace; u.uAviso.value = e.aviso; u.uGolpe.value = Math.max(this.golpe, e.abierto > 0 ? 0.3 + 0.18 * Math.sin(this.fase * 2) : 0, e.arde > 0 ? 0.18 : 0) * (e.jefe ? 0.6 : 1); u.uY.value = e.pos.y - (e.k === 'vigia' ? 0.8 : 0);
+    this.raiz.position.set(e.pos.x, e.pos.y, e.pos.z); this.raiz.rotation.y = e.yaw; const s = this.talla; this.raiz.scale.set(s * (nace ? 0.03 + 0.97 * this.nace * this.nace : 1), s, s); u.uNace.value = this.nace; u.uAviso.value = e.aviso; u.uGolpe.value = Math.max(this.golpe, e.abierto > 0 ? 0.3 + 0.18 * Math.sin(this.fase * 2) : 0, e.arde > 0 ? 0.18 : 0) * (e.jefe ? 0.35 : 1); u.uY.value = e.pos.y - (e.k === 'vigia' ? 0.8 : 0);
     const a = e.aviso, atur = e.estado === 'aturdido' ? 1 : 0, aire = !e.enSuelo && e.k !== 'vigia' ? 1 : 0, golpe = e.estado === 'golpe' ? 1 : 0;
     if (!CLASICOS.has(e.k)) { animar(e.k as Nueva, p, e, this.fase / 4); return; }
     if (e.k === 'enjambre') {
