@@ -104,5 +104,5 @@ export class Vista {
   }
   private render(): void { this.r.info.reset(); this.rev.dibujar(this.escena, this.camara, this.cita ? null : this.arma); }
   /** Baja o sube la resolución interna según lo que tarde el cuadro. */
-  adaptar(ms: number): void { this.ms += (ms - this.ms) * 0.05; if (this.ms > 21) this.lentos++; else this.lentos = 0; if (this.ms < 11) this.rapidos++; else this.rapidos = 0; if (this.lentos > 90 && this.escalaPix > 0.6 && this.ajustes.calidad > 0) { this.escalaPix -= 0.12; this.lentos = 0; this.medir(); } else if (this.rapidos > 900 && this.escalaPix < 1) { this.escalaPix = Math.min(1, this.escalaPix + 0.12); this.rapidos = 0; this.medir(); } }
+  adaptar(ms: number): void { this.ms += (ms - this.ms) * 0.05; if (this.ms > (this.escalaPix > 0.8 ? 19 : 21)) this.lentos++; else this.lentos = 0; if (this.ms < 11) this.rapidos++; else this.rapidos = 0; if (this.lentos > 90 && this.escalaPix > 0.6 && this.ajustes.calidad > 0) { this.escalaPix -= 0.12; this.lentos = 0; this.medir(); } else if (this.rapidos > 900 && this.escalaPix < 1) { this.escalaPix = Math.min(1, this.escalaPix + 0.12); this.rapidos = 0; this.medir(); } }
 }
