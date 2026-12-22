@@ -1,16 +1,15 @@
 // La patada, igual para los cuatro: empuja, interrumpe, devuelve y remata. Lo que sale volando sigue siendo un cuerpo:
-// se estampa contra la piedra, voltea a otros como bolos o termina en el metal fundido. Acá viven también el pisotón y los calderos.
+// se estampa contra la piedra, voltea a otros como bolos o termina en el metal fundido. Acá vive también el pisotón; lo que se golpea sin pelear está en `objetos.ts`.
 import { mover, type Contacto } from './colision.ts';
 import { VOLADOR, type Clave, type Enemigo } from './enemigos.ts';
 import { N } from './numeros.ts';
-import { dentro } from './peligros.ts';
 import type { Partida } from './partida.ts';
 import { copia, dist, largo, largoH, lim, mas, mirada, por, punto, resta, unidad, unidadH, v3, type V3 } from './vec.ts';
 
 /** Cuánto cuesta moverlos; el resto pesa 1. */
-const PESO: Partial<Record<Clave, number>> = { guardian: 1.9, mortero: 1.35, zarza: 1.25, plomada: 1.15, caldero: 0.8 };
-/** Ni los jefes ni sus pesas salen volando. */
-export const clavado = (e: Enemigo): boolean => e.jefe || e.k === 'nucleo' || e.k === 'dia';
+const PESO: Partial<Record<Clave, number>> = { guardian: 1.9, mortero: 1.35, zarza: 1.25, plomada: 1.15, muela: 1.2, caldero: 0.8, tinaja: 0.6 };
+/** Ni los jefes ni sus pesas salen volando, y el gong está atornillado. */
+export const clavado = (e: Enemigo): boolean => e.jefe || e.k === 'gong' || e.k === 'nucleo' || e.k === 'dia';
 const cercano = (e: Enemigo, y: number): V3 => v3(e.pos.x, lim(y, e.pos.y, e.pos.y + e.alto), e.pos.z);
 
 export class Patada {
@@ -63,7 +62,7 @@ export function rodar(g: Partida, en: Enemigo, dt: number): void {
   const muro = cs.find((c) => c.n.y < 0.5 && -punto(va, c.n) > K.choca); if (muro) { estampar(g, en, muro.n, -punto(va, muro.n)); return; }
   if (largo(va) > K.choca && en.vez < 4) for (const o of g.enemigos) {
     if (o === en || o.vida <= 0 || o.estado === 'nace' || (o.lanzado > 0 && o.vuela < 0.25)) continue; const x = o.pos.x - en.pos.x, z = o.pos.z - en.pos.z, r = en.radio + o.radio + 0.35; if (x * x + z * z > r * r || en.pos.y > o.pos.y + o.alto || en.pos.y + en.alto < o.pos.y || x * va.x + z * va.z < 0) continue;
-    if (en.neutro) { g.golpear(en, 1, 'bolos', v3(0, 1, 0)); return; }
+    if (en.neutro) { g.golpear(en, 1, 'bolos', v3(0, 1, 0)); return; } if (o.neutro) { g.golpear(o, 1, 'bolos', v3(0, 1, 0)); continue; }
     const u = unidad(va), q = Math.min(1.6, largo(va) / 18), p = mas(en.centro, u, en.radio); g.ev('bolos', { p, id: o.id }); g.congelar(N.peso.golpe); g.golpear(o, K.bolo * q * (clavado(o) ? 2 : 1), 'bolos', u);
     if (o.vida > 0 && !clavado(o)) { if (o.k === 'guardian') { o.aturdir(); o.vel = mas(o.vel, unidadH(va), 4); } else despedir(o, v3(va.x * 0.75, Math.max(va.y, 0) + 3.5, va.z * 0.75), en.vez + 1); } g.golpear(en, K.bolo * 0.6 * q, 'bolos', u); en.vel = v3(va.x * 0.35, 3, va.z * 0.35); en.vez = 4; return;
   }
@@ -89,23 +88,4 @@ export function pisar(g: Partida, alto: number): void {
     n++; const u = unidadH(resta(en.pos, j.pos)); g.golpear(en, dano * (1 - 0.4 * lim(l / r, 0, 1)), 'pisoton', v3(0, 1, 0)); if (en.vida <= 0 || clavado(en) || en.rendido > 0) continue; if (en.k !== 'guardian') despedir(en, v3(u.x * 3, K.levanta, u.z * 3), 2); else if (en.firme <= 0) { en.firme = N.patada.firme; en.aturdir(); }
   }
   if (n) g.congelar(N.peso.golpe); if (q.cometa) { j.aguante = j.cargas; j.gracia = Math.max(j.gracia, 0.35); }
-}
-
-/** Lugares donde un caldero se iría solo: agua que lo arrastra, viento, vapor o algo que lo golpea. */
-const revuelto = (g: Partida, tramo: number, p: V3): boolean => g.lev.porTramo[tramo].some((q) => {
-  switch (q.t) {
-    case 'agua': case 'viento': case 'fundido': case 'vacio': return dentro(q.caja, p, 1);
-    case 'cuchilla': return dist(q.c, p) < q.largo + 1.4;
-    case 'vapor': return Math.hypot(q.c.x - p.x, q.c.z - p.z) < q.r + 1.2;
-    default: return Math.abs(q.c.x - p.x) < q.h.x + 1 && Math.abs(q.c.z - p.z) < q.h.z + 1;
-  }
-});
-/** Reparte calderos de colada por la sala: explotan con cualquier golpe y con el choque de una patada. */
-export function sembrar(g: Partida, tramo: number, n: number): void {
-  const az = g.azCaldero, j = g.jugador, l = az.baraja(g.lev.puestos[tramo].filter((p) => p.k === 'suelo' && dist(p.p, j.pos) > 6));
-  for (const q of l) { if (n <= 0) return; const a = az.sig() * 6.283, o = v3(q.p.x, q.p.y + 0.8, q.p.z), p = v3(o.x + Math.sin(a) * 1.7, o.y, o.z + Math.cos(a) * 1.7), h = g.mundo.rayo(p, v3(0, -1, 0), 1.6); if (!h || h.n.y < 0.95 || h.s.movil || h.s.mat === 'fragil' || !g.mundo.libre(o, p) || revuelto(g, tramo, p) || [0, 1.57, 3.14, 4.71].some((b) => { const f = g.mundo.rayo(v3(p.x + Math.sin(b) * 0.6, p.y, p.z + Math.cos(b) * 0.6), v3(0, -1, 0), 1.6); return !f || Math.abs(f.p.y - h.p.y) > 0.05; }) || g.enemigos.some((e) => e.neutro && dist(e.pos, p) < 4)) continue; g.nacer('caldero', v3(p.x, h.p.y + 0.03, p.z), tramo, 0, 1); n--; }
-}
-export function estallar(g: Partida, en: Enemigo, tipo: string): void {
-  en.vida = 0; const p = en.centro, C = N.caldero; // uno prende al otro con un respiro en el medio: se ve la cadena
-  g.trasUn(tipo === 'explosion' ? 0.11 : 0.001, () => { g.ev('caldero', { p }); for (const o of g.enemigos) if (o.vida > 0 && clavado(o) && dist(o.centro, p) < C.radio + o.radio) { g.golpear(o, C.jefe, 'caldero', unidad(resta(o.centro, p))); if (o.jefe && o.vida > 0) o.aturdir(); } g.explotar(p, C.radio, C.dano); });
 }

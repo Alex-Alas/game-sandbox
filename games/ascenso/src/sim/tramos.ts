@@ -3,6 +3,7 @@
 import { selloAire, selloCadena, selloRiel } from './pruebas.ts';
 import { Obra, type Region, type TramoDato } from './obra.ts';
 import { acequia, acueducto, cisterna, esclusas, rebosadero, sumidero, valvulas } from './temple.ts';
+import { crisol, noria, organo, telar } from './salas.ts';
 import { v3 } from './vec.ts';
 
 const PI = Math.PI;
@@ -357,6 +358,7 @@ const F: Region[] = ['fragua'], W: Region[] = ['viento'], A: Region[] = ['temple
 export const TRAMOS: Ficha[] = [
   { id: 'chimenea', regiones: F, hacer: chimenea }, { id: 'cuba', regiones: F, hacer: cuba }, { id: 'sangradera', regiones: F, hacer: sangradera },
   { id: 'fundicion', regiones: F, hacer: fundicion, gira: true }, { id: 'martillos', regiones: F, hacer: martillos }, { id: 'cornisa', regiones: ['fragua', 'viento'], hacer: cornisa },
+  { id: 'crisol', regiones: F, hacer: crisol }, { id: 'organo', regiones: W, hacer: organo }, { id: 'noria', regiones: A, hacer: noria }, { id: 'telar', regiones: L, hacer: telar },
   { id: 'puenteRoto', regiones: W, hacer: puenteRoto }, { id: 'galeria', regiones: W, hacer: galeria }, { id: 'campanario', regiones: W, hacer: campanario },
   { id: 'caida', regiones: T, hacer: caida }, { id: 'salonColgante', regiones: W, hacer: salonColgante }, { id: 'cano', regiones: W, hacer: cano },
   { id: 'acequia', regiones: A, hacer: acequia }, { id: 'cisterna', regiones: A, hacer: cisterna, gira: true }, { id: 'valvulas', regiones: A, hacer: valvulas }, { id: 'esclusas', regiones: A, hacer: esclusas },

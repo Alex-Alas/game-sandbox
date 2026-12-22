@@ -8,7 +8,7 @@ import { quieto } from '../src/sim/jugador.ts';
 import { Mejoras, MEJORAS, OBRAS } from '../src/sim/mejoras.ts';
 import { N } from '../src/sim/numeros.ts';
 import { DT, Partida } from '../src/sim/partida.ts';
-import { sembrar } from '../src/sim/patada.ts';
+import { sembrar } from '../src/sim/objetos.ts';
 import { v3 } from '../src/sim/vec.ts';
 import { icono } from '../src/ui/iconos.ts';
 

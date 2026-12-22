@@ -35,7 +35,7 @@ const moldes = (): Record<Clave, Partes> => (molde ??= {
       x.tinte(MARFIL).prisma(0, 1.6, 0.36, 0.34, 0.34, 0.54, 0.44, 0.52); x.bisel = b; en(x, mt(0, 1.95, 0.6, Math.PI / 2), () => { x.tinte(NE).torno([[0.085, -0.04], [0.085, 0.01], [0.001, 0.02]], 14, { tapas: false }); }); x.tinte(NE).placa([[-0.045, 1.7], [0.045, 1.7], [0.03, 1.94], [-0.03, 1.94]], 0.05, 0.01, 0.57); // ojo de cerradura
       x.tinte(NE); espejo((s) => { x.tubo([v3(s * 0.2, 0.12, -0.36), v3(s * 0.34, 0.5, -0.52), v3(s * 0.3, 1.0, -0.5), v3(s * 0.4, 1.3, -0.4)], [0.032, 0.032], 6, { pasos: 4 }); x.tinte(BR).remache(v3(s * 1.1, 1.44, 0), v3(s, 0.1), 0.16).tinte(NE); });
     }),
-    espalda: t((x) => { en(x, mt(0, 0.75, -0.47, 0, Math.PI, 0), () => { x.placa([[-0.13, -0.58], [0.13, -0.58], [0.16, 0], [0.13, 0.58], [-0.13, 0.58], [-0.16, 0]], 0.08, 0.03); for (const [y, r] of [[-0.36, 0.13], [-0.06, 0.19], [0.3, 0.16]]) { en(x, mt(0, y, 0.04, Math.PI / 2), () => x.torno([[r, 0], [r, 0.07], [r * 0.5, 0.08], [r * 0.4, 0.12], [0.001, 0.13]], 14, { cantos: [1, 2, 3], tapas: false })); vuelta(8, (a) => x.recta(Math.sin(a) * r, y + Math.cos(a) * r, 0.07, 0.05, 0.05, 0.05)); } }); }, 1),
+    espalda: t((x) => { en(x, mt(0, 0.75, -0.47, 0, Math.PI, 0), () => { x.placa([[-0.13, -0.58], [0.13, -0.58], [0.16, 0], [0.13, 0.58], [-0.13, 0.58], [-0.16, 0]], 0.08, 0.03); for (const [y, r] of [[-0.36, 0.13], [-0.06, 0.19], [0.3, 0.16]]) { en(x, mt(0, y, 0.04, Math.PI / 2), () => x.torno([[r, 0], [r, 0.07], [r * 0.5, 0.08], [r * 0.4, 0.12], [0.001, 0.13]], 14, { cantos: [1, 2, 3], tapas: false })); vuelta(8, (a) => x.recta(Math.sin(a) * r, y + Math.cos(a) * r, 0.07, 0.05, 0.05, 0.05)); } }); espejo((s) => { x.tinte(VERDE).tubo([v3(s * 0.3, 0.2, -0.46), v3(s * 0.34, 0.75, -0.56), v3(s * 0.26, 1.34, -0.44)], [[0.05, 0.05], [0.07, 0.06], [0.05, 0.05]], 6, { pasos: 4 }); x.tinte(BR); for (const y of [0.42, 0.76, 1.1]) x.remache(v3(s * 0.33, y, -0.6), v3(0, 0, -1), 0.045); x.tinte(MARFIL).tubo([v3(s * 0.2, 1.3, -0.52), v3(s * 0.05, 1.42, -0.6), v3(0, 1.36, -0.62)], [0.03, 0.03], 7, { pasos: 3 }); }); x.tinte(NE); eslabones(x, v3(0, 1.36, -0.62), v3(0, 1.0, -0.66), 0.05, 0.016, 8, 4); }, 1),
     escudo: t((x) => { for (const s of [-1, 0, 1]) en(x, mt(s * 0.72, 0, 1.16 - Math.abs(s) * 0.12, 0, s * 0.24, 0), () => { // tres hojas de puerta que juntas dibujan una ojiva
       const w = 0.345, k: [number, number][] = s ? (s > 0 ? [[-w, 0], [w, 0], [w, 1.5], [w * 0.55, 1.98], [-w, 2.36]] : [[-w, 0], [w, 0], [w, 2.36], [-w * 0.55, 1.98], [-w, 1.5]]) : [[-w, 0], [w, 0], [w, 2.4], [0, 2.66], [-w, 2.4]], d: [number, number][] = k.map(([a, c]) => [a * 0.74, 0.12 + c * 0.9]);
       x.tinte(HI).placa(k, 0.14, 0.05); x.tinte(CELESTE).placa(d, 0.08, 0.03, 0.08); x.tinte(NE); for (const px of [-0.085, 0.085]) x.recta(px, 1.05, 0.123, 0.02, 1.6, 0.02); x.tinte(AC, 0.75); for (const y of [0.42, 1.34]) { x.recta(0, y, 0.13, 0.62, 0.13, 0.05); for (const px of [-0.22, 0, 0.22]) x.tinte(BR).remache(v3(px, y, 0.15), v3(0, 0, 1), 0.034); x.tinte(AC, 0.75); }
@@ -49,7 +49,7 @@ const moldes = (): Record<Clave, Partes> => (molde ??= {
     ojo: t((x) => en(x, mt(0, 0.6, 0.06, Math.PI / 2), () => { x.torno([[0.2, 0], [0.23, 0.08], [0.23, 0.2], [0.17, 0.24], [0.17, 0.4], [0.2, 0.44], [0.2, 0.5], [0.12, 0.44], [0.01, 0.48]], 16, { cantos: [1, 2, 3, 5, 6], tapas: false }); }), 2),
   },
 });
-export const ALTO: Record<Clave, number> = { enjambre: 1.85, tirador: 2.2, guardian: 2.75, vigia: 1.5, plomada: 1.8, zarza: 2, arpia: 1.1, mortero: 2, anguila: 1, rondana: 1.7, caldero: 1.2, campana: 6, fraguador: 7.4, veleta: 3.8, astro: 5.2, nucleo: 2.3, dia: 9 };
+export const ALTO: Record<Clave, number> = { enjambre: 1.85, tirador: 2.2, guardian: 2.75, vigia: 1.5, plomada: 1.8, zarza: 2, arpia: 1.1, mortero: 2, anguila: 1, rondana: 1.7, muela: 1.7, devana: 1.8, tinaja: 0.85, gong: 2.3, caldero: 1.2, campana: 6, fraguador: 7.4, veleta: 3.8, astro: 5.2, nucleo: 2.3, dia: 9 };
 /** Color del canto de cada élite: ígneo, veloz, acorazado. */
 const ELITE = [P.canto, P.peligro, P.correr, P.tiempo];
 const CLASICOS = new Set<Clave>(['enjambre', 'tirador', 'guardian', 'vigia']);
@@ -57,11 +57,11 @@ const CLASICOS = new Set<Clave>(['enjambre', 'tirador', 'guardian', 'vigia']);
 export class Figura {
   raiz = new Group(); mat: ShaderMaterial; k: Clave; p: Record<string, Mesh> = {}; private fase = Math.random() * 6; private golpe = 0; private nace = 0; private talla: number; private elite: number;
   constructor(k: Clave, elite = 0) {
-    this.elite = elite; this.talla = (k === 'vigia' ? 1.15 : CLASICOS.has(k) ? 1.08 : 1) * (elite ? 1.22 : 1);
+    this.elite = elite; this.talla = (k === 'vigia' ? 1.15 : k === 'devana' ? 1.15 : CLASICOS.has(k) ? 1.08 : 1) * (elite ? 1.22 : 1);
     this.k = k; this.mat = matEnemigo(ALTO[k]); this.mat.uniforms.uCanto.value = new Color(ELITE[elite]).multiplyScalar(elite ? 1.9 : 1); const m = moldes()[k], mk = (n: string, g = n): Mesh => { const x = new Mesh(m[g], this.mat); x.castShadow = true; this.p[n] = x; this.raiz.add(x); return x; };
     if (k === 'enjambre') { mk('pi', 'pierna'); mk('pd', 'pierna'); mk('cuerpo'); mk('bi', 'brazo'); mk('fi', 'filo'); mk('bd', 'brazo'); mk('fd', 'filo'); }
     else if (k === 'guardian') { mk('zocalo'); mk('torso'); mk('espalda'); mk('escudo'); mk('bi', 'brazo'); mk('bd', 'brazo'); } else for (const n of Object.keys(m)) { mk(n); if (PARES[k as Nueva]?.includes(n)) mk(`${n}S`, n).scale.x = -1; }
-    this.raiz.scale.setScalar(this.talla); this.raiz.rotation.order = 'YXZ'; if (k === 'caldero') this.mat.uniforms.uAlto.value = -1; // encendida la colada, no la olla
+    this.raiz.scale.setScalar(this.talla); this.raiz.rotation.order = 'YXZ'; if (k === 'caldero' || k === 'tinaja' || k === 'gong') this.mat.uniforms.uAlto.value = -1; // encendida la colada, no la olla
   }
   actualizar(e: Enemigo, dt: number): void {
     const p = this.p, u = this.mat.uniforms, v = Math.hypot(e.vel.x, e.vel.z), nace = e.estado === 'nace'; this.fase += dt * (4 + v * 1.7); this.nace = nace ? Math.min(1, e.t / 0.9) : 1; this.golpe = e.golpeado < 0.12 ? 1 - e.golpeado / 0.12 : 0;

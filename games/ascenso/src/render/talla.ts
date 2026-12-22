@@ -123,7 +123,11 @@ export class Talla {
   }
   get vacia(): boolean { return !this.pos.length; }
   geometria(): BufferGeometry {
-    const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(this.pos), 3)); g.setAttribute('normal', new BufferAttribute(new Float32Array(this.nor), 3)); g.setAttribute('color', new BufferAttribute(new Float32Array(this.col), 3));
-    g.setAttribute('cara', new BufferAttribute(new Float32Array(this.cara), 4)); g.setAttribute('dato', new BufferAttribute(new Float32Array(this.dato), 3)); g.computeBoundingSphere(); return g;
+    // cada cuad llega como dos triángulos con dos vértices repetidos: se comparan con los últimos y se comparte el índice
+    const L = [[this.pos, 3], [this.nor, 3], [this.col, 3], [this.cara, 4], [this.dato, 3]] as [number[], number][], n = this.pos.length / 3, idx = new Uint32Array(n), de: number[] = [];
+    const igual = (a: number, b: number): boolean => { for (const [v, k] of L) for (let i = 0; i < k; i++) if (v[a * k + i] !== v[b * k + i]) return false; return true; };
+    for (let i = 0; i < n; i++) { let j = de.length - 1; const tope = Math.max(0, de.length - 5); while (j >= tope && !igual(de[j], i)) j--; if (j < tope) { j = de.length; de.push(i); } idx[i] = j; }
+    const saca = ([v, k]: [number[], number]): BufferAttribute => { const o = new Float32Array(de.length * k); de.forEach((d, i) => { for (let q = 0; q < k; q++) o[i * k + q] = v[d * k + q]; }); return new BufferAttribute(o, k); }, g = new BufferGeometry(); ['position', 'normal', 'color', 'cara', 'dato'].forEach((a, i) => { g.setAttribute(a, saca(L[i])); });
+    g.setIndex(new BufferAttribute(de.length < 65536 ? new Uint16Array(idx) : idx, 1)); g.computeBoundingSphere(); return g;
   }
 }

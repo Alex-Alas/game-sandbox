@@ -85,4 +85,28 @@ const rondana: Mente = (e, g, dt, d) => {
   v.s += v.dir * vel * dt; if (v.r.cerrado) v.s = ((v.s % L) + L) % L; else if (v.s < 0.4 || v.s > L - 0.4) { v.s = lim(v.s, 0.4, L - 0.4); if (e.estado === 'golpe') e.pasa('sigue'); }
   const q = enRiel(v.r, v.s); e.pos = q.p; e.vel = por(q.t, v.dir * vel); e.yaw = Math.atan2(q.t.x * v.dir, q.t.z * v.dir); if (vel > 0 && j.riel?.r !== v.r) v.r.vibra = { s: v.s, v: vel * v.dir, t: g.t };
 };
-export const MENTES: Partial<Record<Clave, Mente>> = { plomada, zarza, arpia, mortero, anguila, rondana, ...JEFES };
+/** Una piedra de afilar suelta: toma impulso en el lugar, rueda derecho y, si da contra algo, vuelve a buscarte. Cuando se cansa se cae de costado. */
+const muela: Mente = (e, g, dt, d, dh) => {
+  const E = N.muela, j = g.jugador; if (e.estado === 'aturdido') { e.frena(dt, 6); e.cuerpo(g, dt); return; }
+  if (e.estado === 'sigue') {
+    e.aviso = 0; e.girar(d, 5, dt); if (dh > 17) e.caminar(g, d, E.velocidad * g.ritmo, dt, 5); else if (dh < 8) e.caminar(g, por(d, -1), E.velocidad * g.ritmo, dt, 5); else e.frena(dt, 4);
+    if (e.enSuelo && e.t > E.espera && dh < E.alcance && Math.abs(d.y) < 2.5 && g.mundo.libre(e.centro, j.centro) && g.turnoDeTiro()) { e.pasa('prepara'); e.tiros = 0; }
+  } else if (e.estado === 'prepara') { e.frena(dt, 9); if (e.t < E.carga * 0.75) e.girar(d, 9, dt); e.aviso = Math.min(1, e.t / E.carga); if (e.t > E.carga) { e.pasa('golpe'); e.arriba = 0; g.ev('rueda', { p: e.centro }); } }
+  else if (e.estado === 'golpe') {
+    const f = e.frente, a = copia(e.centro); e.aviso = 0.5; e.vel.x = f.x * E.embiste; e.vel.z = f.z * E.embiste; if (e.enSuelo && !pisoBajo(g, mas(e.pos, f, 1.6), 3)) { e.vel.x = e.vel.z = 0; e.pasa('recupera'); e.cuerpo(g, dt); return; } // no se tira al vacío
+    e.cuerpo(g, dt); if (!e.arriba && aSegmento(v3(j.pos.x, j.pos.y + 0.5, j.pos.z), a, e.centro).d < 1.35) { e.arriba = 1; if (g.clase.para(g, e)) { e.aturdir(); return; } g.herir(E.dano, a, 'muela'); }
+    if (Math.hypot(e.vel.x, e.vel.z) < E.embiste * 0.6) { g.ev('choca', { p: mas(e.centro, f, e.radio), n: por(f, -1) }); if (e.tiros++ < E.rebotes) { e.yaw = Math.atan2(d.x, d.z); e.t = 0; e.arriba = 0; } else e.pasa('recupera'); } else if (e.t > E.dura) e.pasa('recupera');
+  } else { e.aviso = 0; e.frena(dt, 5); e.cuerpo(g, dt); e.abierto = Math.max(e.abierto, 0.05); if (e.t > E.tumba) e.pasa('sigue'); return; }
+  if (e.estado !== 'golpe') e.cuerpo(g, dt);
+};
+/** La devanadera no pega: ata a los suyos con hilo, y mientras siga girando casi no se les hace daño. Romperla los deja a todos tambaleando. */
+const devana: Mente = (e, g, dt, d) => {
+  const E = N.devana, j = g.jugador; e.yaw = Math.atan2(d.x, d.z); if (e.estado === 'aturdido') { e.aviso = 0; e.atados = []; e.volar(g, mas(e.pos, v3(0, -1), 3), 3, dt); return; }
+  e.volar(g, ronda(e, g, E.lejos, E.altura, 0.22), e.estado === 'prepara' ? 2 : E.velocidad * g.ritmo, dt);
+  const cerca = (o: Enemigo): boolean => o !== e && o.vida > 0 && !o.neutro && !o.jefe && o.k !== 'devana' && o.k !== 'nucleo' && o.k !== 'dia' && o.estado !== 'nace' && dist(o.centro, e.centro) < E.alcance;
+  e.atados = e.atados.filter((id) => { const o = g.enemigos.find((q) => q.id === id); if (!o || !cerca(o)) return false; o.hilado = 0.12; return true; });
+  const libres = e.atados.length < E.ata ? g.enemigos.filter((o) => cerca(o) && o.hilado <= 0) : [];
+  if (e.estado === 'sigue') { e.aviso = 0; if (e.t > E.espera && (libres.length || (!e.atados.length && largo(d) < 40 && g.mundo.libre(e.centro, j.centro) && g.turnoDeTiro()))) e.pasa('prepara'); }
+  else { e.aviso = Math.min(1, e.t / E.carga); if (e.t > E.carga) { e.pasa('sigue'); const l = libres.sort((a, b) => dist(a.centro, e.centro) - dist(b.centro, e.centro)).slice(0, E.ata - e.atados.length); if (l.length) { for (const o of l) { e.atados.push(o.id); o.hilado = 0.12; } g.ev('ata', { p: e.centro }); } else if (!e.atados.length) { const u = unidad(resta(j.centro, e.centro)); g.disparar({ pos: mas(e.centro, u, 0.9), vel: por(u, E.bola), de: 'enemigo', dano: E.dano }); } } }
+};
+export const MENTES: Partial<Record<Clave, Mente>> = { plomada, zarza, arpia, mortero, anguila, rondana, muela, devana, ...JEFES };

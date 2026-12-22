@@ -42,7 +42,7 @@ export class Sonido {
   private cada(k: string, s: number): boolean { const t = this.c!.currentTime; if (t - (this.ultimos.get(k) ?? -9) < s) return false; this.ultimos.set(k, t); return true; }
 
   suceso(s: Sucedido, g: Partida): void {
-    if (!this.c) return; const d = s.d; this.lugar(g, ['golpe', 'muerte', 'explosion', 'bola', 'zona', 'onda', 'escudo', 'picada', 'chilla', 'mortero', 'revienta', 'choca', 'rayo', 'quema', 'aparece', 'estampa', 'bolos', 'rinde', 'caldero'].includes(s.t) ? d.p : undefined); const az = 0.92 + Math.random() * 0.16;
+    if (!this.c) return; const d = s.d; this.lugar(g, ['golpe', 'muerte', 'explosion', 'bola', 'zona', 'onda', 'escudo', 'picada', 'chilla', 'mortero', 'revienta', 'choca', 'rayo', 'quema', 'aparece', 'estampa', 'bolos', 'rinde', 'caldero', 'anicos', 'gong', 'ata', 'rueda'].includes(s.t) ? d.p : undefined); const az = 0.92 + Math.random() * 0.16;
     switch (s.t) {
       case 'corte': this.soplo({ f: 900 * az, a: 3600, v: 0.34, dur: 0.15, q: 1.6 }); if (d.n === 3) this.soplo({ f: 300, a: 1500, v: 0.3, dur: 0.22, q: 0.9 }); break;
       case 'golpe': if (!this.cada('golpe', 0.03)) break; this.bombo(d.tipo === 'brasa' ? 0.1 : 0.4, 170 * az, 0.12); this.soplo({ f: 2600 * az, a: 700, v: d.tipo === 'brasa' ? 0.08 : 0.32, dur: 0.09, q: 0.7 }); break;
@@ -51,6 +51,8 @@ export class Sonido {
       case 'estampa': this.bombo(0.85, 95 * az, 0.32); this.soplo({ f: 3200, a: 200, v: 0.55, dur: 0.28, filtro: 'lowpass' }); this.metal(150 * az, 0.3, 0.7); break; case 'bolos': this.metal(430 * az, 0.3, 0.5); this.metal(640 * az, 0.22, 0.4, 0.05); this.bombo(0.5, 160, 0.14); break;
       case 'rinde': this.metal(1320, 0.2, 0.6); this.metal(1760, 0.14, 0.6, 0.07); break; case 'ejecuta': this.bombo(1, 85, 0.5); this.metal(300, 0.4, 0.9); this.acorde([0, 4, 7], 0.2, 0.05, 0.5); break;
       case 'pisa': this.soplo({ f: 2600, a: 380, v: 0.34, dur: 0.24, q: 1.4 }); break; case 'pisoton': this.bombo(1, 72, 0.55); this.soplo({ f: 900, a: 70, v: 0.7, dur: 0.5, filtro: 'lowpass' }); break; case 'bota': this.tono({ f: 150, a: 520, v: 0.3, dur: 0.18 }); this.soplo({ f: 700, a: 3000, v: 0.26, dur: 0.18 }); break;
+      case 'anicos': for (const en of [0, 0.03, 0.07]) this.soplo({ f: 2600 + en * 30000, v: 0.3, dur: 0.05, q: 4, en }); this.metal(1318 * az, 0.1, 0.7, 0.02); break; case 'gong': this.metal(131, 0.6, 3.4); this.metal(98, 0.4, 2.6, 0.02); this.bombo(0.7, 70, 0.6); break;
+      case 'ata': for (let i = 0; i < 4; i++) this.tono({ f: 520 + i * 130, v: 0.09, dur: 0.16, tipo: 'triangle', en: i * 0.05 }); break; case 'rueda': this.soplo({ f: 700, a: 2600, v: 0.4, dur: 0.5, q: 2 }); this.metal(330, 0.16, 0.6); break;
       case 'caldero': this.metal(196, 0.4, 1.2); break; case 'evento': this.metal(98, 0.5, 2); this.bombo(0.7, 65, 0.7); break; case 'dorada': this.acorde([0, 4, 7, 9, 12, 16], 0.3, 0.07, 2.2); this.metal(1568, 0.2, 2.4); this.bombo(0.7, 80, 0.6); break; case 'dorada-fin': this.metal(784, 0.16, 1.2); break;
       case 'escudo': this.metal(340 * az, 0.3, 0.35); this.soplo({ f: 3000, v: 0.2, dur: 0.05 }); break;
       case 'desvio': this.soplo({ f: 1800, a: 900, v: 0.16, dur: 0.09, q: 3 }); break;
@@ -91,7 +93,7 @@ export class Sonido {
   /** El aviso de cada enemigo tiene su propia voz: se reconoce sin mirar. */
   private voz(k: Clave): void {
     if (k === 'enjambre') { for (const en of [0, 0.09]) this.soplo({ f: 3200, v: 0.24, dur: 0.045, q: 5, en }); } else if (k === 'tirador') this.tono({ f: 420, a: 1250, v: 0.17, dur: 0.8, ataque: 0.1 }); else if (k === 'guardian') this.tono({ f: 62, a: 96, v: 0.5, dur: 0.85, tipo: 'sawtooth', ataque: 0.1 });
-    else if (k === 'vigia') this.tono({ f: 900, a: 1800, v: 0.1, dur: 1.05, tipo: 'square', ataque: 0.2 }); else if (k === 'plomada') for (let i = 0; i < 4; i++) this.tono({ f: 1250, v: 0.13, dur: 0.12, en: i * (0.34 - i * 0.05) }); else if (k === 'zarza') for (let i = 0; i < 5; i++) this.soplo({ f: 900 + i * 260, v: 0.24, dur: 0.05, q: 8, en: i * 0.07 }); else if (k === 'mortero') this.tono({ f: 130, a: 260, v: 0.34, dur: 0.5, tipo: 'triangle' });
+    else if (k === 'vigia') this.tono({ f: 900, a: 1800, v: 0.1, dur: 1.05, tipo: 'square', ataque: 0.2 }); else if (k === 'plomada') for (let i = 0; i < 4; i++) this.tono({ f: 1250, v: 0.13, dur: 0.12, en: i * (0.34 - i * 0.05) }); else if (k === 'zarza') for (let i = 0; i < 5; i++) this.soplo({ f: 900 + i * 260, v: 0.24, dur: 0.05, q: 8, en: i * 0.07 }); else if (k === 'muela') this.soplo({ f: 500, a: 3400, v: 0.3, dur: 0.85, q: 3 }); else if (k === 'devana') this.tono({ f: 300, a: 620, v: 0.12, dur: 0.85, tipo: 'triangle', ataque: 0.15 }); else if (k === 'mortero') this.tono({ f: 130, a: 260, v: 0.34, dur: 0.5, tipo: 'triangle' });
   }
   actualizar(g: Partida, dt: number): void {
     if (!this.c) return; const c = this.c, t = c.currentTime, j = g.jugador, v = j.rapidez; this.viento.g.gain.setTargetAtTime(lim((v - 8) / 24, 0, 1) ** 1.4 * 0.5, t, 0.08); this.viento.f.frequency.setTargetAtTime(240 + v * 46, t, 0.08);

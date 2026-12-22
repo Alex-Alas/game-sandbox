@@ -8,7 +8,7 @@ import { N } from '../src/sim/numeros.ts';
 import { Partida } from '../src/sim/partida.ts';
 import { v3 } from '../src/sim/vec.ts';
 
-const ENEMIGOS = ['enjambre', 'tirador', 'guardian', 'vigia', 'plomada', 'zarza', 'arpia', 'mortero', 'anguila', 'rondana', 'fraguador', 'veleta', 'campana', 'astro', 'nucleo', 'dia'];
+const ENEMIGOS = ['enjambre', 'tirador', 'guardian', 'vigia', 'plomada', 'zarza', 'arpia', 'mortero', 'anguila', 'rondana', 'muela', 'devana', 'fraguador', 'veleta', 'campana', 'astro', 'nucleo', 'dia'];
 test('todo lo que se enfrenta tiene su entrada, y cada clase su línea', () => {
   assert.deepEqual(HERRAMIENTAS.map((h) => h.k).sort(), [...ENEMIGOS].sort()); for (const k of ENEMIGOS) assert.ok(N[k], k); assert.equal(new Set(HERRAMIENTAS.map((h) => h.nombre)).size, HERRAMIENTAS.length);
   for (const c of CLASES) for (const k of ['nombre', 'el', 'puso', 'frase', 'historia', 'final']) assert.ok(OFICIO[c][k].length > 1, `${c} ${k}`); assert.equal(new Set(CLASES.map((c) => OFICIO[c].puso)).size, 4); assert.ok(PROLOGO.length && FINAL.length);

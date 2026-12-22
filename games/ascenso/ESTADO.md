@@ -21,8 +21,15 @@ Convenciones: metros, Y arriba, yaw 0 mira a +Z y la derecha es −X. En el infi
 
 - `patada.ts`: golpea, interrumpe (cuenta como parada), devuelve disparos y remata a los `rendido`. Lo despedido usa `lanzado` y `rodar`: se estampa (`estampa`), voltea a otros (`bolos`) o cae en el metal. El portón se abre, no vuela, y no dos veces en `firme` segundos.
 - Pisotón: agacharse en el aire con altura. Saltar justo al caer rebota.
-- Un caldero es un `Enemigo` con `neutro`: para contar o apuntar a los que pelean, usar `g.rivales`, no `g.enemigos`.
+- `objetos.ts`: caldero (explota), tinaja (se rompe al pasar corriendo; da tiempo y aguante) y gong (aturde a la sala, baja a los que vuelan y descansa unos segundos). Los reparte `sembrar`. Cada uno es un `Enemigo` con `neutro`: para contar o apuntar a los que pelean, usar `g.rivales`, no `g.enemigos`.
 - Hora dorada (`g.dorada`): al llegar a S el reloj se detiene unos segundos. Salas cerradas con `evento`: horda, duelo o polvorín.
+
+## El taller (última actualización)
+
+- Salas nuevas en `salas.ts`: crisol, órgano, noria y telar. Las cuatro se cruzan corriendo y saltando; rieles, viento y balcones son la ruta buena.
+- Muela: embiste derecho, rebota dos veces buscándote y queda tumbada. No se tira al vacío. Devanadera: ata hasta tres con hilo (`hilado`: reciben un 35 % del daño) y al romperla quedan todos aturdidos.
+- Mejoras `alfarero` y `badajo`.
+- Las mallas de `Talla.geometria` van indexadas: un tercio menos de vértices. Una pasada previa de profundidad se probó y no ayudó (casi no hay sobredibujo): el costo está en el sombreador del castillo.
 
 ## Mostrar, no contar
 
@@ -75,6 +82,7 @@ Con 16 castillos, dos o tres victorias de diferencia son ruido. En el infinito c
 - La duración por victoria no está comprobada con una persona: los bots tardan menos porque no dudan ni se pierden.
 - El equilibrio salió de bots. Última medición en ACERO: Cazador 17/24, Hilandera 18/24, Artillera 15/24, Péndulo 23/60 (16/60 antes de subirle el daño del disco). El Péndulo sigue siendo la clase más débil y EL FRAGUADOR corta un tercio de sus partidas. Con 24 partidas el azar mueve varias victorias: para decidir un ajuste hacen falta 60. El Cazador sigue cayendo cerca de una vez por partida en el salón colgante. Castillo del día: 2/7.
 - En gráfica integrada (Intel UHD) a 1280×720, con el bot: 57 a 60 cuadros por segundo, al 100 % de resolución en salas y al 88 % en la arena de EL TEMPLE. Hay cuadros sueltos de 50 a 150 ms. El MSAA ×4 costaba un tercio del cuadro: si el equipo no llega, `adaptar` lo cambia primero por el suavizado del paso final (`Revelado.muestras`) y recién después baja la resolución. La primera carga toma de 7 a 8 s.
+- Con 60 castillos por clase en ACERO: Cazador 46, Artillera 58, Péndulo 32, Hilandera 51. La Artillera quedó algo holgada.
 - `ir()` seguido de `bot()` no sirve para juzgar un tramo: el bot arranca apuntando al principio del castillo y empuja la pared.
 - Juramentos y castillo del día: las partidas enteras de bots terminaron sin trabarse.
 - La racha usa el reloj del equipo: cambiar la fecha la altera.

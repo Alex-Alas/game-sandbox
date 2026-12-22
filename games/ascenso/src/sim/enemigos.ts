@@ -9,9 +9,9 @@ import { aSegmento } from './peligros.ts';
 import type { Riel } from './rieles.ts';
 import { copia, difAng, dist, distH, largo, largoH, lim, mas, mezcla, por, punto, resta, suma, unidad, unidadH, v3, type V3 } from './vec.ts';
 
-export type Clave = 'enjambre' | 'tirador' | 'guardian' | 'vigia' | 'plomada' | 'zarza' | 'arpia' | 'mortero' | 'anguila' | 'rondana' | 'caldero' | Jefazo | 'nucleo' | 'dia';
+export type Clave = 'enjambre' | 'tirador' | 'guardian' | 'vigia' | 'plomada' | 'zarza' | 'arpia' | 'mortero' | 'anguila' | 'rondana' | 'muela' | 'devana' | 'caldero' | 'tinaja' | 'gong' | Jefazo | 'nucleo' | 'dia';
 export type Jefazo = 'fraguador' | 'veleta' | 'campana' | 'astro';
-export const VOLADOR = new Set<Clave>(['vigia', 'plomada', 'arpia', 'anguila', 'rondana', 'veleta', 'campana', 'astro', 'nucleo', 'dia']);
+export const VOLADOR = new Set<Clave>(['vigia', 'plomada', 'arpia', 'anguila', 'rondana', 'devana', 'veleta', 'campana', 'astro', 'nucleo', 'dia']);
 /** Marca de élite: 1 ígneo (deja fuego), 2 veloz, 3 acorazado. */
 export type Elite = 0 | 1 | 2 | 3;
 export type Estado = 'nace' | 'sigue' | 'prepara' | 'golpe' | 'recupera' | 'salta' | 'aturdido';
@@ -21,6 +21,7 @@ export interface Onda { c: V3; r: number; dio: boolean; dano?: number; hasta?: n
 const TALLA: Record<Clave, { radio: number; alto: number; mira: number }> = { enjambre: { radio: 0.42, alto: 1.8, mira: 1 }, tirador: { radio: 0.5, alto: 2.1, mira: 1.45 }, guardian: { radio: 0.8, alto: 2.7, mira: 1.5 }, vigia: { radio: 0.6, alto: 1.2, mira: 0.6 },
   plomada: { radio: 0.7, alto: 1.4, mira: 0.7 }, zarza: { radio: 0.6, alto: 1.7, mira: 0.9 }, arpia: { radio: 0.6, alto: 1, mira: 0.5 }, mortero: { radio: 0.75, alto: 1.7, mira: 0.9 },
   anguila: { radio: 0.55, alto: 1, mira: 0.5 }, rondana: { radio: 0.7, alto: 1.5, mira: 0.8 },
+  muela: { radio: 0.7, alto: 1.6, mira: 0.8 }, devana: { radio: 0.65, alto: 1.7, mira: 0.8 }, tinaja: { radio: 0.35, alto: 0.85, mira: 0.45 }, gong: { radio: 0.8, alto: 2.3, mira: 1.25 },
   caldero: { radio: 0.62, alto: 1.15, mira: 0.6 }, campana: { radio: 2.6, alto: 5.6, mira: 2.6 }, fraguador: { radio: 2.3, alto: 7, mira: 3.4 }, veleta: { radio: 1.9, alto: 3, mira: 1.5 }, astro: { radio: 2.1, alto: 4.2, mira: 2.1 }, nucleo: { radio: 1.1, alto: 2.2, mira: 1.1 }, dia: { radio: 3.2, alto: 6.4, mira: 3.2 } };
 
 export class Enemigo {
@@ -31,7 +32,7 @@ export class Enemigo {
   elite: Elite = 0; jefe = false; /** Segundos que queda abierto: recibe más daño. */ abierto = 0; /** Fuego encima (mejora brasa). */ arde = 0; ardeDano = 0; tArde = 0;
   rayo: { hasta: V3; quema: boolean; dentro: number } | null = null;
   meta: V3 | null = null; /** Al rojo: tocar el agua lo quiebra, y pasado el quiebre se vuelve a calentar. */ rojo = false; ardiente = false; /** Segundos que queda frágil. */ quiebre = 0; /** El riel por el que anda (rondana). */ via: { r: Riel; s: number; dir: 1 | -1 } | null = null;
-  /** No pelea ni cuenta como enemigo: un caldero. */ neutro = false; /** Vuelo que le queda después de una patada, cuánto lleva y cuántos choques tiene la cadena. */ lanzado = 0; vuela = 0; vez = 0; /** Segundos que queda de rodillas, y si ya le pasó. */ rendido = 0; rindio = false; /** Cuánto falta para que se deje abrir otra vez. */ firme = 0; /** El Día: 0..1, cuántas pesas le sostienen todavía los párpados. */ traba = 1;
+  /** No pelea ni cuenta como enemigo: un caldero, una tinaja, un gong. */ neutro = false; /** Segundos que lo sigue cubriendo el hilo de una devanadera. */ hilado = 0; /** A quiénes tiene atados (devanadera). */ atados: number[] = []; /** Vuelo que le queda después de una patada, cuánto lleva y cuántos choques tiene la cadena. */ lanzado = 0; vuela = 0; vez = 0; /** Segundos que queda de rodillas, y si ya le pasó. */ rendido = 0; rindio = false; /** Cuánto falta para que se deje abrir otra vez. */ firme = 0; /** El Día: 0..1, cuántas pesas le sostienen todavía los párpados. */ traba = 1;
   constructor(id: number, k: Clave, pos: V3, tramo: number, vida = 1, elite: Elite = 0) { this.elite = elite; if (elite) vida *= elite === 3 ? 3.2 : 1.9; this.id = id; this.k = k; this.pos = copia(pos); this.tramo = tramo; const T = TALLA[k]; this.radio = T.radio; this.alto = T.alto; this.vida = this.vidaMax = N[k].vida * vida; this.lado = id % 2 ? 1 : -1; }
   get centro(): V3 { return v3(this.pos.x, this.pos.y + TALLA[this.k].mira, this.pos.z); }
   get frente(): V3 { return v3(Math.sin(this.yaw), 0, Math.cos(this.yaw)); }
@@ -44,8 +45,8 @@ export class Enemigo {
   }
 
   tick(g: Partida, dt: number): void {
-    if (this.elite === 2) dt *= 1.35; this.abierto = Math.max(0, this.abierto - dt); this.t += dt; this.quema -= dt; this.golpeado += dt; this.tSalto -= dt; this.firme -= dt; if (this.quiebre > 0) { this.quiebre -= dt; if (this.quiebre <= 0) this.rojo = this.ardiente; }
-    if (this.lanzado > 0) { rodar(g, this, dt); return; } if (this.neutro) { this.aviso = 0.6; this.frena(dt, 7); this.cuerpo(g, dt); return; } if (this.rendido > 0) { aguardar(g, this, dt); return; }
+    if (this.elite === 2) dt *= 1.35; this.abierto = Math.max(0, this.abierto - dt); this.t += dt; this.quema -= dt; this.golpeado += dt; this.tSalto -= dt; this.firme -= dt; this.hilado -= dt; if (this.quiebre > 0) { this.quiebre -= dt; if (this.quiebre <= 0) this.rojo = this.ardiente; }
+    if (this.lanzado > 0) { rodar(g, this, dt); return; } if (this.neutro) { this.aviso = this.k === 'gong' ? lim(this.t / N.gong.cada, 0, 1) ** 4 * 0.6 : this.k === 'tinaja' ? 1 : 0.6; this.frena(dt, 7); this.cuerpo(g, dt); return; } if (this.rendido > 0) { aguardar(g, this, dt); return; }
     const j = g.jugador, d = resta(j.pos, this.pos), dh = largoH(d);
     if (this.estado === 'nace') { this.yaw = Math.atan2(d.x, d.z); if (this.t > N.director.aviso) this.pasa('sigue'); return; }
     if (this.estado === 'aturdido' && this.t > 1.1) this.pasa('sigue');

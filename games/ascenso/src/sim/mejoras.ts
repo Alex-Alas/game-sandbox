@@ -40,6 +40,8 @@ export const MEJORAS: Mejora[] = [
   m('eclipse', 2, 1, 'Mucho daño, poca vida', (q) => { q.dano += 0.8; q.vidaMax -= 45; }, undefined, true),
   // ── Patada y pisotón ──
   m('puntera', 0, 4, 'Patada: más fuerte y más lejos', (q, n) => { q.patada += n; }),
+  m('alfarero', 0, 2, 'Tinajas: más tiempo y te curan', (q, n) => { q.alfarero += n; }),
+  m('badajo', 1, 2, 'Gong: también golpea y suena más seguido', (q, n) => { q.badajo += n; }),
   m('suela', 0, 3, 'Pisotón: más ancho y más fuerte', (q, n) => { q.suela += n; }),
   m('bolos', 1, 3, 'Lo que estampás revienta alrededor', (q, n) => { q.bolos += n; }),
   // ── Rieles, agua y lo que pasa cuando se juntan ──

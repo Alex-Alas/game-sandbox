@@ -51,7 +51,7 @@ export function matCastillo(): MeshLambertMaterial {
         vec4 tG, tF; vec2 dX = dFdx(sT), dY = dFdy(sT); if (uRetro > .5) sT = (floor(sT*24.)+.5)/24.; /* grano a cuadros, de cuatro centímetros */ if (esMet > .5) { tG = textureGrad(uMetal, sT*.42, dX*.42, dY*.42); tF = textureGrad(uMetal, sT.yx*1.3, dX.yx*1.3, dY.yx*1.3); } else { tG = textureGrad(uPiedra, sT*.155 + reg*.37, dX*.155, dY*.155); tF = textureGrad(uPiedra, sT.yx*.61 + .3, dX.yx*.61, dY.yx*.61); } // el grano grande y el de cerca
         vec3 base = diffuseColor.rgb; float e = vCara.z > .01 ? min(min(vCara.x, vCara.z-vCara.x), min(vCara.y, vCara.w-vCara.y)) : 9.;
         if (mat < 3.5 && esMuro > .5) {
-          float yl = mix(vDato.x, vDato.y, uLinea.x) + hamon(u + vMundo.x*.13), d = vMundo.y - yl, h = d / uLinea.w;
+          float yl = mix(vDato.x, vDato.y, uLinea.x), z0 = vMundo.y - yl; if (z0 > -5. && z0 < 6.2*uLinea.w+2.) yl += hamon(u + vMundo.x*.13); float d = vMundo.y - yl, h = d / uLinea.w; // la ondulación solo se calcula donde se llega a ver
           vec3 flor = reg < .5 ? vec3(.62,.36,.2) : reg < 1.5 ? vec3(.62,.56,.42) : reg < 2.5 ? vec3(.36,.47,.5) : vec3(.6,.31,.21);
           vec3 alto = mix(revenido(max(h,0.)), flor, smoothstep(2.6,6.2,h)) * mix(1.,.6,smoothstep(.5,1.,(vMundo.y-vDato.x)/max(1.,vDato.y-vDato.x)));
           base = mix(base, alto * mix(1., .72, step(1.5,mat)), smoothstep(-.12,.12,d));
@@ -76,7 +76,7 @@ export function matCastillo(): MeshLambertMaterial {
             if (reg > 1.5 && reg < 2.5) { float chorro = smoothstep(.62,.9,ruido(vec2(u*1.9,vMundo.y*.13+3.))); base = mix(base, vec3(.2,.42,.36)*(.6+.5*pieza), chorro*.42*nitido); }
             else if (reg < .5) base *= 1. - .38*smoothstep(.5,.85,ruido(vec2(u*.5,vMundo.y*.16)))*smoothstep(9.,0.,vMundo.y-vDato.x+3.);
           }
-          float ashi = smoothstep(.72,.9,ruido(vec2(u*1.6,vMundo.y*.1))) * smoothstep(-1.5,-.1,d) * step(d,0.); base = mix(base, base*1.7, ashi*.5*nitido);
+          if (d < 0. && d > -1.5 && nitido > 0.) base = mix(base, base*1.7, smoothstep(.72,.9,ruido(vec2(u*1.6,vMundo.y*.1)))*smoothstep(-1.5,-.1,d)*.5*nitido);
         } else if (mat < 3.5 && esPiso > .5) {
           vec2 s = vMundo.xz; float L = reg < .5 ? 2.6 : reg < 1.5 ? 3.4 : reg < 2.5 ? 2. : 4.2; vec2 cel = floor(s/L), q = s - cel*L; float pieza = h21(cel+reg);
           if (reg > .5 && reg < 1.5 || pieza > .72) { q.x = mod(q.x, L*.5); } vec2 S = vec2(reg > .5 && reg < 1.5 || pieza > .72 ? L*.5 : L, L), b = min(q, S-q), lado = sign(S*.5-q); float junta = min(b.x,b.y);
