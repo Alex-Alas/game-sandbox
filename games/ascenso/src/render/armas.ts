@@ -1,4 +1,4 @@
-// Lo que se ve en las manos: katana, lanzacohetes con escopeta, disco y las agujas con su carrete. Escena aparte, para que nunca se meta en una pared.
+// Lo que se ve en las manos: sable, lanzacohetes con escopeta, disco y las agujas con su carrete. Escena aparte, para que nunca se meta en una pared.
 import { AdditiveBlending, Color, DoubleSide, Group, Mesh, PerspectiveCamera, RingGeometry, Scene, ShaderMaterial, Vector3 } from 'three';
 import { Artillera, Cazador, Pendulo } from '../sim/clases.ts';
 import type { ClaseId } from '../sim/clases.ts';
@@ -6,7 +6,7 @@ import { Hilandera } from '../sim/hilandera.ts';
 import { N } from '../sim/numeros.ts';
 import type { Partida, Sucedido } from '../sim/partida.ts';
 import { v3, type V3 } from '../sim/vec.ts';
-import { TAU, cincho, en, hoz, mt, remaches, vuelta } from './forja.ts';
+import { MARFIL, TAU, cincho, en, hoz, mt, remaches, vuelta } from './forja.ts';
 import { matArma } from './materiales.ts';
 import { P } from './paleta.ts';
 import { Talla } from './talla.ts';
@@ -27,17 +27,18 @@ function mano(t: Talla, x: number, y: number, z: number, lado: number): void {
   }
   t.tinte(CUERO, 1.7).tubo([p(-0.004, 0.026, 0.045), p(-0.026, 0.04, 0.02), p(-0.034, 0.043, -0.012), p(-0.022, 0.041, -0.036)], [0.0135, 0.0135, 0.0115, 0.008], 8, { arriba: Y, pasos: 3 }); t.tinte(METAL, 1.4).tubo([p(-0.03, 0.044, 0.018), p(-0.0405, 0.0475, -0.004)], [[0.0085, 0.0105], [0.006, 0.0095]], 7, { arriba: Y, pasos: 1 });
   en(t, mt(x + lado * 0.043, y, z + 0.036, 0, lado * (Math.PI / 2 + 0.16), 0), () => { t.tinte(METAL, 1.5).placa([[-0.034, -0.03], [0.02, -0.04], [0.036, 0], [0.02, 0.04], [-0.034, 0.03]], 0.009, 0.0045); t.tinte(P.paja, 0.75).placa([[-0.018, -0.006], [0.004, -0.017], [0.02, 0], [0.004, 0.017], [-0.018, 0.006]], 0.005, 0.002, 0.0055); });
-  t.tinte(METAL, 1.2).tubo([p(0.002, -0.004, 0.062), p(0.0, -0.005, 0.08), p(-0.002, -0.006, 0.106)], [[0.036, 0.042], [0.043, 0.048], [0.052, 0.055]], 14, { arriba: Y, pasos: 1, cantos: true }); t.tinte(P.paja, 0.8).tubo([p(-0.002, -0.006, 0.1), p(-0.002, -0.006, 0.108)], [[0.0545, 0.0575], [0.0545, 0.0575]], 14, { arriba: Y, pasos: 1, cantos: true, tapas: false });
+  t.tinte(METAL, 1.2).tubo([p(0.004, -0.004, 0.052), p(0.002, -0.004, 0.064), p(0, -0.005, 0.082), p(-0.001, -0.005, 0.096), p(-0.002, -0.006, 0.104)], [[0.032, 0.038], [0.037, 0.043], [0.036, 0.041], [0.025, 0.029], [0.006, 0.007]], 14, { arriba: Y, pasos: 2 }); t.tinte(P.paja, 0.8).tubo([p(0.002, -0.004, 0.06), p(0.002, -0.004, 0.068)], [[0.0385, 0.0445], [0.0385, 0.0445]], 14, { arriba: Y, pasos: 1, cantos: true, tapas: false });
 }
 /** Antebrazo a lo largo de +Z: nace en la muñeca y se orienta cada cuadro hacia el hombro, así ningún gesto lo despega. */
 function antebrazo(): Talla {
   const t = new Talla(); t.extra = [0, 0, 0]; t.tinte(TELA, 1.3).torno([[0.04, 0], [0.052, 0.05], [0.06, 0.3], [0.076, 0.33], [0.07, 0.37], [0.086, 0.42], [0.079, 0.47], [0.1, 0.54], [0.092, 0.6], [0.115, 0.7], [0.11, 0.82]], 14, { sombra: [1, 1, 0.5, 1.1, 0.6, 1.1, 0.6, 1.1, 0.6, 1, 1] });
-  for (let i = 0; i < 4; i++) { const y = 0.05 + i * 0.066, r = 0.054 + i * 0.0045; t.tinte(METAL, i % 2 ? 1.15 : 1.5).cuerpo([[y, r, r * 0.95], [y + 0.008, r + 0.005, r * 0.95 + 0.005], [y + 0.056, r + 0.01, r + 0.006], [y + 0.074, r + 0.002, r]], 2.5, 16, { cantos: [1, 2], tapas: false }); }
+  t.tinte(METAL, 1.5).cuerpo([[0.05, 0.057, 0.054], [0.064, 0.063, 0.06], [0.17, 0.07, 0.066], [0.28, 0.077, 0.073], [0.3, 0.071, 0.067]], 2.5, 18, { cantos: [1, 3], tapas: false }); t.tinte(CUERO, 1.7); for (const y of [0.11, 0.235]) t.cuerpo([[y - 0.011, 0.066 + y * 0.04, 0.062 + y * 0.04], [y - 0.008, 0.07 + y * 0.04, 0.066 + y * 0.04], [y + 0.008, 0.071 + y * 0.04, 0.067 + y * 0.04], [y + 0.011, 0.066 + y * 0.04, 0.062 + y * 0.04]], 2.5, 16, { tapas: false });
+  for (const a of [0, Math.PI]) en(t, mt(0, 0, 0, 0, a, 0), () => t.tinte(MARFIL, 0.8).placa([[-0.012, 0.07], [0.012, 0.07], [0.02, 0.2], [0.03, 0.29], [0, 0.325], [-0.03, 0.29], [-0.02, 0.2]], 0.012, 0.004, 0.073));
   t.tinte(P.paja, 0.75).torno([[0.055, 0.012], [0.062, 0.018], [0.062, 0.034], [0.055, 0.04]], 16, { cantos: [1, 2], tapas: false }).torno([[0.072, 0.306], [0.079, 0.31], [0.079, 0.326], [0.072, 0.33]], 16, { cantos: [1, 2], tapas: false });
-  for (const a of [0, Math.PI]) en(t, mt(0, 0, 0, 0, a, 0), () => { for (let i = 0; i < 4; i++) t.tinte(P.paja, 0.8).remache(v3(0, 0.086 + i * 0.066, 0.062 + i * 0.0045), v3(0, 0, 1), 0.006); }); return t;
+  return t;
 }
 function katana(): Talla {
-  const t = new Talla(), n = 26, L = 0.98, eje = (k: number, s: number): V3 => { const c = 0.075 * k * k, w = 0.036 * (k > 0.93 ? (1 - k) / 0.07 : 1); return v3(0, 0.12 + L * k, -c + (s - 0.5) * w * 2 + (k > 0.93 ? 0.02 * (k - 0.93) / 0.07 : 0)); };
+  const t = new Talla(), n = 26, L = 0.98, eje = (k: number, s: number): V3 => { const c = 0.022 * k * k, w = (0.047 - 0.012 * k) * (k > 0.93 ? (1 - k) / 0.07 : 1); return v3(0, 0.12 + L * k, -c + (s - 0.5) * w * 2 + (k > 0.93 ? 0.02 * (k - 0.93) / 0.07 : 0)); };
   t.tinte(0xffffff); const franjas: [number, number, number, number][] = [[1, 0.0032, 0.68, 0.0062], [0.68, 0.0062, 0, 0.0002]]; // lomo a nervio y nervio a filo: [s, grosor] en cada borde
   for (let i = 0; i < n; i++) for (const l of [-1, 1]) for (const [s0, g0, s1, g1] of franjas) { const a = i / n, b = (i + 1) / n, P1 = (k: number, s: number, g: number): V3 => { const p = eje(k, s); return v3(p.x + g * l * (k > 0.93 ? (1 - k) / 0.07 : 1), p.y, p.z); }, q: [V3, number, number][] = [[P1(a, s0, g0), a, 1 - s0], [P1(a, s1, g1), a, 1 - s1], [P1(b, s1, g1), b, 1 - s1], [P1(b, s0, g0), b, 1 - s0]], ini = t.dato.length; if (l > 0) t.cuad(q[0][0], q[1][0], q[2][0], q[3][0]); else t.cuad(q[3][0], q[2][0], q[1][0], q[0][0]); (l > 0 ? [0, 1, 2, 0, 2, 3] : [3, 2, 1, 3, 1, 0]).forEach((v, m) => { t.dato[ini + m * 3] = 1; t.dato[ini + m * 3 + 1] = q[v][1]; t.dato[ini + m * 3 + 2] = q[v][2]; }); }
   t.extra = [0, 0, 0]; t.tinte(P.paja, 0.9).cuerpo([[0.112, 0.0085, 0.036], [0.15, 0.0078, 0.0355], [0.156, 0.006, 0.034]], 5, 14, { cantos: [1] }); // habaki

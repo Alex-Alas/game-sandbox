@@ -1,4 +1,4 @@
-// Glifos de un trazo en rejilla de 64. Se usan en el HUD, las clases, las mejoras, las lecciones y los resultados.
+// Glifos en rejilla de 64, dibujados como trazo y tallados después a cincel (ver `tallar`). Se usan en el HUD, las clases, las mejoras, las lecciones y los resultados.
 const G: Record<string, string> = {
   katana: 'M10 54 L22 42 M16 38 L26 48 M22 42 Q44 26 54 8 Q48 32 28 46', desvio: 'M32 8 L52 18 V34 Q50 50 32 58 Q14 50 12 34 V18 Z M20 44 L46 20', gancho: 'M8 56 L34 30 M34 30 Q30 12 46 10 Q58 12 54 26 Q50 34 42 30', dash: 'M6 32 H38 M28 18 L46 32 L28 46 M46 14 L58 32 L46 50',
   tajo: 'M8 50 L56 14 M12 30 L44 8 M22 56 L56 34', cohete: 'M10 54 L22 42 M20 34 L30 44 L50 24 Q56 12 54 10 Q52 8 40 14 Z', escopeta: 'M8 44 L20 32 M20 32 L34 24 M20 36 L40 28 M24 44 L42 38 M44 18 L56 12 M46 30 L58 28 M46 42 L56 48', planeo: 'M6 26 Q32 4 58 26 Q46 24 32 30 Q18 24 6 26 M32 30 V54 M24 46 L32 54 L40 46', salva: 'M12 56 L12 30 M12 24 L6 32 M12 24 L18 32 M32 50 V20 M32 12 L25 22 M32 12 L39 22 M52 56 V30 M52 24 L46 32 M52 24 L58 32',
@@ -24,5 +24,37 @@ const G: Record<string, string> = {
   dentado: 'M32 4 L39 16 L52 12 L48 25 L60 32 L48 39 L52 52 L39 48 L32 60 L25 48 L12 52 L16 39 L4 32 L16 25 L12 12 L25 16 Z M32 26 a6 6 0 1 0 .1 0', nudillo: 'M4 14 L20 46 L32 16 L44 46 L60 14 M20 46 v8 M32 16 v-8 M44 46 v8', choque: 'M4 32 H26 M18 22 L28 32 L18 42 M40 8 L36 24 M56 18 L44 28 M60 38 L44 36 M50 56 L40 42', eslabon: 'M6 52 L20 30 L34 44 L56 10 M20 30 m-5 0 a5 5 0 1 0 10 0 a5 5 0 1 0 -10 0 M34 44 m-5 0 a5 5 0 1 0 10 0 a5 5 0 1 0 -10 0', remolino: 'M8 12 H56 M14 24 H50 M20 36 H46 M26 48 H40 M31 58 H35', orbita: 'M32 24 a8 8 0 1 0 .1 0 M6 40 Q-2 24 32 20 Q66 24 58 40 Q48 50 30 46 M50 46 L60 40 L58 52',
   ojal: 'M10 54 Q2 40 16 30 M54 10 Q62 24 48 34 M20 44 L44 20 M20 32 a12 12 0 1 0 24 0 a12 12 0 1 0 -24 0', bobina: 'M14 8 H50 M14 56 H50 M20 8 V56 M44 8 V56 M20 20 L44 16 M20 30 L44 26 M20 40 L44 36 M20 50 L44 46 L60 58', filigrana: 'M4 32 H60 M14 32 L22 14 M26 32 L34 14 M38 32 L46 14 M20 50 L26 32 M32 50 L38 32 M44 50 L50 32', honda: 'M10 8 V28 M54 8 V28 M10 20 L32 50 L54 20 M32 50 V14 M24 22 L32 12 L40 22', 'nudo-ciego': 'M4 32 H18 Q30 10 40 28 Q46 44 32 46 Q18 44 24 28 Q34 10 46 32 H60 M32 4 V12 M12 12 L18 18 M52 12 L46 18', telar: 'M8 10 H56 M8 54 H56 M16 10 V54 M27 10 V54 M38 10 V54 M49 10 V54 M8 32 L56 26', puntada: 'M4 40 L16 28 M22 40 L34 28 M40 40 L52 28 M8 52 H42 M50 8 L60 18 L50 24 M28 14 Q40 6 58 18',
 };
-export const icono = (n: string, cls = ''): string => `<svg class="g ${cls}" viewBox="0 0 64 64" aria-hidden="true"><path d="${G[n] ?? G.muerte}"/></svg>`;
+type P2 = [number, number];
+/** Convierte un trazo en líneas rectas: las curvas quedan en pocos golpes, como en la piedra. */
+function golpes(d: string): P2[][] {
+  const t = d.match(/[a-zA-Z]|-?\d*\.?\d+/g) ?? [], out: P2[][] = []; let l: P2[] = [], x = 0, y = 0, cx = 0, cy = 0, o = '', i = 0; const n = (): number => Number(t[i++]);
+  const curva = (a: number, b: number, X: number, Y: number): void => { const k = Math.hypot(X - x, Y - y) + Math.hypot(a - x, b - y) > 44 ? 3 : 2; for (let j = 1; j <= k; j++) { const u = j / k, v = 1 - u; l.push([v * v * x + 2 * u * v * a + u * u * X, v * v * y + 2 * u * v * b + u * u * Y]); } cx = a; cy = b; x = X; y = Y; };
+  while (i < t.length) {
+    if (/[a-zA-Z]/.test(t[i])) o = t[i++]; const r = o === o.toLowerCase(), bx = r ? x : 0, by = r ? y : 0, O = o.toUpperCase();
+    if (O === 'Z') { l.push([...l[0]]); [x, y] = l[0]; continue; }
+    if (O === 'M') { l = [[x = bx + n(), y = by + n()]]; out.push(l); o = r ? 'l' : 'L'; } else if (O === 'L') l.push([x = bx + n(), y = by + n()]); else if (O === 'H') l.push([x = bx + n(), y]); else if (O === 'V') l.push([x, y = by + n()]);
+    else if (O === 'Q') curva(bx + n(), by + n(), bx + n(), by + n()); else if (O === 'T') curva(2 * x - cx, 2 * y - cy, bx + n(), by + n());
+    else if (O === 'A') { // arco de círculo, en tramos de unos 60 grados
+      const R0 = n(); n(); n(); const grande = n(), sentido = n(), X = bx + n(), Y = by + n(), dx = (X - x) / 2, dy = (Y - y) / 2, h = Math.hypot(dx, dy) || 1e-6, R = Math.max(R0, h), q = Math.sqrt(R * R - h * h) * (grande === sentido ? -1 : 1), mx = x + dx - (dy / h) * q, my = y + dy + (dx / h) * q, a0 = Math.atan2(y - my, x - mx); let da = Math.atan2(Y - my, X - mx) - a0;
+      if (sentido && da <= 1e-9) da += Math.PI * 2; if (!sentido && da >= -1e-9) da -= Math.PI * 2; const k = Math.max(2, Math.round(Math.abs(da) / (R < 9 ? 1.5 : 0.95))); for (let j = 1; j <= k; j++) l.push(j === k ? [X, Y] : [mx + Math.cos(a0 + (da * j) / k) * R, my + Math.sin(a0 + (da * j) / k) * R]); x = X; y = Y;
+    }
+  }
+  return out.map((p) => p.filter((q, j) => !j || Math.hypot(q[0] - p[j - 1][0], q[1] - p[j - 1][1]) > 0.3)).filter((p) => p.length > 1);
+}
+/** Talla un trazo: cada golpe es un surco en V con una cara a la luz y otra en sombra, y se abre donde sale la gubia. */
+function tallar(d: string): string {
+  const ls = golpes(d), largo = ls.reduce((s, l) => s + l.slice(1).reduce((q, p, i) => q + Math.hypot(p[0] - l[i][0], p[1] - l[i][1]), 0), 0), w = Math.max(3, Math.min(4.7, 5.6 - largo / 150)); let luz = '', sombra = '';
+  const f = (v: number): string => v.toFixed(1), cara = (...q: P2[]): string => `M${q.map((p) => `${f(p[0])} ${f(p[1])}`).join('L')}Z`;
+  for (const l of ls) {
+    const m = l.length - 1, cerrado = Math.hypot(l[0][0] - l[m][0], l[0][1] - l[m][1]) < 0.5, dir = (i: number): P2 => { const a = l[i], b = l[i + 1], h = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[0] - a[0]) / h, (b[1] - a[1]) / h]; };
+    const orilla = (i: number): P2 => { const a = i > 0 ? dir(i - 1) : cerrado ? dir(m - 1) : null, b = i < m ? dir(i) : cerrado ? dir(0) : null; if (!a || !b) { const u = (a ?? b)!; return [-u[1] * w * 1.32, u[0] * w * 1.32]; } const nx = -a[1] - b[1], ny = a[0] + b[0], q = nx * nx + ny * ny, k = q < 0.35 ? 1 / Math.sqrt(q + 1e-6) : 2 / q; return [nx * w * k, ny * w * k]; };
+    for (let i = 0; i < m; i++) {
+      const a = l[i], b = l[i + 1], A = orilla(i), B = orilla(i + 1), u = dir(i), izq = cara(a, b, [b[0] + B[0], b[1] + B[1]], [a[0] + A[0], a[1] + A[1]]), der = cara(a, b, [b[0] - B[0], b[1] - B[1]], [a[0] - A[0], a[1] - A[1]]);
+      if (-u[1] * 0.55 + u[0] * 0.83 > 0) { luz += izq; sombra += der; } else { luz += der; sombra += izq; } // la luz entra de arriba a la izquierda: brilla la cara de abajo a la derecha
+    }
+  }
+  return `<path class="so" d="${sombra}"/><path d="${luz}"/>`;
+}
+const hechos = new Map<string, string>();
+export const icono = (n: string, cls = ''): string => { const k = n in G ? n : 'muerte'; let t = hechos.get(k); if (!t) hechos.set(k, (t = tallar(G[k]))); return `<svg class="g ${cls}" viewBox="0 0 64 64" aria-hidden="true">${t}</svg>`; };
 export const hayIcono = (n: string): boolean => n in G;

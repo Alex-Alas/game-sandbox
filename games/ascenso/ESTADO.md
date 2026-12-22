@@ -15,7 +15,7 @@ Completo de punta a punta: título → clase, arma, modo, dificultad y juramento
 
 `src/progreso.ts`: guardado versionado (v3), desbloqueos y racha del día. `src/entrada.ts`: teclado y ratón remapeables. `src/sonido.ts`: efectos y música por capas. `src/render/`: `moldes.ts` y `figuras.ts` (enemigos), `castillo3d.ts`, `efectos.ts`, `armas.ts`, `materiales.ts`, `escena.ts`, `revelado.ts`, `decorado.ts`, `piezas.ts` y `aire.ts`. `src/ui/`: HUD, menús, mapa, iconos, lecciones y panel. `src/main.ts`: flujo y `window.__ascenso`.
 
-Convenciones: metros, Y arriba, yaw 0 mira a +Z y la derecha es −X. En el infinito los arreglos del castillo quedan con huecos: recorrerlos con `forEach`/`filter`. Un tramo nuevo se escribe con `Obra` y se agrega a `TRAMOS`; las pruebas exigen que un bot lo recorra solo con correr, saltar y trepar. Una mejora nueva necesita su icono en `iconos.ts`.
+Convenciones: metros, Y arriba, yaw 0 mira a +Z y la derecha es −X. En el infinito los arreglos del castillo quedan con huecos: recorrerlos con `forEach`/`filter`. Un tramo nuevo se escribe con `Obra` y se agrega a `TRAMOS`; las pruebas exigen que un bot lo recorra solo con correr, saltar y trepar. Una mejora nueva necesita su icono en `iconos.ts`. Al levantar una sala, `despejar` y `subida` recortan cuchillas y prensas a lo que la piedra deja libre; `recorridos.test.mjs` lo comprueba en todas las salas.
 
 ## Imagen y sonido
 
@@ -25,6 +25,10 @@ Todo sale de los sucesos `{t, d}` y del estado de `Partida`; nada de esto cambia
 - **`revelado.ts`:** lienzo HDR con 4 muestras, resplandor a un cuarto de tamaño y paso final (viñeta, velocidad, avisos, franjas de cine y agua sobre la cámara).
 - **`materiales.ts`:** `dato.z = material + 10 × región`. Materiales: 0 muro, 1 piso, 2 pieza, 3 hierro con línea, 4 pared para correr, 5 hoja, 6 ventana, 7 brasa, 8 metal liso. `matAgua` recibe su cuenca (bordes, techo, línea y hasta 8 sólidos con espuma); las ondas van en `U.uOndas`.
 - **`decorado.ts` y `piezas.ts`:** pilastras, cornisas, nervios y objetos por región, vano por vano, sin tocar rutas, rieles, puertas, puestos ni peligros. Una pieza nueva es una entrada en `PIEZAS`. **`aire.ts`:** haces, polvo y estandartes.
+- **Modelos (`talla.ts`, `forja.ts`):** tornos, tubos, secciones, placas biseladas y hojas curvas. Cada enemigo sale de una herramienta (tijera, fuelle, portón, balanza, plomada, almirez, lanzadera…) con su esmalte (`ESMALTES`) sobre mecánica oscura. Reglas: silueta propia primero; nada de cuernos ni armadura samurái; lo que daña es acero revenido (`dato.x = 2`, de paja a azul) y solo se enciende al avisar.
+- **Texturas (`texturas.ts`):** piedra y metal de 512², hechas por código: RG pendiente, B relieve, A desgaste. El adorno fino va en una malla aparte (`fino`), solo en salas cercanas y sin sombra.
+- **Visibilidad:** el viento y los rayos se deshacen cerca de la cámara (`matViento`, `matHaz`) y el destello de golpe es menor en jefes.
+- **Interfaz tallada:** `iconos.ts` guarda trazos y los talla como surcos en V. `runa.woff2` es letra propia, generada con `tools/ascenso-runa.py`: latín con reglas de runa, para títulos, cifras y botones. El texto corrido va en letra de libro: tallado no se lee.
 - **`efectos.ts`:** las mitades caen, rebotan o silban en el agua (`alCaer` avisa al sonido). `ensayar()` compila los efectos antes de jugar.
 - **Presentación de jefe:** `Vista.presentar(jefe)`, una vez por jefe y por visita, con la simulación quieta; se salta con clic, Espacio o Enter y no existe con movimiento reducido ni con el bot.
 - **Sonido:** `continuo()` lleva los bucles de riel, agua e hilo; la sexta capa de música es la de EL TEMPLE; el rango abre el filtro de la música.
@@ -44,10 +48,10 @@ Con 16 castillos, dos o tres victorias de diferencia son ruido. En el infinito c
 ## Fallas conocidas
 
 - La duración por victoria no está comprobada con una persona: los bots tardan menos porque no dudan ni se pierden.
-- El equilibrio salió de bots. La Hilandera sigue siendo la más fuerte en sus manos, y el Cazador cae mucho en el salón colgante y el acueducto; en ACERO lo más duro es el Fraguador, las cuchillas de la vaina y la cima.
-- En gráfica integrada (Intel UHD) a 1280×720, jugando con el bot la media va de 52 a 60 cuadros por segundo (la arena de EL TEMPLE, con la resolución al 88 %). Hay cuadros sueltos de 50 a 130 ms. Una medición anterior dio tramos de 23 a 31 que no se repitieron. Pasados 19 ms de media sostenida baja la resolución (`Vista.adaptar`).
+- El equilibrio salió de bots. Última medición en ACERO, 12 castillos: Cazador 10/12 en 18,6 min, Hilandera 7/12 en 13,4 min. El Cazador sigue cayendo mucho en el salón colgante (23 caídas) y el acueducto (16).
+- En gráfica integrada (Intel UHD) a 1280×720, con el bot: de 52 a 60 cuadros por segundo con la resolución al 88 %; la arena de EL TEMPLE ronda los 50 al 76 %. Hay cuadros sueltos de 50 a 130 ms. La primera carga, con la caché vacía, toma unos 7 s, casi todo compilar shaders.
 - `ir()` seguido de `bot()` no sirve para juzgar un tramo: el bot arranca apuntando al principio del castillo y empuja la pared.
-- Los juramentos y el castillo del día están probados por reglas, no con partidas enteras de bots.
+- Juramentos y castillo del día: 12 partidas enteras de bots terminaron sin trabarse, pero el Cazador solo ganó 1 de 7 castillos del día.
 - La racha usa el reloj del equipo: cambiar la fecha la altera.
 - Sin gamepad ni controles táctiles.
 

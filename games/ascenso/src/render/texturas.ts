@@ -14,7 +14,7 @@ function hornear(f: (u: number, v: number) => [number, number], fuerza: number, 
   const alto = new Float32Array(T * T), uso = new Float32Array(T * T), d = new Uint8Array(T * T * 4); for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) { const [h, w] = f(x / T, y / T); alto[y * T + x] = h; uso[y * T + x] = w; } extra?.(alto, uso);
   const b = (v: number): number => Math.max(0, Math.min(255, Math.round(v * 255))), at = (x: number, y: number): number => alto[((y + T) % T) * T + ((x + T) % T)];
   for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) { const i = (y * T + x) * 4; d[i] = b(0.5 + (at(x - 1, y) - at(x + 1, y)) * fuerza); d[i + 1] = b(0.5 + (at(x, y - 1) - at(x, y + 1)) * fuerza); d[i + 2] = b(at(x, y)); d[i + 3] = b(uso[y * T + x]); }
-  const t = new DataTexture(d, T, T, RGBAFormat); t.wrapS = t.wrapT = RepeatWrapping; t.magFilter = LinearFilter; t.minFilter = LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
+  const t = new DataTexture(d, T, T, RGBAFormat); t.wrapS = t.wrapT = RepeatWrapping; t.magFilter = LinearFilter; t.minFilter = LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 2; t.needsUpdate = true; return t;
 }
 /** Piedra a golpe de cincel: planos quebrados, grietas y poros. */
 export const piedra = (): DataTexture => hornear((u, v) => {

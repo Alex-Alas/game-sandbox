@@ -1,10 +1,11 @@
+@font-face { font-family: 'Runa Ascenso'; src: url('./runa.woff2') format('woff2'); font-display: block; }
 :root { --noche: #11121f; --hierro: #0a0c0b; --paja: #ddc47c; --hilo: #fff3cf; --texto: #ede6d2; --gancho: #cde9f3; --peligro: #f46d17; --encierro: #d71f37;
-  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; --cond: "Bahnschrift", "Archivo Narrow", "Roboto Condensed", "Arial Narrow", sans-serif; }
+  --serif: "Runa Ascenso", "Palatino Linotype", Palatino, Georgia, serif; --cond: "Palatino Linotype", Palatino, "Iowan Old Style", "Book Antiqua", Georgia, serif; }
 * { box-sizing: border-box; } [hidden] { display: none !important; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--noche); color: var(--texto); font-family: var(--cond); user-select: none; -webkit-user-select: none; }
 #juego { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; } button:focus-visible { outline: 2px solid var(--gancho); outline-offset: 4px; }
-svg.g { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 5; display: block; }
+svg.g { width: 1em; height: 1em; fill: currentColor; display: block; overflow: visible; } svg.g .so { opacity: .52; }
 kbd { font: 700 11px/1 var(--cond); opacity: .75; }
 
 #hud { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 2px 0 var(--hierro), 0 0 6px rgba(10, 12, 11, .5); }
@@ -106,3 +107,18 @@ nav.izq .si, nav.izq .si:hover { color: var(--hierro); background: var(--paja); 
 @media (max-width: 1500px) { .barra .ppal { padding: 15px 30px 14px 34px; font-size: 21px; } .barra .ppal:hover { padding: 15px 34px 14px 38px; } .barra div button { padding: 0 9px; font-size: 14px; } .det .kit li { padding: 8px 0; font-size: 28px; } nav.izq button { padding-top: 13px; padding-bottom: 13px; } .reglas li { padding: 8px 0; } .fecha { font-size: 64px; } .prep ul { margin-bottom: 22px; } }
 @media (min-width: 1700px) and (min-height: 900px) { .prep, .barra, .cajon, .nuevas { zoom: 1.35; } .prep { grid-template-columns: 19vw 1fr 18vw; padding: 4vh 3vw 0; } .barra { padding: 0 3vw; } .luce h2 { font-size: 4.6vw; } .cajon { right: 3vw; } .nuevas { bottom: 9vh; } }
 @media (prefers-reduced-motion: reduce) { .si .firma .v, .si .firma .p, .cajon { animation: none; } .cine .nombre { animation: calmo 2.6s forwards; } }
+
+/* ── Piedra tallada: letra de cincel para títulos, cifras y órdenes; letra de libro para lo que se lee; losas en vez de cajas ── */
+:root { --losa: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='p' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.035 .06' numOctaves='4' seed='7' stitchTiles='stitch'/%3E%3CfeDiffuseLighting lighting-color='%23fff' surfaceScale='1.6'%3E%3CfeDistantLight azimuth='235' elevation='58'/%3E%3C/feDiffuseLighting%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23p)' opacity='.2'/%3E%3C/svg%3E");
+  --canto: inset 0 1px 0 rgba(255, 243, 207, .2), inset 1px 0 0 rgba(255, 243, 207, .09), inset 0 -2px 0 rgba(6, 6, 12, .65), inset -1px 0 0 rgba(6, 6, 12, .5);
+  --roto: polygon(7px 0, 38% 0, 40% 2px, 61% 1px, calc(100% - 9px) 0, 100% 8px, 100% 46%, calc(100% - 2px) 60%, 100% calc(100% - 6px), calc(100% - 6px) 100%, 55% 100%, 52% calc(100% - 2px), 9px 100%, 0 calc(100% - 9px), 0 34%, 2px 28%, 0 7px); }
+#cifra, #puntos b, .ppal, .pasa, .datos .rango, .prep .gran, .cajon .gran, .prep h3, .barra small, .mej small, .nuevas > small, .nuevas button, .armas b, .barra div button, #nivel::after, .marca, .nuevo, .fila small, .pie small, .votos em, #deltas > *, #puntos em, .mej em { font-family: var(--serif); font-weight: 400; }
+h1, h2, h3, nav.izq b, .region, .cab, #letra, #jefe h3 { font-weight: 400 !important; }
+.titulo h1 { letter-spacing: -.01em; color: #efe3c4; text-shadow: 0 -2px 0 rgba(10, 10, 20, .75), 0 2px 0 rgba(255, 243, 207, .35), 0 6px 34px rgba(17, 18, 31, .6); }
+.hab { width: 48px; } .hab svg { position: relative; margin: 0 0 5px; padding: 9px; width: 48px; height: 48px; filter: none; color: var(--hilo); background: var(--losa), linear-gradient(160deg, #45425a, #25243a); box-shadow: var(--canto); clip-path: var(--roto); } .hab i { left: 0; right: 0; bottom: auto; top: 0; height: 48px; z-index: 1; background: linear-gradient(0deg, transparent calc(var(--k) * 100%), rgba(8, 8, 16, .72) 0); clip-path: var(--roto); } .hab.no svg { opacity: 1; color: #8b879c; } .hab.no kbd { opacity: .6; }
+#cuerpo { width: 312px; } #vida b, #tajo, #jefe div { transform: none; } #vida b { height: 13px; clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%); }
+.mej, .cajon, .nuevas, #leccion { background: var(--losa), linear-gradient(170deg, #302e44, #1b1a2b); box-shadow: var(--canto); clip-path: var(--roto); } .mej:hover, .mej.sobre { background: var(--losa), linear-gradient(170deg, #4b4766, #2c2a42); }
+.barra { background: var(--losa), linear-gradient(180deg, #2a283c, #171626); border-top: 0; box-shadow: var(--canto); } .barra div button, .cajon div button, .mapeo button, .logros span, .tengo span, .armas button, .nuevas button, .pasa, .titulo .pie button:not(.ppal) { background: var(--losa), linear-gradient(170deg, #3b384f, #262438); box-shadow: var(--canto); }
+.barra div button:hover:not(:disabled), .cajon div button:hover:not(:disabled), .mapeo button:hover, .mapeo .oye, .armas button:hover:not(:disabled), .nuevas button:hover, .pasa:hover, .pasa.sobre, .titulo .pie button:not(.ppal):hover { background: var(--losa), linear-gradient(170deg, #5a5574, #3a3751); }
+.barra .si, .barra div .si:hover:not(:disabled), .armas .si, .armas .si:hover:not(:disabled) { background: var(--losa), linear-gradient(170deg, #f1e7cf, #cbbd9b); color: #1c1a28; } .barra .votar .si, .barra .votar .si:hover:not(:disabled), .cajon .si, .cajon div .si:hover:not(:disabled) { background: var(--losa), linear-gradient(170deg, #e08a4e, #b85a25); color: #17131a; }
+.ppal, nav.izq .si, nav.izq .si:hover { background: var(--losa), linear-gradient(170deg, #ecd796, #bfa35c); box-shadow: var(--canto); text-shadow: 0 1px 0 rgba(255, 246, 214, .6); } .ppal:hover { background: var(--losa), linear-gradient(170deg, #fff0bd, #dcc27c); }

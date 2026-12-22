@@ -5,7 +5,7 @@ import { PUERTA, type Adorno, type Caja3, type Conector, type Disco, type Hito, 
 import { FIJOS, RAMA, RAMAS, TRAMOS, formas, tramo, type Ficha } from './tramos.ts';
 import { enRiel, tender, type Riel } from './rieles.ts';
 import type { Sello } from './sellos.ts';
-import { largo, mas, resta, suma, v3, type V3 } from './vec.ts';
+import { largo, mas, por, resta, suma, unidad, v3, type V3 } from './vec.ts';
 
 export interface Colocado { i: number; id: string; dato: TramoDato; region: Region; paso: number; rama: number; o: V3; q: number; espejo: boolean; vols: Caja3[] }
 export interface Castillo {
@@ -171,6 +171,14 @@ export function levantar(k: Castillo): Levantado {
   const L: Levantado = { mundo: new Mundo(), porTramo: [], puertas: [], discos: [], puestos: [], rutas: [], anclas: [], rieles: [], adornos: [], altares: [], sellos: [], ids: 0 }; for (const c of k.tramos) alzar(L, c); return L;
 }
 const X = v3(1), Y = v3(0, 1), Z = v3(0, 0, 1);
+/** Recorta el barrido de una cuchilla a lo que la sala deja libre: primero abre menos el vaivén y, si no alcanza, acorta la hoja. */
+function despejar(m: Mundo, p: Extract<Peligro, { t: 'cuchilla' }>): void {
+  const libre = (a: number): number => { const d = unidad(mas(por(p.u, Math.sin(a)), p.w, Math.cos(a))), g = m.rayo(mas(p.c, d, 1.2), d, p.largo - 1.2, 0.2); return g ? g.t + 1.2 : Infinity; };
+  if (p.vaiven) { let a = 0; while (a < p.vaiven && libre(a) === Infinity && libre(-a) === Infinity) a += 0.01; if (a < p.vaiven) p.vaiven = Math.max(p.vaiven * 0.6, a - 0.07); }
+  const tope = p.vaiven || Math.PI; let l = Infinity; for (let i = -120; i <= 120; i++) l = Math.min(l, libre((tope * i) / 120)); if (l < Infinity) p.largo = l - 0.3;
+}
+/** Cuánto puede subir una pieza de medias `h` puesta en `c` antes de dar con piedra. */
+function subida(m: Mundo, c: V3, h: V3, tope: number): number { let l = tope; for (const x of [-0.9, 0, 0.9]) for (const z of [-0.9, 0, 0.9]) { const g = m.rayo(v3(c.x + x * h.x, c.y + h.y + 0.02, c.z + z * h.z), Y, tope); if (g) l = Math.min(l, g.t - 0.08); } return l; }
 /** Suma un tramo al mundo levantado. */
 export function alzar(L: Levantado, c: Colocado): void {
   const mundo = L.mundo; L.porTramo[c.i] = [];
@@ -178,9 +186,9 @@ export function alzar(L: Levantado, c: Colocado): void {
   for (const s of d.solidos) mundo.agregar({ c: M(s.c), ejes: [D(s.ejes[0]), D(s.ejes[1]), D(s.ejes[2])], h: s.h, mat: s.mat, tramo: c.i, casco: s.casco?.map(M) });
   for (const p of d.peligros as PeligroDato[]) {
     let w: Peligro;
-    if (p.t === 'cuchilla') w = { t: 'cuchilla', tramo: c.i, c: M(p.c), u: D(p.eje === 'x' ? Z : X), w: D(p.eje === 'y' ? Z : v3(0, -1)), largo: p.largo, vel: p.vel, fase: p.fase, vaiven: p.vaiven, punta: v3() };
+    if (p.t === 'cuchilla') w = { t: 'cuchilla', tramo: c.i, c: M(p.c), u: D(p.eje === 'x' ? Z : X), w: D(p.eje === 'y' ? Z : v3(0, -1)), largo: p.largo, vel: p.vel, fase: p.fase, vaiven: p.vaiven, punta: v3() }, despejar(mundo, w);
     else if (p.t === 'viento') w = { t: 'viento', tramo: c.i, caja: aCaja(c, p.caja), dir: D(p.dir), vel: p.vel };
-    else if (p.t === 'prensa') { const cc = M(p.c), h = hh(p.h); w = { t: 'prensa', tramo: c.i, c: cc, h, recorrido: p.recorrido, periodo: p.periodo, fase: p.fase, y: p.recorrido, baja: false, avisa: 0, solido: mundo.agregar({ c: cc, ejes: [X, Y, Z], h, mat: 'prensa', tramo: c.i, recorrido: v3(0, p.recorrido) }) }; }
+    else if (p.t === 'prensa') { const cc = M(p.c), h = hh(p.h), rec = subida(mundo, cc, h, p.recorrido); w = { t: 'prensa', tramo: c.i, c: cc, h, recorrido: rec, periodo: p.periodo, fase: p.fase, y: rec, baja: false, avisa: 0, solido: mundo.agregar({ c: cc, ejes: [X, Y, Z], h, mat: 'prensa', tramo: c.i, recorrido: v3(0, rec) }) }; }
     else if (p.t === 'fragil') { const cc = M(p.c), h = hh(p.h); w = { t: 'fragil', tramo: c.i, c: cc, h, pisada: 0, rota: 0, solido: mundo.agregar({ c: cc, ejes: [X, Y, Z], h, mat: 'fragil', tramo: c.i }) }; }
     else if (p.t === 'agua') w = { t: 'agua', tramo: c.i, caja: aCaja(c, p.caja), baja: p.baja + c.o.y, dir: D(p.dir), vel: p.vel, y: p.baja + c.o.y };
     else if (p.t === 'vapor') w = { ...p, tramo: c.i, c: M(p.c), on: false, avisa: 0 };
