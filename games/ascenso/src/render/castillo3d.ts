@@ -11,6 +11,7 @@ import type { Sello } from '../sim/sellos.ts';
 import { decorar } from './decorado.ts';
 import { DE_REGION, U, matAgua, matCastillo, matFundido, matJoya, matLuz, matRiel, matVapor, matViento } from './materiales.ts';
 import { AIRE, P } from './paleta.ts';
+import { cincho, en, eslabones, mt, remaches } from './forja.ts';
 import { Talla } from './talla.ts';
 
 const ID_MAT: Record<string, number> = { muro: 0, piso: 1, pieza: 2, viga: 3, correr: 4 };
@@ -43,7 +44,7 @@ export class Castillo3D {
       t.tinte(s.mat === 'muro' ? A.piedra : s.mat === 'piso' ? A.piso : s.mat === 'pieza' ? 0x4c4866 : s.mat === 'viga' ? 0x24243a : 0xffffff);
       if (s.casco) t.casco(s.casco); else t.caja(s.c, s.ejes, s.h);
     }
-    this.fachada(c.i, t, [y0, y1]); this.cadenas(c.i, t); this.umbrales(c.i, t); this.marcos(c.i, t); decorar(g, c, t, [y0, y1], gr, this.mat);
+    this.fachada(c.i, t, [y0, y1]); t.bisel = 0.07; this.cadenas(c.i, t); this.umbrales(c.i, t); this.marcos(c.i, t); t.bisel = 0; decorar(g, c, t, [y0, y1], gr, this.mat);
     const m = new Mesh(t.geometria(), this.mat); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; fuera.add(m, fondo(m)); this.peligros(i); this.sueltos(i);
   }
   private luz(h: number, k = 1.4): Material { const c = `${h}-${k}`; let m = this.luces.get(c); if (!m) { m = matLuz(h, k); this.luces.set(c, m); } return m; }
@@ -77,7 +78,7 @@ export class Castillo3D {
   }
   private cadenas(i: number, t: Talla): void {
     t.extra = [0, 1, 3]; t.tinte(0x2a2b3c);
-    for (const { a, tramo } of this.g.lev.adornos) if (tramo === i && a.t === 'cadena') for (let y = 0; y < a.e.y; y += 0.95) { const k = Math.round(y / 0.95) % 2; t.recta(a.p.x, a.p.y + y + 0.5, a.p.z, k ? 0.42 : 0.13, 1.05, k ? 0.13 : 0.42); }
+    for (const { a, tramo } of this.g.lev.adornos) if (tramo === i && a.t === 'cadena') eslabones(t, a.p, v3(a.p.x, a.p.y + a.e.y, a.p.z), 0.34, 0.085, 9, 5);
   }
   /** Cada pared para correr va engastada: filete de paja arriba y abajo, y topes de hierro en las puntas. */
   private marcos(i: number, t: Talla): void {
@@ -107,20 +108,20 @@ export class Castillo3D {
         const o = new Mesh(t.geometria(), this.mat); o.castShadow = o.receiveShadow = true; o.position.set(p.c.x, p.c.y, p.c.z); gr.add(o); this.moviles.push({ p, o, tramo: p.tramo, cae: 0 });
       } else if (p.t === 'viento') gr.add(this.corriente(p));
       else if (p.t === 'prensa') {
-        const o = new Group(), t = new Talla(); t.extra = [0, 1, 3]; t.tinte(0x2b2a3b).recta(0, 0, 0, p.h.x * 2, p.h.y * 2, p.h.z * 2).tinte(0x191a26).recta(0, p.h.y + 0.25, 0, p.h.x * 1.5, 0.5, p.h.z * 1.5).recta(0, p.h.y + 8, 0, Math.min(1.4, p.h.x * 0.5), 16, Math.min(1.4, p.h.z * 0.5));
+        const o = new Group(), t = new Talla(); t.extra = [0, 1, 8]; t.bisel = 0.16; t.tinte(0x3a3c52).recta(0, 0, 0, p.h.x * 2, p.h.y * 2, p.h.z * 2).tinte(0x191a26).recta(0, p.h.y + 0.25, 0, p.h.x * 1.5, 0.5, p.h.z * 1.5).recta(0, p.h.y + 8, 0, Math.min(1.4, p.h.x * 0.5), 16, Math.min(1.4, p.h.z * 0.5)); t.tinte(P.paja, 0.55); for (const y of [-0.55, 0.55]) t.recta(0, y * p.h.y, 0, p.h.x * 2 + 0.14, 0.2, p.h.z * 2 + 0.14); t.tinte(0x7a8099); for (const s of [-1, 1]) for (let k = 0; k < 5; k++) { const f = (k - 2) / 2.4; t.remache(v3(f * p.h.x, 0, s * p.h.z), v3(0, 0, s), 0.13).remache(v3(s * p.h.x, 0, f * p.h.z), v3(s), 0.13); } for (let k = 0; k < 9; k++) t.recta(0, p.h.y + 1.2 + k * 1.6, 0, Math.min(1.7, p.h.x * 0.64), 0.3, Math.min(1.7, p.h.z * 0.64));
         const m = new Mesh(t.geometria(), this.mat); m.castShadow = m.receiveShadow = true; const d = new Talla().recta(0, -p.h.y + 0.12, 0, p.h.x * 2 + 0.08, 0.24, p.h.z * 2 + 0.08); o.add(m, new Mesh(d.geometria(), this.luz(P.peligro, 1.2))); o.position.set(p.c.x, p.c.y + p.y, p.c.z); gr.add(o);
         const mk = new Talla(), y = p.c.y - p.h.y + 0.03; for (const s of [-1, 1]) { mk.recta(p.c.x + s * (p.h.x - 0.1), y, p.c.z, 0.16, 0.06, p.h.z * 2); mk.recta(p.c.x, y, p.c.z + s * (p.h.z - 0.1), p.h.x * 2, 0.06, 0.16); mk.barra(v3(p.c.x - p.h.x * 0.6, y, p.c.z + s * p.h.z * 0.6), v3(p.c.x + p.h.x * 0.6, y, p.c.z - s * p.h.z * 0.6), 0.14, 0.05); }
         const marca = new Mesh(mk.geometria(), matLuz(P.peligro, 1.2)); gr.add(marca); this.moviles.push({ p, o, marca, tramo: p.tramo, cae: 0 });
       } else if (p.t === 'cuchilla') {
         const o = new Group(), t = new Talla(); t.extra = [0, 1, 3]; const L = p.largo, w = 1.3; t.tinte(0x9aa0b4); // hoja: lomo grueso y dos filos
         for (const s of [-1, 1]) { t.cuad(v3(0, 0.14, 0.8), v3(0, 0.1, L), v3(s * w * 0.5, 0, L - 1.6), v3(s * w * 0.6, 0, 0.8)); t.cuad(v3(0, -0.14, 0.8), v3(s * w * 0.6, 0, 0.8), v3(s * w * 0.5, 0, L - 1.6), v3(0, -0.1, L)); t.cuad(v3(0, 0.14, 0.8), v3(s * w * 0.6, 0, 0.8), v3(s * w * 0.5, 0, L - 1.6), v3(0, 0.1, L)); t.cuad(v3(0, -0.14, 0.8), v3(0, -0.1, L), v3(s * w * 0.5, 0, L - 1.6), v3(s * w * 0.6, 0, 0.8)); }
-        t.tinte(0x1a1b28).recta(0, 0, 0, 1.4, 1.1, 1.4); const m = new Mesh(t.geometria(), this.mat); m.castShadow = true; const f = new Talla(); for (const s of [-1, 1]) f.barra(v3(s * w * 0.6, 0, 0.8), v3(s * w * 0.5, 0, L - 1.6), 0.09); f.barra(v3(w * 0.5, 0, L - 1.6), v3(0, 0, L), 0.09).barra(v3(-w * 0.5, 0, L - 1.6), v3(0, 0, L), 0.09); o.add(m, new Mesh(f.geometria(), this.luz(P.peligro, 1.5))); o.position.set(p.c.x, p.c.y, p.c.z); gr.add(o); this.moviles.push({ p, o, tramo: p.tramo, cae: 0 });
+        t.extra = [0, 1, 8]; t.tinte(0x34374c).torno([[0.5, -0.72], [0.8, -0.6], [0.88, -0.3], [0.88, 0.3], [0.8, 0.6], [0.5, 0.72], [0.2, 0.86], [0.01, 0.9]], 20, { cantos: [1, 2, 3, 4, 5] }).tubo([v3(0, 0, 0.5), v3(0, 0, 1.2), v3(0, 0, 2.3)], [[0.62, 0.3], [0.5, 0.24], [0.1, 0.16]], 10, { pasos: 3, e: 3 }); t.tinte(P.paja, 0.6); cincho(t, -0.12, 0.88, 0.24, 0.07, 20); remaches(t, 8, 0.95, 0, 0.08); const m = new Mesh(t.geometria(), this.mat); m.castShadow = true; const f = new Talla(); for (const s of [-1, 1]) f.barra(v3(s * w * 0.6, 0, 0.8), v3(s * w * 0.5, 0, L - 1.6), 0.09); f.barra(v3(w * 0.5, 0, L - 1.6), v3(0, 0, L), 0.09).barra(v3(-w * 0.5, 0, L - 1.6), v3(0, 0, L), 0.09); o.add(m, new Mesh(f.geometria(), this.luz(P.peligro, 1.5))); o.position.set(p.c.x, p.c.y, p.c.z); gr.add(o); this.moviles.push({ p, o, tramo: p.tramo, cae: 0 });
       } else if (p.t === 'fragil') {
         const t = new Talla(); t.extra = [0, 1, 3]; const n = 3; for (let x = 0; x < n; x++) for (let z = 0; z < n; z++) { t.tinte((x + z) % 2 ? 0x8a7a5c : 0x9c8a66); t.recta((x - 1) * (p.h.x * 2) / n, -0.02 * ((x * z) % 2), (z - 1) * (p.h.z * 2) / n, (p.h.x * 2) / n - 0.08, p.h.y * 2, (p.h.z * 2) / n - 0.08); }
         const m = new Mesh(t.geometria(), this.mat); m.position.set(p.c.x, p.c.y, p.c.z); m.castShadow = m.receiveShadow = true; gr.add(m); this.moviles.push({ p, o: m, tramo: p.tramo, cae: 0 });
       }
     }
-    for (const w of this.g.lev.puertas) { if (w.tramo !== i) continue; const t = new Talla(), a = (w.q * Math.PI) / 2; for (let x = -2.6; x <= 2.7; x += 0.86) t.recta(x, 2.75, 0, 0.3, 5.5, 0.3); t.recta(0, 1.2, 0, 6, 0.22, 0.2).recta(0, 4, 0, 6, 0.22, 0.2); const m = new Mesh(t.geometria(), this.luz(P.encierro, 1.5)); m.rotation.y = a; m.position.set(w.solido.c.x, w.p.y, w.solido.c.z); m.visible = false; gr.add(m); this.puertas.push({ o: m, on: false, t: 1, w, tramo: i }); }
+    for (const w of this.g.lev.puertas) { if (w.tramo !== i) continue; const t = new Talla(), a = (w.q * Math.PI) / 2; for (let x = -2.6; x <= 2.7; x += 0.866) { t.tubo([v3(x, 0.1, 0), v3(x, 5.5, 0)], [0.12, 0.12], 8, { pasos: 1, arriba: v3(0, 0, 1) }); en(t, mt(x, 0.5, 0, Math.PI), () => t.torno([[0.12, 0], [0.24, 0.1], [0.01, 0.55]], 8, { suave: false, cantos: true })); t.torno([[0.12, 2.5], [0.2, 2.6], [0.2, 2.8], [0.12, 2.9]], 8, {}, x); } for (const y of [1.2, 4]) t.tubo([v3(-3, y, 0), v3(3, y, 0)], [0.1, 0.1], 7, { pasos: 1 }); const m = new Mesh(t.geometria(), this.luz(P.encierro, 1.5)); m.rotation.y = a; m.position.set(w.solido.c.x, w.p.y, w.solido.c.z); m.visible = false; gr.add(m); this.puertas.push({ o: m, on: false, t: 1, w, tramo: i }); }
   }
   /** La superficie y, si la marea la mueve, su marca en los muros: hasta dónde sube y dónde descansa. */
   private agua(p: Extract<Peligro, { t: 'agua' }>, gr: Group): void {
@@ -188,8 +189,8 @@ function solPartido(): Talla {
 /** Las piezas que se repiten: disco de tiempo, gema de vida, ancla y altar. */
 function sueltas(): { gd: BufferGeometry; gv: BufferGeometry; ga: BufferGeometry; gp: BufferGeometry; gh: BufferGeometry } {
   const gd = solPartido().geometria(), gv = new Talla().prisma(0, 0, 0, 0.7, 0.7, 0.02, 0.02, 0.75).prisma(0, -0.75, 0, 0.02, 0.02, 0.7, 0.7, 0.75).geometria(), ta = new Talla(), tp = new Talla(), th = new Talla();
-  for (let k = 0; k < 8; k++) if (k !== 4 && k !== 3) { const a = (k / 8) * Math.PI * 2, b = ((k + 1) / 8) * Math.PI * 2; ta.barra(v3(Math.sin(a) * 0.72, Math.cos(a) * 0.72, 0), v3(Math.sin(b) * 0.72, Math.cos(b) * 0.72, 0), 0.17); } ta.barra(v3(0, 0.7, 0), v3(0, 1.9, 0), 0.12);
-  tp.extra = [0, 1, 3]; tp.tinte(0x3a354e).prisma(0, 0, 0, 2.2, 2.2, 1.6, 1.6, 0.35).prisma(0, 0.35, 0, 0.9, 0.9, 0.6, 0.6, 0.9).prisma(0, 1.25, 0, 0.7, 0.7, 1.3, 1.3, 0.25);
+  ta.tubo(Array.from({ length: 9 }, (_, k) => { const a = -2.5 + (k / 8) * 4.1; return v3(Math.sin(a) * 0.72, Math.cos(a) * 0.72, 0); }), [0.03, 0.09, 0.115, 0.1, 0.09], 9, { pasos: 2, arriba: v3(0, 0, 1) }).tubo([v3(0, 0.7, 0), v3(0, 1.9, 0)], [0.085, 0.06], 8, { pasos: 1 }).torno([[0.08, 0.86], [0.17, 0.92], [0.17, 1.02], [0.08, 1.08]], 12, { cantos: [1, 2] });
+  tp.extra = [0, 1, 3]; tp.tinte(0x4c4866).torno([[1.24, 0], [1.24, 0.14], [1.08, 0.18], [1.02, 0.3], [0.7, 0.36], [0.46, 0.5], [0.34, 0.74], [0.32, 0.96], [0.44, 1.16], [0.7, 1.3], [0.78, 1.34], [0.78, 1.46], [0.66, 1.5], [0.2, 1.44]], 20, { cantos: [1, 2, 3, 10, 11, 12] }); tp.extra = [0, 1, 8]; tp.tinte(P.paja, 0.6); cincho(tp, 0.78, 0.33, 0.12, 0.06, 18); for (let k = 0; k < 4; k++) { const a = (k / 4) * Math.PI * 2, q = (r: number, y: number): V3 => v3(Math.sin(a) * r, y, Math.cos(a) * r); tp.tubo([q(0.98, 0.3), q(0.7, 0.56), q(0.46, 0.86), q(0.6, 1.14), q(0.86, 1.28)], [0.07, 0.065, 0.05, 0.05, 0.015], 7, { pasos: 4 }); }
   for (let k = 0; k < 3; k++) { const a = (k / 3) * Math.PI * 2; th.barra(v3(Math.sin(a) * 0.45, -0.4, Math.cos(a) * 0.45), v3(Math.sin(a) * 0.2, 0.7, Math.cos(a) * 0.2), 0.2, 0.07); } return { gd, gv, ga: ta.geometria(), gp: tp.geometria(), gh: th.geometria() };
 }
 /** Un riel con su forma: eslabones, canaleta de dos bordes o filo. Los pies van a la altura de la curva. */

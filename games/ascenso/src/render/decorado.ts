@@ -10,13 +10,14 @@ import { dist, mas, mezcla, v3, type V3 } from '../sim/vec.ts';
 import { geoTela, matHaz, matTela, tallarHaces } from './aire.ts';
 import { DE_REGION } from './materiales.ts';
 import { AIRE, P } from './paleta.ts';
-import { PIEZAS, type Pieza, type Sitio } from './piezas.ts';
+import { en, hoz, mt } from './forja.ts';
+import { PIEZAS, ojiva, type Pieza, type Sitio } from './piezas.ts';
 import { Talla } from './talla.ts';
 
 const GEO = new Map<Pieza, BufferGeometry>(), telas = new Map<Region, Material>(); let tela: BufferGeometry | null = null, haz: Material | null = null;
 /** Lo que se talla una vez y comparten todos los castillos lleva esta marca: no se suelta con la partida. */
 const comparte = (g: BufferGeometry): BufferGeometry => { g.userData.compartida = true; return g; };
-const geo = (p: Pieza, r: Region): BufferGeometry => { let g = GEO.get(p); if (!g) { const t = new Talla(); p.f(t, (k) => { t.extra = [-9999, -9998, k + DE_REGION[r]]; return t; }); GEO.set(p, (g = comparte(t.geometria()))); } return g; };
+const geo = (p: Pieza, r: Region): BufferGeometry => { let g = GEO.get(p); if (!g) { const t = new Talla(); t.bisel = 0.05; p.f(t, (k) => { t.extra = [-9999, -9998, k + DE_REGION[r]]; return t; }); GEO.set(p, (g = comparte(t.geometria()))); } return g; };
 
 /** Una cara interior de muro: normal hacia la sala, derecha, centro del largo sobre el plano y alturas. */
 interface Cara { n: V3; r: V3; c: V3; l: number; y0: number; y1: number }
@@ -59,7 +60,7 @@ class Decorado {
   }
 
   hacer(): void {
-    if (this.c.dato.exterior) this.afuera(); else { const alta = Math.max(...this.c.vols.map((v) => v.max.y)); let gigante = false, vuelta = this.az.entero(7); for (const k of this.caras()) { this.estructura(k, alta); if (this.total <= 22) gigante = this.vestir(k, vuelta, gigante); vuelta++; } this.techo(vuelta); }
+    if (this.c.dato.exterior) this.afuera(); else { const alta = Math.max(...this.c.vols.map((v) => v.max.y)); let gigante = false, vuelta = this.az.entero(7); for (const k of this.caras()) { this.estructura(k, alta); if (this.total <= 22) gigante = this.vestir(k, vuelta, gigante); vuelta++; } this.techo(vuelta); this.bajos(); }
     for (const [p, ms] of this.puestas) { const o = new InstancedMesh(geo(p, this.R), this.mat, ms.length); ms.forEach((m, i) => { o.setMatrixAt(i, m); }); o.castShadow = p.s !== 'muro'; o.receiveShadow = true; o.computeBoundingSphere(); this.gr.add(o); }
     if (this.telaM.length) { let m = telas.get(this.R); if (!m) telas.set(this.R, (m = matTela(this.R))); const o = new InstancedMesh((tela ??= comparte(geoTela())), m, this.telaM.length); this.telaM.forEach((x, i) => { o.setMatrixAt(i, x); }); o.computeBoundingSphere(); o.boundingSphere!.radius += 2; this.gr.add(o); }
   }
@@ -68,16 +69,27 @@ class Decorado {
     const l: Cara[] = []; for (const s of this.ss) { if (s.mat !== 'muro' || s.h.y < 2.2) continue; for (const v of this.c.vols) for (const k of ['x', 'z'] as const) { if (s.h[k] > 0.61) continue; const o = k === 'x' ? 'z' : 'x'; for (const [lado, sg] of [['min', 1], ['max', -1]] as const) if (s.h[o] >= 2 && Math.abs(s.b[lado][k] - v[lado][k]) < 0.05) { const n = k === 'x' ? v3(sg) : v3(0, 0, sg), p = v3(s.c.x, 0, s.c.z); p[k] = s.c[k] + sg * s.h[k]; l.push({ n, r: v3(n.z, 0, -n.x), c: p, l: s.h[o] * 2, y0: s.b.min.y, y1: s.b.max.y }); } } }
     return l.sort((a, b) => b.l * (b.y1 - b.y0) - a.l * (a.y1 - a.y0));
   }
-  /** Pilastras con ménsula, cornisa y friso. */
+  /** Medias columnas con basa y capitel, cornisa moldurada, friso y un arco apuntado por vano. Cada región las labra a su modo. */
   private estructura(k: Cara, alta: number): void {
-    const t = this.piedraDe(0.72), H = k.y1 - k.y0, n = Math.max(1, Math.round(k.l / 8.4)), ancho = k.l / n, ejes = [k.r, Y, k.n], arriba = k.y1 > alta - 2.5, en = (x: number, y: number, z: number): V3 => this.en(k, x, y, z);
-    const barra = (x: number, y: number, w: number, h: number, d: number): void => { if (this.limpio(this.bulto(k, x, y - h / 2, w, h, d))) t.caja(en(x, y, d / 2), ejes, v3(w / 2, h / 2, d / 2)); };
-    for (let i = 0; i <= n; i++) {
-      const x = -k.l / 2 + i * ancho + (i === 0 ? 0.5 : i === n ? -0.5 : 0), y = k.y1 - 2.5; if (!this.limpio(this.bulto(k, x, k.y0, 1.1, H, 0.3))) continue; t.caja(en(x, k.y0 + H / 2, 0.11), ejes, v3(0.46, H / 2, 0.11)); if (!arriba) continue;
-      t.caja(en(x, y - 0.2, 0.2), ejes, v3(0.6, 0.16, 0.2)); t.cuad(en(x - 0.6, y, 0.4), en(x + 0.6, y, 0.4), en(x + 0.6, k.y1 - 1, 1.3), en(x - 0.6, k.y1 - 1, 1.3)); // ménsula
-      for (const s of [-1, 1]) { const q = [en(x + s * 0.6, y, 0), en(x + s * 0.6, y, 0.4), en(x + s * 0.6, k.y1 - 1, 1.3), en(x + s * 0.6, k.y1 - 1, 0)]; if (s < 0) t.cuad(q[0], q[1], q[2], q[3]); else t.cuad(q[1], q[0], q[3], q[2]); }
-    }
-    for (let i = 0; i < n; i++) { const x = -k.l / 2 + (i + 0.5) * ancho; if (arriba) barra(x, k.y1 - 0.75, ancho, 0.5, 0.34); if (H > 13) barra(x, k.y0 + Math.min(H * 0.55, 11), ancho - 1, 0.3, 0.16); }
+    const t = this.piedraDe(0.8), H = k.y1 - k.y0, n = Math.max(1, Math.round(k.l / 8.4)), ancho = k.l / n, arriba = k.y1 > alta - 2.5, R = this.R, y0 = k.y0, y1 = k.y1, facetas = R === 'fragua' || R === 'filo', N = R === 'filo' ? 4 : R === 'fragua' ? 6 : 9;
+    const media = (x: number, perfil: [number, number][], a = 1, b = 0.72, z = 0, m = N): void => { t.anillos(perfil.map(([r, y]) => Array.from({ length: m + 1 }, (_, i) => { const g = -Math.PI / 2 + (i / m) * Math.PI; return v3(x + Math.sin(g) * r * a, y, z + Math.cos(g) * r * b); })), { abierto: true, suave: !facetas, cantos: true }); };
+    const moldura = (x0: number, x1: number, p: [number, number][]): void => { t.anillos([x0, x1].map((x) => p.map(([z, y]) => v3(x, y, z))), { abierto: true, suave: false, cantos: true }); };
+    en(t, this.marco(k.r, Y, k.n, v3(k.c.x, 0, k.c.z)), () => {
+      for (let i = 0; i <= n; i++) {
+        const x = -k.l / 2 + i * ancho + (i === 0 ? 0.55 : i === n ? -0.55 : 0); if (!this.limpio(this.bulto(k, x, y0, 1.1, H, 0.3))) continue; const cap = arriba ? y1 - 2.6 : y1 - 0.9;
+        media(x, [[0.62, y0], [0.62, y0 + 0.5], [0.54, y0 + 0.58], [0.6, y0 + 0.7], [0.56, y0 + 0.86], [0.42, y0 + 0.98]]); this.piedraDe(0.72);
+        if (R === 'viento') for (const s of [-1, 0, 1]) media(x + s * 0.27, [[s ? 0.15 : 0.22, y0 + 0.9], [s ? 0.14 : 0.2, cap]], 1, 1, s ? 0 : 0.06, 6); else media(x, [[0.43, y0 + 0.96], [0.42, y0 + H * 0.35], [0.36, cap]]);
+        this.piedraDe(0.95); for (let y = y0 + 5.2; y < cap - 2; y += 5.6) media(x, R === 'filo' ? [[0.4, y - 0.3], [0.56, y], [0.4, y + 0.3]] : [[0.42, y - 0.2], [0.5, y - 0.14], [0.52, y], [0.5, y + 0.14], [0.42, y + 0.2]]);
+        media(x, [[0.36, cap - 0.1], [0.46, cap], [0.4, cap + 0.12], [0.44, cap + 0.4], [0.62, cap + 0.74], [0.66, cap + 0.78], [0.66, cap + 0.94], [0.01, cap + 0.94]]); for (const s of [-1, 0, 1]) hoz(t, [[x + s * 0.3, cap + 0.12], [x + s * 0.36, cap + 0.45], [x + s * 0.5, cap + 0.72]], [0.2, 0.24, 0], 0.09, 0.06, 0.36 - Math.abs(s) * 0.12, 2); this.piedraDe(0.8);
+        if (arriba) en(t, mt(x, 0, 0, 0, -Math.PI / 2, 0), () => t.placa([[0, y1 - 1.66], [0.42, y1 - 1.66], [0.5, y1 - 1.5], [0.6, y1 - 1.1], [0.86, y1 - 0.78], [1.22, y1 - 0.62], [1.3, y1 - 0.5], [1.3, y1 - 0.3], [0, y1 - 0.3]], 0.62, 0.07)); // ménsula en curva
+      }
+      for (let i = 0; i < n; i++) {
+        const x = -k.l / 2 + (i + 0.5) * ancho, a = ancho / 2; this.piedraDe(0.85);
+        if (arriba && this.limpio(this.bulto(k, x, y1 - 1.1, ancho, 0.8, 0.4))) { moldura(x - a, x + a, [[0, y1 - 0.3], [0.5, y1 - 0.3], [0.5, y1 - 0.44], [0.42, y1 - 0.5], [0.34, y1 - 0.66], [0.2, y1 - 0.74], [0.2, y1 - 0.98], [0.1, y1 - 1.06], [0, y1 - 1.06]]); const d = Math.max(2, Math.round(ancho / 0.95)); for (let q = 0; q < d; q++) { const X = x - a + ((q + 0.5) / d) * ancho; if (R === 'filo') t.tri(v3(X - 0.26, y1 - 0.76, 0.24), v3(X, y1 - 1.3, 0.1), v3(X + 0.26, y1 - 0.76, 0.24)); else t.recta(X, y1 - 0.86, 0.26, 0.4, 0.2, 0.14); } }
+        const yf = y0 + Math.min(H * 0.55, 11); if (H > 13 && this.limpio(this.bulto(k, x, yf - 0.3, ancho - 1, 0.6, 0.2))) moldura(x - a + 0.4, x + a - 0.4, [[0, yf + 0.2], [0.16, yf + 0.16], [0.2, yf + 0.06], [0.1, yf - 0.02], [0.13, yf - 0.16], [0, yf - 0.26]]);
+        const w = a - 0.75, h = Math.min(w * 1.15, 3.6), ya = H > 13 ? yf - h - 0.7 : y1 - (arriba ? 2 : 1) - h; if (w > 1.6 && w < 4.4 && ya > y0 + 3 && this.limpio(this.bulto(k, x, ya, w * 2, h, 0.25))) { this.piedraDe(1); ojiva(t, x, ya, 0.04, w, h, 0.17, 0.17); this.piedraDe(0.7); ojiva(t, x, ya, 0.02, w - 0.36, h - 0.46, 0.08, 0.13); this.piedraDe(0.95); for (const s of [-1, 1]) t.prisma(x + s * (w - 0.08), ya - 0.42, 0.12, 0.26, 0.2, 0.66, 0.38, 0.42); this.metal(P.paja, 0.5); en(t, mt(x, ya + h, 0.22), () => t.placa([[0, -0.46], [0.3, 0], [0, 0.5], [-0.3, 0]], 0.16, 0.1)); }
+      }
+    });
   }
   /** Un vano, un objeto al pie; si queda muro arriba, otro más liviano. Una sola pieza gigante por sala. */
   private vestir(k: Cara, vuelta: number, gigante: boolean): boolean {
@@ -104,7 +116,11 @@ class Decorado {
       const z = l >= w, L = (z ? l : w) * 0.62, an = (z ? w : l) * 0.5, m = Math.min(3, Math.max(1, Math.round(L / 13))), hs = Array.from({ length: m }, (_, i) => { const f = -L / 2 + ((i + 0.5) * L) / m, g = (L / m) * 0.6; return { p: v3((v.min.x + v.max.x) / 2 + (z ? 0 : f), v.max.y - 1.7, (v.min.z + v.max.z) / 2 + (z ? f : 0)), ax: z ? an : g, az: z ? g : an, alto: Math.min(34, v.max.y - v.min.y - 1) }; });
       const o = new Mesh(tallarHaces(hs), (haz ??= matHaz())); o.renderOrder = 6; this.gr.add(o); return;
     }
-    for (const u of this.c.vols) { const t = this.piedraDe(0.5), lz = u.max.z - u.min.z, lx = u.max.x - u.min.x, z = lz >= lx, L = z ? lz : lx, m = Math.floor(L / 7); for (let i = 1; i < m; i++) { const f = (i / m) * L, b: Caja3 = z ? { min: v3(u.min.x + 1, u.max.y - 1.6, u.min.z + f - 0.4), max: v3(u.max.x - 1, u.max.y - 1, u.min.z + f + 0.4) } : { min: v3(u.min.x + f - 0.4, u.max.y - 1.6, u.min.z + 1), max: v3(u.min.x + f + 0.4, u.max.y - 1, u.max.z - 1) }; if (this.choca(b, 0.3, false)) continue; const o = mezcla(b.min, b.max, 0.5); t.recta(o.x, o.y, o.z, b.max.x - b.min.x, 0.6, b.max.z - b.min.z); } }
+    for (const u of this.c.vols) { const t = this.piedraDe(0.5), lz = u.max.z - u.min.z, lx = u.max.x - u.min.x, z = lz >= lx, L = z ? lz : lx, m = Math.floor(L / 7); for (let i = 1; i < m; i++) { const f = (i / m) * L, b: Caja3 = z ? { min: v3(u.min.x + 1, u.max.y - 1.6, u.min.z + f - 0.4), max: v3(u.max.x - 1, u.max.y - 1, u.min.z + f + 0.4) } : { min: v3(u.min.x + f - 0.4, u.max.y - 1.6, u.min.z + 1), max: v3(u.min.x + f + 0.4, u.max.y - 1, u.max.z - 1) }; if (this.choca(b, 0.3, false)) continue; const o = mezcla(b.min, b.max, 0.5); t.bisel = 0.14; t.recta(o.x, o.y, o.z, b.max.x - b.min.x, 0.6, b.max.z - b.min.z); t.bisel = 0; for (const s of [-1, 0, 1]) { const p = v3(o.x + (z ? (s * lx) / 3.2 : 0), b.min.y + 0.06, o.z + (z ? 0 : (s * lz) / 3.2)); t.torno([[0.02, -0.5], [0.2, -0.3], [0.42, -0.16], [0.5, 0], [0.5, 0.12]], 8, { suave: false, cantos: true, tapas: false }, p.x, p.y, p.z); } } }
+  }
+  /** Las losas y pasarelas que vuelan llevan por debajo su bastidor de vigas, y remaches en el canto. */
+  private bajos(): void {
+    for (const s of this.ss) { if ((s.mat !== 'piso' && s.mat !== 'pieza') || !s.llano || s.h.y > 0.6 || s.h.x * s.h.z < 1.2 || s.h.x * s.h.z > 90) continue; const b = s.b, y = b.min.y - 0.17, ax = s.h.x * 0.88, az = s.h.z * 0.88; if (this.choca(caja(v3(s.c.x, y - 0.05, s.c.z), ax, 0.1, az), 0.1)) continue; const t = this.metal(0x34374c), z = az > ax, L = z ? az : ax, n = Math.max(2, Math.round(L / 1.7)); t.bisel = 0.05; for (const q of [-1, 1]) if (z) t.recta(s.c.x + q * ax, y, s.c.z, 0.22, 0.34, az * 2); else t.recta(s.c.x, y, s.c.z + q * az, ax * 2, 0.34, 0.22); for (let i = 0; i <= n; i++) { const f = -L + (i / n) * 2 * L; if (z) t.recta(s.c.x, y + 0.03, s.c.z + f, ax * 2, 0.24, 0.18); else t.recta(s.c.x + f, y + 0.03, s.c.z, 0.18, 0.24, az * 2); } t.bisel = 0; }
   }
   /** Ménsulas bajo cada losa y mástiles con estandarte por fuera de las esquinas, donde nadie pisa. */
   private afuera(): void {
