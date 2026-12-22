@@ -1,0 +1,140 @@
+// El castillo visible: una malla por tramo, la fachada que lo vuelve castillo-árbol desde afuera, y todo lo que se mueve
+// (prensas, cuchillas, losas, barras de encierro, corrientes, discos y anclas).
+import { Group, Matrix4, Mesh, Object3D, PlaneGeometry, Quaternion, Vector3, type BufferGeometry, type Material } from 'three';
+import { aConector, seTocan, type Peligro } from '../sim/castillo.ts';
+import type { Caja3 } from '../sim/obra.ts';
+import type { Partida } from '../sim/partida.ts';
+import { cruz, dist, mas, mezcla, por, resta, v3, type V3 } from '../sim/vec.ts';
+import { Azar } from '../sim/azar.ts';
+import { U, matCastillo, matFundido, matLuz, matViento } from './materiales.ts';
+import { AIRE, P } from './paleta.ts';
+import { Talla } from './talla.ts';
+
+const ID_MAT: Record<string, number> = { muro: 0, piso: 1, pieza: 2, viga: 3, correr: 4 };
+interface Movil { p: Peligro; o: Object3D; marca?: Mesh; tramo: number; cae: number }
+export interface Foco { p: V3; h: number; k: number }
+
+export class Castillo3D {
+  raiz = new Group(); focos: Foco[] = []; private moviles: Movil[] = []; private discos: { o: Object3D; id: number }[] = []; private anclas: { o: Object3D; p: V3 }[] = []; private puertas: { o: Object3D; on: boolean; t: number; i: number }[] = [];
+  private mat = matCastillo(); private fundido = matFundido(); private luces = new Map<string, Material>(); private porTramo: Group[] = []; private q = new Quaternion(); private mt = new Matrix4();
+  private altar: Object3D | null = null; altarP: V3 | null = null; private g: Partida;
+
+  constructor(g: Partida) {
+    this.g = g; const k = g.castillo;
+    for (const c of k.tramos) { const gr = new Group(); this.porTramo.push(gr); this.raiz.add(gr); }
+    for (const c of k.tramos) {
+      const t = new Talla(), A = AIRE[c.region], ys = [...c.dato.entradas, ...c.dato.salidas].map((e) => aConector(c, e).p.y), lo = Math.min(...ys), hi = Math.max(...ys), max = Math.max(...c.vols.map((v) => v.max.y));
+      const y0 = lo + (c.dato.exterior ? -7 : 3.4), y1 = c.dato.exterior ? hi + 14 : Math.max(max - 2, y0 + 5);
+      for (const s of g.mundo.solidos) {
+        const id = ID_MAT[s.mat]; if (s.tramo !== c.i || id === undefined) continue; t.extra = [y0, y1, id];
+        t.tinte(s.mat === 'muro' ? A.piedra : s.mat === 'piso' ? A.piso : s.mat === 'pieza' ? 0x343248 : s.mat === 'viga' ? 0x24243a : 0xffffff);
+        if (s.casco) t.casco(s.casco); else t.caja(s.c, s.ejes, s.h);
+      }
+      this.fachada(c.i, t, [y0, y1]); this.cadenas(c.i, t); this.umbrales(c.i, t);
+      const m = new Mesh(t.geometria(), this.mat); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; this.porTramo[c.i].add(m);
+    }
+    this.peligros(); this.sueltos(); this.tronco();
+  }
+  private luz(h: number, k = 1.4): Material { const c = `${h}-${k}`; let m = this.luces.get(c); if (!m) { m = matLuz(h, k); this.luces.set(c, m); } return m; }
+  private libre(b: Caja3, propio = -1): boolean { return this.g.castillo.tramos.every((c) => c.i === propio || c.vols.every((v) => !seTocan(b, v, -0.2))); }
+
+  /** Contrafuertes, almenas, agujas y raíces colgantes: solo donde no tapan ningún recorrido. */
+  private fachada(i: number, t: Talla, yy: [number, number]): void {
+    const c = this.g.castillo.tramos[i], az = new Azar(this.g.semilla * 131 + i), A = AIRE[c.region]; if (c.dato.exterior) return;
+    const v = c.vols[0], cx = (v.min.x + v.max.x) / 2, cz = (v.min.z + v.max.z) / 2, w = v.max.x - v.min.x, l = v.max.z - v.min.z, alto = v.max.y - v.min.y; t.extra = [yy[0], yy[1], 2]; t.tinte(A.piedra, 0.62);
+    const pon = (x: number, y: number, z: number, bx: number, bz: number, tx: number, tz: number, h: number, dx = 0, dz = 0, pre: () => void = () => {}): boolean => {
+      const mx = Math.max(bx, tx + Math.abs(dx) * 2) / 2, mz = Math.max(bz, tz + Math.abs(dz) * 2) / 2, b = { min: v3(x - mx, y, z - mz), max: v3(x + mx, y + h, z + mz) }; if (!this.libre(b, i)) return false;
+      if (seTocan(b, v, 0.02)) return false; pre(); t.prisma(x, y, z, bx, bz, tx, tz, h, dx, dz); return true;
+    };
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const x = cx + sx * (w / 2 + 1.3), z = cz + sz * (l / 2 - 2.6); pon(x, v.min.y - 9, z, 0.6, 1, 2.5, 5, 9) && pon(x, v.min.y, z, 2.5, 5, 1.7, 3.6, alto + 3) && pon(x, v.max.y + 3, z, 1.7, 3.6, 0.15, 0.15, 7); }
+    if (alto > 10) for (const s of [-1, 1]) for (let z = v.min.z + 11; z < v.max.z - 9; z += 11) pon(cx + s * (w / 2 + 0.7), v.min.y + 1, z, 1.4, 2.4, 1.2, 1.6, alto - 3);
+    t.extra = [yy[0], yy[1], 0]; t.tinte(A.piedra, 0.85);
+    if (this.libre({ min: v3(v.min.x, v.max.y, v.min.z), max: v3(v.max.x, v.max.y + 2.4, v.max.z) }, i)) { // almenas en filo
+      for (let x = v.min.x + 1.5; x < v.max.x - 1; x += 4.6) for (const z of [v.min.z + 0.5, v.max.z - 0.5]) t.prisma(x, v.max.y, z, 2.4, 1, 1.5, 0.35, 2.2);
+      for (let z = v.min.z + 4; z < v.max.z - 3; z += 4.6) for (const x of [v.min.x + 0.5, v.max.x - 0.5]) t.prisma(x, v.max.y, z, 1, 2.4, 0.35, 1.5, 2.2);
+    }
+    const g = Math.min(w, l) * 0.16; for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) if (az.sig() < 0.6 && w > 14) { const h = az.entre(12, 30), x = cx + sx * (w / 2 - g * 0.7), z = cz + sz * (l / 2 - g * 0.7); t.tinte(A.piedra, 0.8); if (pon(x, v.max.y, z, g, g, g * 0.86, g * 0.86, h * 0.4)) { t.tinte(0x24243a); pon(x, v.max.y + h * 0.4, z, g * 1.15, g * 1.15, 0.1, 0.1, h); } }
+    t.tinte(A.piedra, 0.5); t.extra = [yy[0], yy[1], 2]; for (const h of [34, 20, 9]) if (pon(cx, v.min.y - h, cz, w * 0.12, l * 0.12, w * 0.92, l * 0.92, h)) break;
+  }
+  /** El pilar y las ramas de piedra que unen cada sala con él. */
+  private tronco(): void {
+    const t = new Talla(), g = this.g, tr = g.castillo.tramos; t.extra = [-60, 160, 2]; t.tinte(0x3a354e); const y = Math.min(...tr.map((c) => Math.min(...c.vols.map((v) => v.min.y))));
+    t.prisma(0, y - 230, 0, 150, 150, 44, 44, 190).prisma(0, y - 40, 0, 44, 44, 30, 30, 34);
+    const choca = (a: V3, b: V3, r: number, propio: number): boolean => { const l = dist(a, b), n = Math.ceil(l / 5); for (let k = 0; k <= n; k++) { const p = mezcla(a, b, k / n); if (!this.libre({ min: v3(p.x - r, p.y - r, p.z - r), max: v3(p.x + r, p.y + r, p.z + r) }, propio)) return true; } return false; };
+    for (const c of tr) if (c.i % 2 === 0) { const v = c.vols[0], a = v3((v.min.x + v.max.x) / 2, v.min.y - 4, (v.min.z + v.max.z) / 2); for (const q of [0.35, 0.6, 0.85]) { const r = Math.hypot(a.x, a.z), b = v3(a.x * (1 - q), Math.max(y - 30, a.y - r * q * 1.05 - 14), a.z * (1 - q)); if (!choca(a, b, 3.4, c.i)) { t.barra(b, a, 5.4, 6.4); const d = v3(b.x * 0.5, b.y - 40, b.z * 0.5); if (!choca(b, d, 4, -1)) t.barra(d, b, 8, 9); break; } } }
+    const m = new Mesh(t.geometria(), this.mat); m.matrixAutoUpdate = false; this.raiz.add(m);
+  }
+  private cadenas(i: number, t: Talla): void {
+    t.extra = [0, 1, 3]; t.tinte(0x2a2b3c);
+    for (const { a, tramo } of this.g.lev.adornos) if (tramo === i && a.t === 'cadena') for (let y = 0; y < a.e.y; y += 0.95) { const k = Math.round(y / 0.95) % 2; t.recta(a.p.x, a.p.y + y + 0.5, a.p.z, k ? 0.42 : 0.13, 1.05, k ? 0.13 : 0.42); }
+  }
+  /** Marcos de hierro en cada puerta, con chevrones hacia la marcha o el icono de la rama. */
+  private umbrales(i: number, t: Talla): void {
+    const c = this.g.castillo.tramos[i], sig = this.g.castillo.pasos[c.paso + 1] ?? [];
+    c.dato.salidas.forEach((s, n) => {
+      const k = aConector(c, s), a = (k.q * Math.PI) / 2, f = v3(Math.sin(a), 0, Math.cos(a)), r = v3(Math.cos(a), 0, -Math.sin(a)), Y = v3(0, 1, 0), en = (x: number, y: number, z: number): V3 => mas(mas(mas(k.p, r, x), Y, y), f, z); if (c.id === 'cima') return; t.extra = [0, 1, 3]; t.tinte(0x1a1b28);
+      for (const x of [-1, 1]) t.caja(en(x * 3.35, 2.9, -0.7), [r, Y, f], v3(0.4, 2.9, 0.8)); t.caja(en(0, 5.85, -0.7), [r, Y, f], v3(3.8, 0.4, 0.8));
+      const dest = sig[sig.length > 1 ? n : 0], premio = dest !== undefined && sig.length > 1 ? this.g.castillo.tramos[dest].dato.premio : undefined, gl = new Talla();
+      if (premio) { const o = en(0, 7.6, -1.6), h = premio === 'tiempo' ? P.tiempo : premio === 'vida' ? P.vida : P.impulsoF; glifo(gl, premio, o, r, f); const m = new Mesh(gl.geometria(), this.luz(h, 1.5)); this.porTramo[i].add(m); this.focos.push({ p: mas(o, f, -2), h, k: 60 }); }
+      else { for (const y of [0, 0.75, 1.5]) for (const x of [-1, 1]) gl.barra(en(x * 0.95, 6.75 + y, -1.55), en(0, 7.3 + y, -1.55), 0.16, 0.2); this.porTramo[i].add(new Mesh(gl.geometria(), this.luz(P.salida, 1.7))); }
+    });
+  }
+  private peligros(): void {
+    for (const p of this.g.lev.peligros) {
+      const gr = this.porTramo[p.tramo];
+      if (p.t === 'fundido') { const b = p.caja, g = new PlaneGeometry(b.max.x - b.min.x, b.max.z - b.min.z); g.rotateX(-Math.PI / 2); const m = new Mesh(g, this.fundido); m.position.set((b.min.x + b.max.x) / 2, b.max.y - 0.02, (b.min.z + b.max.z) / 2); gr.add(m); this.focos.push({ p: v3(m.position.x, b.max.y + 3.5, m.position.z), h: P.peligro, k: Math.min(900, 120 + (b.max.x - b.min.x) * (b.max.z - b.min.z) * 1.4) }); }
+      else if (p.t === 'viento') gr.add(this.corriente(p));
+      else if (p.t === 'prensa') {
+        const o = new Group(), t = new Talla(); t.extra = [0, 1, 3]; t.tinte(0x2b2a3b).recta(0, 0, 0, p.h.x * 2, p.h.y * 2, p.h.z * 2).tinte(0x191a26).recta(0, p.h.y + 0.25, 0, p.h.x * 1.5, 0.5, p.h.z * 1.5).recta(0, p.h.y + 8, 0, Math.min(1.4, p.h.x * 0.5), 16, Math.min(1.4, p.h.z * 0.5));
+        const m = new Mesh(t.geometria(), this.mat); m.castShadow = m.receiveShadow = true; const d = new Talla().recta(0, -p.h.y + 0.12, 0, p.h.x * 2 + 0.08, 0.24, p.h.z * 2 + 0.08); o.add(m, new Mesh(d.geometria(), this.luz(P.peligro, 1.2))); o.position.set(p.c.x, p.c.y + p.y, p.c.z); gr.add(o);
+        const mk = new Talla(), y = p.c.y - p.h.y + 0.03; for (const s of [-1, 1]) { mk.recta(p.c.x + s * (p.h.x - 0.1), y, p.c.z, 0.16, 0.06, p.h.z * 2); mk.recta(p.c.x, y, p.c.z + s * (p.h.z - 0.1), p.h.x * 2, 0.06, 0.16); mk.barra(v3(p.c.x - p.h.x * 0.6, y, p.c.z + s * p.h.z * 0.6), v3(p.c.x + p.h.x * 0.6, y, p.c.z - s * p.h.z * 0.6), 0.14, 0.05); }
+        const marca = new Mesh(mk.geometria(), matLuz(P.peligro, 1.2)); gr.add(marca); this.moviles.push({ p, o, marca, tramo: p.tramo, cae: 0 });
+      } else if (p.t === 'cuchilla') {
+        const o = new Group(), t = new Talla(); t.extra = [0, 1, 3]; const L = p.largo, w = 1.3; t.tinte(0x9aa0b4); // hoja: lomo grueso y dos filos
+        for (const s of [-1, 1]) { t.cuad(v3(0, 0.14, 0.8), v3(0, 0.1, L), v3(s * w * 0.5, 0, L - 1.6), v3(s * w * 0.6, 0, 0.8)); t.cuad(v3(0, -0.14, 0.8), v3(s * w * 0.6, 0, 0.8), v3(s * w * 0.5, 0, L - 1.6), v3(0, -0.1, L)); t.cuad(v3(0, 0.14, 0.8), v3(s * w * 0.6, 0, 0.8), v3(s * w * 0.5, 0, L - 1.6), v3(0, 0.1, L)); t.cuad(v3(0, -0.14, 0.8), v3(0, -0.1, L), v3(s * w * 0.5, 0, L - 1.6), v3(s * w * 0.6, 0, 0.8)); }
+        t.tinte(0x1a1b28).recta(0, 0, 0, 1.4, 1.1, 1.4); const m = new Mesh(t.geometria(), this.mat); m.castShadow = true; const f = new Talla(); for (const s of [-1, 1]) f.barra(v3(s * w * 0.6, 0, 0.8), v3(s * w * 0.5, 0, L - 1.6), 0.09); f.barra(v3(w * 0.5, 0, L - 1.6), v3(0, 0, L), 0.09).barra(v3(-w * 0.5, 0, L - 1.6), v3(0, 0, L), 0.09); o.add(m, new Mesh(f.geometria(), this.luz(P.peligro, 1.5))); o.position.set(p.c.x, p.c.y, p.c.z); gr.add(o); this.moviles.push({ p, o, tramo: p.tramo, cae: 0 });
+      } else if (p.t === 'fragil') {
+        const t = new Talla(); t.extra = [0, 1, 3]; const n = 3; for (let x = 0; x < n; x++) for (let z = 0; z < n; z++) { t.tinte((x + z) % 2 ? 0x8a7a5c : 0x9c8a66); t.recta((x - 1) * (p.h.x * 2) / n, -0.02 * ((x * z) % 2), (z - 1) * (p.h.z * 2) / n, (p.h.x * 2) / n - 0.08, p.h.y * 2, (p.h.z * 2) / n - 0.08); }
+        const m = new Mesh(t.geometria(), this.mat); m.position.set(p.c.x, p.c.y, p.c.z); m.castShadow = m.receiveShadow = true; gr.add(m); this.moviles.push({ p, o: m, tramo: p.tramo, cae: 0 });
+      }
+    }
+    for (const [i, w] of this.g.lev.puertas.entries()) { const t = new Talla(), a = (w.q * Math.PI) / 2; for (let x = -2.6; x <= 2.7; x += 0.86) t.recta(x, 2.75, 0, 0.3, 5.5, 0.3); t.recta(0, 1.2, 0, 6, 0.22, 0.2).recta(0, 4, 0, 6, 0.22, 0.2); const m = new Mesh(t.geometria(), this.luz(P.encierro, 1.5)); m.rotation.y = a; m.position.set(w.solido.c.x, w.p.y, w.solido.c.z); m.visible = false; this.porTramo[w.tramo].add(m); this.puertas.push({ o: m, on: false, t: 1, i }); }
+  }
+  private corriente(p: Extract<Peligro, { t: 'viento' }>): Group {
+    const b = p.caja, s = resta(b.max, b.min), c = por(mas(b.min, b.max, 1), 0.5), d = p.vel < 0 ? por(p.dir, 1) : p.dir, L = Math.abs(d.x) * s.x + Math.abs(d.y) * s.y + Math.abs(d.z) * s.z, o = new Group();
+    const ls = d.y > 0.5 ? [v3(1), v3(0, 0, 1)] : Math.abs(d.z) > 0.5 ? [v3(1), v3(0, 1, 0)] : [v3(0, 0, 1), v3(0, 1, 0)];
+    ls.forEach((e, n) => { const w = Math.abs(e.x) * s.x + Math.abs(e.y) * s.y + Math.abs(e.z) * s.z, otro = ls[1 - n], ow = Math.abs(otro.x) * s.x + Math.abs(otro.y) * s.y + Math.abs(otro.z) * s.z, m = matViento(); m.uniforms.uTam.value.set(w, L, 1); m.uniforms.uVel.value = Math.max(6, Math.abs(p.vel)) * 1.2; for (const k of [-0.42, 0, 0.42]) { const q = new Mesh(new PlaneGeometry(w, L), m); const z = cruz(e, d); this.mt.makeBasis(new Vector3(e.x, e.y, e.z), new Vector3(d.x, d.y, d.z), new Vector3(z.x, z.y, z.z)); q.quaternion.setFromRotationMatrix(this.mt); const pp = mas(c, otro, k * ow); q.position.set(pp.x, pp.y, pp.z); q.renderOrder = 2; o.add(q); } }); return o;
+  }
+  private sueltos(): void {
+    const td = new Talla().disco(0, 0, 0, 0.62, 0.16, 24, 0.13), tv = new Talla().prisma(0, 0, 0, 0.7, 0.7, 0.02, 0.02, 0.75).prisma(0, -0.75, 0, 0.02, 0.02, 0.7, 0.7, 0.75), gd = td.geometria(), gv = tv.geometria(); gd.rotateX(Math.PI / 2);
+    for (const d of this.g.lev.discos) { const m = new Mesh(d.t === 'tiempo' ? gd : gv, this.luz(d.t === 'tiempo' ? P.tiempo : P.vida, 1.3)); m.position.set(d.p.x, d.p.y, d.p.z); this.porTramo[d.tramo].add(m); this.discos.push({ o: m, id: d.id }); }
+    const ta = new Talla(); for (let k = 0; k < 8; k++) if (k !== 4 && k !== 3) { const a = (k / 8) * Math.PI * 2, b = ((k + 1) / 8) * Math.PI * 2; ta.barra(v3(Math.sin(a) * 0.72, Math.cos(a) * 0.72, 0), v3(Math.sin(b) * 0.72, Math.cos(b) * 0.72, 0), 0.17); } ta.barra(v3(0, 0.7, 0), v3(0, 1.9, 0), 0.12); const ga = ta.geometria();
+    for (const a of this.g.lev.anclas) { const m = new Mesh(ga, this.luz(P.gancho, 1.25)); m.position.set(a.p.x, a.p.y, a.p.z); this.porTramo[a.tramo].add(m); this.anclas.push({ o: m, p: a.p }); }
+    for (const { a, tramo } of this.g.lev.adornos) {
+      const t = new Talla(); if (a.t === 'brasa') { t.recta(a.p.x, a.p.y, a.p.z, a.e.x, a.e.y, a.e.z); this.porTramo[tramo].add(new Mesh(t.geometria(), this.fundido)); this.focos.push({ p: mas(a.p, v3(0, 1, 0), 1.5), h: P.peligro, k: 260 }); }
+      else if (a.t === 'ventana') { t.recta(a.p.x, a.p.y, a.p.z, a.e.x, a.e.y, a.e.z); this.porTramo[tramo].add(new Mesh(t.geometria(), this.luz(P.solCima, 1.6))); this.focos.push({ p: a.p, h: P.solCima, k: 60 }); }
+      else if (a.t === 'altar') { t.prisma(0, 0, 0, 1.5, 0.5, 1.2, 0.36, 6.4).prisma(0, 6.4, 0, 1.2, 0.36, 0.05, 0.05, 1.6); const gr = new Group(), f = new Talla().recta(0, 3.6, 0, 0.16, 5.6, 0.62).disco(0, 0.05, 0, 3.2, 0.1, 40, 0.12); gr.add(new Mesh(t.geometria(), this.mat), new Mesh(f.geometria(), this.luz(P.hilo, 2))); gr.position.set(a.p.x, a.p.y, a.p.z); gr.rotation.y = a.yaw ?? 0; this.porTramo[tramo].add(gr); this.altar = gr; this.altarP = a.p; this.focos.push({ p: mas(a.p, v3(0, 1, 0), 4), h: P.hilo, k: 500 }); }
+    }
+  }
+  /** Lleva a la vista el estado de la simulación. */
+  actualizar(dt: number, ojo: V3): void {
+    const g = this.g, paso = g.castillo.tramos[g.tramo].paso;
+    for (const m of this.moviles) {
+      const p = m.p; if (Math.abs(g.castillo.tramos[m.tramo].paso - paso) > 1) continue;
+      if (p.t === 'prensa') { m.o.position.y = p.c.y + p.y + (p.avisa > 0.4 && !p.baja ? Math.sin(g.t * 70) * 0.03 : 0); (m.marca!.material as any).uniforms.uC.value.set(P.peligro).multiplyScalar(0.25 + 2.2 * p.avisa); }
+      else if (p.t === 'cuchilla') { const z = por(resta(p.punta, p.c), 1 / p.largo), n = cruz(p.u, p.w), x = cruz(n, z); this.mt.makeBasis(new Vector3(x.x, x.y, x.z), new Vector3(n.x, n.y, n.z), new Vector3(z.x, z.y, z.z)); m.o.quaternion.setFromRotationMatrix(this.mt); }
+      else if (p.t === 'fragil') { if (p.rota > 0) { m.cae += dt; m.o.position.y = p.c.y - 11 * m.cae * m.cae; m.o.rotation.z = m.cae * 0.5; m.o.visible = m.cae < 1.6; } else { m.cae = 0; m.o.visible = true; m.o.rotation.z = 0; const s = p.pisada > 0 ? 0.05 : 0; m.o.position.set(p.c.x + Math.sin(g.t * 90) * s, p.c.y - p.pisada * 0.2, p.c.z + Math.cos(g.t * 77) * s); } }
+    }
+    for (const w of this.puertas) { const on = g.lev.puertas[w.i].solido.on; if (on !== w.on) { w.on = on; w.t = 0; } w.t = Math.min(1, w.t + dt / (on ? 0.18 : 0.35)); w.o.visible = on || w.t < 1; w.o.position.y = g.lev.puertas[w.i].p.y + (on ? (1 - w.t * w.t) * 6 : w.t * 6); }
+    for (const d of this.discos) { const v = g.lev.discos[d.id]; d.o.visible = !v.tomado; d.o.rotation.y = v.t === 'tiempo' ? Math.floor(U.uT.value * 4) * 0.4 + Math.min(1, (U.uT.value * 4) % 1 * 4) * 0.4 : U.uT.value * 1.6; d.o.position.y = v.p.y + Math.sin(U.uT.value * 2 + d.id) * 0.12; }
+    for (const a of this.anclas) a.o.rotation.y = Math.atan2(ojo.x - a.p.x, ojo.z - a.p.z); if (this.altar) this.altar.children[1].position.y = Math.sin(U.uT.value * 1.4) * 0.1;
+  }
+  liberar(): void { this.raiz.traverse((o) => { const m = o as Mesh; if (m.isMesh) (m.geometry as BufferGeometry).dispose(); }); }
+}
+/** Iconos de recompensa de cada rama: disco dentado (tiempo), gota (vida) y hoja (filo). */
+function glifo(t: Talla, k: string, o: V3, r: V3, f: V3): void {
+  const Y = v3(0, 1, 0), en = (x: number, y: number): V3 => mas(mas(o, r, x), Y, y); t.extra = [0, 1, 3];
+  if (k === 'tiempo') { for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2, b = ((i + 1) / 12) * Math.PI * 2; t.barra(en(Math.sin(a), Math.cos(a)), en(Math.sin(b), Math.cos(b)), 0.2); if (i % 2) t.barra(en(Math.sin(a), Math.cos(a)), en(Math.sin(a) * 1.35, Math.cos(a) * 1.35), 0.16); } t.barra(en(0, 0), en(0, 0.7), 0.16).barra(en(0, 0), en(0.5, 0), 0.16); }
+  else if (k === 'vida') { const p = [en(0, 1.35), en(0.85, -0.2), en(0, -1.05), en(-0.85, -0.2)]; p.forEach((a, i) => t.barra(a, p[(i + 1) % 4], 0.22)); t.barra(en(0, 0.5), en(0, -0.6), 0.2).barra(en(-0.42, -0.05), en(0.42, -0.05), 0.2); }
+  else { t.barra(en(-1, -1), en(1.1, 1.2), 0.32, 0.12).barra(en(-0.9, -0.35), en(-0.35, -0.95), 0.2); }
+}

@@ -1,0 +1,76 @@
+// HUD: la hoja vista de canto. Trazos finos, casi sin palabras. Solo lee la partida y sus sucesos.
+import { Artillera, Cazador, Pendulo, type ClaseId } from '../sim/clases.ts';
+import { LETRAS } from '../sim/estilo.ts';
+import { N } from '../sim/numeros.ts';
+import type { Partida, Sucedido } from '../sim/partida.ts';
+import { fraccion } from '../render/escena.ts';
+import { P, css } from '../render/paleta.ts';
+import { icono } from './iconos.ts';
+import { dibujarMapa, nombreRegion } from './mapa.ts';
+
+export const HABILIDADES: Record<ClaseId, [string, string][]> = {
+  cazador: [['katana', 'M1'], ['desvio', 'M2'], ['dash', 'Q'], ['gancho', 'E'], ['tajo', 'F']], artillera: [['cohete', 'M1'], ['escopeta', 'M2'], ['impulso', 'Q'], ['planeo', '⎵'], ['salva', 'F']], pendulo: [['disco', 'M1'], ['lance', 'M2'], ['impulso', 'Q'], ['clava', 'E'], ['caza', 'F']],
+};
+const DE_TIPO: Record<string, string> = { corte: 'katana', remate: 'katana', embiste: 'dash', tajo: 'tajo', explosion: 'cohete', escopeta: 'escopeta', disco: 'disco', lance: 'lance', caza: 'caza', parry: 'parry', devuelta: 'desvio', bola: 'desvio', onda: 'altura', peligro: 'sol' };
+const $ = <T extends HTMLElement = HTMLElement>(s: string): T => document.querySelector(s) as T;
+export class Hud {
+  private raiz = $('#hud'); private hoja = $<HTMLCanvasElement>('#hoja'); private mira = $<HTMLCanvasElement>('#mira'); private cifra = $('#cifra'); private deltas = $('#deltas'); private vida = $('#vida'); private tajo = $('#tajo'); private letra = $('#letra'); private barraE = $('#barra-e'); private lista = $('#lista'); private avisos = $('#avisos'); private habs = $('#habs'); private olas = $('#olas'); private mapa = $<HTMLCanvasElement>('#mapa');
+  private tictac = 0; private gana = 0; private marca = 0; private mata = 0; private golpes: { a: number; t: number }[] = []; private verMapa = false;
+  empezar(g: Partida): void { this.habs.innerHTML = HABILIDADES[g.clase.id].map(([i, t]) => `<div class="hab"><i></i>${icono(i)}<kbd>${t}</kbd></div>`).join(''); this.vida.innerHTML = '<b></b>'.repeat(5); this.lista.innerHTML = this.avisos.innerHTML = this.olas.innerHTML = ''; this.golpes = []; this.mostrar(true); this.cartel(nombreRegion[g.castillo.tramos[0].region]); }
+  mostrar(si: boolean): void { this.raiz.hidden = !si; if (!si) this.mapaVer(false); }
+  mapaVer(si: boolean): void { this.verMapa = si; this.mapa.hidden = !si; }
+  private flota(donde: HTMLElement, html: string, cls: string, ms: number): void { const e = document.createElement('div'); e.className = cls; e.innerHTML = html; donde.append(e); setTimeout(() => { e.remove(); }, ms); while (donde.children.length > 5) donde.firstElementChild!.remove(); }
+  private repite(e: HTMLElement, cls: string): void { e.classList.remove(cls); void e.offsetWidth; e.classList.add(cls); }
+  cartel(t: string): void { this.flota(this.avisos, t, 'region', 2600); }
+  suceso(s: Sucedido, g: Partida): void {
+    const d = s.d;
+    switch (s.t) {
+      case 'tiempo': if (d.s >= 0.5) { this.gana = 1; this.flota(this.deltas, `+${d.s.toFixed(1)}`, 'mas', 900); } break;
+      case 'caida': this.flota(this.deltas, `−${N.reloj.caida}`, 'menos', 900); break;
+      case 'golpe': this.marca = 1; break;
+      case 'muerte': this.marca = 1; this.mata = 1; break;
+      case 'region': this.cartel(nombreRegion[d.region as keyof typeof nombreRegion]); break;
+      case 'herido': if (d.desde) this.golpes.push({ a: Math.atan2(d.desde.x - g.jugador.pos.x, d.desde.z - g.jugador.pos.z), t: 1 }); this.repite(this.vida, 'pega'); break;
+      case 'estilo': if (!String(d.tipo).startsWith('roce')) this.flota(this.lista, `${icono(DE_TIPO[d.tipo] ?? 'puntos')}<span>${d.p}</span>`, `ent${d.tipo === 'peligro' ? ' pel' : ''}`, 1700); break;
+      case 'rango': if (d.sube) this.repite(this.letra, 'sube'); break;
+      case 'encierro': this.olas.innerHTML = '<b></b>'.repeat(d.olas); break;
+      case 'oleada': [...this.olas.children].forEach((e, i) => e.classList.toggle('va', i < d.n)); break;
+      case 'sala-limpia': this.olas.innerHTML = ''; this.flota(this.avisos, icono('rama'), 'libre', 1200); break;
+    }
+  }
+  actualizar(g: Partida, dt: number, yaw: number): void {
+    const j = g.jugador, r = g.reloj, m = Math.floor(r / 60), poco = r < 15, seg = poco ? r.toFixed(1) : `${m}:${String(Math.floor(r - m * 60)).padStart(2, '0')}`; this.cifra.textContent = seg; this.cifra.classList.toggle('poco', poco);
+    this.gana = Math.max(0, this.gana - dt * 2.5); this.marca = Math.max(0, this.marca - dt * 5); this.mata = Math.max(0, this.mata - dt * 3.2); this.tictac += dt; this.dibujarHoja(r);
+    [...this.vida.children].forEach((e, i) => { const k = Math.max(0, Math.min(1, (j.vida / j.vidaMax) * 5 - i)); (e as HTMLElement).style.setProperty('--k', String(k)); e.classList.toggle('rota', k <= 0); }); this.vida.classList.toggle('baja', j.vida < 30);
+    const c = g.estilo.carga; this.tajo.style.setProperty('--k', String(c)); this.tajo.classList.toggle('llena', c >= 1);
+    const R = N.estilo.rangos, q = g.estilo.rango, on = g.estilo.puntos > 8; this.letra.textContent = on ? LETRAS[q] : ''; this.letra.dataset.r = String(q); this.barraE.style.setProperty('--k', String(on ? (g.estilo.puntos - R[q]) / ((R[q + 1] ?? N.estilo.max) - R[q]) : 0));
+    const cl = g.clase, ag = Math.min(1, j.aguante); let listo: number[];
+    if (cl instanceof Cazador) listo = [1, Math.min(1, cl.tDesvio / N.desvio.espera), cl.mira.en ? 1 : ag, cl.mira.gancho ? 1 : 0.35, c];
+    else if (cl instanceof Artillera) listo = [Math.min(1, cl.tCohete / N.cohete.espera), Math.min(1, cl.tEscopeta / N.escopeta.espera), ag, cl.combustible / N.planeo.combustible, c];
+    else { const k = (cl as Pendulo).disco.modo; listo = [k === 'mano' ? 1 : 0.4, k === 'mano' ? 0.3 : 1, ag, k === 'va' || k === 'vuelve' ? 1 : 0.3, c]; }
+    [...this.habs.children].forEach((e, i) => { (e as HTMLElement).style.setProperty('--k', String(listo[i])); e.classList.toggle('no', listo[i] < 0.999); }); this.dibujarMira(g, dt, yaw); if (this.verMapa) dibujarMapa(this.mapa, g.castillo, g.visitados, g.tramo, j.pos.y);
+  }
+  /** El reloj es una hoja con su hamon: la parte de noche avanza desde el mango hacia la punta. */
+  private dibujarHoja(r: number): void {
+    const cv = this.hoja, w = cv.clientWidth, h = cv.clientHeight, d = Math.min(2, devicePixelRatio); if (cv.width !== Math.round(w * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); }
+    const c = cv.getContext('2d')!; c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, w, h);
+    const lim = fraccion(r) * w, L = (x: number): number => 6 + 8 * (x / w) ** 2, F = (x: number): number => h - 9 - (x > w - 46 ? ((x - w + 46) / 46) ** 1.6 * (h - 24) : 0) + 4 * (x / w) ** 2, onda = (y: number): number => Math.sin(y * 0.55 + 1) * 4 + Math.sin(y * 0.23) * 5;
+    const perfil = (): void => { c.beginPath(); c.moveTo(0, L(0)); for (let x = 0; x <= w - 2; x += 6) c.lineTo(x, L(x)); for (let x = w - 2; x >= 0; x -= 3) c.lineTo(x, F(x)); c.closePath(); };
+    perfil(); c.fillStyle = '#11121fdd'; c.fill(); c.save(); perfil(); c.clip(); const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#8d7b4a'); g.addColorStop(0.55, css(P.paja)); g.addColorStop(1, '#fff6dc'); c.fillStyle = g; c.beginPath(); c.moveTo(lim, 0); for (let y = 0; y <= h; y += 2) c.lineTo(lim + onda(y), y); c.lineTo(w, h); c.lineTo(w, 0); c.fill();
+    c.strokeStyle = '#11121f55'; c.lineWidth = 1.5; c.beginPath(); for (let x = lim; x < w; x += 4) c.lineTo(x, h * 0.6 + Math.sin(x * 0.09) * 3 + Math.sin(x * 0.021) * 4); c.stroke();
+    for (const [k, o] of [[P.azul, 3], [P.purpura, 7], [P.bronce, 11]]) { c.strokeStyle = css(k); c.lineWidth = 4; c.beginPath(); for (let y = 0; y <= h; y += 2) c.lineTo(lim + o + onda(y), y); c.stroke(); }
+    if (this.gana > 0) { c.fillStyle = `rgba(255,243,207,${this.gana * 0.7})`; c.fillRect(0, 0, w, h); } c.restore(); perfil(); c.strokeStyle = r < 15 && this.tictac % 1 < 0.5 ? css(P.aviso) : css(P.canto); c.lineWidth = 1.4; c.stroke();
+  }
+  private dibujarMira(g: Partida, dt: number, yaw: number): void {
+    const cv = this.mira, s = 220, d = Math.min(2, devicePixelRatio); if (cv.width !== s * d) { cv.width = s * d; cv.height = s * d; } const c = cv.getContext('2d')!, j = g.jugador, tx = css(P.texto), cl = g.clase; c.setTransform(d, 0, 0, d, (s / 2) * d, (s / 2) * d); c.clearRect(-s, -s, s * 2, s * 2);
+    const traza = (color: string, w: number, f: () => void): void => { for (const [k, x] of [['rgba(10,12,16,.75)', w + 2.4], [color, w]] as const) { c.strokeStyle = k; c.lineWidth = x; c.beginPath(); f(); c.stroke(); } };
+    const aspa = (a: number, r: number, l: number): void => { c.moveTo(Math.cos(a) * r, Math.sin(a) * r); c.lineTo(Math.cos(a) * (r + l), Math.sin(a) * (r + l)); };
+    if (cl instanceof Cazador) { if (cl.mira.gancho && !cl.gancho) traza(css(P.gancho), 1.8, () => { c.arc(0, 0, 15, 2.4, 6.6); }); if (cl.mira.en) for (const k of [0, Math.PI]) traza(css(P.impulsoF), 2.4, () => { c.arc(Math.cos(k) * 4, 0, 22, k - 0.8, k + 0.8); }); }
+    else if (cl instanceof Artillera) { for (let i = 0; i < 4; i++) traza(tx, 1.8, () => { aspa((i * Math.PI) / 2 + Math.PI / 4, 13 + 9 * Math.max(0, 1 - cl.tEscopeta * 3), 7); }); if (cl.planea) traza(css(P.gancho), 2.5, () => { c.arc(0, 0, 32, 0.6, 0.6 + (Math.PI - 1.2) * (cl.combustible / N.planeo.combustible)); }); }
+    else { const k = (cl as Pendulo).disco.modo === 'mano'; traza(k ? tx : css(P.impulsoF), 1.8, () => { c.arc(0, 0, k ? 12 : 17, 0, 7); }); }
+    c.fillStyle = 'rgba(10,12,16,.8)'; c.fillRect(-2.8, -2.8, 5.6, 5.6); c.fillStyle = tx; c.fillRect(-1.6, -1.6, 3.2, 3.2);
+    for (let i = 0; i < j.cargas; i++) { const k = Math.max(0, Math.min(1, j.aguante - i)), a = Math.PI * 0.5 + (i - (j.cargas - 1) / 2) * -0.42; c.lineWidth = 5; c.strokeStyle = 'rgba(10,12,16,.55)'; c.beginPath(); c.arc(0, 0, 44, a - 0.18, a + 0.18); c.stroke(); if (k <= 0) continue; c.lineWidth = 2.6; c.strokeStyle = k >= 1 ? css(P.gancho) : 'rgba(205,233,243,.45)'; c.beginPath(); c.arc(0, 0, 44, a + 0.17 - 0.34 * k, a + 0.17); c.stroke(); }
+    if (this.marca > 0) for (let i = 0; i < 4; i++) traza(this.mata > 0.4 ? css(P.peligro) : '#fff', this.mata > 0 ? 3.2 : 2, () => { aspa((i * Math.PI) / 2 + Math.PI / 4, 9 + (1 - this.marca) * 6, 9); });
+    this.golpes = this.golpes.filter((q) => (q.t -= dt * 0.9) > 0); for (const q of this.golpes) { const a = -Math.PI / 2 - (q.a - yaw); c.globalAlpha = Math.min(1, q.t * 2); c.strokeStyle = css(P.encierro); c.lineWidth = 7; c.beginPath(); c.arc(0, 0, 84, a - 0.3, a + 0.3); c.stroke(); c.globalAlpha = 1; }
+  }
+}
