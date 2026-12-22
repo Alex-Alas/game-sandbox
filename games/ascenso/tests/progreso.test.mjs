@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { TECLAS, VERSION, abrir, anotar, leer, nuevo } from '../src/progreso.ts';
 
-const R = { fin: 'gano', clase: 'cazador', arma: 0, dificultad: 0, infinito: false, semilla: 1, t: 1500, altura: 160, puntaje: 9000, jefes: 3 };
+const R = { fin: 'gano', clase: 'cazador', arma: 0, dificultad: 0, infinito: false, semilla: 1, t: 1500, altura: 160, puntaje: 9000, jefes: 3, juramentos: [] };
 
 test('un guardado va y vuelve igual', () => { const p = nuevo(); anotar(p, R); p.opciones.fov = 110; p.ultima.clase = 'pendulo'; assert.deepEqual(leer(JSON.stringify(p)), p); });
 test('con basura arranca un progreso nuevo, sin romperse', () => { for (const t of [null, '', '{', '[]', '7', 'null', '"x"', '{"v":"a","opciones":[1],"normal":7,"armas":{"a":1},"ultima":null}']) assert.deepEqual(leer(t), nuevo(), String(t)); });

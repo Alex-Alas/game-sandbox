@@ -9,6 +9,7 @@ import { Sonido } from './sonido.ts';
 import { icono } from './ui/iconos.ts';
 import { Lecciones } from './ui/lecciones.ts';
 import type { ClaseId } from './sim/clases.ts';
+import { diario } from './sim/juramentos.ts';
 import { N } from './sim/numeros.ts';
 import { DT, Partida, type Opciones } from './sim/partida.ts';
 import { copia, type V3 } from './sim/vec.ts';
@@ -23,19 +24,23 @@ const lienzo = document.querySelector<HTMLCanvasElement>('#juego')!, vista = new
 const lecciones = new Lecciones(document.querySelector('#leccion')!, progreso.aprendido, (l) => `${icono(l.icono)}<span>${l.icono === 'mapa' ? '<kbd>Tab</kbd>' : l.teclas.map((t) => `<kbd>${nombreTecla(progreso.teclas[t])}</kbd>`).join('')}</span>`); lecciones.alAprender = guardar;
 const fondo = new Partida({ semilla: 7, clase: 'cazador', conEnemigos: false }), parametros = new URLSearchParams(location.search);
 let pantalla: Pantalla = 'titulo', partida = fondo, acumulado = 0, antes: V3 = copia(partida.jugador.pos), bot: Bot | null = null, ultimo = performance.now(), congelada = false;
+/** La fecha del jugador, en su huso: lo único que la simulación recibe del calendario. */
+const hoy = (): string => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }; let delDia = false;
 const semillaNueva = (): number => Number(parametros.get('semilla')) || 1 + Math.floor(Math.random() * 99999);
 
 function poner(p: Partida): void { partida = p; antes = copia(p.jugador.pos); acumulado = 0; mando.yaw = p.jugador.yaw; mando.pitch = 0; bot = null; vista.empezar(p); hud.empezar(p); lecciones.empezar(p); menus.cerrar(); pantalla = 'juego'; }
-function jugar(): void { const u = progreso.ultima; guardar(); poner(new Partida({ semilla: menus.semilla, clase: u.clase, arma: u.arma, dificultad: u.dificultad, infinito: u.infinito, abiertas: progreso.mejoras, record: u.infinito ? progreso.infinito[u.clase].altura : 0 })); mando.tomar(); }
+function jugarDia(): void { const f = hoy(), d = diario(f); delDia = true; poner(new Partida({ semilla: d.semilla, clase: d.clase, arma: 0, dificultad: d.dificultad, juramentos: d.juramentos, diario: f, abiertas: progreso.mejoras })); mando.tomar(); }
+function jugar(): void { delDia = false; const u = progreso.ultima; guardar(); poner(new Partida({ semilla: menus.semilla, clase: u.clase, arma: u.arma, dificultad: u.dificultad, infinito: u.infinito, juramentos: u.juramentos, abiertas: progreso.mejoras, record: u.infinito ? progreso.infinito[u.clase].altura : 0 })); mando.tomar(); }
 /** Lleva las opciones a la imagen, el sonido y los controles, y las guarda. */
 function aplicar(): void { const o = progreso.opciones; vista.ajustar({ fov: o.fov, sacudida: o.sacudida, destellos: o.destellos, calidad: o.calidad }); sonido.volumen(o); mando.sensibilidad = o.sensibilidad; mando.invertir = o.invertir === 1; mando.poner(progreso.teclas); hud.teclas = progreso.teclas; guardar(); }
 function ofrecer(): void { pantalla = 'oferta'; mando.limpiar(); mando.alMover = (x, y) => { menus.mover(x, y); }; menus.verOferta(partida.oferta!, partida); }
 function titulo(): void { pantalla = 'titulo'; sonido.callar(); lecciones.quitar(); mando.soltar(); hud.mostrar(false); partida = fondo; vista.empezar(fondo, false); menus.verTitulo(); }
 function pausar(): void { if (pantalla !== 'juego' && pantalla !== 'oferta') return; pantalla = 'pausa'; mando.soltar(); sonido.callar(); menus.verPausa(partida); }
-menus.semilla = semillaNueva();
+menus.semilla = semillaNueva(); menus.hoy = hoy;
 menus.alElegir = (o) => {
-  if (o === 'elegir') { menus.semilla = semillaNueva(); if (partida !== fondo) { partida = fondo; vista.empezar(fondo, false); } pantalla = 'clase'; menus.verClase(); } else if (o === 'jugar') jugar();
-  else if (o === 'seguir') { menus.cerrar(); pantalla = 'juego'; mando.tomar(); if (partida.oferta) ofrecer(); } else if (o === 'otra') { menus.semilla = semillaNueva(); jugar(); } else titulo();
+  if (o === 'dia') { if (partida !== fondo) { partida = fondo; vista.empezar(fondo, false); } pantalla = 'clase'; menus.verDia(diario(hoy())); } else if (o === 'subir-dia') jugarDia();
+  else if (o === 'elegir') { menus.semilla = semillaNueva(); if (partida !== fondo) { partida = fondo; vista.empezar(fondo, false); } pantalla = 'clase'; menus.verClase(); } else if (o === 'jugar') jugar();
+  else if (o === 'seguir') { menus.cerrar(); pantalla = 'juego'; mando.tomar(); if (partida.oferta) ofrecer(); } else if (o === 'otra' && delDia) jugarDia(); else if (o === 'otra') { menus.semilla = semillaNueva(); jugar(); } else titulo();
 };
 menus.alMejorar = (i) => { if (!partida.elegir(i)) return false; menus.cerrar(); pantalla = 'juego'; mando.tomar(); return true; }; menus.alCambiar = aplicar; menus.alTocar = (f) => { sonido.toque(f); };
 for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => { sonido.despertar(); }, true);
@@ -53,7 +58,7 @@ function terminar(p: Partida): void { if (pantalla !== 'juego' || partida !== p)
 function repartir(): void {
   for (const s of partida.vaciar()) {
     vista.suceso(s); hud.suceso(s, partida); sonido.suceso(s, partida); lecciones.suceso(s);
-    if (s.t === 'caida') { mando.yaw = s.d.yaw; mando.pitch = 0; } if (s.t === 'fin') setTimeout(terminar, s.d.f === 'gano' ? 3600 : 1300, partida);
+    if (s.t === 'caida' || s.t.startsWith('sello-') && 'yaw' in s.d) { mando.yaw = s.d.yaw; mando.pitch = 0; } if (s.t === 'fin') setTimeout(terminar, s.d.f === 'gano' ? 3600 : 1300, partida);
   }
 }
 function cuadro(ahora: number): void {

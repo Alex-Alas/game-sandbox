@@ -1,5 +1,6 @@
 // El catálogo de tramos del castillo. Cada función dibuja una pieza en coordenadas locales: se entra por el origen
 // mirando a +Z y se sale por su conector. Los pasos de la ruta común caben en un salto doble (hasta 3 m de alto y 6 m de largo).
+import { selloAire, selloCadena, selloRiel } from './pruebas.ts';
 import { Obra, type Region, type TramoDato } from './obra.ts';
 import { acequia, acueducto, cisterna, esclusas, rebosadero, sumidero, valvulas } from './temple.ts';
 import { v3 } from './vec.ts';
@@ -372,11 +373,13 @@ export const FIJOS: Ficha[] = [
   { id: 'arenaFragua', regiones: F, hacer: arenaFragua, gira: true }, { id: 'arenaViento', regiones: W, hacer: arenaViento, gira: true }, { id: 'arenaTemple', regiones: A, hacer: arenaTemple, gira: true }, { id: 'arenaFilo', regiones: L, hacer: arenaFilo, gira: true },
   { id: 'cima', regiones: L, hacer: cima },
 ];
+/** Salas de las puertas selladas: el generador no las usa, se levantan al entrar. */
+export const SELLADAS: Ficha[] = [{ id: 'selloAire', regiones: T, hacer: selloAire }, { id: 'selloRiel', regiones: T, hacer: selloRiel }, { id: 'selloCadena', regiones: T, hacer: selloCadena }];
 const hechos = new Map<string, TramoDato>();
 /** Los datos de un tramo por su nombre, dibujados una sola vez. */
 export function tramo(id: string): TramoDato {
   const ya = hechos.get(id); if (ya) return ya;
-  const [base, lado] = id.split('/'), f = [...TRAMOS, ...RAMAS, ...FIJOS].find((t) => t.id === base); if (!f || (lado && !f.gira)) throw new Error(`No existe el tramo ${id}`);
+  const [base, lado] = id.split('/'), f = [...TRAMOS, ...RAMAS, ...FIJOS, ...SELLADAS].find((t) => t.id === base); if (!f || (lado && !f.gira)) throw new Error(`No existe el tramo ${id}`);
   const d = f.hacer(!!lado).d; hechos.set(id, d); return d;
 }
 /** Las formas en que puede salir un tramo. */

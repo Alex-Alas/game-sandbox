@@ -38,6 +38,14 @@ export const MEJORAS: Mejora[] = [
   m('detona', 2, 2, 'Lo que arde explota al morir', (q, n) => { q.detona += n; }),
   m('alba', 2, 1, 'Volvés una vez', (q, n) => { q.vidas += n; }),
   m('eclipse', 2, 1, 'Mucho daño, poca vida', (q) => { q.dano += 0.8; q.vidaMax -= 45; }, undefined, true),
+  // ── Rieles, agua y lo que pasa cuando se juntan ──
+  m('engrase', 0, 3, 'Más velocidad en los rieles', (q, n) => { q.riel += n; }),
+  m('aletas', 0, 3, 'El agua te lleva más rápido', (q, n) => { q.agua += n; }),
+  m('chispero', 1, 3, '+30 % daño sobre un riel', (q, n) => { q.chispero += 0.3 * n; }),
+  m('descarrile', 1, 3, 'Saltar de un riel revienta alrededor', (q, n) => { q.descarrile += n; }),
+  m('temple-frio', 1, 3, 'Lo quebrado aguanta menos', (q, n) => { q.quiebre += 0.35 * n; }),
+  m('olla', 2, 1, 'Lo que se quiebra estalla en vapor', (q, n) => { q.olla += n; }),
+  m('pleamar', 2, 2, 'Con marea alta, más daño y curación', (q, n) => { q.pleamar += n; }),
   // ── Cazador ──
   m('cadena', 0, 3, 'Gancho más largo y fuerte', (q, n) => { q.gancho += 0.25 * n; }, 'cazador'),
   m('muneca', 0, 3, 'Ventana de desvío mayor', (q, n) => { q.desvio += 0.35 * n; }, 'cazador'),
@@ -69,11 +77,11 @@ export const MEJORAS: Mejora[] = [
   m('puntada', 2, 2, 'La aguja salta y cose a otro', (q, n) => { q.puntada += n; }, 'hilandera'),
 ];
 export const mejora = (id: string): Mejora => MEJORAS.find((x) => x.id === id)!;
-export type Motivo = 'nivel' | 'altar' | 'jefe' | 'rama';
+export type Motivo = 'nivel' | 'altar' | 'jefe' | 'rama' | 'sello';
 export interface Oferta { motivo: Motivo; ops: { id: string; costo: number }[] }
 /** Segundos que pide el altar según la rareza. */
 export const PRECIO: Record<Rareza, number> = { 0: 8, 1: 15, 2: 26 };
-const PESO: Record<Motivo, [number, number, number]> = { nivel: [68, 26, 6], rama: [0, 82, 18], jefe: [0, 55, 45], altar: [45, 40, 15] };
+const PESO: Record<Motivo, [number, number, number]> = { nivel: [68, 26, 6], rama: [0, 82, 18], jefe: [0, 55, 45], altar: [45, 40, 15], sello: [0, 0, 100] };
 
 export class Mejoras {
   tiene = new Map<string, number>(); private clase: ClaseId; private abiertas: Set<string>;

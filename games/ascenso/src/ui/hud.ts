@@ -4,6 +4,7 @@ import { Hilandera } from '../sim/hilandera.ts';
 import { LETRAS } from '../sim/estilo.ts';
 import { N } from '../sim/numeros.ts';
 import type { Partida, Sucedido } from '../sim/partida.ts';
+import { REGLA } from '../sim/sellos.ts';
 import { nombreTecla } from '../entrada.ts';
 import type { Accion } from '../progreso.ts';
 import { mejora, paraNivel } from '../sim/mejoras.ts';
@@ -17,7 +18,7 @@ export const HABILIDADES: Record<ClaseId, [string, Accion][]> = {
   cazador: [['katana', 'fuego'], ['desvio', 'alt'], ['dash', 'impulso'], ['gancho', 'especial'], ['tajo', 'final']], artillera: [['cohete', 'fuego'], ['escopeta', 'alt'], ['impulso', 'impulso'], ['planeo', 'salto'], ['salva', 'final']], pendulo: [['disco', 'fuego'], ['lance', 'alt'], ['impulso', 'impulso'], ['clava', 'especial'], ['caza', 'final']],
   hilandera: [['aguja', 'fuego'], ['hilo', 'alt'], ['impulso', 'impulso'], ['jala', 'especial'], ['cierre', 'final']],
 };
-const DE_TIPO: Record<string, string> = { corte: 'katana', remate: 'katana', embiste: 'dash', tajo: 'tajo', explosion: 'cohete', escopeta: 'escopeta', disco: 'disco', lance: 'lance', caza: 'caza', parry: 'parry', devuelta: 'desvio', bola: 'desvio', onda: 'salto', peligro: 'sol', rayo: 'rayo', brasa: 'brasa', detona: 'detona', meteoro: 'meteoro', estela: 'estela', orbita: 'orbita', 'onda-filo': 'media-luna', latigazo: 'latigazo', choque: 'choque', alba: 'alba', riel: 'riel', aguja: 'aguja', hebra: 'jala', hilo: 'hilo', honda: 'honda', nudo: 'nudo-ciego', cierre: 'cierre', quiebre: 'quiebre' };
+const DE_TIPO: Record<string, string> = { corte: 'katana', remate: 'katana', embiste: 'dash', tajo: 'tajo', explosion: 'cohete', escopeta: 'escopeta', disco: 'disco', lance: 'lance', caza: 'caza', parry: 'parry', devuelta: 'desvio', bola: 'desvio', onda: 'salto', peligro: 'sol', rayo: 'rayo', brasa: 'brasa', detona: 'detona', meteoro: 'meteoro', estela: 'estela', orbita: 'orbita', 'onda-filo': 'media-luna', latigazo: 'latigazo', choque: 'choque', alba: 'alba', riel: 'riel', aguja: 'aguja', hebra: 'jala', hilo: 'hilo', honda: 'honda', nudo: 'nudo-ciego', descarrile: 'descarrile', olla: 'olla', brasero: 'suelo', cierre: 'cierre', quiebre: 'quiebre' };
 const $ = <T extends HTMLElement = HTMLElement>(s: string): T => document.querySelector(s) as T;
 export class Hud {
   private raiz = $('#hud'); private hoja = $<HTMLCanvasElement>('#hoja'); private mira = $<HTMLCanvasElement>('#mira'); private cifra = $('#cifra'); private deltas = $('#deltas'); private vida = $('#vida'); private tajo = $('#tajo'); private letra = $('#letra'); private barraE = $('#barra-e'); private lista = $('#lista'); private avisos = $('#avisos'); private habs = $('#habs'); private olas = $('#olas'); private mapa = $<HTMLCanvasElement>('#mapa');
@@ -49,6 +50,8 @@ export class Hud {
       case 'rango': if (d.sube) this.repite(this.letra, 'sube'); break;
       case 'encierro': this.olas.innerHTML = '<b></b>'.repeat(d.olas); break;
       case 'oleada': [...this.olas.children].forEach((e, i) => e.classList.toggle('va', i < d.n)); break;
+      case 'sello-entra': this.jefe.hidden = false; this.jefe.innerHTML = `<h3>${d.regla}</h3><div><i></i></div>`; this.cartel(d.regla); break;
+      case 'sello-falla': this.repite(this.jefe, 'falla'); break; case 'sello-abre': this.jefe.hidden = true; this.flota(this.avisos, icono('sello'), 'libre', 1600); break; case 'sello-sale': this.jefe.hidden = true; break;
       case 'sala-limpia': this.olas.innerHTML = ''; this.flota(this.avisos, icono('rama'), 'libre', 1200); break;
     }
   }
@@ -57,7 +60,8 @@ export class Hud {
     this.gana = Math.max(0, this.gana - dt * 2.5); this.marca = Math.max(0, this.marca - dt * 5); this.mata = Math.max(0, this.mata - dt * 3.2); this.tictac += dt; this.dibujarHoja(r);
     [...this.vida.children].forEach((e, i) => { const k = Math.max(0, Math.min(1, (j.vida / j.vidaMax) * 5 - i)); (e as HTMLElement).style.setProperty('--k', String(k)); e.classList.toggle('rota', k <= 0); }); this.vida.classList.toggle('baja', j.vida < 30); this.vida.classList.toggle('canto', j.mods.escudo > 0 && g.canto >= 1);
     this.nivel.style.setProperty('--k', String(g.xp / paraNivel(g.nivel))); this.nivel.dataset.n = String(g.nivel);
-    if (!this.jefe.hidden) { const e = g.jefe?.en ?? g.final?.dia, nu = g.final?.fase === 1 ? g.enemigos.filter((x) => x.k === 'nucleo') : null, k = nu ? nu.reduce((a, x) => a + x.vida / x.vidaMax, 0) / 3 : e ? e.vida / e.vidaMax : 0; this.jefe.style.setProperty('--k', String(Math.max(0, k))); this.jefe.classList.toggle('abierto', !!e && e.abierto > 0); }
+    const q0 = g.prueba; if (q0 && !this.jefe.hidden) { this.jefe.classList.remove('abierto'); this.jefe.style.setProperty('--k', String(q0.limite ? (q0.fase === 'va' ? Math.min(1, q0.queda / q0.limite) : 1) : Math.max(0, 1 - Math.hypot(q0.altar.x - j.pos.x, q0.altar.z - j.pos.z) / Math.max(1, Math.hypot(q0.altar.x - q0.ini.x, q0.altar.z - q0.ini.z))))); this.jefe.querySelector('h3')!.textContent = q0.k === 'cadena' ? `${REGLA.cadena} · ${q0.n}/${q0.meta}` : REGLA[q0.k]; }
+    else if (!this.jefe.hidden) { const e = g.jefe?.en ?? g.final?.dia, nu = g.final?.fase === 1 ? g.enemigos.filter((x) => x.k === 'nucleo') : null, k = nu ? nu.reduce((a, x) => a + x.vida / x.vidaMax, 0) / 3 : e ? e.vida / e.vidaMax : 0; this.jefe.style.setProperty('--k', String(Math.max(0, k))); this.jefe.classList.toggle('abierto', !!e && e.abierto > 0); }
     if (g.infinito) { const p = g.estilo.pureza; this.puntos.innerHTML = `<b>${g.puntaje.toLocaleString('es')}</b><span>${icono('sube')}${Math.round(g.alturaMax)} m${g.record > 5 ? ` / ${Math.round(g.record)}` : ''}</span><em>×${p.toFixed(1)}</em>`; if (this.pura - p > 0.3) this.repite(this.puntos, 'pega'); this.pura = p; } else this.puntos.textContent = '';
     const c = g.estilo.carga; this.tajo.style.setProperty('--k', String(c)); this.tajo.classList.toggle('llena', c >= 1);
     const R = N.estilo.rangos, q = g.estilo.rango, on = g.estilo.puntos > 8; this.letra.textContent = on ? LETRAS[q] : ''; this.letra.dataset.r = String(q); this.barraE.hidden = !on; this.barraE.style.setProperty('--k', String(on ? (g.estilo.puntos - R[q]) / ((R[q + 1] ?? N.estilo.max) - R[q]) : 0));
@@ -101,6 +105,7 @@ export class Hud {
     else { const k = (cl as Pendulo).disco.modo === 'mano'; traza(k ? tx : css(P.impulsoF), 1.8, () => { c.arc(0, 0, k ? 12 : 17, 0, 7); }); }
     c.fillStyle = 'rgba(10,12,16,.8)'; c.fillRect(-2.8, -2.8, 5.6, 5.6); c.fillStyle = tx; c.fillRect(-1.6, -1.6, 3.2, 3.2);
     for (let i = 0; i < j.cargas; i++) { const k = Math.max(0, Math.min(1, j.aguante - i)), a = Math.PI * 0.5 + (i - (j.cargas - 1) / 2) * -0.42; c.lineWidth = 5; c.strokeStyle = 'rgba(10,12,16,.55)'; c.beginPath(); c.arc(0, 0, 44, a - 0.18, a + 0.18); c.stroke(); if (k <= 0) continue; c.lineWidth = 2.6; c.strokeStyle = k >= 1 ? css(P.gancho) : 'rgba(205,233,243,.45)'; c.beginPath(); c.arc(0, 0, 44, a + 0.17 - 0.34 * k, a + 0.17); c.stroke(); }
+    if (g.brasero > 0.15) traza(css(g.brasero > 0.7 ? P.peligro : P.aviso), 3.4, () => { c.arc(0, 0, 56, Math.PI / 2 - 0.9 * Math.min(1, g.brasero), Math.PI / 2 + 0.9 * Math.min(1, g.brasero)); });
     if (this.marca > 0) for (let i = 0; i < 4; i++) traza(this.mata > 0.4 ? css(P.peligro) : '#fff', this.mata > 0 ? 3.2 : 2, () => { aspa((i * Math.PI) / 2 + Math.PI / 4, 9 + (1 - this.marca) * 6, 9); });
     if (g.director.encuentro?.cierre) this.flechas(c, g, yaw);
     this.golpes = this.golpes.filter((q) => (q.t -= dt * 0.9) > 0); for (const q of this.golpes) { const a = -Math.PI / 2 - (q.a - yaw); c.globalAlpha = Math.min(1, q.t * 2); c.strokeStyle = css(P.encierro); c.lineWidth = 7; c.beginPath(); c.arc(0, 0, 84, a - 0.3, a + 0.3); c.stroke(); c.globalAlpha = 1; }

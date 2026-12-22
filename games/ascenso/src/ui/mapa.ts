@@ -9,7 +9,7 @@ export function dibujarMapa(cv: HTMLCanvasElement, k: Castillo, visitados: numbe
   const caja = (v: Caja3, region: Region, t: Colocado | null) => {
     const xs = [X(v.min.x, v.min.z), X(v.max.x, v.min.z), X(v.min.x, v.max.z), X(v.max.x, v.max.z)], q = { t, region, a: Math.min(...xs), b: Math.max(...xs), y: v.min.y, Y: v.max.y };
     x0 = Math.min(x0, q.a); x1 = Math.max(x1, q.b); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.Y); return q;
-  }, cajas = [...k.huella.map((h) => caja(h.vols[0], h.region, null)), ...k.tramos.filter(Boolean).map((t) => caja(t.vols[0], t.region, t))];
+  }, cajas = [...k.huella.map((h) => caja(h.vols[0], h.region, null)), ...k.tramos.filter((t) => t && !t.id.startsWith('sello')).map((t) => caja(t.vols[0], t.region, t))];
   const s = Math.min((w - 24) / (x1 - x0), (h - 24) / (y1 - y0)), ox = (w - (x1 - x0) * s) / 2, oy = (h - (y1 - y0) * s) / 2, sx = (x: number): number => ox + (x - x0) * s, sy = (v: number): number => h - oy - (v - y0) * s, vis = new Set(visitados), prox = new Set(k.pasos[(k.tramos[actual]?.paso ?? 0) + 1] ?? []);
   for (const q of cajas) {
     const on = !q.t || vis.has(q.t.i), ext = !!q.t?.dato.exterior, sigue = !!q.t && prox.has(q.t.i), A = AIRE[q.region], ww = (q.b - q.a) * s, hh = (q.Y - q.y) * s, x = sx(q.a), yy = sy(q.Y); c.globalAlpha = (on ? 1 : 0.85) * (ext ? 0.6 : 1) * (q.t ? 1 : 0.45); c.fillStyle = on ? css(A.cenit) : '#2e2f4c'; c.strokeStyle = sigue ? css(P.salidaF) : on ? css(P.hilo) : '#7476a0'; c.lineWidth = sigue ? 2 : 1;

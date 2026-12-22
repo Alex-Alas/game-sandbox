@@ -1,12 +1,13 @@
 // El castillo visible: una malla por tramo, la fachada que lo vuelve castillo-árbol desde afuera, y todo lo que se mueve
 // (prensas, cuchillas, losas, barras de encierro, corrientes, discos y anclas).
-import { Group, Matrix4, Mesh, Object3D, PlaneGeometry, type ShaderMaterial, TorusGeometry, Vector3, type BufferGeometry, type Material } from 'three';
+import { Group, Matrix4, Mesh, MeshBasicMaterial, Object3D, PlaneGeometry, type ShaderMaterial, TorusGeometry, Vector3, type BufferGeometry, type Material } from 'three';
 import { aConector, seTocan, type Altar, type DiscoVivo, type Peligro, type Puerta } from '../sim/castillo.ts';
 import type { Caja3 } from '../sim/obra.ts';
 import type { Partida } from '../sim/partida.ts';
 import { enRiel, type Riel } from '../sim/rieles.ts';
 import { cruz, dist, mas, mezcla, por, resta, v3, type V3 } from '../sim/vec.ts';
 import { Azar } from '../sim/azar.ts';
+import type { Sello } from '../sim/sellos.ts';
 import { U, matAgua, matCastillo, matFundido, matLuz, matRiel, matVapor, matViento } from './materiales.ts';
 import { AIRE, P } from './paleta.ts';
 import { Talla } from './talla.ts';
@@ -16,7 +17,7 @@ interface Movil { p: Peligro; o: Object3D; marca?: Mesh; tramo: number; cae: num
 export interface Foco { p: V3; h: number; k: number; tramo: number }
 
 export class Castillo3D {
-  raiz = new Group(); focos: Foco[] = []; private moviles: Movil[] = []; private discos: { o: Object3D; d: DiscoVivo; tramo: number }[] = []; private anclas: { o: Object3D; p: V3; tramo: number }[] = []; private puertas: { o: Object3D; on: boolean; t: number; w: Puerta; tramo: number }[] = []; private altares: { o: Mesh; a: Altar; tramo: number }[] = []; private rieles: { r: Riel; m: ShaderMaterial; tramo: number }[] = []; private cola: number[] = []; private aro: Mesh | null = null;
+  raiz = new Group(); focos: Foco[] = []; private moviles: Movil[] = []; private discos: { o: Object3D; d: DiscoVivo; tramo: number }[] = []; private anclas: { o: Object3D; p: V3; tramo: number }[] = []; private puertas: { o: Object3D; on: boolean; t: number; w: Puerta; tramo: number }[] = []; private altares: { o: Mesh; a: Altar; tramo: number }[] = []; private sellos: { o: Mesh; s: Sello; tramo: number }[] = []; private rieles: { r: Riel; m: ShaderMaterial; tramo: number }[] = []; private cola: number[] = []; private aro: Mesh | null = null;
   private mat = matCastillo(); private fundido = matFundido(); private aguas: { p: Extract<Peligro, { t: 'agua' }>; o: Mesh; tramo: number }[] = []; private luces = new Map<string, Material>(); private porTramo = new Map<number, Group>(); private formas = sueltas(); private mt = new Matrix4();
   private altar: Object3D | null = null; altarP: V3 | null = null; private g: Partida;
 
@@ -30,7 +31,7 @@ export class Castillo3D {
   /** Suelta la malla y todo lo que se movía en los tramos que la simulación olvidó. */
   poda(is: number[]): void {
     const v = new Set(is), queda = (x: { tramo: number }): boolean => !v.has(x.tramo); this.cola = this.cola.filter((i) => !v.has(i)); for (const i of is) { const gr = this.porTramo.get(i); if (gr) { this.raiz.remove(gr); vaciar(gr, this.formas); this.porTramo.delete(i); } }
-    this.focos = this.focos.filter(queda); this.moviles = this.moviles.filter(queda); this.discos = this.discos.filter(queda); this.anclas = this.anclas.filter(queda); this.puertas = this.puertas.filter(queda); this.altares = this.altares.filter(queda); this.rieles = this.rieles.filter(queda); this.aguas = this.aguas.filter(queda);
+    this.focos = this.focos.filter(queda); this.moviles = this.moviles.filter(queda); this.discos = this.discos.filter(queda); this.anclas = this.anclas.filter(queda); this.puertas = this.puertas.filter(queda); this.altares = this.altares.filter(queda); this.sellos = this.sellos.filter(queda); this.rieles = this.rieles.filter(queda); this.aguas = this.aguas.filter(queda);
   }
   /** Talla un tramo entero. */
   private sumar(i: number): void {
@@ -130,6 +131,11 @@ export class Castillo3D {
   private sueltos(i: number): void {
     const { gd, gv, ga, gp, gh } = this.formas, L = this.g.lev, gr0 = this.grupo(i);
     for (const a of L.altares) if (a.tramo === i) { const b = new Mesh(gp, this.mat), m = new Mesh(gh, this.luz(P.impulsoF, 1.8)); b.castShadow = true; b.position.set(a.p.x, a.p.y, a.p.z); m.position.set(a.p.x, a.p.y + 2.1, a.p.z); gr0.add(b, m); this.altares.push({ o: m, a, tramo: i }); this.focos.push({ p: mas(a.p, v3(0, 1, 0), 2.4), h: P.impulsoF, k: 130, tramo: i }); }
+    for (const s of L.sellos) if (s.tramo === i) { // un arco de piedra con el paso tapado por luz; arriba, el icono de la prueba
+      const f = v3(Math.sin(s.yaw), 0, Math.cos(s.yaw)), r = v3(f.z, 0, -f.x), Y = v3(0, 1, 0), en = (x: number, y: number, z: number): V3 => mas(mas(mas(s.p, r, x), Y, y), f, z), t = new Talla(), g = new Talla(); t.extra = [0, 1, 3]; t.tinte(0x1a1b28); for (const x of [-1, 1]) t.caja(en(x * 1.75, 2.1, 0), [r, Y, f], v3(0.35, 2.1, 0.5)); t.caja(en(0, 4.45, 0), [r, Y, f], v3(2.3, 0.35, 0.6)); for (const x of [-1, 1]) t.barra(en(x * 2.1, 4.7, 0), en(x * 0.5, 6.4, 0), 0.4); gr0.add(new Mesh(t.geometria(), this.mat));
+      g.extra = [0, 1, 3]; g.caja(en(0, 2.05, 0), [r, Y, f], v3(1.38, 2.05, 0.04)); const m = new Mesh(g.geometria(), new MeshBasicMaterial({ color: s.vuelta ? P.salida : P.impulso, transparent: true, opacity: 0.72 })), l = new Talla(); if (s.k === 'cadena') { for (const x of [-0.7, 0, 0.7]) l.barra(en(x - 0.25, 5.1, 0.3), en(x + 0.25, 6, 0.3), 0.16); } else if (s.k === 'riel') l.barra(en(-0.7, 6, 0.3), en(0.7, 6, 0.3), 0.14).barra(en(-0.7, 5, 0.3), en(0.7, 5, 0.3), 0.14).barra(en(-0.6, 6, 0.3), en(0.6, 5, 0.3), 0.12).barra(en(0.6, 6, 0.3), en(-0.6, 5, 0.3), 0.12); else l.barra(en(-0.7, 5, 0.3), en(0.7, 5, 0.3), 0.14).barra(en(0, 5.3, 0.3), en(0, 6.2, 0.3), 0.14).barra(en(0, 6.2, 0.3), en(-0.4, 5.8, 0.3), 0.14).barra(en(0, 6.2, 0.3), en(0.4, 5.8, 0.3), 0.14);
+      gr0.add(m, new Mesh(l.geometria(), this.luz(s.vuelta ? P.salida : P.impulsoF, 1.6))); this.sellos.push({ o: m, s, tramo: i }); this.focos.push({ p: en(0, 2.6, 2), h: s.vuelta ? P.salida : P.impulso, k: 90, tramo: i });
+    }
     for (const r of L.rieles) if (r.tramo === i) { const m = matRiel(P.riel); gr0.add(new Mesh(tallarRiel(r), m)); this.rieles.push({ r, m, tramo: i }); }
     for (const d of L.discos) { if (d.tramo !== i) continue; const m = new Mesh(d.t === 'tiempo' ? gd : gv, this.luz(d.t === 'tiempo' ? P.tiempo : P.vida, 1.3)); m.position.set(d.p.x, d.p.y, d.p.z); gr0.add(m); this.discos.push({ o: m, d, tramo: i }); }
     for (const a of L.anclas) { if (a.tramo !== i) continue; const m = new Mesh(ga, this.luz(P.gancho, 1.25)); m.position.set(a.p.x, a.p.y, a.p.z); gr0.add(m); this.anclas.push({ o: m, p: a.p, tramo: i }); }
@@ -143,6 +149,7 @@ export class Castillo3D {
   actualizar(dt: number, ojo: V3): void {
     const g = this.g, paso = g.castillo.tramos[g.tramo].paso; if (this.cola.length) { const i = this.cola.shift()!; if (g.castillo.tramos[i]) this.sumar(i); }
     if (this.aro) { this.aro.position.x = ojo.x; this.aro.position.z = ojo.z; this.aro.visible = Math.abs(ojo.y - g.record) < 90; this.aro.rotation.y += dt * 0.3; } for (const { o, a } of this.altares) { o.visible = !a.usado; o.rotation.y += dt * 1.4; o.position.y = a.p.y + 2.1 + Math.sin(U.uT.value * 2) * 0.12; }
+    for (const { o, s } of this.sellos) { o.visible = !s.usado; (o.material as MeshBasicMaterial).opacity = (s.vuelta || g.director.limpios.has(s.tramo) ? 0.62 : 0.2) + 0.12 * Math.sin(U.uT.value * 3); }
     for (const { r, m } of this.rieles) m.uniforms.uVibra.value.set(r.vibra.s, r.vibra.v, g.t - r.vibra.t, 1);
     for (const { p, o } of this.aguas) o.position.y = p.y;
     for (const m of this.moviles) {

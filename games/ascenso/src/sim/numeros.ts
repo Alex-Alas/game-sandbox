@@ -10,6 +10,7 @@ export const N = {
   trepar: { altoMax: 1.55, altoMin: 0.42, subida: 8.4, salida: 6.5 },
   aguante: { cargas: 3, recargaSuelo: 1, recargaAire: 2.8 },
   riel: { alcance: 1.3, arriba: 0.95, abajo: 0.65, subeMax: 2.5, espera: 0.45, entra: 10, crucero: 15, empuja: 9, pendiente: 1.15, cuesta: 0.6, roce: 0.35, minimo: 6.5, tope: 36, freno: 20, salto: 9, empuje: 3.2, lado: 7.5, fin: 5.4, impulso: 9, suave: 11 },
+  prueba: { cruza: 1.7, larga: 3.2, piso: 4.6, reloj: 14, eslabon: 4.5, presas: 10 }, juramento: { brasero: 1.5, quema: 7, cada: 0.5, jauria: 1.33, marea: 2.4, hoja: 70 },
   marea: { periodo: 17, baja: 5.2, cambia: 2.9, alta: 6, ritmo: 0.55 },
   agua: { surca: 6.5, roza: 0.16, impulso: 3, topeImpulso: 18, giro: 2.1, roce: 0.12, corriente: 17, lanza: 6.4, nada: 5.8, acel: 9, freno: 2.6, hondo: 1.05, flota: 1.12, bucea: 5, salto: 8.6, vadea: 0.82, empuja: 9 },
   quiebre: { dura: 6, jefe: 7, dano: 2.3, hondo: 0.3 },

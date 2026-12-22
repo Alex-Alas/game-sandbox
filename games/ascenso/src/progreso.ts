@@ -1,6 +1,7 @@
 // Lo que queda entre partidas: opciones, teclas, récords y desbloqueos. Puro: recibe y devuelve datos; quien toca el disco es `abrir`.
 // Todo lo que se lee puede venir roto o de otra versión: cada campo se valida por separado y lo malo vuelve a su valor inicial.
 import type { ClaseId } from './sim/clases.ts';
+import { JURAMENTOS, jurar, type JuramentoId } from './sim/juramentos.ts';
 import type { Resumen } from './sim/partida.ts';
 
 export const VERSION = 3, LLAVE = 'ascenso';
@@ -11,11 +12,13 @@ export interface Opciones { sensibilidad: number; fov: number; volumen: number; 
 /** Rango permitido y valor de fábrica: [mínimo, máximo, paso, inicial]. */
 export const RANGOS: Record<keyof Opciones, [number, number, number, number]> = { sensibilidad: [0.2, 3, 0.05, 1], fov: [80, 120, 1, 100], volumen: [0, 1, 0.05, 0.8], musica: [0, 1, 0.05, 0.7], efectos: [0, 1, 0.05, 0.9], calidad: [0, 3, 1, 3], sacudida: [0, 1, 0.05, 1], destellos: [0, 1, 0.05, 1], invertir: [0, 1, 1, 0] };
 export interface Marca { altura: number; puntos: number; victorias: number; tiempo: number }
-export interface Progreso { v: number; opciones: Opciones; teclas: Record<Accion, string>; normal: Record<ClaseId, Marca>; infinito: Record<ClaseId, Marca>; armas: ClaseId[]; mejoras: string[]; /** Cuántas dificultades hay abiertas. */ dificultades: number; aprendido: string[]; ultima: { clase: ClaseId; arma: number; dificultad: number; infinito: boolean }; partidas: number }
+/** El castillo del día: lo mejor de la última fecha jugada y los días seguidos. */
+export interface MarcaDia { fecha: string; puntos: number; altura: number; gano: boolean; veces: number; racha: number; mejor: number }
+export interface Progreso { v: number; opciones: Opciones; teclas: Record<Accion, string>; normal: Record<ClaseId, Marca>; infinito: Record<ClaseId, Marca>; armas: ClaseId[]; mejoras: string[]; /** Cuántas dificultades hay abiertas. */ dificultades: number; aprendido: string[]; ultima: { clase: ClaseId; arma: number; dificultad: number; infinito: boolean; juramentos: JuramentoId[] }; partidas: number; diario: MarcaDia; /** Juramentos con los que ya se mató el día. */ jurados: JuramentoId[] }
 
 const IDS: ClaseId[] = ['cazador', 'artillera', 'pendulo', 'hilandera'], CANDADOS = ['ladron', 'eclipse'];
 const vacia = (): Marca => ({ altura: 0, puntos: 0, victorias: 0, tiempo: 0 }), porClase = <T>(f: (c: ClaseId) => T): Record<ClaseId, T> => ({ cazador: f('cazador'), artillera: f('artillera'), pendulo: f('pendulo'), hilandera: f('hilandera') });
-export const nuevo = (): Progreso => ({ v: VERSION, opciones: Object.fromEntries(Object.entries(RANGOS).map(([k, r]) => [k, r[3]])) as unknown as Opciones, teclas: { ...TECLAS }, normal: porClase(vacia), infinito: porClase(vacia), armas: [], mejoras: [], dificultades: 2, aprendido: [], ultima: { clase: 'cazador', arma: 0, dificultad: 0, infinito: false }, partidas: 0 });
+export const nuevo = (): Progreso => ({ v: VERSION, opciones: Object.fromEntries(Object.entries(RANGOS).map(([k, r]) => [k, r[3]])) as unknown as Opciones, teclas: { ...TECLAS }, normal: porClase(vacia), infinito: porClase(vacia), armas: [], mejoras: [], dificultades: 2, aprendido: [], ultima: { clase: 'cazador', arma: 0, dificultad: 0, infinito: false, juramentos: [] }, partidas: 0, diario: { fecha: '', puntos: 0, altura: 0, gano: false, veces: 0, racha: 0, mejor: 0 }, jurados: [] });
 
 const obj = (x: unknown): Record<string, any> => (x && typeof x === 'object' && !Array.isArray(x) ? (x as Record<string, any>) : {});
 const num = (x: unknown, a: number, b: number, si: number): number => (typeof x === 'number' && Number.isFinite(x) ? Math.min(b, Math.max(a, x)) : si);
@@ -33,15 +36,23 @@ export function leer(texto: string | null): Progreso {
   const t = obj(d.teclas); for (const k of Object.keys(TECLAS) as Accion[]) if (typeof t[k] === 'string' && /^[A-Za-z0-9]{2,20}$/.test(t[k])) p.teclas[k] = t[k]; if (new Set(Object.values(p.teclas)).size < Object.keys(TECLAS).length) p.teclas = { ...TECLAS };
   for (const modo of ['normal', 'infinito'] as const) for (const c of IDS) { const m = obj(obj(d[modo])[c]); for (const k of ['altura', 'puntos', 'victorias', 'tiempo'] as const) p[modo][c][k] = num(m[k], 0, 1e12, 0); }
   p.armas = lista(d.armas, (s) => IDS.includes(s as ClaseId)) as ClaseId[]; p.mejoras = lista(d.mejoras, (s) => CANDADOS.includes(s)); p.dificultades = Math.round(num(d.dificultades, 2, 4, 2)); p.aprendido = lista(d.aprendido, (s) => s.length < 20).slice(0, 40); p.partidas = Math.round(num(d.partidas, 0, 1e9, 0));
-  const u = obj(d.ultima); if (IDS.includes(u.clase)) p.ultima = { clase: u.clase, arma: u.arma === 1 && p.armas.includes(u.clase) ? 1 : 0, dificultad: Math.round(num(u.dificultad, 0, p.dificultades - 1, 0)), infinito: u.infinito === true }; return p;
+  const u = obj(d.ultima); if (IDS.includes(u.clase)) p.ultima = { clase: u.clase, arma: u.arma === 1 && p.armas.includes(u.clase) ? 1 : 0, dificultad: Math.round(num(u.dificultad, 0, p.dificultades - 1, 0)), infinito: u.infinito === true, juramentos: [] }; p.ultima.juramentos = jurar(lista(u.juramentos, () => true)); p.jurados = lista(d.jurados, (s) => JURAMENTOS.some((j) => j.id === s)) as JuramentoId[];
+  const q = obj(d.diario); if (typeof q.fecha === 'string' && FECHA.test(q.fecha)) { const racha = Math.round(num(q.racha, 1, 1e5, 1)); p.diario = { fecha: q.fecha, puntos: num(q.puntos, 0, 1e12, 0), altura: num(q.altura, 0, 1e6, 0), gano: q.gano === true, veces: Math.round(num(q.veces, 1, 1e6, 1)), racha, mejor: Math.round(num(q.mejor, racha, 1e5, racha)) }; } return p;
 }
-export interface Novedad { t: 'arma' | 'mejora' | 'dificultad' | 'record'; id: string }
+const FECHA = /^\d{4}-\d{2}-\d{2}$/;
+/** La fecha anterior a una, las dos como «2026-01-31». */
+export const ayer = (f: string): string => { const [a, m, d] = f.split('-').map(Number); return new Date(Date.UTC(a, m - 1, d - 1)).toISOString().slice(0, 10); };
+/** Días seguidos jugados hasta hoy; si ayer se faltó, se cortó. */
+export const rachaDe = (p: Progreso, hoy: string): number => (p.diario.fecha === hoy || p.diario.fecha === ayer(hoy) ? p.diario.racha : 0);
+export interface Novedad { t: 'arma' | 'mejora' | 'dificultad' | 'record' | 'diario' | 'juramento'; id: string }
 /** Anota una partida terminada y devuelve lo que se ganó con ella. */
 export function anotar(p: Progreso, r: Resumen): Novedad[] {
   const n: Novedad[] = [], m = p[r.infinito ? 'infinito' : 'normal'][r.clase], gano = r.fin === 'gano'; p.partidas++;
   if (r.infinito ? r.altura > m.altura && r.altura > 5 : gano && (!m.victorias || r.puntaje > m.puntos)) n.push({ t: 'record', id: r.clase }); m.altura = Math.max(m.altura, r.altura); m.puntos = Math.max(m.puntos, r.puntaje); if (gano) { m.victorias++; m.tiempo = m.tiempo ? Math.min(m.tiempo, r.t) : r.t; }
   if (r.jefes >= 1 && !p.armas.includes(r.clase)) { p.armas.push(r.clase); n.push({ t: 'arma', id: r.clase }); }
   const abre = (id: string, si: boolean): void => { if (si && !p.mejoras.includes(id)) { p.mejoras.push(id); n.push({ t: 'mejora', id }); } }; abre('ladron', r.jefes >= 2); abre('eclipse', gano || (r.infinito && r.altura >= 200));
+  if (gano && !r.infinito) for (const j of r.juramentos) if (!p.jurados.includes(j)) { p.jurados.push(j); n.push({ t: 'juramento', id: j }); }
+  if (r.diario) { const q = p.diario, nueva = q.fecha !== r.diario; if (nueva) { const racha = q.fecha === ayer(r.diario) ? q.racha + 1 : 1; p.diario = { fecha: r.diario, puntos: r.puntaje, altura: r.altura, gano, veces: 1, racha, mejor: Math.max(q.mejor, racha) }; } else { if (r.puntaje > q.puntos) n.push({ t: 'diario', id: r.diario }); q.puntos = Math.max(q.puntos, r.puntaje); q.altura = Math.max(q.altura, r.altura); q.gano ||= gano; q.veces++; } }
   const d = gano ? (r.dificultad >= 2 ? 4 : 3) : 2; if (d > p.dificultades) { p.dificultades = d; n.push({ t: 'dificultad', id: String(d - 1) }); } return n;
 }
 /** Puente con el disco. Si el navegador no deja guardar, se juega igual. */

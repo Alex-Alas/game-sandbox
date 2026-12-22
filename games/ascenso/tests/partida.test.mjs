@@ -9,7 +9,7 @@ import { Azar } from '../src/sim/azar.ts';
 import { v3 } from '../src/sim/vec.ts';
 import { hayIcono } from '../src/ui/iconos.ts';
 
-const CLASES = ['cazador', 'artillera', 'pendulo'];
+const CLASES = ['cazador', 'artillera', 'pendulo', 'hilandera'];
 const correr = (o, mirar = () => {}) => { const g = new Partida(o), b = new Bot(g); let i = 0; while (!g.fin && i++ < 120 * 3600) { g.tick(b.piensa(g)); mirar(g); g.vaciar(); } return g; };
 
 test('hay al menos 30 mejoras, cada una con icono, texto corto y de las tres rarezas', () => { assert.ok(MEJORAS.length >= 30); assert.equal(new Set(MEJORAS.map((m) => m.id)).size, MEJORAS.length); for (const m of MEJORAS) { assert.ok(hayIcono(m.id), m.id); assert.ok(m.texto.length < 48, m.texto); assert.ok(m.max >= 1); } for (const r of [0, 1, 2]) assert.ok(MEJORAS.some((m) => m.r === r)); for (const c of CLASES) assert.ok(MEJORAS.filter((m) => m.clase === c).length >= 3, c); });
