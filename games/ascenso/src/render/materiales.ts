@@ -93,7 +93,7 @@ export function matEnemigo(alto: number): ShaderMaterial {
       float e = vCara.z > .001 ? min(min(vCara.x,vCara.z-vCara.x),min(vCara.y,vCara.w-vCara.y)) : 1., w = max(.022, fwidth(e)*1.35), f = 1.-smoothstep(w*.5,w*1.2,e); float rim = pow(1.-max(dot(v,vNorm),0.),3.);
       c += vec3(${rgb(P.canto)})*(f*.85 + rim*.34);
       if (vDato.x > .5 && vDato.x < 1.5) c = vec3(${rgb(P.paja)})*(.8+.5*uGolpe); if (vDato.x > 1.5) c = mix(c, vec3(${rgb(P.peligro)})*1.7, .35+.65*uAviso);
-      float lleno = step(vAlto, uAviso*uAlto*1.02)*step(.01,uAviso); c = mix(c, vec3(${rgb(P.aviso)})*(1.05+.35*step(.92,uAviso)), lleno*(.82 - .5*f)); c = mix(c, vec3(1.6,1.5,1.3), uGolpe*.8);
+      float lleno = step(vAlto, uAviso*uAlto*1.02)*step(.01,uAviso); c = mix(c, vec3(${rgb(P.aviso)})*(.86+.3*step(.92,uAviso)), lleno*(.82 - .5*f)); c = mix(c, vec3(1.6,1.5,1.3), uGolpe*.8);
       c = mix(vec3(${rgb(P.canto)})*1.6, c, smoothstep(.0,.9,uNace)); c = mix(c, uNiebla, smoothstep(uRango.x,uRango.y,lejos)*uRango.z*.75); gl_FragColor = vec4(c,1.); }` });
 }
 /** Arma en primera persona: la hoja lleva la misma línea que los muros. */

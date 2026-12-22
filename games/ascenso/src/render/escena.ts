@@ -63,9 +63,9 @@ export class Vista {
     const lateral = -(j.vel.x * -Math.cos(yaw) + j.vel.z * Math.sin(yaw)) * C.rollCorrer, meta = j.pared ? j.pared.lado * -C.rollPared : j.slide ? 0.05 + lateral : lateral * 0.4; this.roll += (lim(meta, -0.3, 0.3) - this.roll) * Math.min(1, dt * C.suave); this.pitch *= Math.exp(-dt * 12);
     this.fov += (C.fov + exceso * C.fovVel + this.patada * C.fovImpulso - this.fov) * Math.min(1, dt * 10); if (Math.abs(this.camara.fov - this.vfov()) > 0.01) { this.camara.fov = this.vfov(); this.camara.updateProjectionMatrix(); }
     const t = this.temblor * this.temblor, w = U.uT.value * 38, tx = Math.sin(w) * t * 0.03 + Math.sin(w * 2.3) * t * 0.014, ty = Math.cos(w * 1.3) * t * 0.03, d = mirada(yaw + tx, lim(pitch + ty + this.pitch, -1.55, 1.55)); this.camara.position.set(this.previa.x, this.previa.y + this.ojoY - this.baja, this.previa.z); this.camara.up.set(0, 1, 0); this.camara.lookAt(this.previa.x + d.x, this.previa.y + this.ojoY - this.baja + d.y, this.previa.z + d.z); this.camara.rotateZ(this.roll + tx * 0.6);
-    this.mundo(g, dt, this.camara.position);
+    this.camara.updateMatrixWorld(); this.mundo(g, dt, this.camara.position);
     if (this.arma) { this.arma.camara.updateMatrixWorld(); const so = U.uSol.value.clone().applyQuaternion(new Quaternion().copy(this.camara.quaternion).invert()); this.arma.actualizar(g, dt, U.uLinea.value.x, so, difAng(yaw, this.yaw), pitch - this.efPitch, this.roll); } this.yaw = yaw; this.efPitch = pitch;
-    this.efectos!.actualizar(g, dt, this.camara, this.arma ? this.arma.mano(g) : j.ojo);
+    this.efectos!.actualizar(g, dt, this.camara, this.arma ? this.arma.mano(this.camara) : j.ojo);
     const f = this.final.uniforms, cl = g.clase, tajo = cl instanceof Cazador && cl.tajo ? 1 : 0; this.lento += (tajo - this.lento) * Math.min(1, dt * 14); f.uLento.value = this.lento; f.uT.value = U.uT.value; f.uVel.value = Math.max(this.vel, (cl instanceof Pendulo && cl.lance) || (cl instanceof Cazador && cl.embiste) || j.impulso ? 0.9 : 0); f.uHerido.value = Math.max(this.herido * 0.8, j.vida < 30 ? 0.35 + 0.12 * Math.sin(U.uT.value * 5) : 0); f.uAb.value = this.vel * 0.006 + this.patada * 0.02 + this.herido * 0.016; f.uNoche.value = lim((U.uLinea.value.x - 0.7) / 0.3, 0, 1); this.render();
   }
   private efPitch = 0;

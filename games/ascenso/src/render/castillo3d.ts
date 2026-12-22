@@ -27,7 +27,7 @@ export class Castillo3D {
       const y0 = lo + (c.dato.exterior ? -7 : 3.4), y1 = c.dato.exterior ? hi + 14 : Math.max(max - 2, y0 + 5);
       for (const s of g.mundo.solidos) {
         const id = ID_MAT[s.mat]; if (s.tramo !== c.i || id === undefined) continue; t.extra = [y0, y1, id];
-        t.tinte(s.mat === 'muro' ? A.piedra : s.mat === 'piso' ? A.piso : s.mat === 'pieza' ? 0x343248 : s.mat === 'viga' ? 0x24243a : 0xffffff);
+        t.tinte(s.mat === 'muro' ? A.piedra : s.mat === 'piso' ? A.piso : s.mat === 'pieza' ? 0x4c4866 : s.mat === 'viga' ? 0x24243a : 0xffffff);
         if (s.casco) t.casco(s.casco); else t.caja(s.c, s.ejes, s.h);
       }
       this.fachada(c.i, t, [y0, y1]); this.cadenas(c.i, t); this.umbrales(c.i, t);
