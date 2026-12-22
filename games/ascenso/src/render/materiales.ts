@@ -99,6 +99,7 @@ export function matCastillo(): MeshLambertMaterial {
         } else if (mat > 5.5 && mat < 6.5) { float rj = min(abs(fract(vCara.x*1.25)-.5), abs(fract(vCara.y*.8)-.5)); base = vec3(.03); brillo += mix(vec3(${rgb(P.purpura)})*.3, uSolColor*1.35, uDia)*smoothstep(.03,.06,rj)*smoothstep(0.,.1,e); }
         else if (mat > 6.5 && mat < 7.5) { float n = ruido(vMundo.xy*1.7+vMundo.z+vec2(0.,-uT*.8)); base = vec3(.05); brillo += mix(vec3(.5,.07,.01), vec3(1.5,.62,.16), smoothstep(.3,.85,n + .12*sin(uT*3.+vMundo.x))); }
         if (reg > 1.5 && reg < 2.5 && mat < 4.5) { float ya = vMundo.y - vDato.x + 3.4, k = smoothstep(6.,.5,ya)*smoothstep(70.,20.,lejos); if (k > 0.) { vec2 c = (esPiso > .5 ? vMundo.xz : vec2(u,vMundo.y*1.4))*.8; float n = ruido(c+vec2(uT*.55,-uT*.2)+ruido(c*1.7-uT*.3)); brillo += vec3(${rgb(P.cobre)})*k*(1.-smoothstep(.0,.06,abs(n-.5)))*.07*(.35+.65*uDia); } } // el agua mueve su luz en la piedra
+        float junto = smoothstep(4.,.8,lejos)*step(mat,2.5); if (junto > 0.) { vec2 g = esPiso > .5 ? vMundo.xz : vec2(u,vMundo.y); base *= 1. + junto*((ruido(g*vec2(11.,2.6))-.5)*.5 - .26*smoothstep(.6,.74,ruido(g*7.+3.)) + .3*(1.-smoothstep(.0,.05,abs(ruido(g*2.3+8.)-.5)))); } // pegado al muro se ven las vetas, las picaduras y alguna grieta clara
         float pie = smoothstep(0., 5., vMundo.y - (vDato.x - 5.)); base *= mix(.74, 1., pie);
         diffuseColor.rgb = base;`)
       .replace('#include <normal_fragment_maps>', /* glsl */ `#include <normal_fragment_maps>

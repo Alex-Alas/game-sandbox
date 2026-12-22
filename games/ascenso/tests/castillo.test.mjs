@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { REGIONES, aConector, generar, levantar, seTocan, suelto } from '../src/sim/castillo.ts';
+import { REGIONES, aConector, brotar, generar, infinito, levantar, seTocan, suelto } from '../src/sim/castillo.ts';
 import { cabe } from '../src/sim/colision.ts';
 import { Bot } from '../src/sim/bot.ts';
 import { Partida } from '../src/sim/partida.ts';
@@ -35,3 +35,4 @@ test('seis castillos enteros de la raíz a la cima, por las dos ramas', () => { 
 test('ningún puesto, disco ni ancla queda dentro de la piedra', () => {
   for (const s of [1, 5, 9]) { const l = levantar(generar(s)); for (const d of l.discos) assert.ok(cabe(l.mundo, { x: d.p.x, y: d.p.y - 0.3, z: d.p.z }, 0.25, 0.6), `disco ${JSON.stringify(d.p)}`); l.puestos.forEach((ps, i) => { for (const p of ps) assert.ok(cabe(l.mundo, { x: p.p.x, y: p.p.y + 0.12, z: p.p.z }, 0.4, 1.8), `semilla ${s} tramo ${i} ${p.k} ${JSON.stringify(p.p)}`); }); }
 });
+test('infinito: cada brote sube, también en las semillas que antes se hundían', () => { for (const s of [85, 31, 111, 116, 24]) { const k = infinito(s); let y = k.brote.sal.p.y; for (let i = 0; i < 8; i++) { brotar(k); assert.ok(k.brote.sal.p.y > y + 5, `semilla ${s}, brote ${k.brote.n}`); y = k.brote.sal.p.y; } } });

@@ -124,6 +124,8 @@ function planBrote(az: Azar, previa: Region, conRama: boolean): Plan[] {
   if (conRama) { const l = pool.filter((f) => tramo(f.id).tipo !== 'sala' && tramo(f.id).tipo !== 'ducto'), [a, b] = az.baraja(RAMAS); return [pon({ clase: 'suelto', op: az.baraja(l.map((f) => f.id)) }), pon({ clase: 'rama', a: a.id, b: b.id }), pon({ clase: 'fijo', id: ARENA[region] })]; }
   for (;;) { const s = az.baraja(pool).slice(0, 4), t = s.map((f) => tramo(f.id).tipo); if (s.length < 4 || t[0] === 'sala' || t[3] === 'sala' || t.some((x, i) => i > 0 && (x === t[i - 1] || (t[i - 1] === 'ducto' && x !== 'sala')))) continue; return [...s.map((f) => pon({ clase: 'suelto', op: [f.id] })), pon({ clase: 'fijo', id: ARENA[region] })]; }
 }
+/** Lo menos que tiene que subir cada brote, en metros: el infinito se mide en altura y no puede andar en llano. */
+const SUBE_MIN = 14;
 /** Hace crecer un castillo infinito y devuelve los tramos nuevos. */
 export function brotar(k: Castillo): Colocado[] {
   const B = k.brote!, ini = k.tramos.length, p0 = k.pasos.length;
@@ -131,7 +133,7 @@ export function brotar(k: Castillo): Colocado[] {
   const probar = (b: typeof B, vuelta: number): typeof B | null => { const az = new Azar(k.semilla * 977 + b.n * 104729 + vuelta * 7919 + 77), plan = planBrote(az, b.region, b.n % 2 === 1), sal = crecer(az, plan, k.tramos, k.pasos, b.sal, giroDe(b.n + 1)); return sal && { sal, n: b.n + 1, region: plan[0].region }; };
   const volver = (tramos: number, pasos: number): void => { k.tramos.length = tramos; k.pasos.length = pasos; };
   for (let vuelta = 0; vuelta < 400; vuelta++) {
-    const b = probar(B, vuelta); if (!b) continue; const t1 = k.tramos.length, p1 = k.pasos.length; let sigue = false; // solo vale si desde ahí se puede seguir creciendo
+    const b = probar(B, vuelta); if (!b) continue; if (vuelta < 120 && b.sal.p.y < B.sal.p.y + SUBE_MIN) { volver(ini, p0); continue; } const t1 = k.tramos.length, p1 = k.pasos.length; let sigue = false; // solo vale si desde ahí se puede seguir creciendo
     for (let v = 0; v < 8 && !sigue; v++) sigue = !!probar(b, v); volver(t1, p1); if (sigue) { k.brote = b; return k.tramos.slice(ini); } volver(ini, p0);
   }
   throw new Error(`El castillo ${k.semilla} no pudo seguir creciendo tras ${B.n} brotes`);

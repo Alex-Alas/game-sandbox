@@ -13,37 +13,38 @@ Completo de punta a punta: título → clase, arma, modo, dificultad y juramento
 - `juramentos.ts`: las siete reglas y `diario(fecha)`. `sellos.ts`: puertas selladas y sus pruebas.
 - `mejoras.ts`: 61 mejoras, tres rarezas, ofertas y modificadores. `estilo.ts`: rango y pureza. `bot.ts`: el que juega solo.
 
-`src/progreso.ts`: guardado versionado (v3), desbloqueos y racha del día. `src/entrada.ts`: teclado y ratón remapeables. `src/sonido.ts`: efectos y música por capas. `src/render/`: `moldes.ts` y `figuras.ts` (enemigos), `castillo3d.ts`, `efectos.ts`, `armas.ts`, `materiales.ts`, `escena.ts`. `src/ui/`: HUD, menús, mapa, iconos, lecciones y panel. `src/main.ts`: flujo y `window.__ascenso`.
+`src/progreso.ts`: guardado versionado (v3), desbloqueos y racha del día. `src/entrada.ts`: teclado y ratón remapeables. `src/sonido.ts`: efectos y música por capas. `src/render/`: `moldes.ts` y `figuras.ts` (enemigos), `castillo3d.ts`, `efectos.ts`, `armas.ts`, `materiales.ts`, `escena.ts`, `revelado.ts`, `decorado.ts`, `piezas.ts` y `aire.ts`. `src/ui/`: HUD, menús, mapa, iconos, lecciones y panel. `src/main.ts`: flujo y `window.__ascenso`.
 
 Convenciones: metros, Y arriba, yaw 0 mira a +Z y la derecha es −X. En el infinito los arreglos del castillo quedan con huecos: recorrerlos con `forEach`/`filter`. Un tramo nuevo se escribe con `Obra` y se agrega a `TRAMOS`; las pruebas exigen que un bot lo recorra solo con correr, saltar y trepar. Una mejora nueva necesita su icono en `iconos.ts`.
 
-## Ganchos para la tanda B (luz, agua, decorado, sonido y música)
+## Imagen y sonido
 
-Todo sale como suceso `{t, d}` por `Partida.vaciar()`; las posiciones son de mundo. El sonido y los efectos de hoy son mínimos, para reemplazar.
+Todo sale de los sucesos `{t, d}` y del estado de `Partida`; nada de esto cambia la simulación.
 
-- **Marea:** `partida.marea` (0 baja, 1 alta), `mareaFija`, `mareaRitmo`; suceso `marea {sube, n, cerca}`. Cada agua viva es un peligro `t: 'agua'` en `lev.porTramo[i]` con `caja`, `baja`, `dir`, `vel` y su altura actual `y`. El vapor es `t: 'vapor'` con `on` y `avisa`; las balsas, `t: 'flota'`.
-- **Rieles:** `lev.rieles` y `partida.tejido` (los hilos) son `Riel`: `k` cadena, canaleta, filo o hilo; `ps`, `largo`, `vibra {s, v, t}` (dónde, con qué velocidad y cuándo lo pisaron) y `vence` en los hilos. `enRiel(r, s)` da punto y tangente. `jugador.riel` dice en cuál va. Sucesos `riel {p, id, dir, v}` y `riel-fin {p, id, m, v, como}`.
-- **Agua y choque térmico:** `salpica {p, v}`, `surca {p, v}`, `corriente-lanza {p, v}`, `vapor-lanza {p}`, `quiebre {p, id, k}`. En los enemigos, `rojo` y `quiebre` (segundos).
-- **LA CAMPANA:** `campana {p, r}` en cada toque, `campana-arde {p}` al encenderse; `jefe.ataque` y `jefe.fase`.
-- **Hilandera:** `aguja`, `aguja-clava {p, n, dir}`, `hilo {a, b, id}`, `hilo-falla`, `hilo-corta {p}`, `hilo-fin {id}`, `jala {p, de, n}`, `hebra-choca {p}`, `honda {p, dir, k}`, `cierre {lineas, dura}`, `cierre-fin {p, n}`. En la clase: `tension`, `cosidos`, `marca`.
-- **Salas selladas y juramentos:** `sello-entra {k, regla}`, `sello-va`, `sello-falla`, `sello-abre {p, k}`, `sello-sale`; `partida.prueba` y `partida.brasero` (0 a 1).
-- **Aspecto que quedó correcto y sin pulir:** `matAgua`, `matVapor`, `matRiel`, `AIRE.temple` en la paleta, moldes `anguila`, `rondana` y `campana`, arco de las puertas en `castillo3d.ts`. La música solo cambia de raíz en EL TEMPLE.
+- **Luz:** `Vista.mundo()` calcula `dia` (1 con reloj, 0 en cero) y de ahí salen la altura del sol, los tintes, la niebla y `U.uDia`. `U.uEstilo` y `U.uPaso` mueven los pulsos de la Línea de Temple.
+- **`revelado.ts`:** lienzo HDR con 4 muestras, resplandor a un cuarto de tamaño y paso final (viñeta, velocidad, avisos, franjas de cine y agua sobre la cámara).
+- **`materiales.ts`:** `dato.z = material + 10 × región`. Materiales: 0 muro, 1 piso, 2 pieza, 3 hierro con línea, 4 pared para correr, 5 hoja, 6 ventana, 7 brasa, 8 metal liso. `matAgua` recibe su cuenca (bordes, techo, línea y hasta 8 sólidos con espuma); las ondas van en `U.uOndas`.
+- **`decorado.ts` y `piezas.ts`:** pilastras, cornisas, nervios y objetos por región, vano por vano, sin tocar rutas, rieles, puertas, puestos ni peligros. Una pieza nueva es una entrada en `PIEZAS`. **`aire.ts`:** haces, polvo y estandartes.
+- **`efectos.ts`:** las mitades caen, rebotan o silban en el agua (`alCaer` avisa al sonido). `ensayar()` compila los efectos antes de jugar.
+- **Presentación de jefe:** `Vista.presentar(jefe)`, una vez por jefe y por visita, con la simulación quieta; se salta con clic, Espacio o Enter y no existe con movimiento reducido ni con el bot.
+- **Sonido:** `continuo()` lleva los bucles de riel, agua e hilo; la sexta capa de música es la de EL TEMPLE; el rango abre el filtro de la música.
+- **Novedades del título:** subir `NOVEDADES` en `progreso.ts` y cambiar el texto en `Menus.novedades()`.
 
 ## Medido con bots (16 castillos por clase, enemigos y reloj reales)
 
 | | Cazador | Artillera | Péndulo | Hilandera |
 |---|---|---|---|---|
-| BRASA, victorias | 15/16 | 14/16 | 14/16 | 15/16 |
-| ACERO, victorias | 11/16 | 11/16 | 12/16 | 15/16 |
-| BRASA, duración media de las ganadas | 15,8 min | 13,5 min | 16,5 min | 12,1 min |
-| ACERO, duración media de las ganadas | 16,3 min | 14,9 min | 16,5 min | 12,5 min |
+| BRASA, victorias | 12/16 | 16/16 | 14/16 | 16/16 |
+| ACERO, victorias | 20/32 | 20/32 | 12/16 | 14/16 |
+| BRASA, duración media de las ganadas | 15,4 min | 13,8 min | 16,5 min | 12,0 min |
+| ACERO, duración media de las ganadas | 16,4 min | 14,7 min | 16,5 min | 13,1 min |
 
-Hilandera con punzón en BRASA: 7/8. El bot no usa la honda a propósito ni entra a las salas selladas.
+Con 16 castillos, dos o tres victorias de diferencia son ruido. En el infinito cada brote sube al menos 14 m (`SUBE_MIN`). El bot no usa la honda a propósito ni entra a las salas selladas.
 
 ## Fallas conocidas
 
 - La duración por victoria no está comprobada con una persona: los bots tardan menos porque no dudan ni se pierden.
-- El equilibrio salió de bots. La Hilandera es la más fuerte en sus manos; en ACERO lo más duro es el Fraguador, las cuchillas de la vaina y la cima.
+- El equilibrio salió de bots. La Hilandera sigue siendo la más fuerte en sus manos, y el Cazador cae mucho en el salón colgante y el acueducto; en ACERO lo más duro es el Fraguador, las cuchillas de la vaina y la cima.
 - Los juramentos y el castillo del día están probados por reglas, no con partidas enteras de bots.
 - La racha usa el reloj del equipo: cambiar la fecha la altera.
 - Sin gamepad ni controles táctiles.

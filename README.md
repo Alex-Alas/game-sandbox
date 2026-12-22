@@ -18,9 +18,10 @@ La portada (`index.html`) muestra un póster y un loop de gameplay de cada juego
 Shooter de movimiento en primera persona, para teclado y ratón. Three.js, todo procedural (castillo, sonido y música).
 
 - **Juego**: subí un castillo distinto en cada partida antes de que el sol se vaya. El reloj se recupera peleando
-  y moviéndote con estilo; tres jefes y, arriba, matar el día.
-- **Clases**: Cazador (katana, desvío y gancho), Artillera (salto de cohete y planeo) y Péndulo (un disco al que
-  te lanzás), cada una con un arma alterna. 47 mejoras acumulables, altares y ramas con premio a la vista.
+  y moviéndote con estilo; cuatro regiones, cuatro jefes y, arriba, matar el día.
+- **Clases**: Cazador (katana, desvío y gancho), Artillera (salto de cohete y planeo), Péndulo (un disco al que
+  te lanzás) e Hilandera (tiende hilos por los que se desliza), cada una con un arma alterna. 61 mejoras acumulables.
+- **EL TEMPLE**: rieles y cadenas, una región inundada con marea, salas selladas, juramentos y un castillo del día.
 - **Infinito**: sin barra de vida, el tiempo es la vida; el castillo sigue brotando y el puntaje es estilo × altura.
 
 Depuración: `__ascenso.jugar(clase, semilla, opciones)`, `bot(true)`, `avanzar(seg)`, `estado()`; F1 abre los números.
