@@ -1,0 +1,49 @@
+// Lo que queda entre partidas: opciones, teclas, récords y desbloqueos. Puro: recibe y devuelve datos; quien toca el disco es `abrir`.
+// Todo lo que se lee puede venir roto o de otra versión: cada campo se valida por separado y lo malo vuelve a su valor inicial.
+import type { ClaseId } from './sim/clases.ts';
+import type { Resumen } from './sim/partida.ts';
+
+export const VERSION = 2, LLAVE = 'ascenso';
+export type Accion = 'adelante' | 'atras' | 'izquierda' | 'derecha' | 'salto' | 'slide' | 'fuego' | 'alt' | 'impulso' | 'especial' | 'final';
+/** Se evita Ctrl a propósito: Ctrl+W cierra la pestaña. */
+export const TECLAS: Record<Accion, string> = { adelante: 'KeyW', atras: 'KeyS', izquierda: 'KeyA', derecha: 'KeyD', salto: 'Space', slide: 'ShiftLeft', fuego: 'Mouse0', alt: 'Mouse2', impulso: 'KeyQ', especial: 'KeyE', final: 'KeyF' };
+export interface Opciones { sensibilidad: number; fov: number; volumen: number; musica: number; efectos: number; calidad: number; sacudida: number; destellos: number; invertir: number }
+/** Rango permitido y valor de fábrica: [mínimo, máximo, paso, inicial]. */
+export const RANGOS: Record<keyof Opciones, [number, number, number, number]> = { sensibilidad: [0.2, 3, 0.05, 1], fov: [80, 120, 1, 100], volumen: [0, 1, 0.05, 0.8], musica: [0, 1, 0.05, 0.7], efectos: [0, 1, 0.05, 0.9], calidad: [0, 3, 1, 3], sacudida: [0, 1, 0.05, 1], destellos: [0, 1, 0.05, 1], invertir: [0, 1, 1, 0] };
+export interface Marca { altura: number; puntos: number; victorias: number; tiempo: number }
+export interface Progreso { v: number; opciones: Opciones; teclas: Record<Accion, string>; normal: Record<ClaseId, Marca>; infinito: Record<ClaseId, Marca>; armas: ClaseId[]; mejoras: string[]; /** Cuántas dificultades hay abiertas. */ dificultades: number; aprendido: string[]; ultima: { clase: ClaseId; arma: number; dificultad: number; infinito: boolean }; partidas: number }
+
+const IDS: ClaseId[] = ['cazador', 'artillera', 'pendulo'], CANDADOS = ['ladron', 'eclipse'];
+const vacia = (): Marca => ({ altura: 0, puntos: 0, victorias: 0, tiempo: 0 }), porClase = <T>(f: (c: ClaseId) => T): Record<ClaseId, T> => ({ cazador: f('cazador'), artillera: f('artillera'), pendulo: f('pendulo') });
+export const nuevo = (): Progreso => ({ v: VERSION, opciones: Object.fromEntries(Object.entries(RANGOS).map(([k, r]) => [k, r[3]])) as unknown as Opciones, teclas: { ...TECLAS }, normal: porClase(vacia), infinito: porClase(vacia), armas: [], mejoras: [], dificultades: 2, aprendido: [], ultima: { clase: 'cazador', arma: 0, dificultad: 0, infinito: false }, partidas: 0 });
+
+const obj = (x: unknown): Record<string, any> => (x && typeof x === 'object' && !Array.isArray(x) ? (x as Record<string, any>) : {});
+const num = (x: unknown, a: number, b: number, si: number): number => (typeof x === 'number' && Number.isFinite(x) ? Math.min(b, Math.max(a, x)) : si);
+const lista = (x: unknown, vale: (s: string) => boolean): string[] => (Array.isArray(x) ? [...new Set(x.filter((s): s is string => typeof s === 'string' && vale(s)))] : []);
+/** Cada entrada lleva un guardado de esa versión a la siguiente. La 1 solo sabía de alturas del infinito y una sensibilidad suelta. */
+const MIGRA: Record<number, (d: Record<string, any>) => Record<string, any>> = {
+  1: (d) => ({ ...d, opciones: { ...obj(d.opciones), sensibilidad: d.sensibilidad ?? obj(d.opciones).sensibilidad }, infinito: porClase((c) => ({ ...vacia(), altura: obj(d.record)[c] })) }),
+};
+/** Interpreta un guardado de cualquier versión. Nunca falla: con basura devuelve un progreso nuevo. */
+export function leer(texto: string | null): Progreso {
+  const p = nuevo(); let d: Record<string, any>; try { d = obj(JSON.parse(texto ?? 'null')); } catch { return p; }
+  for (let v = num(d.v, 1, VERSION, VERSION); v < VERSION; v++) d = MIGRA[v](d);
+  const o = obj(d.opciones); for (const k of Object.keys(RANGOS) as (keyof Opciones)[]) p.opciones[k] = num(o[k], RANGOS[k][0], RANGOS[k][1], RANGOS[k][3]); p.opciones.calidad = Math.round(p.opciones.calidad);
+  const t = obj(d.teclas); for (const k of Object.keys(TECLAS) as Accion[]) if (typeof t[k] === 'string' && /^[A-Za-z0-9]{2,20}$/.test(t[k])) p.teclas[k] = t[k]; if (new Set(Object.values(p.teclas)).size < Object.keys(TECLAS).length) p.teclas = { ...TECLAS };
+  for (const modo of ['normal', 'infinito'] as const) for (const c of IDS) { const m = obj(obj(d[modo])[c]); for (const k of ['altura', 'puntos', 'victorias', 'tiempo'] as const) p[modo][c][k] = num(m[k], 0, 1e12, 0); }
+  p.armas = lista(d.armas, (s) => IDS.includes(s as ClaseId)) as ClaseId[]; p.mejoras = lista(d.mejoras, (s) => CANDADOS.includes(s)); p.dificultades = Math.round(num(d.dificultades, 2, 4, 2)); p.aprendido = lista(d.aprendido, (s) => s.length < 20).slice(0, 40); p.partidas = Math.round(num(d.partidas, 0, 1e9, 0));
+  const u = obj(d.ultima); if (IDS.includes(u.clase)) p.ultima = { clase: u.clase, arma: u.arma === 1 && p.armas.includes(u.clase) ? 1 : 0, dificultad: Math.round(num(u.dificultad, 0, p.dificultades - 1, 0)), infinito: u.infinito === true }; return p;
+}
+export interface Novedad { t: 'arma' | 'mejora' | 'dificultad' | 'record'; id: string }
+/** Anota una partida terminada y devuelve lo que se ganó con ella. */
+export function anotar(p: Progreso, r: Resumen): Novedad[] {
+  const n: Novedad[] = [], m = p[r.infinito ? 'infinito' : 'normal'][r.clase], gano = r.fin === 'gano'; p.partidas++;
+  if (r.infinito ? r.altura > m.altura && r.altura > 5 : gano && r.puntaje > m.puntos) n.push({ t: 'record', id: r.clase }); m.altura = Math.max(m.altura, r.altura); m.puntos = Math.max(m.puntos, r.puntaje); if (gano) { m.victorias++; m.tiempo = m.tiempo ? Math.min(m.tiempo, r.t) : r.t; }
+  if (r.jefes >= 1 && !p.armas.includes(r.clase)) { p.armas.push(r.clase); n.push({ t: 'arma', id: r.clase }); }
+  const abre = (id: string, si: boolean): void => { if (si && !p.mejoras.includes(id)) { p.mejoras.push(id); n.push({ t: 'mejora', id }); } }; abre('ladron', r.jefes >= 2); abre('eclipse', gano || (r.infinito && r.altura >= 200));
+  const d = gano ? (r.dificultad >= 2 ? 4 : 3) : 2; if (d > p.dificultades) { p.dificultades = d; n.push({ t: 'dificultad', id: String(d - 1) }); } return n;
+}
+/** Puente con el disco. Si el navegador no deja guardar, se juega igual. */
+export function abrir(disco: () => Pick<Storage, 'getItem' | 'setItem'>): { p: Progreso; guardar: () => void } {
+  let p = nuevo(); try { p = leer(disco().getItem(LLAVE)); } catch { /* sin permiso para leer: progreso nuevo */ } return { p, guardar: () => { try { disco().setItem(LLAVE, JSON.stringify(p)); } catch { /* lleno o bloqueado */ } } };
+}

@@ -85,7 +85,7 @@ export function segmentoSolido(a: V3, b: V3, s: Solido): Contacto {
   return { n, d, s, p };
 }
 
-const CELDA = 7, clave = (x: number, y: number, z: number): number => ((x + 512) * 1024 + (y + 512)) * 1024 + (z + 512);
+const CELDA = 7, clave = (x: number, y: number, z: number): number => ((x + 65536) * 131072 + (y + 65536)) * 131072 + (z + 65536);
 export class Mundo {
   solidos: Solido[] = [];
   private rejilla = new Map<number, Solido[]>();
@@ -101,6 +101,9 @@ export class Mundo {
     for (let x = f(min.x - g); x <= f(max.x + g); x++) for (let y = f(min.y - g); y <= f(max.y + g); y++) for (let z = f(min.z - g); z <= f(max.z + g); z++) { const k = clave(x, y, z), l = this.rejilla.get(k); if (l) l.push(s); else this.rejilla.set(k, [s]); }
     return s;
   }
+  /** Suelta los sólidos de tramos que ya no existen: así el castillo infinito no crece en memoria. */
+  podar(fuera: ReadonlySet<number>): void { this.solidos = this.solidos.filter((s) => !fuera.has(s.tramo)); for (const [k, l] of this.rejilla) { const q = l.filter((s) => !fuera.has(s.tramo)); if (!q.length) this.rejilla.delete(k); else if (q.length < l.length) this.rejilla.set(k, q); } }
+  get celdas(): number { return this.rejilla.size; }
   /** Sólidos encendidos cuya envolvente toca la caja a-b. */
   cerca(a: V3, b: V3, sal: Solido[] = []): Solido[] {
     sal.length = 0; const m = ++this.sello, f = (x: number): number => Math.floor(x / CELDA);

@@ -20,7 +20,7 @@ float hamon(float u){ return (ruido(vec2(u*.18,3.))-.5)*1.5 + (ruido(vec2(u*.85,
 vec3 revenido(float h){ // azul, púrpura, bronce, paja: los colores reales del acero al calentarse
   vec3 c = mix(vec3(${rgb(P.azul)}), vec3(${rgb(P.purpura)}), smoothstep(.25,.75,h)); c = mix(c, vec3(${rgb(P.bronce)}), smoothstep(.9,1.6,h)); return mix(c, vec3(${rgb(P.paja)}), smoothstep(1.7,3.3,h)); }
 `;
-function rgb(h: number): string { const c = new Color(h); return [c.r, c.g, c.b].map((x) => x.toFixed(4)).join(','); }
+export function rgb(h: number): string { const c = new Color(h); return [c.r, c.g, c.b].map((x) => x.toFixed(4)).join(','); }
 
 /** Material del castillo: Lambert con sombras de three y la superficie de acero encima. */
 export function matCastillo(): MeshLambertMaterial {
@@ -90,15 +90,15 @@ export const matViento = (): ShaderMaterial => new ShaderMaterial({ transparent:
     float b = smoothstep(0.,.1,vUv.y)*smoothstep(1.,.8,vUv.y); gl_FragColor = vec4(vec3(${rgb(P.gancho)})*s*b*.5, s*b); }` });
 /** Cuerpo de enemigo: hierro negro, canto claro, relleno de aviso de pies a cabeza y corte plano al morir. */
 export function matEnemigo(alto: number): ShaderMaterial {
-  return new ShaderMaterial({ side: DoubleSide, uniforms: { uAviso: { value: 0 }, uGolpe: { value: 0 }, uAlto: { value: alto }, uPlano: { value: new Vector4(0, 1, 0, 1e6) }, uNace: { value: 1 }, uNiebla: U.uNiebla, uRango: U.uRango, uSol: U.uSol, uT: U.uT, uY: { value: 0 } },
+  return new ShaderMaterial({ side: DoubleSide, uniforms: { uAviso: { value: 0 }, uGolpe: { value: 0 }, uAlto: { value: alto }, uCanto: { value: new Color(P.canto) }, uPlano: { value: new Vector4(0, 1, 0, 1e6) }, uNace: { value: 1 }, uNiebla: U.uNiebla, uRango: U.uRango, uSol: U.uSol, uT: U.uT, uY: { value: 0 } },
     vertexShader: /* glsl */ `attribute vec4 cara; attribute vec3 dato; varying vec4 vCara; varying vec3 vDato, vMundo, vNorm; varying float vAlto; uniform float uY; void main(){ vCara = cara; vDato = dato; vec4 w = modelMatrix*vec4(position,1.); vMundo = w.xyz; vAlto = w.y - uY; vNorm = normalize(mat3(modelMatrix)*normal); gl_Position = projectionMatrix*viewMatrix*w; }`,
-    fragmentShader: /* glsl */ `uniform float uAviso,uGolpe,uAlto,uNace,uT; uniform vec4 uPlano; uniform vec3 uNiebla,uRango,uSol; varying vec4 vCara; varying vec3 vDato, vMundo, vNorm; varying float vAlto;
+    fragmentShader: /* glsl */ `uniform float uAviso,uGolpe,uAlto,uNace,uT; uniform vec4 uPlano; uniform vec3 uCanto,uNiebla,uRango,uSol; varying vec4 vCara; varying vec3 vDato, vMundo, vNorm; varying float vAlto;
     float gr(vec2 p){ return fract(52.9829*fract(dot(floor(p),vec2(.06711,.00584)))); }
     void main(){ if (dot(uPlano.xyz,vMundo)-uPlano.w > 0.) discard; float lejos = distance(vMundo,cameraPosition); if (smoothstep(.7,1.5,lejos) < gr(gl_FragCoord.xy)) discard; // lo que toca la cámara se deshace
       if (!gl_FrontFacing && uPlano.w < 1e5) { gl_FragColor = vec4(vec3(${rgb(P.paja)})*1.25,1.); return; }
       vec3 v = normalize(cameraPosition-vMundo); float luz = max(dot(vNorm,uSol),0.); vec3 c = vec3(.022,.024,.032)*(1.+2.2*luz) + vec3(.03,.035,.06)*max(vNorm.y,0.);
       float e = vCara.z > .001 ? min(min(vCara.x,vCara.z-vCara.x),min(vCara.y,vCara.w-vCara.y)) : 1., w = max(.022, fwidth(e)*1.35), f = 1.-smoothstep(w*.5,w*1.2,e); float rim = pow(1.-max(dot(v,vNorm),0.),3.);
-      c += vec3(${rgb(P.canto)})*(f*.85 + rim*.34);
+      c += uCanto*(f*.85 + rim*.34);
       if (vDato.x > .5 && vDato.x < 1.5) c = vec3(${rgb(P.paja)})*(.8+.5*uGolpe); if (vDato.x > 1.5) c = mix(c, vec3(${rgb(P.peligro)})*1.7, .35+.65*uAviso);
       float lleno = step(vAlto, uAviso*uAlto*1.02)*step(.01,uAviso); c = mix(c, vec3(${rgb(P.aviso)})*(.86+.3*step(.92,uAviso)), lleno*(.82 - .5*f)); c = mix(c, vec3(1.6,1.5,1.3), uGolpe*.8);
       c = mix(vec3(${rgb(P.canto)})*1.6, c, smoothstep(.0,.9,uNace)); c = mix(c, uNiebla, smoothstep(uRango.x,uRango.y,lejos)*uRango.z*.75); gl_FragColor = vec4(c,1.); }` });

@@ -1,20 +1,27 @@
-// Teclado y ratón a la Entrada que entiende la simulación. El mapa de teclas es un dato, listo para un menú de controles.
+// Teclado y ratón a la Entrada que entiende la simulación. Las teclas las pone el progreso y se cambian desde las opciones.
+import { TECLAS, type Accion } from './progreso.ts';
 import { N } from './sim/numeros.ts';
-import { quieto, type Boton, type Entrada } from './sim/jugador.ts';
+import { quieto, type Entrada } from './sim/jugador.ts';
 
-/** Se evita Ctrl a propósito: Ctrl+W cierra la pestaña. */
-export const TECLAS: Record<string, Boton | 'adelante' | 'atras' | 'izquierda' | 'derecha'> = { KeyW: 'adelante', KeyS: 'atras', KeyA: 'izquierda', KeyD: 'derecha', ArrowUp: 'adelante', ArrowDown: 'atras', ArrowLeft: 'izquierda', ArrowRight: 'derecha', Space: 'salto', ShiftLeft: 'slide', KeyC: 'slide', KeyQ: 'impulso', KeyE: 'especial', KeyF: 'final', Mouse0: 'fuego', Mouse2: 'alt', Mouse3: 'impulso', Mouse4: 'impulso' };
+/** Segundas teclas que siempre valen, mientras nadie las haya usado para otra cosa. */
+const TAMBIEN: Record<string, Accion> = { ArrowUp: 'adelante', ArrowDown: 'atras', ArrowLeft: 'izquierda', ArrowRight: 'derecha', KeyC: 'slide', Mouse3: 'impulso', Mouse4: 'impulso' };
+const NOMBRES: Record<string, string> = { Space: '⎵', ShiftLeft: '⇧', ShiftRight: '⇧', Mouse0: 'M1', Mouse2: 'M2', Mouse1: 'M3', Mouse3: 'M4', Mouse4: 'M5', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', AltLeft: 'Alt', CapsLock: '⇪', Enter: '⏎' };
+export const nombreTecla = (c: string): string => NOMBRES[c] ?? c.replace(/^Key|^Digit/, '').replace(/^Numpad/, 'N');
 export class Mando {
-  yaw = 0; pitch = 0; activo = false; private abajo = new Set<string>(); private tocado = new Set<string>(); private el: HTMLElement; alSoltar: () => void = () => {};
+  yaw = 0; pitch = 0; activo = false; sensibilidad = 1; invertir = false; teclas: Record<Accion, string> = { ...TECLAS }; private mapa = new Map<string, Accion>(); private abajo = new Set<Accion>(); private tocado = new Set<Accion>(); private el: HTMLElement; alSoltar: () => void = () => {};
+  /** Con el ratón tomado y un menú abierto, el movimiento va acá en vez de a la cámara. */ alMover: ((dx: number, dy: number) => void) | null = null;
   constructor(el: HTMLElement) {
-    this.el = el; const da = (k: string): void => { this.abajo.add(TECLAS[k]); this.tocado.add(TECLAS[k]); }, suelta = (k: string): void => { this.abajo.delete(TECLAS[k]); };
-    addEventListener('keydown', (e) => { if (!this.activo || !TECLAS[e.code]) return; e.preventDefault(); if (!e.repeat) da(e.code); }); addEventListener('keyup', (e) => { if (TECLAS[e.code]) suelta(e.code); });
-    addEventListener('mousedown', (e) => { const k = `Mouse${e.button}`; if (this.activo && TECLAS[k]) { e.preventDefault(); da(k); } }); addEventListener('mouseup', (e) => { const k = `Mouse${e.button}`; if (TECLAS[k]) suelta(k); }); addEventListener('contextmenu', (e) => { e.preventDefault(); });
-    addEventListener('mousemove', (e) => { if (!this.activo || document.pointerLockElement !== el || Math.abs(e.movementX) > 500 || Math.abs(e.movementY) > 500) return; this.yaw -= e.movementX * N.camara.sensibilidad; this.pitch = Math.max(-1.55, Math.min(1.55, this.pitch - e.movementY * N.camara.sensibilidad)); });
+    this.el = el; this.poner(this.teclas); const da = (a: Accion): void => { this.abajo.add(a); this.tocado.add(a); };
+    addEventListener('keydown', (e) => { const a = this.mapa.get(e.code); if (!this.activo || this.alMover || !a) return; e.preventDefault(); if (!e.repeat) da(a); }); addEventListener('keyup', (e) => { const a = this.mapa.get(e.code); if (a) this.abajo.delete(a); });
+    addEventListener('mousedown', (e) => { const a = this.mapa.get(`Mouse${e.button}`); if (this.activo && !this.alMover && a) { e.preventDefault(); da(a); } }); addEventListener('mouseup', (e) => { const a = this.mapa.get(`Mouse${e.button}`); if (a) this.abajo.delete(a); }); addEventListener('contextmenu', (e) => { e.preventDefault(); });
+    addEventListener('mousemove', (e) => { if (!this.activo || document.pointerLockElement !== el || Math.abs(e.movementX) > 500 || Math.abs(e.movementY) > 500) return; if (this.alMover) { this.alMover(e.movementX, e.movementY); return; } const s = N.camara.sensibilidad * this.sensibilidad; this.yaw -= e.movementX * s; this.pitch = Math.max(-1.55, Math.min(1.55, this.pitch - e.movementY * s * (this.invertir ? -1 : 1))); });
     addEventListener('blur', () => { this.abajo.clear(); }); document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && this.activo) this.alSoltar(); });
   }
-  tomar(): void { this.activo = true; this.abajo.clear(); this.tocado.clear(); void Promise.resolve(this.el.requestPointerLock()).catch(() => {}); }
-  soltar(): void { this.activo = false; this.abajo.clear(); if (document.pointerLockElement) document.exitPointerLock(); }
+  poner(t: Record<Accion, string>): void { this.teclas = t; this.mapa = new Map(Object.entries(TAMBIEN)); for (const [a, c] of Object.entries(t)) this.mapa.set(c, a as Accion); }
+  get tomado(): boolean { return document.pointerLockElement === this.el; }
+  limpiar(): void { this.abajo.clear(); this.tocado.clear(); }
+  tomar(): void { this.activo = true; this.alMover = null; this.limpiar(); if (!this.tomado) void Promise.resolve(this.el.requestPointerLock()).catch(() => {}); }
+  soltar(): void { this.activo = false; this.alMover = null; this.abajo.clear(); if (document.pointerLockElement) document.exitPointerLock(); }
   /** La entrada de este paso. Un toque más corto que un cuadro igual cuenta una vez. */
-  leer(): Entrada { const e = quieto(), on = (k: string): boolean => this.abajo.has(k) || this.tocado.has(k); e.mz = Number(on('adelante')) - Number(on('atras')); e.mx = Number(on('derecha')) - Number(on('izquierda')); for (const b of ['salto', 'slide', 'fuego', 'alt', 'especial', 'impulso', 'final'] as const) e[b] = on(b); e.yaw = this.yaw; e.pitch = this.pitch; this.tocado.clear(); return e; }
+  leer(): Entrada { const e = quieto(), on = (k: Accion): boolean => this.abajo.has(k) || this.tocado.has(k); e.mz = Number(on('adelante')) - Number(on('atras')); e.mx = Number(on('derecha')) - Number(on('izquierda')); for (const b of ['salto', 'slide', 'fuego', 'alt', 'especial', 'impulso', 'final'] as const) e[b] = on(b); e.yaw = this.yaw; e.pitch = this.pitch; this.tocado.clear(); return e; }
 }

@@ -1,44 +1,97 @@
-// Pantallas: título, clase, pausa y resultados. Cada una es HTML plano y avisa lo que se eligió por `alElegir`.
+// Pantallas: título, preparar, oferta de mejoras, pausa, opciones, récords y resultados. HTML plano que avisa lo elegido por `alElegir`.
+import { nombreTecla } from '../entrada.ts';
+import { P, css } from '../render/paleta.ts';
+import { RANGOS, TECLAS, type Accion, type Novedad, type Opciones, type Progreso } from '../progreso.ts';
 import { CLASES, type ClaseId } from '../sim/clases.ts';
 import { LETRAS } from '../sim/estilo.ts';
-import type { Partida } from '../sim/partida.ts';
-import { P, css } from '../render/paleta.ts';
+import { mejora, type Oferta } from '../sim/mejoras.ts';
+import { DIFICULTADES, type Partida } from '../sim/partida.ts';
 import { HABILIDADES } from './hud.ts';
 import { icono } from './iconos.ts';
 import { dibujarMapa } from './mapa.ts';
 
 export type Orden = 'elegir' | 'jugar' | 'seguir' | 'otra' | 'titulo';
 const NOMBRE: Record<ClaseId, string> = { cazador: 'CAZADOR', artillera: 'ARTILLERA', pendulo: 'PÉNDULO' };
+const ARMAS: Record<ClaseId, [string, string]> = { cazador: ['katana', 'nodachi'], artillera: ['cohete', 'mortero'], pendulo: ['disco', 'sierra'] }, ARMA_TXT: Record<string, string> = { katana: 'KATANA', nodachi: 'NODACHI', cohete: 'LANZACOHETES', mortero: 'MORTERO', disco: 'DISCO', sierra: 'SIERRA' };
 const FIRMA: Record<ClaseId, string> = { // cada clase se presenta por la curva con la que vuela
   cazador: '<path d="M70 10 L70 26 L58 96"/><path class="v" d="M12 40 Q40 118 92 88 Q132 62 146 22"/><path class="p" d="M136 29 L146 22 L149 34"/>',
   artillera: '<path class="b" d="M18 118 L30 104 M44 122 L42 106 M8 100 L24 98"/><path class="v" d="M32 100 Q50 8 88 26 Q104 34 112 52 Q126 78 152 80"/><path class="p" d="M142 72 L152 80 L141 87"/>',
   pendulo: '<path d="M20 100 L62 34 L104 92 L142 24"/><path class="v" d="M20 100 Q40 58 62 34 Q86 66 104 92 Q124 56 142 24"/><circle class="b" cx="62" cy="34" r="9"/><circle class="b" cx="104" cy="92" r="9"/><circle class="b" cx="142" cy="24" r="9"/>',
 };
+const RAREZA = ['COMÚN', 'RARA', 'ÉPICA'], ACCION: Record<Accion, string> = { adelante: 'Adelante', atras: 'Atrás', izquierda: 'Izquierda', derecha: 'Derecha', salto: 'Saltar', slide: 'Deslizarse', impulso: 'Impulso', fuego: 'Ataque', alt: 'Secundario', especial: 'Especial', final: 'Definitivo' };
+const AJUSTE: Record<keyof Opciones, [string, string[]?]> = { sensibilidad: ['Sensibilidad'], fov: ['Campo de visión'], invertir: ['Invertir vertical', ['NO', 'SÍ']], volumen: ['Volumen'], musica: ['Música'], efectos: ['Efectos'], calidad: ['Calidad', ['MÍNIMA', 'BAJA', 'MEDIA', 'ALTA']], sacudida: ['Sacudida'], destellos: ['Destellos'] };
+const reloj = (t: number): string => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+
 export class Menus {
-  private el: HTMLElement; clase: ClaseId = 'cazador'; semilla = 0; alElegir: (o: Orden) => void = () => {};
-  constructor(el: HTMLElement) {
-    this.el = el; addEventListener('keydown', (e) => {
-      if (el.hidden) return; if (e.code === 'Enter' || e.code === 'KeyR') { const b = el.querySelector<HTMLElement>('[data-p]'); if (b) { e.preventDefault(); b.click(); } }
-      const n = ['Digit1', 'Digit2', 'Digit3'].indexOf(e.code); if (n >= 0 && el.dataset.v === 'clase') { this.clase = CLASES[n]; this.verClase(); }
-    });
+  private el: HTMLElement; private p: Progreso; semilla = 0; private listo = 0; private espera: Accion | null = null; private cursor: HTMLElement; private cx = 0; private cy = 0; private oferta: Oferta | null = null; private volver: () => void = () => {};
+  alElegir: (o: Orden) => void = () => {}; alMejorar: (i: number) => boolean = () => false; alCambiar: () => void = () => {}; alTocar: (fuerte: boolean) => void = () => {};
+  constructor(el: HTMLElement, cursor: HTMLElement, p: Progreso) {
+    this.el = el; this.cursor = cursor; this.p = p;
+    addEventListener('keydown', (e) => {
+      if (el.hidden) return; if (this.espera) { e.preventDefault(); e.stopImmediatePropagation(); if (e.code !== 'Escape') this.asignar(e.code); else { this.espera = null; this.verOpciones(); } return; }
+      const v = this.vista, d = ['Digit1', 'Digit2', 'Digit3', 'Numpad1', 'Numpad2', 'Numpad3'].indexOf(e.code), n = d < 0 ? -1 : d % 3; if (e.repeat) return;
+      if (v === 'oferta') { if (n >= 0) this.tomar(n); else if (e.code === 'Digit4' || e.code === 'KeyX') this.tomar(-1); return; } if (v === 'clase' && n >= 0) { this.elegirClase(CLASES[n]); return; }
+      if (e.code === 'Escape' && (v === 'opciones' || v === 'records')) { this.volver(); return; } if (e.code === 'Escape' && v === 'clase') { this.alElegir('titulo'); return; }
+      if (e.code === 'Enter' || (e.code === 'KeyR' && v === 'fin')) { const b = el.querySelector<HTMLElement>('[data-p]'); if (b) { e.preventDefault(); b.click(); } }
+    }, true);
+    addEventListener('mousedown', (e) => { if (this.espera) { e.preventDefault(); e.stopImmediatePropagation(); this.asignar(`Mouse${e.button}`); return; } if (document.pointerLockElement && this.vista === 'oferta' && e.button === 0) document.elementFromPoint(this.cx, this.cy)?.closest<HTMLElement>('[data-i]')?.click(); }, true);
+    el.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('button')) this.alTocar(false); });
   }
-  cerrar(): void { this.el.hidden = true; }
-  private abrir(v: string, html: string): void { this.el.hidden = false; this.el.dataset.v = v; this.el.innerHTML = html; this.el.querySelectorAll<HTMLElement>('[data-o]').forEach((b) => { b.onclick = () => { this.alElegir(b.dataset.o as Orden); }; }); }
-  verTitulo(): void { this.abrir('titulo', `<div class="titulo"><h1>ASCENSO</h1><svg class="corte" viewBox="0 0 600 12" preserveAspectRatio="none"><path d="M0 8 Q300 2 600 5 L590 7 Q300 5 0 9 Z"/></svg><button class="ppal" data-o="elegir" data-p>SUBIR</button></div>`); }
+  get vista(): string { return this.el.hidden ? '' : this.el.dataset.v ?? ''; }
+  cerrar(): void { this.el.hidden = true; this.cursor.hidden = true; this.oferta = null; }
+  private abrir(v: string, html: string): void { this.el.hidden = false; this.cursor.hidden = true; this.el.dataset.v = v; this.el.innerHTML = html; this.el.querySelectorAll<HTMLElement>('[data-o]').forEach((b) => { b.onclick = () => { this.alElegir(b.dataset.o as Orden); }; }); this.en('[data-ajustes]', () => { this.verOpciones(true); }); this.en('[data-records]', () => { this.verRecords(); }); }
+  private en(s: string, f: (b: HTMLElement) => void): void { this.el.querySelectorAll<HTMLElement>(s).forEach((b) => { b.onclick = () => { f(b); }; }); }
+  verTitulo(): void { this.abrir('titulo', `<div class="titulo"><h1>ASCENSO</h1><svg class="corte" viewBox="0 0 600 12" preserveAspectRatio="none"><path d="M0 8 Q300 2 600 5 L590 7 Q300 5 0 9 Z"/></svg><div class="pie"><button class="ppal" data-o="elegir" data-p>SUBIR</button><button data-records>${icono('copa')}<small>RÉCORDS</small></button><button data-ajustes>${icono('ajustes')}<small>OPCIONES</small></button></div></div>`); }
+
+  // ── Antes de subir ──
+  private elegirClase(c: ClaseId): void { const u = this.p.ultima; if (u.clase !== c) u.arma = 0; u.clase = c; this.verClase(); }
   verClase(): void {
-    this.abrir('clase', `<div class="clases">${CLASES.map((c, i) => `<button class="carta${c === this.clase ? ' si' : ''}" data-c="${c}"><small>${i + 1}</small><svg viewBox="0 0 160 130" class="firma">${FIRMA[c]}</svg><h2>${NOMBRE[c]}</h2><div class="kit">${HABILIDADES[c].map(([g, t]) => `<span>${icono(g)}<kbd>${t}</kbd></span>`).join('')}</div></button>`).join('')}</div>
-      <div class="teclas"><span><kbd>W A S D</kbd></span><span>${icono('altura')}<kbd>⎵ ⎵</kbd></span><span>${icono('velocidad')}<kbd>⇧</kbd></span><span>${icono('rama')}<kbd>Tab</kbd></span></div>
-      <div class="pie"><button data-o="titulo" aria-label="volver">${icono('casa')}</button><button class="ppal" data-o="jugar" data-p>SUBIR</button><button data-s aria-label="otra semilla">${icono('dado')}<small>${this.semilla}</small></button></div>`);
-    this.el.querySelectorAll<HTMLElement>('[data-c]').forEach((b) => { b.onclick = () => { this.clase = b.dataset.c as ClaseId; this.verClase(); }; });
-    this.el.querySelector<HTMLElement>('[data-s]')!.onclick = () => { this.semilla = 1 + Math.floor(Math.random() * 99999); this.verClase(); };
+    const u = this.p.ultima, m = this.p[u.infinito ? 'infinito' : 'normal'][u.clase], armada = this.p.armas.includes(u.clase);
+    this.abrir('clase', `<div class="clases">${CLASES.map((c, i) => `<button class="carta${c === u.clase ? ' si' : ''}" data-c="${c}"><small>${i + 1}</small><svg viewBox="0 0 160 130" class="firma">${FIRMA[c]}</svg><h2>${NOMBRE[c]}</h2><div class="kit">${HABILIDADES[c].map(([g, a]) => `<span>${icono(g)}<kbd>${nombreTecla(this.p.teclas[a])}</kbd></span>`).join('')}</div></button>`).join('')}</div>
+      <div class="ajuste"><div class="grupo" role="group">${ARMAS[u.clase].map((a, i) => { const no = i === 1 && !armada; return `<button data-arma="${i}" class="${i === u.arma ? 'si' : ''}${no ? ' no' : ''}"${no ? ' disabled title="Vencé a un jefe con esta clase"' : ''}>${icono(no ? 'candado' : a)}<b>${ARMA_TXT[a]}</b>${no ? icono('jefe', 'mini') : ''}</button>`; }).join('')}</div>
+      <div class="grupo" role="group"><button data-modo="0" class="${u.infinito ? '' : 'si'}">${icono('castillo')}<b>MATAR EL DÍA</b></button><button data-modo="1" class="${u.infinito ? 'si' : ''}">${icono('infinito')}<b>INFINITO</b></button></div>
+      <div class="grupo" role="group">${DIFICULTADES.map((d, i) => { const no = i >= this.p.dificultades; return `<button data-dif="${i}" class="${i === u.dificultad ? 'si' : ''}${no ? ' no' : ''}"${no ? ` disabled title="${i === 2 ? 'Matá el día' : 'Matá el día en NOCHE'}"` : ''}>${icono(no ? 'candado' : ['brasa', 'filo', 'eclipse', 'muerte'][i])}<b>${d.id}</b></button>`; }).join('')}</div></div>
+      <div class="pie"><button data-o="titulo" aria-label="Volver">${icono('casa')}</button><button class="ppal" data-o="jugar" data-p>SUBIR</button><button data-s aria-label="Otro castillo">${icono('dado')}<small>${this.semilla}</small></button>${m.altura || m.puntos ? `<span class="marca">${icono('copa')}${u.infinito ? `${Math.round(m.altura)} m` : m.puntos.toLocaleString('es')}</span>` : ''}</div>`);
+    this.en('[data-c]', (b) => { this.elegirClase(b.dataset.c as ClaseId); }); this.en('[data-arma]', (b) => { u.arma = Number(b.dataset.arma); this.verClase(); }); this.en('[data-modo]', (b) => { u.infinito = b.dataset.modo === '1'; this.verClase(); }); this.en('[data-dif]', (b) => { u.dificultad = Number(b.dataset.dif); this.verClase(); }); this.en('[data-s]', () => { this.semilla = 1 + Math.floor(Math.random() * 99999); this.verClase(); });
   }
-  verPausa(): void { this.abrir('pausa', `<div class="caja"><h2>PAUSA</h2><button class="ppal" data-o="seguir" data-p>SEGUIR</button><div class="fila"><button data-o="otra" aria-label="reiniciar">${icono('otra')}</button><button data-o="titulo" aria-label="título">${icono('casa')}</button></div></div>`); }
-  verFin(g: Partida): void {
-    const r = g.resumen(), m = `${Math.floor(r.t / 60)}:${String(Math.floor(r.t % 60)).padStart(2, '0')}`, dato = (i: string, v: string | number): string => `<div>${icono(i)}<b>${v}</b></div>`;
-    this.abrir('fin', `<div class="fin ${r.fin}"><canvas id="fin-mapa"></canvas><div class="der">${icono(r.fin === 'gano' ? 'sol' : r.fin === 'tiempo' ? 'reloj' : 'muerte', 'sello')}<h2>${r.fin === 'gano' ? 'EL DÍA HA MUERTO' : r.fin === 'tiempo' ? 'CAYÓ LA NOCHE' : 'CAÍSTE'}</h2><canvas id="fin-hoja"></canvas>
-      <div class="datos">${dato('altura', `${Math.round((100 * r.paso) / Math.max(1, r.pasos - 1))}%`)}${dato('reloj', m)}${dato('puntos', r.puntaje.toLocaleString('es'))}${dato('bajas', r.bajas)}${dato('parry', r.parrys)}${dato('velocidad', `${Math.round(r.velMax * 3.6)} km/h`)}<b class="rango">${LETRAS[r.rango]}</b></div>
-      <div class="pie"><button data-o="titulo" aria-label="título">${icono('casa')}</button><button class="ppal" data-o="otra" data-p>OTRA VEZ</button><button data-o="elegir" aria-label="cambiar clase">${icono('rama')}</button></div></div></div>`);
-    dibujarMapa(this.el.querySelector('#fin-mapa')!, g.castillo, g.visitados, g.tramo); this.hamon(this.el.querySelector('#fin-hoja')!, r.muestras);
+
+  // ── Mejoras ──
+  verOferta(o: Oferta, g: Partida): void {
+    this.listo = performance.now() + 350;
+    this.abrir('oferta', `<div class="oferta"><div class="cab">${icono(o.motivo)}${o.motivo === 'nivel' ? `<b>${g.nivel}</b>` : ''}</div><div class="cartas">${o.ops.map((q, i) => { const m = mejora(q.id), n = g.mejoras.n(q.id), caro = q.costo > 0 && g.reloj < q.costo + 5; return `<button class="mej r${m.r}${caro ? ' no' : ''}" data-i="${i}" style="animation-delay:${i * 60}ms"><small>${RAREZA[m.r]}</small>${icono(m.id)}<p>${m.texto}</p><span class="muescas">${Array.from({ length: m.max }, (_, k) => `<i class="${k < n ? 'ya' : k === n ? 'va' : ''}"></i>`).join('')}</span>${q.costo ? `<em>${icono('reloj')}−${q.costo}</em>` : ''}<kbd>${i + 1}</kbd></button>`; }).join('')}</div>${o.motivo === 'altar' ? '<button class="pasa" data-i="-1">SEGUIR <kbd>4</kbd></button>' : ''}</div>`);
+    this.oferta = o; this.en('[data-i]', (b) => { this.tomar(Number(b.dataset.i)); }); if (document.pointerLockElement) { this.cx = innerWidth / 2; this.cy = innerHeight * 0.86; this.cursor.hidden = false; this.mover(0, 0); }
+  }
+  /** Con el ratón tomado, el cursor lo dibujamos nosotros: así no hay que soltar y volver a pedir el ratón en cada nivel. */
+  mover(dx: number, dy: number): void { this.cx = Math.min(innerWidth - 4, Math.max(4, this.cx + dx)); this.cy = Math.min(innerHeight - 4, Math.max(4, this.cy + dy)); this.cursor.style.transform = `translate(${this.cx}px, ${this.cy}px)`; const b = document.elementFromPoint(this.cx, this.cy)?.closest('[data-i]'); this.el.querySelectorAll('[data-i]').forEach((x) => { x.classList.toggle('sobre', x === b); }); }
+  private tomar(i: number): void { if (!this.oferta || performance.now() < this.listo) return; if (this.alMejorar(i)) this.alTocar(true); }
+
+  verPausa(g: Partida): void {
+    this.abrir('pausa', `<div class="caja"><h2>PAUSA</h2><div class="tengo">${[...g.mejoras.tiene].map(([id, n]) => { const m = mejora(id); return `<span class="r${m.r}">${icono(id)}<b>${n}</b><i>${m.texto}</i></span>`; }).join('')}</div><button class="ppal" data-o="seguir" data-p>SEGUIR</button><div class="fila"><button data-ajustes>${icono('ajustes')}<small>OPCIONES</small></button><button data-o="otra">${icono('otra')}<small>REINICIAR</small></button><button data-o="titulo">${icono('casa')}<small>SALIR</small></button></div></div>`); this.volver = () => { this.verPausa(g); };
+  }
+  // ── Opciones y récords ──
+  verOpciones(entra = false): void {
+    if (entra && this.vista === 'titulo') this.volver = () => { this.verTitulo(); }; const o = this.p.opciones, muestra = (k: keyof Opciones): string => { const n = AJUSTE[k][1]; return n ? n[o[k]] : k === 'fov' ? `${o.fov}°` : k === 'sensibilidad' ? o[k].toFixed(2) : `${Math.round(o[k] * 100)} %`; };
+    this.abrir('opciones', `<div class="opciones"><h2>OPCIONES</h2><div class="cols"><div>${(Object.keys(AJUSTE) as (keyof Opciones)[]).map((k) => { const [a, b, s] = RANGOS[k]; return `<label><span>${AJUSTE[k][0]}</span><input type="range" min="${a}" max="${b}" step="${s}" value="${o[k]}" data-k="${k}"><output>${muestra(k)}</output></label>`; }).join('')}</div><div class="mapeo">${(Object.keys(ACCION) as Accion[]).map((a) => `<button data-a="${a}" class="${this.espera === a ? 'oye' : ''}"><span>${ACCION[a]}</span><kbd>${this.espera === a ? '…' : nombreTecla(this.p.teclas[a])}</kbd></button>`).join('')}<button data-fabrica><span>Restaurar</span>${icono('otra')}</button></div></div><button class="ppal" data-volver data-p>LISTO</button></div>`);
+    this.el.querySelectorAll<HTMLInputElement>('[data-k]').forEach((i) => { i.oninput = () => { const k = i.dataset.k as keyof Opciones; o[k] = Number(i.value); i.nextElementSibling!.textContent = muestra(k); this.alCambiar(); }; });
+    this.en('[data-a]', (b) => { this.espera = b.dataset.a as Accion; this.verOpciones(); }); this.en('[data-fabrica]', () => { Object.assign(this.p.teclas, TECLAS); this.alCambiar(); this.verOpciones(); }); this.en('[data-volver]', () => { this.volver(); });
+  }
+  /** Pone una tecla a la acción que espera. Si ya era de otra, se intercambian. */
+  private asignar(c: string): void { const a = this.espera!, t = this.p.teclas, otra = (Object.keys(t) as Accion[]).find((k) => t[k] === c); this.espera = null; if (!['Tab', 'F1', 'MetaLeft', 'ControlLeft', 'ControlRight'].includes(c)) { if (otra) t[otra] = t[a]; t[a] = c; this.alCambiar(); } setTimeout(() => { this.verOpciones(); }, 0); }
+  verRecords(): void {
+    this.volver = () => { this.verTitulo(); }; const f = (modo: 'normal' | 'infinito'): string => CLASES.map((c) => { const m = this.p[modo][c]; return `<tr><th>${NOMBRE[c]}</th><td>${modo === 'normal' ? m.victorias : `${Math.round(m.altura)} m`}</td><td>${modo === 'normal' ? (m.tiempo ? reloj(m.tiempo) : '—') : ''}</td><td>${m.puntos ? m.puntos.toLocaleString('es') : '—'}</td></tr>`; }).join('');
+    const c = (si: boolean, i: string, ya: string, falta: string): string => `<span class="${si ? 'si' : ''}">${icono(si ? i : 'candado')}<small>${si ? ya : falta}</small></span>`, q = this.p;
+    this.abrir('records', `<div class="records"><h2>RÉCORDS</h2><div class="cols"><table><caption>${icono('castillo')} MATAR EL DÍA</caption><tr><td></td><td>${icono('sol')}</td><td>${icono('reloj')}</td><td>${icono('puntos')}</td></tr>${f('normal')}</table><table><caption>${icono('infinito')} INFINITO</caption><tr><td></td><td>${icono('sube')}</td><td></td><td>${icono('puntos')}</td></tr>${f('infinito')}</table></div>
+      <div class="logros">${CLASES.map((k) => c(q.armas.includes(k), ARMAS[k][1], ARMA_TXT[ARMAS[k][1]], `Un jefe con ${NOMBRE[k].toLowerCase()}`)).join('')}${c(q.mejoras.includes('ladron'), 'ladron', 'Mejora: más tiempo', 'Dos jefes en una subida')}${c(q.mejoras.includes('eclipse'), 'eclipse', 'Mejora: mucho daño', 'Matá el día o llegá a 200 m')}${c(q.dificultades > 2, 'eclipse', 'NOCHE', 'Matá el día')}${c(q.dificultades > 3, 'muerte', 'ECLIPSE', 'Matá el día en NOCHE')}</div><button class="ppal" data-volver data-p>LISTO</button></div>`); this.en('[data-volver]', () => { this.volver(); });
+  }
+
+  verFin(g: Partida, nov: Novedad[]): void {
+    const r = g.resumen(), dato = (i: string, v: string | number): string => `<div>${icono(i)}<b>${v}</b></div>`, marca = nov.some((n) => n.t === 'record'), gana = nov.filter((n) => n.t !== 'record');
+    const pinta = (n: Novedad): string => n.t === 'arma' ? `${icono(ARMAS[n.id as ClaseId][1])}<b>${ARMA_TXT[ARMAS[n.id as ClaseId][1]]}</b>` : n.t === 'mejora' ? `${icono(n.id)}<b>${mejora(n.id).texto}</b>` : `${icono('eclipse')}<b>${DIFICULTADES[Number(n.id)].id}</b>`;
+    this.abrir('fin', `<div class="fin ${r.fin}"><canvas id="fin-mapa"></canvas><div class="der">${icono(r.fin === 'gano' ? 'sol' : r.fin === 'tiempo' ? 'reloj' : 'muerte', 'sello')}<h2>${r.fin === 'gano' ? 'EL DÍA HA MUERTO' : r.fin === 'tiempo' ? 'CAYÓ LA NOCHE' : 'CAÍSTE'}</h2>${marca ? `<div class="nuevo">${icono('copa')} RÉCORD</div>` : ''}<canvas id="fin-hoja"></canvas>
+      <div class="datos">${dato('sube', r.infinito ? `${Math.round(r.altura)} m` : `${Math.round((100 * r.paso) / Math.max(1, r.pasos - 1))}%`)}${dato('reloj', reloj(r.t))}${dato('puntos', r.puntaje.toLocaleString('es'))}${dato('bajas', r.bajas)}${dato('jefe', r.jefes)}${dato('nivel', r.nivel)}${dato('parry', r.parrys)}${dato('velocidad', `${Math.round(r.velMax * 3.6)} km/h`)}<b class="rango">${LETRAS[r.rango]}</b></div>
+      <div class="tengo corto">${r.mejoras.map(([id, n]) => `<span class="r${mejora(id).r}" title="${mejora(id).texto}">${icono(id)}<b>${n}</b></span>`).join('')}</div>${gana.length ? `<div class="gana">${gana.map((n) => `<div>${pinta(n)}</div>`).join('')}</div>` : ''}
+      <div class="pie"><button data-o="titulo" aria-label="Título">${icono('casa')}</button><button class="ppal" data-o="otra" data-p>OTRA VEZ</button><button data-o="elegir" aria-label="Cambiar clase">${icono('rama')}</button></div></div></div>`);
+    dibujarMapa(this.el.querySelector('#fin-mapa')!, g.castillo, g.visitados, g.tramo, undefined, r.infinito ? g.record : 0); this.hamon(this.el.querySelector('#fin-hoja')!, r.muestras);
   }
   /** El hamon de la carrera: valles donde se perdió tiempo, crestas donde se ganó. Ninguna partida deja la misma hoja. */
   private hamon(cv: HTMLCanvasElement, m: number[]): void {

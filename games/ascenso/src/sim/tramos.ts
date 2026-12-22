@@ -243,7 +243,7 @@ function horqueta(): Obra {
     o.prisma(s * 13, 0, 9, 3, 3, 1.4, 1.4, 14).puesto('suelo', [s * 10, 0, 18], [s * 20, 0, 12], [s * 18, 3, 34]).puesto('percha', [s * 29, 8, 18]);
     const r = o.d.rutas[s < 0 ? 0 : 1]; for (const p of [[0, 0, 2], [s * 8, 0, 12], [s * 18, 0, 19], [s * 18, 3, 30], [s * 18, 3, 39]]) r.push({ p: v3(p[0], p[1], p[2]) });
   }
-  return o.puesto('aire', [0, 12, 18]).disco('tiempo', [29, 9.2, 20]).disco('vida', [-29, 9.2, 20]).ancla([0, 20, 14]);
+  return o.puesto('aire', [0, 12, 18]).disco('tiempo', [29, 9.2, 20]).disco('vida', [-29, 9.2, 20]).ancla([0, 20, 14]).cierra();
 }
 function ramaPuente(): Obra {
   const o = new Obra('ramaPuente', 'puente', true); o.d.premio = 'tiempo';

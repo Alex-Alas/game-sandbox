@@ -1,30 +1,38 @@
-// Los cuatro del castillo. Todos usan la altura: el enjambre salta a donde estés, el tirador cambia de percha,
-// el guardián se lanza como un yunque y el vigía busca ponerse encima.
+// El cuerpo común de los enemigos y los cuatro primeros. Todos usan la altura: el enjambre salta a donde estés, el tirador
+// cambia de percha, el guardián se lanza como un yunque y el vigía busca ponerse encima. Los demás piensan en mentes.ts y jefes.ts.
 import { despenetrar, mover, type Contacto, type Solido } from './colision.ts';
+import { MENTES } from './mentes.ts';
 import { N } from './numeros.ts';
 import type { Partida } from './partida.ts';
 import { aSegmento } from './peligros.ts';
 import { copia, difAng, dist, distH, largo, largoH, lim, mas, mezcla, por, punto, resta, suma, unidad, unidadH, v3, type V3 } from './vec.ts';
 
-export type Clave = 'enjambre' | 'tirador' | 'guardian' | 'vigia';
+export type Clave = 'enjambre' | 'tirador' | 'guardian' | 'vigia' | 'plomada' | 'zarza' | 'arpia' | 'mortero' | Jefazo | 'nucleo' | 'dia';
+export type Jefazo = 'fraguador' | 'veleta' | 'astro';
+export const VOLADOR = new Set<Clave>(['vigia', 'plomada', 'arpia', 'veleta', 'astro', 'nucleo', 'dia']);
+/** Marca de élite: 1 ígneo (deja fuego), 2 veloz, 3 acorazado. */
+export type Elite = 0 | 1 | 2 | 3;
 export type Estado = 'nace' | 'sigue' | 'prepara' | 'golpe' | 'recupera' | 'salta' | 'aturdido';
-export interface Bola { id: number; pos: V3; vel: V3; de: 'enemigo' | 'jugador'; dano: number; t: number }
-export interface Onda { c: V3; r: number; dio: boolean }
+export interface Bola { id: number; pos: V3; vel: V3; de: 'enemigo' | 'jugador'; dano: number; t: number; /** Hoja: atraviesa y no se devuelve. */ filo?: boolean }
+export interface Onda { c: V3; r: number; dio: boolean; dano?: number; hasta?: number }
 
-const TALLA: Record<Clave, { radio: number; alto: number; mira: number }> = { enjambre: { radio: 0.42, alto: 1.8, mira: 1 }, tirador: { radio: 0.5, alto: 2.1, mira: 1.45 }, guardian: { radio: 0.8, alto: 2.7, mira: 1.5 }, vigia: { radio: 0.6, alto: 1.2, mira: 0.6 } };
+const TALLA: Record<Clave, { radio: number; alto: number; mira: number }> = { enjambre: { radio: 0.42, alto: 1.8, mira: 1 }, tirador: { radio: 0.5, alto: 2.1, mira: 1.45 }, guardian: { radio: 0.8, alto: 2.7, mira: 1.5 }, vigia: { radio: 0.6, alto: 1.2, mira: 0.6 },
+  plomada: { radio: 0.7, alto: 1.4, mira: 0.7 }, zarza: { radio: 0.6, alto: 1.7, mira: 0.9 }, arpia: { radio: 0.6, alto: 1, mira: 0.5 }, mortero: { radio: 0.75, alto: 1.7, mira: 0.9 },
+  fraguador: { radio: 2.3, alto: 7, mira: 3.4 }, veleta: { radio: 1.9, alto: 3, mira: 1.5 }, astro: { radio: 2.1, alto: 4.2, mira: 2.1 }, nucleo: { radio: 1.1, alto: 2.2, mira: 1.1 }, dia: { radio: 3.2, alto: 6.4, mira: 3.2 } };
 
 export class Enemigo {
   id: number; k: Clave; pos: V3; vel = v3(); yaw = 0; vida: number; vidaMax: number; radio: number; alto: number; tramo: number;
   estado: Estado = 'nace'; t = 0; quema = 0; enSuelo = false; pisado: Solido | null = null;
   /** 0..1: cuánto lleva cargado el ataque. Lo dibuja el relleno de aviso. */
-  aviso = 0; golpeado = 9; lado = 1; private tSalto = 0; private sinVer = 0; private tiros = 0; private arriba = 0; private blanco = v3(); 
+  aviso = 0; golpeado = 9; lado = 1; tSalto = 0; sinVer = 0; tiros = 0; arriba = 0; blanco = v3();
+  elite: Elite = 0; jefe = false; /** Segundos que queda abierto: recibe más daño. */ abierto = 0; /** Fuego encima (mejora brasa). */ arde = 0; ardeDano = 0; tArde = 0;
   rayo: { hasta: V3; quema: boolean; dentro: number } | null = null;
   meta: V3 | null = null;
-  constructor(id: number, k: Clave, pos: V3, tramo: number, vida = 1) { this.id = id; this.k = k; this.pos = copia(pos); this.tramo = tramo; const T = TALLA[k]; this.radio = T.radio; this.alto = T.alto; this.vida = this.vidaMax = N[k].vida * vida; this.lado = id % 2 ? 1 : -1; }
+  constructor(id: number, k: Clave, pos: V3, tramo: number, vida = 1, elite: Elite = 0) { this.elite = elite; if (elite) vida *= elite === 3 ? 3.2 : 1.9; this.id = id; this.k = k; this.pos = copia(pos); this.tramo = tramo; const T = TALLA[k]; this.radio = T.radio; this.alto = T.alto; this.vida = this.vidaMax = N[k].vida * vida; this.lado = id % 2 ? 1 : -1; }
   get centro(): V3 { return v3(this.pos.x, this.pos.y + TALLA[this.k].mira, this.pos.z); }
   get frente(): V3 { return v3(Math.sin(this.yaw), 0, Math.cos(this.yaw)); }
-  private pasa(e: Estado): void { this.estado = e; this.t = 0; }
-  aturdir(): void { this.pasa('aturdido'); this.aviso = 0; this.rayo = null; }
+  pasa(e: Estado): void { this.estado = e; this.t = 0; }
+  aturdir(): void { if (this.jefe) { this.abierto = Math.max(this.abierto, 0.8); return; } this.pasa('aturdido'); this.aviso = 0; this.rayo = null; }
   /** ¿El escudo del guardián cubre un golpe que llega desde `desde`? */
   cubre(desde: V3): boolean {
     if (this.k !== 'guardian' || this.estado === 'aturdido' || desde.y > this.pos.y + this.alto + 0.5) return false;
@@ -32,31 +40,36 @@ export class Enemigo {
   }
 
   tick(g: Partida, dt: number): void {
-    this.t += dt; this.quema -= dt; this.golpeado += dt; this.tSalto -= dt;
+    if (this.elite === 2) dt *= 1.35; this.abierto = Math.max(0, this.abierto - dt); this.t += dt; this.quema -= dt; this.golpeado += dt; this.tSalto -= dt;
     const j = g.jugador, d = resta(j.pos, this.pos), dh = largoH(d);
     if (this.estado === 'nace') { this.yaw = Math.atan2(d.x, d.z); if (this.t > N.director.aviso) this.pasa('sigue'); return; }
     if (this.estado === 'aturdido' && this.t > 1.1) this.pasa('sigue');
     if (this.k === 'vigia') { this.vigia(g, dt, d, dh); return; }
+    const mente = MENTES[this.k]; if (mente) { mente(this, g, dt, d, dh); return; }
     if (this.estado !== 'aturdido') { if (this.k === 'enjambre') this.enjambre(g, dt, d, dh); else if (this.k === 'tirador') this.tirador(g, dt, d, dh); else this.guardian(g, dt, d, dh); }
     else this.frena(dt, 8);
     this.cuerpo(g, dt);
   }
-  private cuerpo(g: Partida, dt: number): void {
+  cuerpo(g: Partida, dt: number): void {
     this.vel.y -= N.aire.gravedad * dt; const cs: Contacto[] = []; mover(g.mundo, this, dt, cs);
     const p = cs.find((c) => c.n.y > N.cuerpo.pisoMinY); this.enSuelo = !!p; this.pisado = p?.s ?? null;
     if (p && this.estado === 'salta' && this.t > 0.12) { if (this.k === 'guardian') this.impacto(g); else this.pasa('sigue'); }
     if (this.estado === 'salta' && this.t > 3) this.pasa('sigue');
   }
-  private frena(dt: number, k: number): void { if (!this.enSuelo) return; const f = Math.max(0, 1 - k * dt); this.vel.x *= f; this.vel.z *= f; }
-  private girar(d: V3, vel: number, dt: number): void { const o = Math.atan2(d.x, d.z); this.yaw += lim(difAng(o, this.yaw), -vel * dt, vel * dt); }
+  /** Vuelo: tiende a un punto con suavidad y sin atravesar piedra. */
+  volar(g: Partida, quiere: V3, vel: number, dt: number, agil = 2.5): void {
+    const u = resta(quiere, this.pos), l = largo(u); this.vel = mezcla(this.vel, por(u, Math.min(vel, l * 1.6) / Math.max(l, 0.01)), Math.min(1, agil * dt)); const cs: Contacto[] = []; mover(g.mundo, this, dt, cs); if (cs.length && l > 4) this.lado = -this.lado; if (cs.length > 3) despenetrar(g.mundo, this, [], false);
+  }
+  frena(dt: number, k: number): void { if (!this.enSuelo) return; const f = Math.max(0, 1 - k * dt); this.vel.x *= f; this.vel.z *= f; }
+  girar(d: V3, vel: number, dt: number): void { const o = Math.atan2(d.x, d.z); this.yaw += lim(difAng(o, this.yaw), -vel * dt, vel * dt); }
   /** Salto balístico hasta un punto. Devuelve false si no llega. */
-  private saltarA(q: V3, tope: number): boolean {
+  saltarA(q: V3, tope: number): boolean {
     const g = N.aire.gravedad, dy = q.y - this.pos.y, alto = Math.max(dy, 0) + 1.4, vy = Math.sqrt(2 * g * alto); if (vy > tope + 6) return false;
     const T = (vy + Math.sqrt(Math.max(0, vy * vy - 2 * g * dy))) / g, dh = distH(q, this.pos), vh = dh / Math.max(T, 0.1); if (vh > tope + 5) return false;
     const u = unidadH(resta(q, this.pos)); this.vel = v3(u.x * vh, vy, u.z * vh); this.enSuelo = false; this.pasa('salta'); this.tSalto = 1.6; this.yaw = Math.atan2(u.x, u.z); return true;
   }
   /** Rumbo libre de paredes y de bordes; null si no hay por dónde. */
-  private rumbo(g: Partida, d: V3): V3 | null {
+  rumbo(g: Partida, d: V3): V3 | null {
     const o = v3(this.pos.x, this.pos.y + 0.7, this.pos.z), a = Math.atan2(d.x, d.z);
     for (const k of [0, 0.7 * this.lado, -0.7 * this.lado, 1.5 * this.lado, -1.5 * this.lado]) {
       const u = v3(Math.sin(a + k), 0, Math.cos(a + k)); if (g.mundo.rayo(o, u, 1.4 + this.radio, 0.1)?.n.y! < 0.5) continue;
@@ -64,10 +77,10 @@ export class Enemigo {
     }
     return null;
   }
-  private caminar(g: Partida, d: V3, vel: number, dt: number, acel: number): boolean {
+  caminar(g: Partida, d: V3, vel: number, dt: number, acel: number): boolean {
     const u = this.rumbo(g, d); if (!u) { this.frena(dt, 9); return false; }
     let w = por(u, vel);
-    for (const o of g.enemigos) if (o !== this && o.k !== 'vigia') { const r = resta(this.pos, o.pos), l = largoH(r), s = N.enjambre.separa + this.radio; if (l < s && l > 0.01 && Math.abs(r.y) < 2) w = suma(w, v3((r.x / l) * (s - l) * 4, 0, (r.z / l) * (s - l) * 4)); }
+    for (const o of g.enemigos) if (o !== this && !VOLADOR.has(o.k)) { const r = resta(this.pos, o.pos), l = largoH(r), s = N.enjambre.separa + this.radio; if (l < s && l > 0.01 && Math.abs(r.y) < 2) w = suma(w, v3((r.x / l) * (s - l) * 4, 0, (r.z / l) * (s - l) * 4)); }
     if (this.enSuelo) { const k = Math.min(1, acel * dt); this.vel.x += (w.x - this.vel.x) * k; this.vel.z += (w.z - this.vel.z) * k; } return true;
   }
 
@@ -132,7 +145,7 @@ export class Enemigo {
 /** Ondas del guardián: corren por el piso donde nacieron; se saltan. */
 export function moverOndas(g: Partida, dt: number): void {
   const E = N.guardian, j = g.jugador;
-  for (const o of g.ondas) { o.r += E.onda * dt; if (o.dio) continue; const r = distH(j.pos, o.c), dy = j.pos.y - o.c.y; if (Math.abs(r - o.r) < 0.9 && dy < E.ondaAlto && dy > -1) { o.dio = true; g.herir(E.dano, o.c, 'onda'); } else if (Math.abs(r - o.r) < 0.9 && dy < 3 && dy >= E.ondaAlto) { o.dio = true; g.estilo.sumar(g, 'onda', 60); } }
-  g.ondas = g.ondas.filter((o) => o.r < E.ondaRadio);
+  for (const o of g.ondas) { o.r += E.onda * dt; if (o.dio) continue; const r = distH(j.pos, o.c), dy = j.pos.y - o.c.y; if (Math.abs(r - o.r) < 0.9 && dy < E.ondaAlto && dy > -1) { o.dio = true; g.herir(o.dano ?? E.dano, o.c, 'onda'); } else if (Math.abs(r - o.r) < 0.9 && dy < 3 && dy >= E.ondaAlto) { o.dio = true; g.estilo.sumar(g, 'onda', 60); } }
+  g.ondas = g.ondas.filter((o) => o.r < (o.hasta ?? E.ondaRadio));
 }
 export const apunta = (a: V3, b: V3, dir: V3): number => { const u = unidad(resta(b, a)); return Math.acos(lim(punto(u, dir), -1, 1)); };

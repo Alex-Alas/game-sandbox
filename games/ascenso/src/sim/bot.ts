@@ -1,39 +1,57 @@
 // Un bot sencillo que juega con la misma Entrada que una persona: sigue la ruta de cada tramo con el kit común
 // (correr, saltar, saltar en el aire, trepar) y, si hay enemigos, pelea con lo básico de su clase.
 import { quieto, type Entrada } from './jugador.ts';
+import type { Pendulo } from './clases.ts';
+import { VOLADOR } from './enemigos.ts';
+import { mejora } from './mejoras.ts';
 import { N } from './numeros.ts';
 import type { Hito } from './obra.ts';
 import type { Partida } from './partida.ts';
 import { anguloDe, aSegmento, dentro, prensaEn } from './peligros.ts';
-import { adelante, derecha, dist, distH, largoH, lim, mas, punto, resta, unidadH, v3, type V3 } from './vec.ts';
+import { copia, adelante, derecha, dist, distH, largoH, lim, mas, punto, resta, unidadH, v3, type V3 } from './vec.ts';
 
 interface Paso extends Hito { tramo: number }
 export class Bot {
-  lista: Paso[] = []; k = 0; private atascado = 0; private mejor = 1e9; private espera = 0; private sentido = 1; private previo = { salto: false, fuego: false }; private reloj = 0;
+  lista: Paso[] = []; k = 0; private atascado = 0; private mejor = 1e9; private espera = 0; private sentido = 1; private previo = { salto: false, fuego: false }; private reloj = 0; private rama: (paso: number) => number; private armado = 0; private probados = new Map<number, number>(); private vistoPaso = 0; private lado = 0; private asalto = false; 
   /** `rama` elige el lado en cada bifurcación. */
   constructor(g: Partida, rama: (paso: number) => number = () => 0) {
-    let lado = 0; for (const [n, ids] of g.castillo.pasos.entries()) {
-      if (ids.length > 1) lado = rama(n) % 2; const c = g.castillo.tramos[ids[ids.length > 1 ? lado : 0]], rs = g.lev.rutas[c.i];
+    this.rama = rama; this.extender(g);
+  }
+  /** Suma a la lista los pasos que el castillo haya brotado. */
+  private extender(g: Partida): void {
+    const rama = this.rama; let lado = this.lado; for (; this.armado < g.castillo.pasos.length; this.armado++) {
+      const n = this.armado, ids = g.castillo.pasos[n]; if (!ids) continue; if (ids.length > 1) lado = rama(n) % 2; const c = g.castillo.tramos[ids[ids.length > 1 ? lado : 0]], rs = g.lev.rutas[c.i];
       if (c.id === 'horqueta') lado = rama(n + 1) % 2; const fin = this.lista.at(-1)?.p; const r = rs.length === 1 ? rs[0] : c.id === 'horqueta' ? rs[lado] : fin ? rs.slice().sort((a, b) => dist(a[0].p, fin) - dist(b[0].p, fin))[0] : rs[0];
       for (const h of r) this.lista.push({ ...h, tramo: c.i });
-    }
+    } this.lado = lado; if (this.k > 300) { this.lista.splice(0, 200); this.k -= 200; }
+  }
+  /** Mejora preferida: la más rara; de tu clase antes que común. En el altar compra solo si sobra tiempo. */
+  elige(g: Partida): number {
+    const o = g.oferta!, nota = (id: string): number => { const m = mejora(id); return m.r * 2 + (m.clase ? 1.5 : 0) + (['filo', 'pulso', 'temple', 'sangria'].includes(id) ? 1.2 : 0); };
+    let b = -1, bn = -1; o.ops.forEach((q, i) => { if (q.costo && g.reloj < q.costo + 60) return; const n = nota(q.id); if (n > bn) { bn = n; b = i; } }); return b < 0 && o.motivo !== 'altar' ? 0 : b;
   }
   get listo(): boolean { return this.k >= this.lista.length; }
 
   piensa(g: Partida): Entrada {
-    const e = quieto(), j = g.jugador, p = j.pos; e.yaw = j.yaw; e.pitch = 0; this.reloj++; if (g.fin) return e;
+    const e = quieto(), j = g.jugador, p = j.pos; e.yaw = j.yaw; e.pitch = 0; this.reloj++; if (g.fin) return e; if (g.oferta) g.elegir(this.elige(g)); if (this.armado < g.castillo.pasos.length) this.extender(g);
     const cerrado = g.director.encuentro?.cierre ? g.director.encuentro.tramo : -1;
     // avanzar por la lista
     for (let n = 0; n < 3; n++) { const h = this.lista[this.k]; if (!h) break; const llega = distH(h.p, p) < (j.enSuelo ? 1.5 : 1.1) && Math.abs(h.p.y - p.y) < 1.7 && (j.enSuelo || (h.p.y < p.y + 0.3 && (this.lista[this.k + 1]?.p.y ?? 0) < h.p.y + 1)); if (!llega && !(j.empujado && distH(h.p, p) < 2.6 && (this.lista[this.k + 1]?.p.y ?? 0) > h.p.y + 4)) break; const sig = this.k + this.sentido; if (cerrado >= 0 && (this.lista[sig]?.tramo !== cerrado || this.lista[sig + this.sentido]?.tramo !== cerrado)) { this.sentido = -this.sentido; break; } this.k = Math.max(0, sig); this.mejor = 1e9; this.atascado = 0; this.espera = 0; if (cerrado < 0) this.sentido = 1; }
     if (cerrado < 0) this.sentido = 1; else if (g.enemigos.length && this.reloj % 90 === 0) { // encerrado: ir hacia el enemigo más cercano, no dar vueltas
       const en = g.enemigos.reduce((a, b) => (dist(b.pos, p) < dist(a.pos, p) ? b : a)), a = this.lista[this.k], c = [1, -1].map((s) => this.lista[this.k + s]).map((x) => (x?.tramo === cerrado ? dist(x.p, en.pos) : 1e9)); if (a && Math.min(...c) < dist(a.p, en.pos)) this.sentido = c[0] < c[1] ? 1 : -1;
+      if (g.jefe) { let b = this.k, m = 1e9; this.lista.forEach((x, i) => { if (x.tramo !== cerrado) return; const l = dist(x.p, g.jefe!.en.pos); if (l < m) { m = l; b = i; } }); if (b !== this.k) this.sentido = Math.sign(b - this.k); }
     }
     const h = this.lista[this.k] ?? this.lista[this.lista.length - 1], dh = distH(h.p, p), total = dist(h.p, p); if (total < this.mejor - 0.4) { this.mejor = total; this.atascado = 0; } else this.atascado += 1 / 120;
     if (this.atascado > 2.6 && j.enSuelo) { // se cayó o se trabó: retomar en el hito a mano más avanzado
-      let n = -1, md = 1e9; for (let i = Math.max(0, this.k - 14); i < Math.min(this.lista.length, this.k + 3); i++) { const q = this.lista[i].p, d = distH(q, p) + Math.abs(q.y - p.y) * 4 - (i - this.k) * 0.3 + (i === this.k ? 4 : 0); if (d < md) { md = d; n = i; } } this.k = n; this.mejor = 1e9; this.atascado = 0;
+      this.probados.set(this.k, (this.probados.get(this.k) ?? 0) + 1); let n = this.k, md = 1e9; for (let i = Math.max(0, this.k - 14); i < Math.min(this.lista.length, this.k + 3); i++) { if (cerrado >= 0 && this.lista[i].tramo !== cerrado) continue; const q = this.lista[i].p, d = distH(q, p) + Math.abs(q.y - p.y) * 4 - (i - this.k) * 0.3 + (this.probados.get(i) ?? 0) * 14 + (g.mundo.libre(j.centro, v3(q.x, q.y + 1.2, q.z)) ? 0 : 22); if (d < md) { md = d; n = i; } } this.k = n; this.mejor = 1e9; this.atascado = 0;
     }
+    if (g.paso !== this.vistoPaso) { this.vistoPaso = g.paso; this.probados.clear(); }
     let meta = this.lista[this.k]?.p ?? h.p;
     if (cerrado >= 0 && g.clase.id === 'cazador') { const en = g.enemigos.filter((x) => x.enSuelo && x.pos.y < p.y + 1 && distH(x.pos, p) < 18 && g.mundo.libre(j.centro, x.centro)).sort((a, b) => distH(a.pos, p) - distH(b.pos, p))[0]; if (en) meta = en.pos; }
+    const J = g.jefe?.en ?? (g.final?.fase === 2 ? g.final.dia : null); if (J && distH(J.pos, p) > 19) { const u = unidadH(resta(J.pos, p)), firme = (l: number): V3 | null => { const x = mas(p, u, l), piso = g.mundo.rayo(v3(x.x, p.y + 1, x.z), v3(0, -1, 0), 8); return piso && g.mundo.libre(j.centro, v3(x.x, j.centro.y, x.z)) && !g.lev.porTramo[g.tramo].some((q) => (q.t === 'fundido' || q.t === 'vacio') && dentro(q.caja, v3(piso.p.x, Math.min(piso.p.y, q.caja.max.y - 0.1), piso.p.z), 1.5) && piso.p.y < q.caja.max.y + 1.7) ? piso.p : null; }, a = firme(3); if (a && firme(6) && firme(9)) meta = a; else if (distH(J.pos, p) < 34 && j.enSuelo && dist(meta, p) > 1) { meta = mas(p, v3(-u.z, 0, u.x), Math.sin(g.t * 0.8) * 2); } }
+    // asalto: con el aguante lleno, cruza el foso a impulsos hasta pegarse al jefe
+    if (!J || distH(J.pos, p) > 36 || (this.asalto && (dist(J.centro, j.centro) < 5 || (j.enSuelo && j.aguante < 1)))) this.asalto = false; else if (g.clase.id === 'cazador' && j.aguante >= 2.8 && dist(J.centro, j.centro) > 9 && g.mundo.libre(j.ojo, J.centro)) this.asalto = true; if (this.asalto && J) meta = copia(J.pos);
+    const refugio = this.refugio(g); if (refugio) meta = refugio;
     const T = meta;
     const col = g.lev.porTramo[g.tramo].find((q) => q.t === 'viento' && q.dir.y > 0.5 && q.vel > 0 && dentro(q.caja, v3(p.x, Math.max(p.y + 0.6, q.caja.min.y + 0.1), p.z)) && p.y > q.caja.min.y - 1.5);
     if (col && col.t === 'viento' && T.y > p.y + 0.25 && T.y - p.y > (j.empujado ? 0 : 3.2)) meta = v3((col.caja.min.x + col.caja.max.x) / 2, T.y, (col.caja.min.z + col.caja.max.z) / 2);
@@ -50,9 +68,23 @@ export class Bot {
       const tl = Math.max(0, D - 1.4) / Math.max(5, Math.min(12, punto(j.vel, u))), y = p.y + vy * tl - 0.5 * G * tl * tl; if (vy < 1.2 && y < T.y - 0.15 && T.y > p.y - 12) salta = true;
       const cara = g.mundo.rayo(v3(p.x, p.y + 0.9, p.z), u, 0.9); if (cara && Math.abs(cara.n.y) < 0.4 && T.y > p.y) w = u; // empujar contra el borde para trepar
     }
-    this.pelear(g, e, cerrado >= 0);
+    if (!refugio) { const a = this.apartarse(g); if (a) w = a; } if (this.brinca(g)) salta = true; if (!j.enSuelo && this.atascado > 5) { w = v3(-u.x, 0, -u.z); salta = false; }
+    if (this.asalto && j.enSuelo) salta = true;
+    this.pelear(g, e, cerrado >= 0 || !!g.final?.fase); if (this.asalto && J && !j.impulso) { const q = resta(J.centro, j.ojo), l = largoH(q); e.yaw = Math.atan2(q.x, q.z); e.pitch = Math.atan2(q.y, l); e.impulso = l > 4 && this.reloj % 24 < 3; }
     const f = adelante(e.yaw), r = derecha(e.yaw); e.mz = lim(punto(w, f), -1, 1); e.mx = lim(punto(w, r), -1, 1);
     e.salto = salta && !this.previo.salto; this.previo.salto = e.salto; return e;
+  }
+  /** Una capa o marea va a quemar esta altura: el hito a mano que queda afuera. */
+  private refugio(g: Partida): V3 | null {
+    const p = g.jugador.pos, z = g.zonas.filter((q) => q.r > 40 && q.alto > 2); if (!z.length || !z.some((q) => p.y + 0.5 > q.c.y && p.y < q.c.y + q.alto)) return null; const l = g.lev.rutas[g.tramo].flat().map((h) => h.p).filter((h) => z.every((q) => h.y + 1.8 < q.c.y || h.y > q.c.y + q.alto)).sort((a, b) => dist(a, p) - dist(b, p)); return l[0] ?? null;
+  }
+  /** Salir de una columna marcada en el piso. */
+  private apartarse(g: Partida): V3 | null { const p = g.jugador.pos; for (const z of g.zonas) if (z.r < 12 && z.alto > 1 && distH(z.c, p) < z.r + 0.9 && p.y < z.c.y + z.alto && p.y > z.c.y - 2) { const u = unidadH(resta(p, z.c)); return largoH(u) > 0 ? u : adelante(g.jugador.yaw); } return null; }
+  /** Saltar ondas, discos y barras justo a tiempo. */
+  private brinca(g: Partida): boolean {
+    const j = g.jugador, p = j.pos; for (const o of g.ondas) { const d = distH(o.c, p) - o.r; if (d > 0 && d < 5 && Math.abs(p.y - o.c.y) < 0.6 && j.enSuelo) return true; }
+    for (const z of g.zonas) if (z.alto < 1.5 && distH(z.c, p) < z.r + 1 && p.y < z.c.y + z.alto && p.y > z.c.y - 1.5) { if (z.barra) { if (z.t < z.aviso - 0.1) continue; const a = Math.atan2(p.x - z.c.x, p.z - z.c.z), s = (Math.PI * 2) / z.barra.brazos; let d = ((a - z.barra.a) * Math.sign(z.barra.giro)) % s; if (d < 0) d += s; if (d / Math.abs(z.barra.giro) < 0.3) return true; } else if (z.t > z.aviso - 0.3 && z.t < z.aviso + z.dura) return true; }
+    return false;
   }
   private peligroso(g: Partida, p: V3, T: V3, u: V3): boolean {
     for (const q of g.lev.porTramo[g.tramo]) {
@@ -65,8 +97,9 @@ export class Bot {
     const j = g.jugador, o = j.ojo, ens = g.enemigos.filter((x) => x.estado !== 'nace' && dist(x.centro, o) < 45 && g.mundo.libre(o, x.centro)).sort((a, b) => dist(a.pos, j.pos) - dist(b.pos, j.pos)), en = ens[0]; if (!en) return;
     const l = dist(en.centro, o); if (!cerrado && l > 16) return; const pulso = this.reloj % 24 < 12, T = resta(mas(en.centro, en.vel, g.clase.id === 'cazador' ? 0 : l / 40), o), id = g.clase.id;
     e.yaw = Math.atan2(T.x, T.z); e.pitch = Math.atan2(T.y, largoH(T));
+    if (en.k === 'dia' && g.final?.fase === 1) { const nu = ens.find((x) => x.k === 'nucleo'); if (nu) { const q = resta(nu.centro, o); e.yaw = Math.atan2(q.x, q.z); e.pitch = Math.atan2(q.y, largoH(q)); } }
     if (id === 'cazador') { e.fuego = l < 7 && pulso; e.impulso = l > 4 && l < 22 && this.reloj % 50 < 6 && !en.cubre(j.pos); e.alt = g.bolas.some((b) => b.de === 'enemigo' && dist(b.pos, o) < 5) && pulso; e.final = ens.length >= 3 && pulso; }
-    else if (id === 'artillera') { if (l > 5) e.pitch -= en.k === 'vigia' ? 0 : 0.6 / l; e.fuego = l > 3.5; e.alt = l < 9 && pulso; e.final = ens.length >= 3 && pulso; }
-    else { e.fuego = pulso && l < 28; e.final = ens.length >= 3 && pulso; }
+    else if (id === 'artillera') { if (l > 5) e.pitch -= VOLADOR.has(en.k) || en.jefe ? 0 : 0.6 / l; e.fuego = l > 3.5; e.alt = l < 9 && pulso; e.final = ens.length >= 3 && pulso; }
+    else { const k = (g.clase as Pendulo).disco; e.fuego = pulso && l < 28 && (k.modo === 'mano' || k.modo === 'quieto' && k.t > 1.8); e.especial = k.modo === 'va' && dist(k.pos, en.centro) < en.radio + 1.4 && en.vida > 90; e.alt = en.jefe && k.modo === 'quieto' && k.t > 1.2 && l > 7 && pulso; e.final = ens.length >= 3 && pulso; }
   }
 }

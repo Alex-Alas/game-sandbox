@@ -9,9 +9,13 @@ export const BOTONES = ['salto', 'slide', 'fuego', 'alt', 'especial', 'impulso',
 export type Boton = (typeof BOTONES)[number];
 export const quieto = (): Entrada => ({ mx: 0, mz: 0, yaw: 0, pitch: 0, salto: false, slide: false, fuego: false, alt: false, especial: false, impulso: false, final: false });
 
-/** Multiplicadores que tocan las mejoras. El núcleo nunca lee mejoras: solo estos números. */
-export interface Mods { velocidad: number; salto: number; dano: number; cadencia: number; cura: number; radio: number; reloj: number; estilo: number; cargas: number; saltosAereos: number; vidaMax: number }
-export const modsBase = (): Mods => ({ velocidad: 1, salto: 1, dano: 1, cadencia: 1, cura: 1, radio: 1, reloj: 1, estilo: 1, cargas: 0, saltosAereos: 1, vidaMax: 0 });
+/** Números que tocan las mejoras. El núcleo nunca lee mejoras: solo esto. Los que valen 1 multiplican; los que valen 0 suman o encienden algo. */
+export const modsBase = () => ({
+  velocidad: 1, salto: 1, dano: 1, cadencia: 1, cura: 1, radio: 1, reloj: 1, estilo: 1, gravedad: 1, saltosAereos: 1, cargas: 0, vidaMax: 0, curaBaja: 0, aguanteAire: 0, slide: 0, pared: 0,
+  critico: 0, verdugo: 0, meteoro: 0, estela: 0, rayo: 0, brasa: 0, altura: 0, vertigo: 0, frenesi: 0, escudo: 0, ladron: 0, detona: 0, vidas: 0,
+  gancho: 0, desvio: 0, latigazo: 0, embiste: 0, espejo: 0, onda: 0, empuje: 0, planeo: 0, culata: 0, colchon: 0, guia: 0, racimo: 0, disco: 0, rebotes: 0, pinball: 0, eslabon: 0, remolino: 0, orbita: 0,
+});
+export type Mods = ReturnType<typeof modsBase>;
 
 export type Suceso = (t: string, d?: Record<string, unknown>) => void;
 
@@ -25,7 +29,7 @@ export class Jugador {
   pared: { n: V3; s: Solido; t: number; lado: number } | null = null;
   trepa: { t: number; y: number; dir: V3; vel: number } | null = null;
   impulso: { t: number; dir: V3; antes: number } | null = null;
-  mods = modsBase();
+  mods = modsBase(); /** Prisa pasajera (frenesí). */ prisa = 1; /** Velocidad de la última caída contra el piso, para quien la quiera usar. */ choque = 0;
   /** Pulsos sin consumir y estado anterior de cada botón. */
   pulso: Record<Boton, boolean> = { salto: false, slide: false, fuego: false, alt: false, especial: false, impulso: false, final: false };
   private previo = { ...this.pulso };
@@ -48,14 +52,15 @@ export class Jugador {
   }
   toma(b: Boton): boolean { const x = this.pulso[b]; this.pulso[b] = false; return x; }
   /** Tope de velocidad al correr. */
-  get tope(): number { return N.suelo.velocidad * this.mods.velocidad; }
+  get tope(): number { return N.suelo.velocidad * this.mods.velocidad * this.prisa; }
+  get cadencia(): number { return this.mods.cadencia * this.prisa; }
   recargarAire(): void { this.saltosAire = 0; }
 
   /** Un paso de movimiento libre. `planeo` es el modificador de caída de la clase; null si no planea. */
   tick(m: Mundo, e: Entrada, dt: number, ev: Suceso, planeo: { caida: number; giro: number; empuje: number } | null = null): void {
     this.tBuffer += dt; this.tSlide += dt; this.tPared += dt; this.tImpulso += dt; this.topo = Math.max(0, this.topo - dt);
     if (this.enSuelo) { this.tCoyote = 0; this.tAire = 0; } else { this.tCoyote += dt; this.tAire += dt; }
-    this.aguante = Math.min(this.cargas, this.aguante + dt / (this.enSuelo || this.pared ? N.aguante.recargaSuelo : N.aguante.recargaAire));
+    this.aguante = Math.min(this.cargas, this.aguante + dt / (this.enSuelo || this.pared ? N.aguante.recargaSuelo : N.aguante.recargaAire / (1 + this.mods.aguanteAire)));
     const f = adelante(this.yaw), r = derecha(this.yaw); let w = v3(f.x * e.mz + r.x * e.mx, 0, f.z * e.mz + r.z * e.mx); const lw = largoH(w); if (lw > 1) w = por(w, 1 / lw); this.deseo = w;
 
     if (this.trepa) { this.treparPaso(m, dt); return; }
@@ -103,12 +108,12 @@ export class Jugador {
   private suelo(w: V3, quiereSlide: boolean, dt: number, ev: Suceso): void {
     let h = v3(this.vel.x, 0, this.vel.z), s = largoH(h); const S = N.slide, n = this.nSuelo;
     if (!this.slide && quiereSlide && (s >= S.entrada || n.y < 0.985)) {
-      this.slide = true; if (this.tSlide > S.espera && s < S.topeImpulso) { const k = Math.min(S.topeImpulso, s + S.impulso); h = por(s > 0.1 ? h : w, k / Math.max(s, 0.1)); s = largoH(h); this.tSlide = 0; } ev('slide', { p: copia(this.pos) });
+      this.slide = true; if (this.tSlide > S.espera && s < S.topeImpulso) { const k = Math.min(S.topeImpulso, s + S.impulso) + this.mods.slide * 1.2; h = por(s > 0.1 ? h : w, k / Math.max(s, 0.1)); s = largoH(h); this.tSlide = 0; } ev('slide', { p: copia(this.pos) });
     }
     if (this.slide) {
       this.tSlide = Math.min(this.tSlide, 0.2);
       const g = N.aire.gravedad * S.pendiente; h = v3(h.x + n.x * n.y * g * dt, 0, h.z + n.z * n.y * g * dt); s = largoH(h);
-      const s2 = Math.max(0, s - S.friccion * dt); if (s > 0.01) h = por(h, s2 / s); s = s2;
+      const s2 = Math.max(0, s - (S.friccion * dt) / (1 + this.mods.slide * 0.8)); if (s > 0.01) h = por(h, s2 / s); s = s2;
       if (largoH(w) > 0.2 && s > 0.5) h = girarHacia(h, w, S.giro * dt);
       if (!quiereSlide || (s < S.minimo && n.y > 0.985)) { this.slide = false; this.tSlide = 0; }
     } else {
@@ -131,7 +136,7 @@ export class Jugador {
       const giro = (planeo ? planeo.giro : A.giro) * Math.pow(Math.min(1, tope / Math.max(s, 0.1)), 0.35); h = girarHacia(h, d, giro * dt * lw);
       if (planeo && largoH(h) < tope * 1.6) h = mas(h, d, planeo.empuje * dt);
     }
-    let y = this.vel.y - A.gravedad * dt; if (planeo && y < -planeo.caida) y = Math.min(-planeo.caida, this.vel.y + 40 * dt);
+    let y = this.vel.y - A.gravedad * this.mods.gravedad * dt; if (planeo && y < -planeo.caida) y = Math.min(-planeo.caida, this.vel.y + 40 * dt);
     this.vel = v3(h.x, Math.max(y, -A.caidaMax), h.z);
     const l = largo(this.vel); if (l > A.topeTotal) this.vel = por(this.vel, A.topeTotal / l);
   }
@@ -159,11 +164,11 @@ export class Jugador {
   }
   private correrPared(m: Mundo, w: V3, dt: number, ev: Suceso): void {
     const P = N.pared, q = this.pared!, c = this.paredCerca(m, P.alcance + 0.2); q.t += dt;
-    const sigue = c && punto(unidadH(c.n), q.n) > 0.55 && (q.t < P.dura || c.s.mat === 'correr') && largoH(w) > 0.2 && punto(w, q.n) < 0.75;
+    const sigue = c && punto(unidadH(c.n), q.n) > 0.55 && (q.t < P.dura * (1 + this.mods.pared * 0.5) || c.s.mat === 'correr') && largoH(w) > 0.2 && punto(w, q.n) < 0.75;
     if (!sigue) { this.pared = null; this.tPared = 0; ev('pared-fin'); return; }
     q.n = unidadH(c.n); q.s = c.s; q.lado = Math.sign(punto(q.n, derecha(this.yaw))) || 1;
     const h = v3(this.vel.x, 0, this.vel.z), t = unidadH(mas(h, q.n, -punto(h, q.n))); let s = largoH(h);
-    if (s < P.velocidad) s = Math.min(P.velocidad, s + P.aceleracion * dt);
+    const vp = P.velocidad + this.mods.pared * 1.6; if (s < vp) s = Math.min(vp, s + P.aceleracion * dt);
     const y = Math.max(this.vel.y - N.aire.gravedad * P.gravedad * dt, -P.bajaMax);
     this.vel = v3(t.x * s - q.n.x * 0.8, y, t.z * s - q.n.z * 0.8);
   }
@@ -215,7 +220,7 @@ export class Jugador {
     }
     if (this.empujado) piso = undefined;
     if (piso) {
-      if (!era) { if (va.y < -3) { this.topo = Math.min(1, -va.y / 25); ev('aterriza', { v: -va.y, p: copia(this.pos) }); } this.vel = mas(va, piso.n, -Math.min(0, punto(va, piso.n))); if (piso.n.y > 0.985) this.vel.y = 0; }
+      if (!era) { this.choque = -va.y; if (va.y < -3) { this.topo = Math.min(1, -va.y / 25); ev('aterriza', { v: -va.y, p: copia(this.pos) }); } this.vel = mas(va, piso.n, -Math.min(0, punto(va, piso.n))); if (piso.n.y > 0.985) this.vel.y = 0; }
       this.enSuelo = true; this.nSuelo = piso.n; this.pisado = piso.s; this.saltosAire = 0; this.pared = null; this.repetidas = 0; this.ultimaPared = null;
     } else { this.enSuelo = false; if (era) this.slide = false; }
   }

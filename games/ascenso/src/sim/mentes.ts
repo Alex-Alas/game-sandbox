@@ -1,0 +1,58 @@
+// Cuatro enemigos que castigan quedarse en un solo plano. La plomada corta a tu altura; la zarza siembra el piso que pisás;
+// la arpía cae sobre quien cuelga del aire; el mortero saca a quien se acomoda en un lugar.
+import type { Clave, Enemigo } from './enemigos.ts';
+import { JEFES } from './jefes.ts';
+import { N } from './numeros.ts';
+import type { Partida } from './partida.ts';
+import { aSegmento } from './peligros.ts';
+import { copia, dist, largo, mas, por, resta, unidad, v3, type V3 } from './vec.ts';
+
+export type Mente = (e: Enemigo, g: Partida, dt: number, d: V3, dh: number) => void;
+/** El piso debajo de un punto, si lo hay cerca. */
+export const pisoBajo = (g: Partida, p: V3, tope = 12): V3 | null => g.mundo.rayo(v3(p.x, p.y + 0.5, p.z), v3(0, -1, 0), tope)?.p ?? null;
+const ronda = (e: Enemigo, g: Partida, lejos: number, alto: number, ritmo = 0.4): V3 => { const j = g.jugador, a = g.t * ritmo * e.lado + e.id * 1.7; return v3(j.pos.x + Math.sin(a) * lejos, j.pos.y + alto + Math.sin(g.t * 1.4 + e.id) * 0.7, j.pos.z + Math.cos(a) * lejos); };
+
+const plomada: Mente = (e, g, dt, d) => {
+  const E = N.plomada; e.yaw = Math.atan2(d.x, d.z); if (e.estado === 'aturdido') { e.volar(g, mas(e.pos, v3(0, -1), 3), 3, dt); return; }
+  e.volar(g, ronda(e, g, E.lejos, E.altura), e.estado === 'prepara' ? 2 : E.velocidad * g.ritmo, dt);
+  if (e.estado === 'sigue') { e.aviso = 0; if (e.t > E.espera && largo(d) < 34 && g.turnoDeTiro()) { e.pasa('prepara'); const p = g.jugador.pos; g.zona({ c: v3(p.x, p.y + 0.25, p.z), r: E.radio, alto: E.grosor, aviso: E.aviso, dura: E.dura, dano: E.dano, causa: 'plomada', sigue: 6, nivel: 0.25 }); } }
+  else { e.aviso = Math.min(1, e.t / E.aviso); if (e.t > E.aviso + E.dura) e.pasa('sigue'); }
+};
+
+const zarza: Mente = (e, g, dt, d, dh) => {
+  const E = N.zarza, j = g.jugador; if (e.estado === 'aturdido') { e.frena(dt, 8); e.cuerpo(g, dt); return; }
+  e.girar(d, 6, dt); if (e.estado === 'sigue') {
+    e.aviso = 0; if (dh > 20) e.caminar(g, d, E.velocidad * g.ritmo, dt, 6); else if (dh < 9) e.caminar(g, por(d, -1), E.velocidad * g.ritmo, dt, 6); else e.frena(dt, 6);
+    if (e.t > E.espera && dh < 34 && g.turnoDeTiro()) { e.pasa('prepara'); e.tiros = 0; }
+  } else if (e.estado === 'prepara') {
+    e.frena(dt, 9); e.aviso = Math.min(1, e.t / (E.entre * E.matas + 0.3)); if (e.tiros < E.matas && e.t > 0.25 + e.tiros * E.entre) { e.tiros++; const q = pisoBajo(g, mas(j.pos, j.vel, 0.22 * (e.tiros - 1)), 5); if (q) g.zona({ c: q, r: E.radio, alto: E.alto, aviso: E.aviso, dura: E.dura, dano: E.dano, causa: 'zarza' }); }
+    if (e.t > E.entre * E.matas + 0.6) e.pasa('sigue');
+  } e.cuerpo(g, dt);
+};
+
+const arpia: Mente = (e, g, dt, d) => {
+  const E = N.arpia, j = g.jugador; if (e.estado === 'aturdido') { e.volar(g, mas(e.pos, v3(0, -1), 4), 5, dt); return; }
+  if (e.estado === 'sigue') {
+    e.yaw = Math.atan2(d.x, d.z); e.aviso = 0; e.volar(g, ronda(e, g, 14, E.altura, 0.6), E.velocidad * g.ritmo, dt, 3); const aire = !j.enSuelo && j.tAire > 0.35;
+    if (e.t > (aire ? E.espera * 0.5 : E.espera * 1.5) && largo(d) < E.alcance && g.mundo.libre(e.centro, j.centro) && g.turnoDeTiro()) { e.pasa('prepara'); g.ev('chilla', { p: e.centro }); }
+  } else if (e.estado === 'prepara') {
+    e.yaw = Math.atan2(d.x, d.z); e.aviso = Math.min(1, e.t / E.carga); e.vel = por(e.vel, Math.max(0, 1 - 6 * dt)); if (e.t < E.carga * 0.75) e.blanco = mas(j.centro, j.vel, 0.28);
+    e.rayo = { hasta: mas(e.centro, unidad(resta(e.blanco, e.centro)), Math.min(40, dist(e.blanco, e.centro) + 6)), quema: false, dentro: 0 };
+    if (e.t > E.carga) { e.rayo = null; e.vel = por(unidad(resta(e.blanco, e.centro)), E.picada); e.tiros = 0; e.pasa('golpe'); g.ev('picada', { p: e.centro }); }
+  } else if (e.estado === 'golpe') {
+    const a = copia(e.centro), v = copia(e.vel); e.volar(g, mas(e.pos, e.vel, 1), E.picada, dt, 0); e.aviso = 1;
+    if (!e.tiros && aSegmento(j.centro, a, e.centro).d < 1.7) { e.tiros = 1; if (g.clase.para(g, e)) { e.vel = por(v, -0.3); return; } g.herir(E.dano, a, 'arpia'); }
+    if (e.t > 1 || largo(e.vel) < E.picada * 0.6) { e.aviso = 0; e.pasa('recupera'); }
+  } else { e.volar(g, ronda(e, g, 15, E.altura + 2), E.velocidad, dt, 2); if (e.t > 0.9) e.pasa('sigue'); }
+};
+
+const mortero: Mente = (e, g, dt, d, dh) => {
+  const E = N.mortero, j = g.jugador; if (e.estado === 'aturdido') { e.frena(dt, 8); e.cuerpo(g, dt); return; }
+  e.frena(dt, 8); e.girar(d, 3, dt); if (e.estado === 'sigue') {
+    e.aviso = 0; if (dist(j.pos, e.blanco) > 7) { e.blanco = copia(j.pos); e.arriba = 0; } else e.arriba += dt; // cuánto lleva el jugador en el mismo lugar
+    if (e.t > (e.arriba > 1.6 ? E.espera * 0.5 : E.espera) && dh < E.alcance && g.turnoDeTiro()) e.pasa('prepara');
+  } else if (e.estado === 'prepara') {
+    e.aviso = Math.min(1, e.t / 0.6); if (e.t > 0.6) { const q = pisoBajo(g, mas(j.pos, j.vel, 0.3)) ?? copia(j.pos); g.zona({ c: q, r: E.radio, alto: 3, aviso: E.aviso, dura: 0.15, dano: E.dano, causa: 'mortero' }); g.zona({ c: q, r: E.radio * 0.85, alto: 1.3, aviso: E.aviso + 0.15, dura: E.fuego, dano: E.danoFuego, causa: 'fuego', cada: 0.6 }); g.ev('mortero', { p: mas(e.pos, v3(0, 1), 1.6), a: q, t: E.aviso }); e.vel = mas(e.vel, e.frente, -4); e.pasa('sigue'); }
+  } e.cuerpo(g, dt);
+};
+export const MENTES: Partial<Record<Clave, Mente>> = { plomada, zarza, arpia, mortero, ...JEFES };
