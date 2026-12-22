@@ -24,13 +24,15 @@ export class Hud {
   private raiz = $('#hud'); private hoja = $<HTMLCanvasElement>('#hoja'); private mira = $<HTMLCanvasElement>('#mira'); private cifra = $('#cifra'); private deltas = $('#deltas'); private vida = $('#vida'); private tajo = $('#tajo'); private letra = $('#letra'); private barraE = $('#barra-e'); private lista = $('#lista'); private avisos = $('#avisos'); private habs = $('#habs'); private olas = $('#olas'); private mapa = $<HTMLCanvasElement>('#mapa');
   private tictac = 0; private gana = 0; private marca = 0; private mata = 0; private golpes: { a: number; t: number }[] = []; private verMapa = false; private jefe = $('#jefe'); private nivel = $('#nivel'); private mejoras = $('#mejoras'); private puntos = $('#puntos'); private pura = 0;
   teclas: Record<Accion, string> | null = null;
-  empezar(g: Partida): void { this.habs.innerHTML = HABILIDADES[g.clase.id].map(([i, t]) => `<div class="hab"><i></i>${icono(i)}<kbd>${nombreTecla(this.teclas![t])}</kbd></div>`).join(''); this.raiz.classList.toggle('sin-vida', g.infinito); this.jefe.hidden = true; this.pintarMejoras(g); this.vida.innerHTML = '<b></b>'.repeat(5); this.lista.innerHTML = this.avisos.innerHTML = this.olas.innerHTML = ''; this.golpes = []; this.mostrar(true); this.cartel(nombreRegion[g.castillo.tramos[0].region]); }
+  empezar(g: Partida): void { this.habs.innerHTML = HABILIDADES[g.clase.id].map(([i, t]) => `<div class="hab"><i></i>${icono(i)}<kbd>${nombreTecla(this.teclas![t])}</kbd></div>`).join(''); this.raiz.classList.toggle('sin-vida', g.infinito); this.cine(false); this.jefe.hidden = true; this.pintarMejoras(g); this.vida.innerHTML = '<b></b>'.repeat(5); this.lista.innerHTML = this.avisos.innerHTML = this.olas.innerHTML = ''; this.golpes = []; this.mostrar(true); this.cartel(nombreRegion[g.castillo.tramos[0].region]); }
   /** Las mejoras juntadas, con el número de copias. */
   private pintarMejoras(g: Partida): void { this.mejoras.innerHTML = [...g.mejoras.tiene].map(([id, n]) => `<span class="r${mejora(id).r}">${icono(id)}${n > 1 ? `<b>${n}</b>` : ''}</span>`).join(''); }
   mostrar(si: boolean): void { this.raiz.hidden = !si; if (!si) this.mapaVer(false); }
   mapaVer(si: boolean): void { this.verMapa = si; this.mapa.hidden = !si; }
   private flota(donde: HTMLElement, html: string, cls: string, ms: number): void { const e = document.createElement('div'); e.className = cls; e.innerHTML = html; donde.append(e); setTimeout(() => { e.remove(); }, ms); while (donde.children.length > 5) donde.firstElementChild!.remove(); }
   private repite(e: HTMLElement, cls: string): void { e.classList.remove(cls); void e.offsetWidth; e.classList.add(cls); }
+  /** Presentación de jefe: solo queda su nombre. */
+  cine(si: boolean): void { this.raiz.classList.toggle('cine', si); }
   cartel(t: string): void { this.flota(this.avisos, t, 'region', 2600); }
   suceso(s: Sucedido, g: Partida): void {
     const d = s.d;
@@ -38,7 +40,7 @@ export class Hud {
       case 'tiempo': if (d.s >= 0.5) { this.gana = 1; this.flota(this.deltas, `+${d.s.toFixed(1)}`, 'mas', 900); } else if (d.s <= -0.5) this.flota(this.deltas, `−${(-d.s).toFixed(1)}`, 'menos', 900); break;
       case 'caida': if (d.s) this.flota(this.deltas, `−${d.s}`, 'menos', 900); break;
       case 'mejora': this.pintarMejoras(g); break; case 'nivel': this.repite(this.nivel, 'pega'); break;
-      case 'jefe': this.jefe.hidden = false; this.jefe.innerHTML = `<h3>${d.nombre}</h3><div><i></i><u style="left:33%"></u><u style="left:66%"></u></div>`; this.cartel(d.nombre); break;
+      case 'jefe': this.jefe.hidden = false; this.jefe.innerHTML = `<h3>${d.nombre}</h3><div><i></i><u style="left:33%"></u><u style="left:66%"></u></div>`; this.flota(this.avisos, d.nombre, 'region nombre', 2600); break;
       case 'dia': this.jefe.hidden = false; this.jefe.innerHTML = '<h3>EL DÍA</h3><div><i></i></div>'; this.cartel('MATÁ EL DÍA'); break;
       case 'jefe-muere': this.jefe.hidden = true; break; case 'record': this.flota(this.avisos, `${icono('copa')} RÉCORD`, 'libre', 2200); break; case 'alba': this.flota(this.avisos, icono('alba'), 'libre', 1800); break; case 'critico': this.mata = Math.max(this.mata, 0.5); break;
       case 'premio': this.flota(this.avisos, icono(d.p === 'tiempo' ? 'reloj' : d.p === 'vida' ? 'temple' : 'filo'), 'libre', 1600); break;

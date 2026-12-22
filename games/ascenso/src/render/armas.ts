@@ -5,7 +5,7 @@ import type { ClaseId } from '../sim/clases.ts';
 import { Hilandera } from '../sim/hilandera.ts';
 import { N } from '../sim/numeros.ts';
 import type { Partida, Sucedido } from '../sim/partida.ts';
-import { mezcla, v3 } from '../sim/vec.ts';
+import { v3 } from '../sim/vec.ts';
 import { matArma } from './materiales.ts';
 import { P } from './paleta.ts';
 import { Talla } from './talla.ts';
@@ -27,7 +27,7 @@ function katana(): Talla {
   t.extra = [0, 0, 0]; t.tinte(METAL, 0.8).disco(0, 0.11, 0, 0.055, 0.012, 6, 0.012).tinte(P.paja).recta(0, 0.125, 0, 0.02, 0.025, 0.05); for (let i = 0; i < 8; i++) t.tinte(i % 2 ? CUERO : TELA, i % 2 ? 1 : 0.7).recta(0, 0.088 - i * 0.032, 0, 0.034, 0.031, 0.046); t.tinte(P.paja, 0.7).recta(0, -0.17, 0, 0.036, 0.018, 0.05); return t;
 }
 export class Arma {
-  escena = new Scene(); camara = new PerspectiveCamera(58, 1, 0.01, 10); private mat = matArma(); private brazo = new Group(); private izq = new Group(); private id: ClaseId; private balanceo = 0; private vaiven = v3(); private golpe = 0; private retro = 0; private retro2 = 0; private atrapa = 0; private pose: Pose = [0.27, -0.6, -0.5, -0.62, -0.32, 0.32]; private arco: Mesh; private arcoT = 9; private mov = 0; private sacudon = 0; private brazos: { m: Mesh; en: Vector3; de: Group; hombro: Vector3 }[] = [];
+  escena = new Scene(); camara = new PerspectiveCamera(58, 1, 0.01, 10); private mat = matArma(); private brazo = new Group(); private izq = new Group(); private id: ClaseId; private balanceo = 0; private vaiven = v3(); private empuje = v3(); private golpe = 0; private retro = 0; private retro2 = 0; private atrapa = 0; private pose: Pose = [0.27, -0.6, -0.5, -0.62, -0.32, 0.32]; private arco: Mesh; private arcoT = 9; private mov = 0; private sacudon = 0; private brazos: { m: Mesh; en: Vector3; de: Group; hombro: Vector3 }[] = [];
   constructor(id: ClaseId) {
     this.id = id; this.escena.add(this.brazo, this.izq); const d = new Talla(), i = new Talla(); d.extra = i.extra = [0, 0, 0];
     if (id === 'cazador') { const k = katana(); mano(k, 0.012, 0.045, 0.012, 1); mano(k, -0.01, -0.1, 0.02, -1); this.brazo.add(new Mesh(k.geometria(), this.mat)); mano(i, 0, 0, 0, -1); }
@@ -46,13 +46,13 @@ export class Arma {
   }
   suceso(s: Sucedido): void {
     if (s.t === 'corte') { this.arcoT = 0; const n = s.d.n as number; const a = n === 1 ? -0.7 : n === 2 ? -1.4 : 0.06; this.arco.rotation.z = a; this.arco.scale.y = n === 2 ? 1 : -1; this.arco.position.set(-Math.cos(a) * 0.95, -Math.sin(a) * 0.95 - 0.06, -0.95); }
-    else if (s.t === 'cohete') this.retro = 1; else if (s.t === 'escopeta') this.retro2 = 1; else if (s.t === 'atrapa') this.atrapa = 1; else if (s.t === 'disco' || s.t === 'aguja') this.golpe = 1; else if (s.t === 'hilo' || s.t === 'jala' || s.t === 'cierre' || s.t === 'honda') this.retro2 = 1; else if (s.t === 'aterriza') this.sacudon = Math.min(1, s.d.v / 24); else if (s.t === 'parry' && s.d.perfecto) this.mat.uniforms.uBrillo.value = 1;
+    else if (s.t === 'cohete') this.retro = 1; else if (s.t === 'escopeta') this.retro2 = 1; else if (s.t === 'atrapa') this.atrapa = 1; else if (s.t === 'disco' || s.t === 'aguja') this.golpe = 1; else if (s.t === 'hilo' || s.t === 'jala' || s.t === 'cierre' || s.t === 'honda') this.retro2 = 1; else if (s.t === 'aterriza') { this.sacudon = Math.min(1, s.d.v / 24); this.empuje.y -= Math.min(14, s.d.v * 0.45); } else if (s.t === 'parry' && s.d.perfecto) this.mat.uniforms.uBrillo.value = 1;
   }
   /** Punto del mundo que en pantalla cae justo sobre la mano izquierda: de ahí sale la cuerda. */
   mano(cam: PerspectiveCamera): { x: number; y: number; z: number } { const p = this.izq.position.clone().project(this.camara); p.z = 0.5; p.unproject(cam).sub(cam.position).normalize().add(cam.position); return v3(p.x, p.y, p.z); }
   actualizar(g: Partida, dt: number, frac: number, sol: Vector3, dyaw: number, dpitch: number, roll: number): void {
     const j = g.jugador, u = this.mat.uniforms, v = j.rapidez; u.uSol.value.copy(sol); u.uFrac.value = frac; u.uBrillo.value = Math.max(0, u.uBrillo.value - dt * 3); for (const k of ['golpe', 'retro', 'retro2', 'atrapa', 'sacudon'] as const) this[k] = Math.max(0, this[k] - dt * (k === 'retro' ? 3.2 : k === 'sacudon' ? 4 : 5));
-    this.balanceo += dt * (j.enSuelo && !j.slide && !j.riel ? v * 0.95 : 1.2); this.mov += ((j.enSuelo && !j.slide ? Math.min(1, v / 9) : 0.12) - this.mov) * Math.min(1, dt * 9); this.vaiven = mezcla(this.vaiven, v3(Math.max(-1, Math.min(1, dyaw * 9)), Math.max(-1, Math.min(1, dpitch * 9 + j.vel.y * 0.02)), 0), Math.min(1, dt * 10));
+    this.balanceo += dt * (j.enSuelo && !j.slide && !j.riel ? v * 0.95 : 1.2); this.mov += ((j.enSuelo && !j.slide ? Math.min(1, v / 9) : 0.12) - this.mov) * Math.min(1, dt * 9); const pesa = this.id === 'artillera' ? 0.75 : 1, h = Math.min(dt, 0.033), V = this.vaiven, E = this.empuje; for (const [k, m] of [['x', Math.max(-1, Math.min(1, dyaw * 9))], ['y', Math.max(-1, Math.min(1, dpitch * 9 + j.vel.y * 0.022))]] as const) { E[k] += ((m - V[k]) * 170 * pesa - E[k] * 15) * h; V[k] += E[k] * h; } // el arma cuelga de un resorte: llega tarde y se pasa apenas
     const bx = Math.sin(this.balanceo) * 0.014 * this.mov, by = -Math.abs(Math.cos(this.balanceo)) * 0.018 * this.mov - this.sacudon * 0.07; let p: Pose, q: Pose | null = [-0.34, -0.5, -0.5, 0.3, 0, 0]; let rap = 16; const cl = g.clase;
     if (cl instanceof Cazador) {
       p = [0.27, -0.27, -0.5, -0.62, -0.32, 0.32]; if (j.slide) p = [0.24, -0.2, -0.46, -0.25, -0.5, 0.95]; if (j.pared) p = [0.24, -0.24, -0.48, -0.9, -0.4, 0.2 + j.pared.lado * 0.5]; if (cl.gancho) q = [-0.24, -0.16, -0.62, 1.0, 0.15, 0.1]; if (cl.embiste) { p = [0.06, -0.2, -0.62, -1.45, 0.05, 0.1]; rap = 40; } if (cl.tajo) p = [0.33, -0.12, -0.36, 0.35, -0.9, 1.1];

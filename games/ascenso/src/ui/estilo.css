@@ -88,3 +88,6 @@ h1, h2 { font-family: var(--serif); margin: 0; }
 /* Con menos movimiento, lo que aparece solo se funde: nada vuela, late ni se sacude. */
 @keyframes calmo { from { opacity: 0; } 12%, 75% { opacity: 1; } to { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .mej, .muescas .va, #nivel.pega, #vida.pega, #jefe.falla, #letra.sube, #leccion, #puntos.pega { animation: none; } .region, .libre, .mas, .menos, .ent, #leccion.hecha { animation: calmo 1.6s forwards; } .carta, .mej, #jefe i { transition: none; } }
+/* ── Presentación de jefe ── */
+#hud.cine > :not(#avisos) { opacity: 0; } #hud.cine #avisos { top: auto; bottom: 14.5%; left: 7vw; text-align: left; } .cine .nombre { font-size: clamp(54px, 7.4vw, 132px); letter-spacing: .04em; padding: 0; animation: corta 2.6s forwards; }
+@keyframes corta { from { opacity: 0; clip-path: polygon(0 0, 0 0, 0 100%, 0 100%); } 12% { opacity: 1; } 30% { clip-path: polygon(0 0, 104% 0, 100% 100%, 0 100%); } 86% { opacity: 1; } to { opacity: 0; clip-path: polygon(0 0, 104% 0, 100% 100%, 0 100%); } }

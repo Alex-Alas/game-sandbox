@@ -26,6 +26,9 @@ const fondo = new Partida({ semilla: 7, clase: 'cazador', conEnemigos: false }),
 let pantalla: Pantalla = 'titulo', partida = fondo, acumulado = 0, antes: V3 = copia(partida.jugador.pos), bot: Bot | null = null, ultimo = performance.now(), congelada = false;
 /** La fecha del jugador, en su huso: lo único que la simulación recibe del calendario. */
 const hoy = (): string => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }; let delDia = false;
+/** Jefes ya presentados en esta visita: la primera vez el castillo se detiene a mostrarlos. */ const vistos = new Set<string>(); let desde = 0;
+const presentar = (p: Partida): void => { const e = p.jefe?.en; if (!e || bot || vista.calma || vistos.has(e.k)) return; vistos.add(e.k); desde = performance.now(); vista.presentar(e); hud.cine(true); };
+const saltar = (): void => { if (vista.presentando && performance.now() - desde > 500) vista.presentar(null); };
 const semillaNueva = (): number => Number(parametros.get('semilla')) || 1 + Math.floor(Math.random() * 99999);
 
 function poner(p: Partida): void { partida = p; antes = copia(p.jugador.pos); acumulado = 0; mando.yaw = p.jugador.yaw; mando.pitch = 0; bot = null; vista.empezar(p); hud.empezar(p); lecciones.empezar(p); menus.cerrar(); pantalla = 'juego'; }
@@ -47,6 +50,7 @@ menus.alMejorar = (i) => { if (!partida.elegir(i)) return false; menus.cerrar();
 for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => { sonido.despertar(); }, true);
 mando.alSoltar = () => { if (!panel.abierto) pausar(); };
 lienzo.addEventListener('click', () => { if (pantalla === 'juego' && !document.pointerLockElement && !panel.abierto) mando.tomar(); });
+vista.alCaer = (p, agua) => { sonido.cae(p, agua, partida); }; addEventListener('pointerdown', saltar); addEventListener('keydown', (e) => { if (!e.repeat && ['Space', 'Enter'].includes(e.code)) saltar(); });
 addEventListener('resize', () => { vista.medir(); });
 addEventListener('keydown', (e) => {
   if (e.code === 'F1') { e.preventDefault(); panel.alternar(); if (pantalla === 'juego') { if (panel.abierto) mando.soltar(); else mando.tomar(); } }
@@ -59,14 +63,14 @@ function terminar(p: Partida): void { if (pantalla !== 'juego' || partida !== p)
 function repartir(): void {
   for (const s of partida.vaciar()) {
     vista.suceso(s); hud.suceso(s, partida); sonido.suceso(s, partida); lecciones.suceso(s);
-    if (s.t === 'caida' || s.t.startsWith('sello-') && 'yaw' in s.d) { mando.yaw = s.d.yaw; mando.pitch = 0; } if (s.t === 'fin') setTimeout(terminar, s.d.f === 'gano' ? 3600 : 1300, partida);
+    if (s.t === 'caida' || s.t.startsWith('sello-') && 'yaw' in s.d) { mando.yaw = s.d.yaw; mando.pitch = 0; } if (s.t === 'jefe') presentar(partida); if (s.t === 'fin') setTimeout(terminar, s.d.f === 'gano' ? 3600 : 1300, partida);
   }
 }
 function cuadro(ahora: number): void {
   requestAnimationFrame(cuadro); const dt = Math.min(0.1, (ahora - ultimo) / 1000); vista.adaptar(ahora - ultimo); ultimo = ahora;
   if (pantalla === 'titulo' || pantalla === 'clase') { vista.orbitar(fondo, dt); return; }
-  const corre = pantalla === 'juego' && !congelada; if (corre) { acumulado += dt; while (acumulado >= DT) { acumulado -= DT; if (!partida.oferta) paso(); } repartir(); sonido.actualizar(partida, dt); lecciones.actualizar(partida, dt); if (partida.oferta && pantalla === 'juego') { if (bot) partida.elegir(bot.elige(partida)); else ofrecer(); } }
-  vista.dibujar(partida, corre ? dt : 0, corre ? acumulado / DT : 1, antes, mando.yaw, mando.pitch); if (pantalla === 'juego' || pantalla === 'oferta') hud.actualizar(partida, dt, mando.yaw);
+  const cine = pantalla === 'juego' && vista.presentando, corre = pantalla === 'juego' && !congelada && !cine; if (cine) sonido.actualizar(partida, 0); if (corre) { acumulado += dt; while (acumulado >= DT) { acumulado -= DT; if (!partida.oferta) paso(); } repartir(); sonido.actualizar(partida, dt); lecciones.actualizar(partida, dt); if (partida.oferta && pantalla === 'juego') { if (bot) partida.elegir(bot.elige(partida)); else ofrecer(); } }
+  vista.dibujar(partida, corre || cine ? dt : 0, corre ? acumulado / DT : 1, antes, mando.yaw, mando.pitch); if (cine && !vista.presentando) hud.cine(false); if (pantalla === 'juego' || pantalla === 'oferta') hud.actualizar(partida, dt, mando.yaw);
 }
 aplicar(); vista.empezar(fondo, false); menus.verTitulo(); hud.mostrar(false); requestAnimationFrame(cuadro);
 

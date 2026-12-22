@@ -70,6 +70,8 @@ export class Sonido {
     } this.lugar(g);
   }
   private acorde(g: number[], v: number, entre: number, dur: number): void { if (!this.c) return; g.forEach((x, i) => { this.tono({ f: grado(this.raiz + 36, x), v, dur, en: i * entre, tipo: 'triangle', pan: 0 }); }); }
+  /** Una mitad que cae: contra el piso suena a hierro; en el agua, silba y se apaga. */
+  cae(p: V3, agua: boolean, g: Partida): void { if (!this.c || !this.cada(agua ? 'silba' : 'cae', 0.07)) return; this.lugar(g, p); const az = 0.9 + Math.random() * 0.2; if (agua) { this.soplo({ f: 6200 * az, a: 1500, v: 0.3, dur: 0.75, q: 0.7, ataque: 0.012 }); this.soplo({ f: 900, a: 240, v: 0.22, dur: 0.22, q: 0.8 }); } else { this.bombo(0.16, 150 * az, 0.08); this.metal(310 * az, 0.07, 0.22); } this.lugar(g); }
   /** Un toque para los menús. */
   toque(fuerte = false): void { if (!this.c) return; this.aten = 1; this.pan = 0; this.metal(fuerte ? 520 : 1100, fuerte ? 0.2 : 0.07, fuerte ? 0.5 : 0.08); }
 
