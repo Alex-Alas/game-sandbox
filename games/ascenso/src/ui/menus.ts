@@ -11,12 +11,13 @@ import { icono } from './iconos.ts';
 import { dibujarMapa } from './mapa.ts';
 
 export type Orden = 'elegir' | 'jugar' | 'seguir' | 'otra' | 'titulo';
-const NOMBRE: Record<ClaseId, string> = { cazador: 'CAZADOR', artillera: 'ARTILLERA', pendulo: 'PÉNDULO' };
-const ARMAS: Record<ClaseId, [string, string]> = { cazador: ['katana', 'nodachi'], artillera: ['cohete', 'mortero'], pendulo: ['disco', 'sierra'] }, ARMA_TXT: Record<string, string> = { katana: 'KATANA', nodachi: 'NODACHI', cohete: 'LANZACOHETES', mortero: 'MORTERO', disco: 'DISCO', sierra: 'SIERRA' };
+const NOMBRE: Record<ClaseId, string> = { cazador: 'CAZADOR', artillera: 'ARTILLERA', pendulo: 'PÉNDULO', hilandera: 'HILANDERA' };
+const ARMAS: Record<ClaseId, [string, string]> = { cazador: ['katana', 'nodachi'], artillera: ['cohete', 'mortero'], pendulo: ['disco', 'sierra'], hilandera: ['aguja', 'punzon'] }, ARMA_TXT: Record<string, string> = { katana: 'KATANA', nodachi: 'NODACHI', cohete: 'LANZACOHETES', mortero: 'MORTERO', disco: 'DISCO', sierra: 'SIERRA', aguja: 'AGUJAS', punzon: 'PUNZÓN' };
 const FIRMA: Record<ClaseId, string> = { // cada clase se presenta por la curva con la que vuela
   cazador: '<path d="M70 10 L70 26 L58 96"/><path class="v" d="M12 40 Q40 118 92 88 Q132 62 146 22"/><path class="p" d="M136 29 L146 22 L149 34"/>',
   artillera: '<path class="b" d="M18 118 L30 104 M44 122 L42 106 M8 100 L24 98"/><path class="v" d="M32 100 Q50 8 88 26 Q104 34 112 52 Q126 78 152 80"/><path class="p" d="M142 72 L152 80 L141 87"/>',
   pendulo: '<path d="M20 100 L62 34 L104 92 L142 24"/><path class="v" d="M20 100 Q40 58 62 34 Q86 66 104 92 Q124 56 142 24"/><circle class="b" cx="62" cy="34" r="9"/><circle class="b" cx="104" cy="92" r="9"/><circle class="b" cx="142" cy="24" r="9"/>',
+  hilandera: '<path d="M14 26 L74 74 M146 14 L74 74 M74 74 L38 122"/><path class="v" d="M14 26 Q52 78 74 74 Q104 70 148 40"/><path class="p" d="M136 38 L148 40 L143 51"/><path class="b" d="M8 18 L22 32 M22 18 L8 32 M138 8 L152 22 M152 8 L138 22"/>',
 };
 const RAREZA = ['COMÚN', 'RARA', 'ÉPICA'], ACCION: Record<Accion, string> = { adelante: 'Adelante', atras: 'Atrás', izquierda: 'Izquierda', derecha: 'Derecha', salto: 'Saltar', slide: 'Deslizarse', impulso: 'Impulso', fuego: 'Ataque', alt: 'Secundario', especial: 'Especial', final: 'Definitivo' };
 const AJUSTE: Record<keyof Opciones, [string, string[]?]> = { sensibilidad: ['Sensibilidad'], fov: ['Campo de visión'], invertir: ['Invertir vertical', ['NO', 'SÍ']], volumen: ['Volumen'], musica: ['Música'], efectos: ['Efectos'], calidad: ['Calidad', ['MÍNIMA', 'BAJA', 'MEDIA', 'ALTA']], sacudida: ['Sacudida'], destellos: ['Destellos'] };
@@ -29,8 +30,8 @@ export class Menus {
     this.el = el; this.cursor = cursor; this.p = p;
     addEventListener('keydown', (e) => {
       if (el.hidden) return; if (this.espera) { e.preventDefault(); e.stopImmediatePropagation(); if (e.code !== 'Escape') this.asignar(e.code); else { this.espera = null; this.verOpciones(); } return; }
-      const v = this.vista, d = ['Digit1', 'Digit2', 'Digit3', 'Numpad1', 'Numpad2', 'Numpad3'].indexOf(e.code), n = d < 0 ? -1 : d % 3; if (e.repeat) return;
-      if (v === 'oferta') { if (n >= 0) this.tomar(n); else if (e.code === 'Digit4' || e.code === 'KeyX') this.tomar(-1); return; } if (v === 'clase' && n >= 0) { this.elegirClase(CLASES[n]); return; }
+      const v = this.vista, d = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Numpad1', 'Numpad2', 'Numpad3', 'Numpad4'].indexOf(e.code), n = d < 0 ? -1 : d % 4; if (e.repeat) return;
+      if (v === 'oferta') { if (n >= 0 && n < 3) this.tomar(n); else if (n === 3 || e.code === 'KeyX') this.tomar(-1); return; } if (v === 'clase' && n >= 0) { this.elegirClase(CLASES[n]); return; }
       if (e.code === 'Escape' && (v === 'opciones' || v === 'records')) { this.volver(); return; } if (e.code === 'Escape' && v === 'clase') { this.alElegir('titulo'); return; }
       if (e.code === 'Enter' || (e.code === 'KeyR' && v === 'fin')) { const b = el.querySelector<HTMLElement>('[data-p]'); if (b) { e.preventDefault(); b.click(); } }
     }, true);

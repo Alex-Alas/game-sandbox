@@ -13,6 +13,7 @@ import { BOTONES, Jugador, type Entrada, type Suceso } from './jugador.ts';
 import { Mejoras, paraNivel, type Motivo, type Oferta } from './mejoras.ts';
 import { N } from './numeros.ts';
 import { aSegmento, moverPeligros, sufrir } from './peligros.ts';
+import type { Riel } from './rieles.ts';
 import { copia, dist, largo, lim, mas, por, punto, resta, unidad, v3, type V3 } from './vec.ts';
 import { moverZonas, type Zona, type ZonaNueva } from './zonas.ts';
 
@@ -92,7 +93,10 @@ export class Partida {
   private arder(en: Enemigo, dt: number): void { en.arde -= dt; en.tArde -= dt; if (en.tArde <= 0 && en.vida > 0) { en.tArde = 0.5; this.golpear(en, en.ardeDano * 0.5, 'brasa', v3(0, 1, 0)); } }
 
   // ── Dónde está ──
-  private cerca(): void { const p = this.castillo.tramos[this.tramo].paso; const l = this.castillo.tramos.filter((c) => Math.abs(c.paso - p) <= 1); this.cercanos = l.flatMap((c) => this.lev.porTramo[c.i]); this.jugador.aguas = this.cercanos.filter((q): q is Agua => q.t === 'agua'); moverPeligros(this.cercanos, this.t, 0, this.marea); const v = new Set(l.map((c) => c.i)); this.jugador.rieles = this.lev.rieles.filter((r) => v.has(r.tramo)); }
+  private cerca(): void { const p = this.castillo.tramos[this.tramo].paso; const l = this.castillo.tramos.filter((c) => Math.abs(c.paso - p) <= 1); this.cercanos = l.flatMap((c) => this.lev.porTramo[c.i]); this.jugador.aguas = this.cercanos.filter((q): q is Agua => q.t === 'agua'); moverPeligros(this.cercanos, this.t, 0, this.marea); const v = new Set(l.map((c) => c.i)); this.fijos = this.lev.rieles.filter((r) => v.has(r.tramo)); this.aMano(); }
+  /** Hilos que tendió la Hilandera; son rieles como los otros. */ tejido: Riel[] = []; private fijos: Riel[] = [];
+  /** Lo que el jugador puede pisar corriendo: los rieles de acá más los hilos. */
+  aMano(): void { this.jugador.rieles = this.tejido.length ? this.fijos.concat(this.tejido) : this.fijos; }
   private ubicar(dt: number): void {
     const j = this.jugador, k = this.castillo, i = tramoEn(k, v3(j.pos.x, j.pos.y + 0.9, j.pos.z), this.tramo), q0 = this.director.encuentro, perdido = i < 0 || (q0?.cierre ? i !== q0.tramo : k.tramos[i].paso < this.paso - 1); this.fuera = perdido ? this.fuera + dt : 0; if (this.fuera > (i < 0 ? 3 : 2.5)) { this.caer(); return; } // fuera del camino no se queda nadie
     if (!perdido && i !== this.tramo) {
@@ -147,7 +151,7 @@ export class Partida {
   golpear(en: Enemigo, dano: number, tipo: string, dir: V3, desde?: V3): 'muerto' | 'golpe' | 'escudo' {
     if (en.vida <= 0) return 'muerto'; const p = en.centro, q = this.jugador.mods; if (en.k === 'dia' && this.final?.fase === 1) { this.ev('escudo', { p: mas(p, dir, -3), id: en.id }); return 'escudo'; }
     const alma = tipo === 'peligro' || tipo === 'tajo' || tipo === 'brasa' || tipo === 'rayo'; if (!alma && tipo !== 'explosion' && desde && en.cubre(desde)) { this.ev('escudo', { p: mas(p, en.frente, 1), id: en.id }); return 'escudo'; }
-    if (tipo === 'explosion' && desde && en.cubre(desde)) dano *= 0.4; dano = this.potencia(en, dano, tipo) * (en.jefe && tipo === 'tajo' ? 0.7 : 1); en.vida -= dano; en.golpeado = 0; if (q.brasa && !alma) { en.arde = N.mejora.dura; en.ardeDano = N.mejora.brasa * q.brasa * q.dano; }
+    if (tipo === 'explosion' && desde && en.cubre(desde)) dano *= 0.4; dano = this.potencia(en, dano, tipo) * (en.jefe && (tipo === 'tajo' || tipo === 'cierre') ? 0.7 : 1); en.vida -= dano; en.golpeado = 0; if (q.brasa && !alma) { en.arde = N.mejora.dura; en.ardeDano = N.mejora.brasa * q.brasa * q.dano; }
     if (en.vida > 0) { this.ev('golpe', { p, id: en.id, tipo, dir, d: dano }); this.estilo.sumar(this, `roce-${tipo}`, 6); if (this.jefe?.en === en) { const J = this.jefe, n = Math.ceil((en.vida / en.vidaMax) * N.jefe.tajadas); if (n < J.tajadas) { J.tajadas = n; this.sumarReloj(N.jefe.porTajada); } } return 'golpe'; }
     this.morir(en, tipo, dir); return 'muerto';
   }

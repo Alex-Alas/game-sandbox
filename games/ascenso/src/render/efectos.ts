@@ -2,13 +2,16 @@
 // lo que se devuelve es un disco, lo que no se devuelve es un hilo.
 import { AdditiveBlending, BoxGeometry, type BufferGeometry, CircleGeometry, Color, CylinderGeometry, DoubleSide, DynamicDrawUsage, Group, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, PointLight, Quaternion, RingGeometry, ShaderMaterial, Vector3, type Object3D } from 'three';
 import { Artillera, Cazador, Pendulo } from '../sim/clases.ts';
+import { Hilandera } from '../sim/hilandera.ts';
 import { N } from '../sim/numeros.ts';
+import type { Riel } from '../sim/rieles.ts';
 import type { Partida, Sucedido } from '../sim/partida.ts';
-import { mas, por, unidad, v3, type V3 } from '../sim/vec.ts';
+import { copia, mas, por, unidad, v3, type V3 } from '../sim/vec.ts';
 import type { Clave } from '../sim/enemigos.ts';
 import { encendida, type Zona } from '../sim/zonas.ts';
 import { ALTO, Figura } from './figuras.ts';
-import { RUIDO, U, matLuz, rgb } from './materiales.ts';
+import { tallarRiel } from './castillo3d.ts';
+import { RUIDO, U, matLuz, matRiel, rgb } from './materiales.ts';
 import { P } from './paleta.ts';
 import { Talla } from './talla.ts';
 
@@ -22,6 +25,7 @@ const unica = (k: string, f: () => BufferGeometry): BufferGeometry => { let g = 
 export class Efectos {
   raiz = new Group(); figuras = new Map<number, Figura>(); private ast: Astilla[] = []; private inst: InstancedMesh; private fug: Fugaz[] = []; private bolas = new Map<number, Group>(); private cohetes = new Map<number, Group>(); private rayos = new Map<number, Group>(); private ondas: Mesh[] = []; private zonas = new Map<number, Group>(); private hojas: Object3D[] = [];
   private luces: PointLight[] = []; private il = 0; private m = new Matrix4(); private v = new Vector3(); private q = new Quaternion(); disco: Group; private cuerda: Mesh; private marcas: Mesh[] = [];
+  private hilos = new Map<number, { o: Mesh; m: ShaderMaterial; r: Riel }>(); private agujas = new Map<number, Group>(); private hebras = new Map<number, Group>(); private guia: Mesh; private marca: Mesh; private gAguja: Group; private gHebra: Group;
   private gBola: Group; private gCohete: Group;
   constructor() {
     this.inst = new InstancedMesh(unica('Box0.05,0.02,1', () => new BoxGeometry(0.05, 0.02, 1)), new MeshBasicMaterial({ color: 0xffffff }), MAX); this.inst.instanceMatrix.setUsage(DynamicDrawUsage); this.inst.frustumCulled = false; for (let i = 0; i < MAX; i++) { this.inst.setMatrixAt(i, new Matrix4().makeScale(0, 0, 0)); this.inst.setColorAt(i, new Color()); } this.raiz.add(this.inst);
@@ -30,6 +34,10 @@ export class Efectos {
     this.gCohete = new Group(); this.gCohete.add(new Mesh(new Talla().prisma(0, 0, 0, 0.16, 0.16, 0.24, 0.24, 0.3).prisma(0, 0.3, 0, 0.24, 0.24, 0.02, 0.02, 0.34).geometria().rotateX(Math.PI / 2), matLuz(P.paja, 0.9)), new Mesh(new Talla().prisma(0, -0.7, 0, 0.02, 0.02, 0.2, 0.2, 0.7).geometria().rotateX(Math.PI / 2), matLuz(P.peligro, 3)));
     this.disco = new Group(); this.disco.add(new Mesh(new Talla().disco(0, 0, 0, 0.62, 0.07, 18, 0.2).geometria(), matLuz(P.canto, 1.1)), new Mesh(new Talla().disco(0, 0, 0, 0.36, 0.14, 12).geometria(), negro), new Mesh(new Talla().disco(0, 0, 0, 0.14, 0.18, 8).geometria(), matLuz(P.impulsoF, 1.8))); this.disco.visible = false; this.raiz.add(this.disco);
     this.cuerda = new Mesh(unica('Box1,1,1', () => new BoxGeometry(1, 1, 1)), matLuz(P.gancho, 1.6)); this.cuerda.visible = false; this.cuerda.frustumCulled = false; this.raiz.add(this.cuerda);
+    // la Hilandera: aguja, hebra que cuelga de un cosido, y la guía de un hilo a medio tender
+    const caja = unica('Box1,1,1', () => new BoxGeometry(1, 1, 1)), luzHilo = matLuz(P.hilo, 1.7); this.gAguja = new Group(); this.gAguja.add(new Mesh(new Talla().prisma(0, -0.5, 0, 0.01, 0.01, 0.05, 0.05, 0.55).prisma(0, 0.05, 0, 0.05, 0.05, 0.004, 0.004, 0.5).geometria().rotateX(Math.PI / 2), luzHilo), new Mesh(unica('Box0.012,0.012,2.4', () => new BoxGeometry(0.012, 0.012, 2.4).translate(0, 0, -1.6)), matLuz(P.cobre, 0.9)));
+    this.gHebra = new Group(); this.gHebra.add(new Mesh(caja, new MeshBasicMaterial({ color: P.cobre, transparent: true, opacity: 0.55, depthWrite: false })), new Mesh(new Talla().prisma(0, -0.35, 0, 0.02, 0.02, 0.09, 0.09, 0.3).prisma(0, -0.05, 0, 0.09, 0.09, 0.02, 0.02, 0.4).geometria(), luzHilo)); for (const c of [...this.gAguja.children, ...this.gHebra.children]) c.frustumCulled = false;
+    this.guia = new Mesh(caja, new MeshBasicMaterial({ color: P.gancho, transparent: true, opacity: 0.5, depthWrite: false })); this.guia.visible = false; this.guia.frustumCulled = false; this.marca = new Mesh(unica('Ring0.9,1,36', () => new RingGeometry(0.9, 1, 36)), new MeshBasicMaterial({ color: P.gancho, side: DoubleSide, depthTest: false, transparent: true })); this.marca.scale.setScalar(0.35); this.marca.visible = false; this.raiz.add(this.guia, this.marca);
     for (let i = 0; i < 8; i++) { const m = new Mesh(unica('Plane0.09,2.6', () => new PlaneGeometry(0.09, 2.6)), new MeshBasicMaterial({ color: P.gancho, side: DoubleSide, depthTest: false, transparent: true })); m.visible = false; m.renderOrder = 9; this.marcas.push(m); this.raiz.add(m); }
   }
   /** Esquirlas planas: salen de p hacia dir, con abanico. */
@@ -78,6 +86,15 @@ export class Efectos {
       case 'quiebre': this.aro(d.p, 0.4, d.k === 'campana' ? 12 : 2.6, P.cobre, 0.35); this.chispas(d.p, v3(0, 0.9, 0), d.k === 'campana' ? 70 : 20, P.vapor, d.k === 'campana' ? 18 : 9, 1.1, 0.8, 1.2, -3, 0.7); this.chispas(d.p, v3(0, 0.3, 0), 10, P.hilo, 13, 1.3, 0.6, 2.2); this.destello(d.p, P.cobre, 200); break;
       case 'campana': this.aro(d.p, 2, 16, P.hilo, 0.6); this.destello(d.p, P.peligro, 500); break;
       case 'campana-arde': this.aro(d.p, 14, 3, P.peligro, 1.2); this.destello(d.p, P.peligro, 900); break;
+      case 'aguja-clava': { const m = this.gAguja.children[0].clone(); m.position.set(d.p.x, d.p.y, d.p.z); m.quaternion.setFromUnitVectors(uno, this.v.set(d.dir.x, d.dir.y, d.dir.z)); this.fugaz(m, 1.6, (k) => { m.scale.setScalar(k > 0.8 ? (1 - k) * 5 : 1); }); this.chispas(d.p, d.n, 3, P.hilo, 6, 0.8, 0.25); break; }
+      case 'hilo': this.chispas(d.b, v3(0, 0.3, 0), 8, P.hilo, 8, 1, 0.4, 2); this.hilo(d.a, d.b, 0.14, P.hilo, 2.4, 0.22); break;
+      case 'hilo-corta': this.chispas(d.p, v3(0, 0.2, 0), 9, P.hilo, 12, 1.2, 0.6, 2.2); break;
+      case 'hilo-fin': { const h = this.hilos.get(d.id); if (h) for (let i = 1; i < h.r.ps.length; i++) this.chispas(h.r.ps[i], v3(0, -0.4, 0), 1, P.hilo, 2.5, 1, 0.5, 1.4, 8, 0.6); break; }
+      case 'jala': for (const o of d.de as V3[]) this.hilo(o, d.p, 0.07, P.cobre, 2.6, 0.3); this.aro(d.p, 2.6, 0.3, P.cobre, 0.28); break;
+      case 'hebra-choca': this.aro(d.p, 0.3, 2.2, P.cobre, 0.22); this.chispas(d.p, v3(0, 0.4, 0), 14, P.paja, 12, 1.3, 0.6, 1.6); this.destello(d.p, P.cobre, 120); break;
+      case 'honda': this.aro(d.p, 0.4, 2 + 2 * d.k, P.hilo, 0.28); this.chispas(d.p, por(d.dir, -1), 10 + Math.round(16 * d.k), P.hilo, 14, 0.7, 0.8, 1.8); break;
+      case 'cierre': for (const [a, b] of d.lineas as [V3, V3][]) { const o = new Mesh(unica('Box1,1,1', () => new BoxGeometry(1, 1, 1)), new MeshBasicMaterial({ color: new Color(P.hilo).multiplyScalar(1.8), transparent: true, blending: AdditiveBlending, depthWrite: false })), c = copia(g.jugador.centro), m = v3((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); this.fugaz(o, d.dura + 0.12, (k) => { const q = Math.min(1, k * 1.35) ** 3, x = mas(m, v3(c.x - m.x, c.y - m.y, c.z - m.z), q * 0.7); this.entre(o, mas(a, v3(x.x - a.x, x.y - a.y, x.z - a.z), q * 0.4), mas(b, v3(x.x - b.x, x.y - b.y, x.z - b.z), q * 0.4), 0.05 + 0.05 * q); (o.material as MeshBasicMaterial).opacity = k > 0.8 ? (1 - k) * 5 : 0.4 + 0.6 * q; }); } break;
+      case 'cierre-fin': this.aro(d.p, 14, 1, P.hilo, 0.3); this.chispas(d.p, v3(0, 0.5, 0), 40, P.hilo, 24, 1.6, 1.2, 2.2); this.destello(d.p, P.hilo, 700); break;
       case 'cruje': this.chispas(d.p, v3(0, -1, 0), 8, P.paja, 3, 0.8, 0.4, 0.8); break;
     }
   }
@@ -118,6 +135,12 @@ export class Efectos {
     this.sincro(this.zonas, g.zonas, () => this.nuevaZona(), (o, z) => { this.ponerZona(o, z); });
     const hj = cl instanceof Pendulo ? cl.hojas : []; while (this.hojas.length < hj.length) { const m = this.disco.clone(); m.scale.setScalar(0.62); this.hojas.push(m); this.raiz.add(m); } this.hojas.forEach((m, i) => { const h = hj[i]; m.visible = !!h; if (h) { m.position.set(h.x, h.y, h.z); m.rotation.y = g.t * 24; } });
     for (const e of g.enemigos) if (e.arde > 0 && Math.random() < dt * 22) this.chispas(mas(e.pos, v3(0, 1, 0), Math.random() * e.alto), v3(0, 1, 0), 1, P.peligro, 3, 0.5, 0.45, 2.2, -4, 0.5);
+    // hilos, agujas y hebras de la Hilandera
+    for (const r of g.tejido) if (!this.hilos.has(r.id)) { const m = matRiel(P.hilo), o = new Mesh(tallarRiel(r), m); this.raiz.add(o); this.hilos.set(r.id, { o, m, r }); }
+    for (const [id, h] of this.hilos) if (g.tejido.includes(h.r)) { const f = h.r.vence! - g.t; h.m.uniforms.uVibra.value.set(h.r.vibra.s, h.r.vibra.v, g.t - h.r.vibra.t, f < 1.5 ? 0.6 + 0.5 * Math.sin(g.t * 26) : 1.15); } else { this.raiz.remove(h.o); h.o.geometry.dispose(); h.m.dispose(); this.hilos.delete(id); }
+    const hi = cl instanceof Hilandera ? cl : null; this.sincro(this.agujas, hi?.agujas ?? [], () => this.gAguja.clone(), (o, a) => { o.position.set(a.pos.x, a.pos.y - 0.12 * Math.max(0, 1 - a.t * 8), a.pos.z); o.quaternion.setFromUnitVectors(uno, this.v.set(a.vel.x, a.vel.y, a.vel.z).normalize()); o.scale.setScalar(hi!.arma.id === 'punzon' ? 2.2 : 1); });
+    this.sincro(this.hebras, hi ? [...hi.cosidos.values()].map((c) => ({ id: c.en.id, c })) : [], () => { const o = new Group(); o.add(this.gHebra.children[0].clone()); for (let i = 0; i < N.hebra.max; i++) o.add(this.gHebra.children[1].clone()); return o; }, (o, { c }) => { const p = c.en.centro, R = c.en.radio * 0.9; this.entre(o.children[0], mano, p, 0.008 + 0.003 * c.n); for (let i = 0; i < N.hebra.max; i++) { const k = o.children[i + 1], a = i * 2.4 + c.en.yaw; k.visible = i < c.n; k.position.set(p.x + Math.sin(a) * R, p.y + 0.25 * Math.sin(i * 1.7), p.z + Math.cos(a) * R); k.rotation.set(1.2 * Math.cos(a), 0, -1.2 * Math.sin(a)); } });
+    this.marca.visible = this.guia.visible = !!hi?.marca; if (hi?.marca) { const m = hi.marca; this.marca.position.set(m.p.x, m.p.y, m.p.z); this.marca.quaternion.copy(cam.quaternion); const f = m.t > N.hilo.sostiene ? hi.apunta(g, v3(Math.sin(j.yaw) * Math.cos(j.pitch), Math.sin(j.pitch), Math.cos(j.yaw) * Math.cos(j.pitch))) : j.pos; if (f) this.entre(this.guia, f, m.p, 0.03); else this.guia.visible = false; }
     // disco del Péndulo y cuerda del Cazador
     const pd = cl instanceof Pendulo ? cl : null; this.disco.visible = !!pd && pd.disco.modo !== 'mano'; if (pd && this.disco.visible) { const k = pd.disco; this.disco.position.set(k.pos.x, k.pos.y, k.pos.z); this.disco.rotation.set(0.15 * Math.sin(g.t * 9), g.t * 26, 0.1); if (Math.random() < dt * 90) this.chispas(k.pos, v3(0, 0, 0), 1, P.impulsoF, 2.5, 1, 0.55, 1.5, 0, 0.3); } if (pd?.lance && Math.random() < dt * 150) this.chispas(mas(j.centro, pd.lance.dir, 4), por(pd.lance.dir, -1), 2, P.impulsoF, 20, 0.25, 1.6, 1.4, 0, 0.18);
     const cz = cl instanceof Cazador ? cl : null; this.cuerda.visible = !!cz?.gancho; if (cz?.gancho) this.entre(this.cuerda, mano, cz.gancho.p, 0.035);

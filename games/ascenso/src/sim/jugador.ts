@@ -15,7 +15,7 @@ export const quieto = (): Entrada => ({ mx: 0, mz: 0, yaw: 0, pitch: 0, salto: f
 export const modsBase = () => ({
   velocidad: 1, salto: 1, dano: 1, cadencia: 1, cura: 1, radio: 1, reloj: 1, estilo: 1, gravedad: 1, saltosAereos: 1, cargas: 0, vidaMax: 0, curaBaja: 0, aguanteAire: 0, slide: 0, pared: 0,
   critico: 0, verdugo: 0, meteoro: 0, estela: 0, rayo: 0, brasa: 0, altura: 0, vertigo: 0, frenesi: 0, escudo: 0, ladron: 0, detona: 0, vidas: 0,
-  gancho: 0, desvio: 0, latigazo: 0, embiste: 0, espejo: 0, onda: 0, empuje: 0, planeo: 0, culata: 0, colchon: 0, guia: 0, racimo: 0, disco: 0, rebotes: 0, pinball: 0, eslabon: 0, remolino: 0, orbita: 0, riel: 0, agua: 0,
+  gancho: 0, desvio: 0, latigazo: 0, embiste: 0, espejo: 0, onda: 0, empuje: 0, planeo: 0, culata: 0, colchon: 0, guia: 0, racimo: 0, disco: 0, rebotes: 0, pinball: 0, eslabon: 0, remolino: 0, orbita: 0, hebra: 0, hilo: 0, corte: 0, nudo: 0, telar: 0, honda: 0, puntada: 0, riel: 0, agua: 0,
 });
 export type Mods = ReturnType<typeof modsBase>;
 
@@ -169,8 +169,8 @@ export class Jugador {
   private rielar(m: Mundo, e: Entrada, w: V3, dt: number, ev: Suceso): void {
     const R = N.riel, q = this.riel!, crucero = R.crucero * (1 + this.mods.riel * 0.15); q.t += dt; let { t } = enRiel(q.r, q.s); t = por(t, q.dir);
     q.v -= N.aire.gravedad * (t.y > 0 ? R.cuesta : R.pendiente) * t.y * dt; if (q.v < crucero) q.v += R.empuja * dt; else q.v -= (q.v - crucero) * R.roce * dt;
-    if (e.mz < -0.3 && punto(w, t) < -0.4) { q.v -= (R.freno + R.empuja) * dt; if (q.v < R.minimo) { q.dir = q.dir > 0 ? -1 : 1; q.v = R.minimo; t = por(t, -1); } } // atrás frena y después da vuelta
-    q.v = lim(q.v, R.minimo, R.tope * (1 + this.mods.riel * 0.15)); if (this.toma('impulso') && this.aguante >= 1) { this.aguante -= 1; q.v = Math.min(R.tope, q.v + R.impulso); this.gracia = Math.max(this.gracia, N.impulso.dura); ev('impulso', { p: copia(this.pos), dir: t }); }
+    if (e.mz < -0.3 && punto(w, t) < -0.4) { q.v -= (R.freno + R.empuja) * dt; if (q.v < R.minimo && q.r.k !== 'hilo') { q.dir = q.dir > 0 ? -1 : 1; q.v = R.minimo; t = por(t, -1); } } // atrás frena y después da vuelta; en un hilo propio, se queda parado
+    q.v = lim(q.v, q.r.k === 'hilo' && e.mz < -0.3 ? 0 : R.minimo, R.tope * (1 + this.mods.riel * 0.15)); if (this.toma('impulso') && this.aguante >= 1) { this.aguante -= 1; q.v = Math.min(R.tope, q.v + R.impulso); this.gracia = Math.max(this.gracia, N.impulso.dura); ev('impulso', { p: copia(this.pos), dir: t }); }
     this.vel = por(t, q.v); if (this.tBuffer <= N.salto.buffer) { this.soltarRiel('salto', w, ev); this.avanzar(m, dt, ev); return; } if (this.toma('slide')) { this.soltarRiel('cae', w, ev); this.avanzar(m, dt, ev); return; }
     q.s += q.dir * q.v * dt; q.m += q.v * dt; if (q.r.cerrado) q.s = ((q.s % q.r.largo) + q.r.largo) % q.r.largo; else if (q.s <= 0 || q.s >= q.r.largo) { this.soltarRiel('fin', w, ev); this.avanzar(m, dt, ev); return; }
     q.des = por(q.des, Math.exp(-R.suave * dt)); const n = enRiel(q.r, q.s), va = mas(n.p, q.des, 1), c = { pos: copia(va), vel: v3(), radio: this.radio, alto: this.alto }, cs: Contacto[] = []; despenetrar(m, c, cs, false); this.pos = c.pos;

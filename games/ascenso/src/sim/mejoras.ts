@@ -59,6 +59,14 @@ export const MEJORAS: Mejora[] = [
   m('eslabon', 1, 3, 'Cada lance sin tocar suelo suma daño', (q, n) => { q.eslabon += 0.12 * n; }, 'pendulo'),
   m('remolino', 1, 2, 'El disco quieto atrae y dura más', (q, n) => { q.remolino += n; }, 'pendulo'),
   m('orbita', 2, 3, 'Una hoja gira a tu alrededor', (q, n) => { q.orbita += n; }, 'pendulo'),
+  // ── Hilandera ──
+  m('ojal', 0, 3, 'Jalar las hebras pega más', (q, n) => { q.hebra += n; }, 'hilandera'),
+  m('bobina', 0, 3, 'Hilos más largos y duraderos', (q, n) => { q.hilo += n; }, 'hilandera'),
+  m('filigrana', 1, 3, 'Tus hilos cortan más hondo', (q, n) => { q.corte += n; }, 'hilandera'),
+  m('honda', 1, 3, 'La honda corta y cose al pasar', (q, n) => { q.honda += n; }, 'hilandera'),
+  m('nudo-ciego', 1, 3, 'Donde chocan los cosidos, revienta', (q, n) => { q.nudo += n; }, 'hilandera'),
+  m('telar', 1, 2, 'Un hilo más tendido a la vez', (q, n) => { q.telar += n; }, 'hilandera'),
+  m('puntada', 2, 2, 'La aguja salta y cose a otro', (q, n) => { q.puntada += n; }, 'hilandera'),
 ];
 export const mejora = (id: string): Mejora => MEJORAS.find((x) => x.id === id)!;
 export type Motivo = 'nivel' | 'altar' | 'jefe' | 'rama';

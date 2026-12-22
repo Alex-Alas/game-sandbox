@@ -1,6 +1,7 @@
 // Un bot sencillo que juega con la misma Entrada que una persona: sigue la ruta de cada tramo con el kit común
 // (correr, saltar, saltar en el aire, trepar) y, si hay enemigos, pelea con lo básico de su clase.
 import { quieto, type Entrada } from './jugador.ts';
+import type { Hilandera } from './hilandera.ts';
 import type { Pendulo } from './clases.ts';
 import { VOLADOR } from './enemigos.ts';
 import { mejora } from './mejoras.ts';
@@ -111,6 +112,7 @@ export class Bot {
     if (en.k === 'dia' && g.final?.fase === 1) { const nu = ens.find((x) => x.k === 'nucleo'); if (nu) { const q = resta(nu.centro, o); e.yaw = Math.atan2(q.x, q.z); e.pitch = Math.atan2(q.y, largoH(q)); } }
     if (id === 'cazador') { e.fuego = l < 7 && pulso; e.impulso = l > 4 && l < 22 && this.reloj % 50 < 6 && !en.cubre(j.pos); e.alt = g.bolas.some((b) => b.de === 'enemigo' && dist(b.pos, o) < 5) && pulso; e.final = ens.length >= 3 && pulso; }
     else if (id === 'artillera') { if (l > 5) e.pitch -= VOLADOR.has(en.k) || en.jefe ? 0 : 0.6 / l; e.fuego = l > 3.5; e.alt = l < 9 && pulso; e.final = ens.length >= 3 && pulso; }
+    else if (id === 'hilandera') { const k = g.clase as Hilandera, n = [...k.cosidos.values()].reduce((a, c) => a + c.n, 0); e.fuego = l < 34; e.especial = (k.cosidos.size > 1 ? n >= 6 : n >= 5) && pulso; e.alt = l > 5 && l < 30 && this.reloj % 200 < 6; e.final = (ens.length >= 3 || !!en.jefe) && pulso; }
     else { const k = (g.clase as Pendulo).disco; e.fuego = pulso && l < 28 && (k.modo === 'mano' || k.modo === 'quieto' && k.t > 1.8); e.especial = k.modo === 'va' && dist(k.pos, en.centro) < en.radio + 1.4 && en.vida > 90; e.alt = en.jefe && k.modo === 'quieto' && k.t > 1.2 && l > 7 && pulso; e.final = ens.length >= 3 && pulso; }
   }
 }

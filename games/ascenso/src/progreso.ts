@@ -3,7 +3,7 @@
 import type { ClaseId } from './sim/clases.ts';
 import type { Resumen } from './sim/partida.ts';
 
-export const VERSION = 2, LLAVE = 'ascenso';
+export const VERSION = 3, LLAVE = 'ascenso';
 export type Accion = 'adelante' | 'atras' | 'izquierda' | 'derecha' | 'salto' | 'slide' | 'fuego' | 'alt' | 'impulso' | 'especial' | 'final';
 /** Se evita Ctrl a propósito: Ctrl+W cierra la pestaña. */
 export const TECLAS: Record<Accion, string> = { adelante: 'KeyW', atras: 'KeyS', izquierda: 'KeyA', derecha: 'KeyD', salto: 'Space', slide: 'ShiftLeft', fuego: 'Mouse0', alt: 'Mouse2', impulso: 'KeyQ', especial: 'KeyE', final: 'KeyF' };
@@ -13,8 +13,8 @@ export const RANGOS: Record<keyof Opciones, [number, number, number, number]> = 
 export interface Marca { altura: number; puntos: number; victorias: number; tiempo: number }
 export interface Progreso { v: number; opciones: Opciones; teclas: Record<Accion, string>; normal: Record<ClaseId, Marca>; infinito: Record<ClaseId, Marca>; armas: ClaseId[]; mejoras: string[]; /** Cuántas dificultades hay abiertas. */ dificultades: number; aprendido: string[]; ultima: { clase: ClaseId; arma: number; dificultad: number; infinito: boolean }; partidas: number }
 
-const IDS: ClaseId[] = ['cazador', 'artillera', 'pendulo'], CANDADOS = ['ladron', 'eclipse'];
-const vacia = (): Marca => ({ altura: 0, puntos: 0, victorias: 0, tiempo: 0 }), porClase = <T>(f: (c: ClaseId) => T): Record<ClaseId, T> => ({ cazador: f('cazador'), artillera: f('artillera'), pendulo: f('pendulo') });
+const IDS: ClaseId[] = ['cazador', 'artillera', 'pendulo', 'hilandera'], CANDADOS = ['ladron', 'eclipse'];
+const vacia = (): Marca => ({ altura: 0, puntos: 0, victorias: 0, tiempo: 0 }), porClase = <T>(f: (c: ClaseId) => T): Record<ClaseId, T> => ({ cazador: f('cazador'), artillera: f('artillera'), pendulo: f('pendulo'), hilandera: f('hilandera') });
 export const nuevo = (): Progreso => ({ v: VERSION, opciones: Object.fromEntries(Object.entries(RANGOS).map(([k, r]) => [k, r[3]])) as unknown as Opciones, teclas: { ...TECLAS }, normal: porClase(vacia), infinito: porClase(vacia), armas: [], mejoras: [], dificultades: 2, aprendido: [], ultima: { clase: 'cazador', arma: 0, dificultad: 0, infinito: false }, partidas: 0 });
 
 const obj = (x: unknown): Record<string, any> => (x && typeof x === 'object' && !Array.isArray(x) ? (x as Record<string, any>) : {});
@@ -23,6 +23,7 @@ const lista = (x: unknown, vale: (s: string) => boolean): string[] => (Array.isA
 /** Cada entrada lleva un guardado de esa versión a la siguiente. La 1 solo sabía de alturas del infinito y una sensibilidad suelta. */
 const MIGRA: Record<number, (d: Record<string, any>) => Record<string, any>> = {
   1: (d) => ({ ...d, opciones: { ...obj(d.opciones), sensibilidad: d.sensibilidad ?? obj(d.opciones).sensibilidad }, infinito: porClase((c) => ({ ...vacia(), altura: obj(d.record)[c] })) }),
+  2: (d) => ({ ...d }), // la 3 suma la Hilandera, los juramentos y el castillo del día: todo lo de antes sigue en su lugar
 };
 /** Interpreta un guardado de cualquier versión. Nunca falla: con basura devuelve un progreso nuevo. */
 export function leer(texto: string | null): Progreso {
