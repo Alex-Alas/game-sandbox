@@ -1,35 +1,71 @@
-# ASCENSO web: plan de migración
+# ASCENSO web: plan de la versión completa
 
-Decidido por Alex el 2026-12-21: se deja s&box y el juego sigue en el navegador, dentro de este repo.
-**Motivo:** el gameplay y los gráficos no dieron el feel que buscaba; quiere más flexibilidad y probar más rápido.
-**Fuente:** `D:\Proyectitos\ascenso`, rama `hito-04-visual`, commit `f064f29` (repo privado). Queda de referencia; no se borra.
+Decidido por Alex el 2026-12-21. Se deja s&box y el juego sigue aquí, en el navegador.
+**Fuente:** `D:\Proyectitos\ascenso`, rama `hito-04-visual`, commit `f064f29` (privado). Es referencia; no se traduce línea por línea.
 
-## Regla principal
+## Lo que pidió Alex
 
-No se traduce el C# línea por línea: copiaría un feel que no convenció. Se conservan las ideas y los números sirven de punto de partida. **Primero el feel, después el contenido.** Ninguna fase avanza sin que Alex la juegue.
+- Nada de entregas por fases ni de un minuto de gameplay por iteración. **La primera versión que juegue es una partida completa:** empezar, aprender, subir de nivel, progresar, ganar o perder y volver a entrar con algo nuevo.
+- Ambición: sistemas completos, personajes y clases.
+- Base de movimiento: Team Fortress 2 y Deadlock. También Risk of Rain 2, ULTRAKILL, Boomerang X, Titanfall 2, Dimenshot y juegos con buen gancho.
+- Investigar primero las opciones de movimiento y después el ciclo de juego.
+- Las salas de s&box se sentían planas, sin variedad ni identidad. Quiere altos, bajos, rampas, picos, caídas, estructuras y peligros del ambiente que den jugadas con estilo.
+- Transmitir por efectos e iconos visuales, con el mínimo de texto.
+
+## Partida completa (propuesta)
+
+Título → elegir clase → tres mundos de la torre → jefe por mundo → final «matar el día» → resultados y desbloqueos → otra partida. Meta: 25 a 35 minutos al ganar.
+
+- **Cada mundo:** 3 o 4 salas elegidas de un grupo, un recorrido vertical, un altar o tienda y un jefe. La ruta se escoge entre puertas con icono de recompensa.
+- **Subir de nivel:** matar con estilo da experiencia; cada nivel ofrece 1 de 3 mejoras. Se acumulan y se combinan, como en Risk of Rain 2, y varias cambian el movimiento.
+- **Reloj:** baja siempre; el estilo y los objetivos lo suben. Es la presión y se lee en la Línea de Temple.
+- **Progreso permanente:** clases, armas alternas, mejoras nuevas en el grupo, dificultades y récords. Desbloquea opciones, no poder obligatorio.
+- **Aprender jugando:** la primera sala enseña con geometría e iconos.
+
+## Clases (propuesta)
+
+Todas comparten correr, slide, salto con impulso conservado, control aéreo y wallrun. Cada una tiene su forma de volar.
+
+| Clase | Combate | Movimiento propio |
+|---|---|---|
+| Cazador | Katana, desvío, parry, Tajo final | Gancho de péndulo y dash a objetivos |
+| Artillera | Lanzacohetes y escopeta | Salto con explosión y planeo con control aéreo |
+| Péndulo | Disco que va y vuelve | Se lanza hacia el disco en el aire y encadena |
+
+## Mapas
+
+Cada sala cumple todo esto, y se comprueba con una prueba automática cuando sea posible:
+
+- Al menos tres alturas de combate y dos rutas entre ellas.
+- Una estructura central que la identifique en silueta.
+- Rampas que dan velocidad, una caída con recompensa y un punto alto disputado.
+- Un peligro que también daña enemigos: prensas, cuchillas, vacío, corrientes de aire, acero fundido, plataformas que se rompen.
+- Un circuito que se recorre sin tocar el suelo.
+
+| Mundo | Identidad | Peligros |
+|---|---|---|
+| La Fragua | Fosos, cadenas, crisoles, luz de brasa | Acero fundido, prensas |
+| El Viento | Puentes rotos y torres al vacío | Corrientes, derrumbes |
+| El Filo | Hojas gigantes, mecanismos, sol partido | Cuchillas, gravedad inclinada |
+
+## Enemigos
+
+Los cuatro de s&box con IA nueva, cuatro más que castiguen quedarse en un solo plano, variantes élite y tres jefes que se pelean en movimiento y en vertical.
+
+## Lenguaje visual
+
+- Se conservan la Línea de Temple, la paleta, el sol cortado, el enemigo negro con canto claro y la muerte por corte limpio.
+- Color + forma + movimiento por función. Iconos en puertas, mejoras, estados y peligros.
+- La velocidad se ve y se oye: FOV, líneas, estelas, viento, inclinación y música por capas según el estilo.
 
 ## Técnica
 
-- TypeScript + Three.js, en `games/ascenso/`. Las dos ya son dependencias del repo.
-- Colisión propia: cápsula contra cajas orientadas (el nivel son cajas y rampas). Sin Rapier: el control del movimiento tiene que ser total. FLECHAZO ya usa Three.js con colisión propia; revisar qué se puede reutilizar.
-- Simulación a 120 Hz fijos, separada del render e interpolada. La lógica no importa Three.js, así se prueba con `node --test`.
-- Unidades en metros: valor de s&box × 0,0254. Z arriba pasa a Y arriba.
-- Audio procedural con Web Audio. En s&box nunca hubo una dirección de sonido y es parte del peso del golpe.
-- Ratón y teclado primero. Táctil y mando, después de la fase 3.
-- Objetivo: 60 fps en la laptop de Alex, calidad ajustable y carga menor a 5 s. Son metas, no mediciones.
-
-## Qué se rescata
-
-| Parte | Destino |
-|---|---|
-| Slide, wallrun, wall jump, doble salto, gancho y dash dirigido | Se rehacen, ajustados en vivo |
-| Katana, combo de 3, imán, desvío y parry perfecto | Se rehacen con más peso, sonido e impacto |
-| Tajo final, estilo que da tiempo, reloj, nueve mejoras | Se portan las reglas, luego se balancean |
-| Enjambre, tirador, guardián, vigía | Se portan las ideas; se rehace la IA |
-| Línea de Temple, paleta, sol cortado, muerte por corte limpio | Se conserva la identidad; shaders nuevos en GLSL |
-| Salas armadas con cajas | No se portan: se diseñan para el movimiento nuevo |
-| Editor, escenas, HUD Razor, shaders de s&box | Se descartan |
-
+- TypeScript + Three.js en `games/ascenso/`, con colisión propia de cápsula contra cajas orientadas y mallas convexas. Sin Rapier.
+- Simulación a 120 Hz fijos sin importar Three.js, para probarla con `node --test`.
+- Metros: valor de s&box × 0,0254; Y arriba.
+- Salas como datos, construidas por módulos; así se agregan sin tocar el motor.
+- Audio procedural. Guardado en `localStorage` con versión.
+- Ratón y teclado; mando y táctil después de la primera versión.
 ## Números de partida (unidades de s&box)
 
 - **Salto:** 1 aéreo de 340; salto de pared 340 afuera y 360 arriba.
@@ -41,37 +77,26 @@ No se traduce el C# línea por línea: copiaría un feel que no convenció. Se c
 - **Tajo:** 8 objetivos, marca 0,45 s, paso 0,08 s, tiempo a 0,1.
 - **Reloj:** empieza en 100 s, máximo 180, muerte +1,5 s, sala +8 s, caída -4 s.
 
-## Fases
+## Orden interno de construcción
 
-**1. Feel.** Una sala de prueba con todo el movimiento, la katana, enjambre y tirador. Incluye desde el primer día la cámara (FOV, inclinación, sacudida), hitstop, sonido y panel F1 para cambiar cada número jugando y copiar los valores.
-*Pasa si* Alex quiere seguir moviéndose aunque no haya objetivo.
+No son entregas para Alex: son puntos de guardado, con commit y pruebas en cada uno.
 
-**2. Una sala excelente.** Oleadas, reloj, estilo, muerte y reintento instantáneo, los cuatro enemigos y la Línea de Temple terminada en esa sala.
-*Pasa si* Alex la repite sin que se lo pidan.
+1. **Investigación**, con fuentes, en `INVESTIGACION.md`: movimiento de los juegos de referencia, gancho, ciclo de partida, diseño de arenas. Termina en decisiones y números, y corrige las propuestas de este plan.
+2. Motor de movimiento, colisión y pruebas; panel F1 para ajustar números jugando.
+3. Combate y las tres clases.
+4. Constructor de salas, peligros y los tres mundos.
+5. Enemigos, élites y jefes.
+6. Partida: rutas, experiencia, mejoras, reloj, estilo, progreso y guardado.
+7. Gráficos, efectos, iconos, HUD, menús, sonido y música.
+8. Un bot que completa partidas, pruebas, rendimiento y revisión en navegador real.
+9. Registro en Vite, `tsconfig`, pruebas y portada; publicación en Pages.
 
-**3. La torre.** Salas grandes unidas por recorridos, altares de mejoras, Tajo final, jefe y final «matar el día». Menú, ajustes, récords y guardado.
+**Lista para Alex cuando:** se puede ganar y perder una partida con cada clase, el progreso sobrevive al recargar, no hay errores en consola y se midió el rendimiento. El feel lo juzga Alex.
 
-**4. Profundidad.** Salas en orden variable, más mejoras que cambian la forma de jugar, modificadores, desafío diario con semilla y fantasma del mejor tiempo. Humo y sigilo se prueban aquí.
-
-**5. Pulido.** Rendimiento, accesibilidad (sacudida, destellos, FOV, teclas), táctil y mando, video y ficha definitiva de la portada.
-
-## Primera tanda
-
-1. Registrar `games/ascenso/` en `vite.config.js`, `tsconfig` y `npm test`.
-2. `sim/`: colisión y movimiento, con pruebas de no atravesar paredes, rampas, salto de pared, péndulo y resultado igual a 30, 60 y 144 fps.
-3. `render/`: cámara, sala, katana y primer shader de la línea.
-4. `combate/`: corte, desvío, parry, enjambre y tirador.
-5. `audio/` y panel F1.
-6. `npm run build`, `npm test`, `npm run typecheck` y prueba real en el navegador.
-7. Ficha «En construcción» en la portada y publicación en Pages.
-
-Un solo agente hace la fase 1, porque el feel depende de que todo encaje; lo mecánico va a Sonnet. Sin swarms hasta la fase 3.
+**Si la cuota no alcanza:** se recorta cantidad (salas, mejoras, enemigos), nunca el flujo completo. Un agente a la vez; Sonnet para lo mecánico.
 
 ## Atención
 
-- Este repo es **público** y el de Ascenso es privado: al publicar, el código web y este plan quedan a la vista.
-- Publicar en `master` afecta el sitio donde están los demás juegos: se compila y se prueba antes.
-
-## Pendiente de Alex
-
-Qué falló en el feel: velocidad, control, peso de los golpes, cámara, enemigos u otra cosa. No frena la fase 1; decide qué se ajusta primero.
+- Este repo es público: al publicar quedan a la vista el código web y este plan.
+- Publicar en `master` afecta a los demás juegos: antes, `npm run build`, `npm test` y `npm run typecheck`.
+- Las propuestas salen del pedido de Alex y de conocimiento general; todavía no se investigó en fuentes.
