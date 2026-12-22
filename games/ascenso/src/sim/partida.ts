@@ -35,7 +35,7 @@ export class Partida {
   tramo = 0; paso = 0; visitados: number[] = [0]; fin: Fin | null = null; tFin = 0;
   bajas = 0; xp = 0; alturaMax = 0; caidas = 0; parrys = 0; danoRecibido = 0; velMax = 0; jefes = 0; muestras: number[] = []; causa = '';
   /** Mejoras con reloj propio: frenesí restante, escudo (1 = listo) y vueltas a la vida usadas. */ frenesi = 0; canto = 0; vueltas = 0;
-  sucesos: Sucedido[] = []; private ids = 0; private seguro: { p: V3; yaw: number }; private tSeguro = 0; private fuera = 0; private turno = 0; private tMuestra = 0; private cada = 0.5; private cercanos: Peligro[] = []; private tCaida = 9; private luego: { t: number; f: () => void }[] = []; private cortados = new Set<number>(); private superado = false;
+  sucesos: Sucedido[] = []; private ids = 0; private seguro: { p: V3; yaw: number }; private tSeguro = 0; private fuera = 0; private turno = 0; private tMuestra = 0; private cada = 0.5; private cercanos: Peligro[] = []; private tCaida = 9; private luego: { t: number; f: () => void }[] = []; private cortados = new Set<number>(); private superado = false; private rielado = 0;
 
   constructor(o: Opciones) {
     this.o = o; this.semilla = o.semilla; this.infinito = !!o.infinito; this.castillo = o.castillo ?? (o.infinito ? infinito(o.semilla) : generar(o.semilla)); this.lev = levantar(this.castillo); this.mundo = this.lev.mundo; this.conEnemigos = o.conEnemigos ?? true; this.dif = DIFICULTADES[o.dificultad ?? 1]; this.ritmo = this.dif.ritmo; this.record = o.record ?? 0; this.az = new Azar(o.semilla * 53 + 11);
@@ -52,7 +52,7 @@ export class Partida {
     if (this.porOfrecer.length && !this.clase.ocupa && this.escala === 1) { const o = this.mejoras.ofrecer(this.az, this.porOfrecer.shift()!); if (o.ops.length) { this.oferta = o; this.ev('oferta', { motivo: o.motivo }); return; } }
     const dt = DT * this.escala; this.t += dt; j.gracia -= dt; this.turno -= dt; this.tCaida += dt; this.frenesi = Math.max(0, this.frenesi - dt); j.prisa = this.frenesi > 0 ? 1 + j.mods.frenesi : 1; if (j.mods.escudo) this.canto = Math.min(1, this.canto + (dt * j.mods.escudo) / N.mejora.escudo);
     moverPeligros(this.cercanos, this.t, dt);
-    if (this.clase.ocupa) { j.tBuffer += dt; j.tAire += dt; } this.clase.tick(this, e, dt); if (this.fin) return; this.alMoverse();
+    if (this.clase.ocupa) { j.tBuffer += dt; j.tAire += dt; j.riel = null; } this.clase.tick(this, e, dt); if (this.fin) return; this.alMoverse();
     sufrir(this, this.cercanos, dt); if (this.luego.length) this.luego = this.luego.filter((l) => { l.t -= dt; if (l.t > 0) return true; l.f(); return false; });
     for (const en of this.enemigos) { if (en.vida <= 0) continue; en.tick(this, dt); if (en.arde > 0) this.arder(en, dt); } this.separar(dt); moverOndas(this, dt); moverZonas(this, dt); this.moverBolas(dt); this.director.tick(this, dt); if (this.final) anochecer(this, dt); this.estilo.tick(this, dt); this.juntar(); this.ubicar(dt);
     this.enemigos = this.enemigos.filter((x) => { if (x.vida > 0 && x.pos.y > j.pos.y - 160) return true; if (x.jefe && x.vida > 0) { x.pos.y = j.pos.y + 6; return true; } return false; });
@@ -80,13 +80,14 @@ export class Partida {
   private soltar(): void { const j = this.jugador; for (const b of BOTONES) j.pulso[b] = false; j.gracia = Math.max(j.gracia, 0.5); }
   /** Lo que las mejoras hacen con el movimiento: caer fuerte y cruzar enemigos con el impulso. */
   private alMoverse(): void {
+    const q = this.jugador.riel; if (q) { this.rielado = q.m; q.r.vibra = { s: q.s, v: q.v * q.dir, t: this.t }; } else if (this.rielado) { if (this.rielado > 6) this.estilo.sumar(this, 'riel', 12 + Math.min(90, this.rielado * 1.6)); this.rielado = 0; }
     const j = this.jugador, M = N.mejora, v = j.choque; j.choque = 0; if (j.mods.meteoro && v > 13) this.reventar(j.pos, 3 + v * 0.13, (M.meteoro * j.mods.meteoro * v) / 15, 'meteoro');
     if (!j.impulso) { if (this.cortados.size) this.cortados.clear(); return; } if (j.mods.estela) for (const en of this.enemigos) if (en.estado !== 'nace' && !this.cortados.has(en.id) && dist(en.centro, j.centro) < en.radio + 1.9) { this.cortados.add(en.id); this.golpear(en, M.estela * j.mods.estela, 'estela', j.impulso.dir); }
   }
   private arder(en: Enemigo, dt: number): void { en.arde -= dt; en.tArde -= dt; if (en.tArde <= 0 && en.vida > 0) { en.tArde = 0.5; this.golpear(en, en.ardeDano * 0.5, 'brasa', v3(0, 1, 0)); } }
 
   // ── Dónde está ──
-  private cerca(): void { const p = this.castillo.tramos[this.tramo].paso; this.cercanos = this.castillo.tramos.filter((c) => Math.abs(c.paso - p) <= 1).flatMap((c) => this.lev.porTramo[c.i]); }
+  private cerca(): void { const p = this.castillo.tramos[this.tramo].paso; const l = this.castillo.tramos.filter((c) => Math.abs(c.paso - p) <= 1); this.cercanos = l.flatMap((c) => this.lev.porTramo[c.i]); const v = new Set(l.map((c) => c.i)); this.jugador.rieles = this.lev.rieles.filter((r) => v.has(r.tramo)); }
   private ubicar(dt: number): void {
     const j = this.jugador, k = this.castillo, i = tramoEn(k, v3(j.pos.x, j.pos.y + 0.9, j.pos.z), this.tramo), q0 = this.director.encuentro, perdido = i < 0 || (q0?.cierre ? i !== q0.tramo : k.tramos[i].paso < this.paso - 1); this.fuera = perdido ? this.fuera + dt : 0; if (this.fuera > (i < 0 ? 3 : 2.5)) { this.caer(); return; } // fuera del camino no se queda nadie
     if (!perdido && i !== this.tramo) {

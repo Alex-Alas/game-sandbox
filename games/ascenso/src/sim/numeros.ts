@@ -9,6 +9,7 @@ export const N = {
   pared: { alcance: 0.34, entradaMin: 3.6, velocidad: 12.6, aceleracion: 24, dura: 1.75, gravedad: 0.12, subeMax: 3.9, bajaMax: 5.6, espera: 0.32, altura: 0.55, afuera: 8.4, arriba: 9.1, mira: 0.45, repetida: 0.72, alcanceSalto: 0.5 },
   trepar: { altoMax: 1.55, altoMin: 0.42, subida: 8.4, salida: 6.5 },
   aguante: { cargas: 3, recargaSuelo: 1, recargaAire: 2.8 },
+  riel: { alcance: 1.3, arriba: 0.95, abajo: 0.65, subeMax: 2.5, espera: 0.45, entra: 10, crucero: 15, empuja: 9, pendiente: 1.15, cuesta: 0.6, roce: 0.35, minimo: 6.5, tope: 36, freno: 20, salto: 9, empuje: 3.2, lado: 7.5, fin: 5.4, impulso: 9, suave: 11 },
   impulso: { velocidad: 26, dura: 0.15, salida: 15, espera: 0.25 },
   vida: { max: 100, gracia: 0.45, caida: 12, baja: 3 },
   katana: { alcance: 3.4, arco: 0.96, dano: 36, remate: 66, corte: 0.28, golpeDesde: 0.02, golpeHasta: 0.14, encadena: 0.68, ventana: 0.45, alcanceRemate: 1.35, recupera: 0.16, iman: 6.8, imanVel: 15, imanArco: 0.62, cura: 1.5 },
@@ -37,7 +38,7 @@ export const N = {
   director: { base: 6, porTramo: 0.6, porMinuto: 0.5, sala: 2.7, arena: 2, vivos: 14, aviso: 0.9, oleada: 1.1, atasco: 14, lejos: 13, aire: 1.55, codos: 1.4 },
   peligro: { fundido: 16, fundidoEnemigo: 45, fundidoCada: 0.45, rebote: 10.5, prensa: 38, prensaEnemigo: 400, cuchilla: 24, cuchillaEnemigo: 150, viento: 46, fragilDura: 0.55, fragilVuelve: 4.5 },
   reloj: { inicio: 100, max: 180, holgado: 80, tope: 0.06, muerte: 1.1, porRango: 0.3, parry: 1, tramo: 8, sala: 12, caida: 4, disco: 4, region: 20 },
-  estilo: { rangos: [0, 150, 380, 650, 950], max: 1250, baja: 30, bajaPorRango: 22, aire: 1.3, pared: 1.5, peligro: 1.8, cadena: 40, ventanaCadena: 2.5, fresco: 0.22, frescoVuelve: 0.08, frescoMin: 0.3, cargaTajo: 1 / 2000 },
+  estilo: { rangos: [0, 150, 380, 650, 950], max: 1250, baja: 30, bajaPorRango: 22, aire: 1.3, pared: 1.5, riel: 1.6, peligro: 1.8, cadena: 40, ventanaCadena: 2.5, fresco: 0.22, frescoVuelve: 0.08, frescoMin: 0.3, cargaTajo: 1 / 2000 },
   peso: { golpe: 0.05, remate: 0.1, parry: 0.1, herido: 0.05 },
   camara: { fov: 100, fovVel: 14, fovImpulso: 9, rollPared: 0.17, rollCorrer: 0.018, suave: 11, sacude: 1, sensibilidad: 0.0021 },
 };

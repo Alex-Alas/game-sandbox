@@ -2,6 +2,7 @@
 // el castillo después los espeja, gira y coloca. Sumar un tramo es escribir una función en tramos.ts.
 import { cruz, mas, resta, unidad, v3, type V3 } from './vec.ts';
 import type { Mat } from './colision.ts';
+import { curvar, type ClaseRiel, type RielDato } from './rieles.ts';
 
 export type Region = 'fragua' | 'viento' | 'filo';
 export type Tipo = 'pozo' | 'pasillo' | 'sala' | 'ducto' | 'puente' | 'caida';
@@ -21,7 +22,7 @@ export interface Disco { t: 'tiempo' | 'vida'; p: V3 }
 export interface TramoDato {
   id: string; tipo: Tipo; exterior: boolean;
   volumenes: Caja3[]; entradas: Conector[]; salidas: Conector[];
-  solidos: SolidoDato[]; peligros: PeligroDato[]; puestos: Puesto[]; adornos: Adorno[]; discos: Disco[]; anclas: V3[];
+  solidos: SolidoDato[]; peligros: PeligroDato[]; puestos: Puesto[]; adornos: Adorno[]; discos: Disco[]; anclas: V3[]; rieles: RielDato[];
   /** Un camino hecho con el kit común, por cada par entrada/salida (casi siempre uno). */
   rutas: Hito[][];
   cierre: boolean; premio?: string;
@@ -33,7 +34,7 @@ export const PUERTA = { w: 6, h: 5.5 };
 export class Obra {
   d: TramoDato;
   constructor(id: string, tipo: Tipo, exterior = false) {
-    this.d = { id, tipo, exterior, volumenes: [], entradas: [{ p: v3(), q: 0 }], salidas: [], solidos: [], peligros: [], puestos: [], adornos: [], discos: [], anclas: [], rutas: [[]], cierre: false };
+    this.d = { id, tipo, exterior, volumenes: [], entradas: [{ p: v3(), q: 0 }], salidas: [], solidos: [], peligros: [], puestos: [], adornos: [], discos: [], anclas: [], rieles: [], rutas: [[]], cierre: false };
   }
   volumen(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number): this { this.d.volumenes.push({ min: v3(x0, y0, z0), max: v3(x1, y1, z1) }); return this; }
   salida(x: number, y: number, z: number, q = 0): this { this.d.salidas.push({ p: v3(x, y, z), q }); return this; }
@@ -103,5 +104,9 @@ export class Obra {
   adorno(t: Adorno['t'], x: number, y: number, z: number, ex: number, ey: number, ez: number, yaw = 0, d?: string): this { this.d.adornos.push({ t, p: v3(x, y, z), e: v3(ex, ey, ez), yaw, d }); return this; }
   disco(t: Disco['t'], ...ps: [number, number, number][]): this { for (const p of ps) this.d.discos.push({ t, p: v3(...p) }); return this; }
   ancla(...ps: [number, number, number][]): this { for (const p of ps) this.d.anclas.push(v3(...p)); return this; }
+  /** Riel por los puntos dados, a la altura de los pies. `de` y `a` dicen qué hitos de la ruta une. */
+  riel(k: ClaseRiel, ps: [number, number, number][], de?: number, a?: number): this { this.d.rieles.push({ ps: curvar(ps.map((p) => v3(...p)), false), k, cerrado: false, de, a }); return this; }
+  /** Riel que se muerde la cola. */
+  anillo(k: ClaseRiel, ps: [number, number, number][]): this { this.d.rieles.push({ ps: curvar(ps.map((p) => v3(...p)), true), k, cerrado: true }); return this; }
   cierra(): this { this.d.cierre = true; return this; }
 }

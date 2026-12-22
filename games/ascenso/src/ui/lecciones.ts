@@ -1,6 +1,7 @@
 // Aprender jugando: un gesto por vez, con su icono y su tecla, justo donde la piedra lo pide. Se va al hacerlo y no vuelve.
 import type { Accion } from '../progreso.ts';
 import type { Partida, Sucedido } from '../sim/partida.ts';
+import { cercaDe, roza } from '../sim/rieles.ts';
 import { dist } from '../sim/vec.ts';
 
 interface Leccion { id: string; icono: string; teclas: Accion[]; veces: number; /** Sucesos que cuentan como hecho. */ hecho: string[]; cuando: (g: Partida) => boolean; tope?: number }
@@ -14,7 +15,7 @@ export class Lecciones {
     const l: Leccion[] = [
       { id: 'mover', icono: 'mover', teclas: ['adelante', 'izquierda', 'atras', 'derecha'], veces: 1, hecho: [], cuando: (q) => q.paso === 0 && q.t < 20 }, { id: 'salto', icono: 'salto', teclas: ['salto', 'salto'], veces: 1, hecho: ['salto-aire'], cuando: raiz(5, 20) },
       { id: `fuego-${c}`, icono: K.fuego[0], teclas: ['fuego'], veces: 2, hecho: [K.fuego[1]], cuando: (q) => cerca(q, 22) }, { id: 'pared', icono: 'pared', teclas: ['salto', 'adelante'], veces: 1, hecho: ['pared'], cuando: (q) => q.lev.mundo.solidos.some((s) => s.mat === 'correr' && Math.hypot(s.c.x - q.jugador.pos.x, s.c.z - q.jugador.pos.z) < 13 && Math.abs(s.c.y - q.jugador.pos.y) < 7), tope: 9 },
-      { id: 'slide', icono: 'slide', teclas: ['slide'], veces: 1, hecho: ['slide'], cuando: (q) => (q.paso === 0 && z(q) > 38) || q.paso > 0 }, { id: 'impulso', icono: 'impulso', teclas: ['impulso'], veces: 1, hecho: ['impulso', 'embiste'], cuando: (q) => q.paso > 0 },
+      { id: 'riel', icono: 'riel', teclas: ['salto'], veces: 1, hecho: ['riel'], cuando: (q) => q.jugador.rieles.some((r) => roza(r, q.jugador.pos, 11) && cercaDe(r, q.jugador.pos).d < 11), tope: 9 }, { id: 'slide', icono: 'slide', teclas: ['slide'], veces: 1, hecho: ['slide'], cuando: (q) => (q.paso === 0 && z(q) > 38) || q.paso > 0 }, { id: 'impulso', icono: 'impulso', teclas: ['impulso'], veces: 1, hecho: ['impulso', 'embiste'], cuando: (q) => q.paso > 0 },
       { id: `alt-${c}`, icono: K.alt[0], teclas: ['alt'], veces: 1, hecho: [K.alt[1]], cuando: (q) => q.paso > 0 && cerca(q, 26) },
       { id: `especial-${c}`, icono: K.especial[0], teclas: [c === 'artillera' ? 'salto' : 'especial'], veces: 1, hecho: [K.especial[1]], cuando: (q) => { const k = q.clase as any; return c === 'cazador' ? !!k.mira.gancho : c === 'artillera' ? !q.jugador.enSuelo && q.jugador.vel.y < -2 : k.disco.modo === 'va'; } },
       { id: `final-${c}`, icono: K.final[0], teclas: ['final'], veces: 1, hecho: [K.final[1]], cuando: (q) => q.estilo.carga >= 1 && cerca(q, 40) }, { id: 'mapa', icono: 'mapa', teclas: [], veces: 1, hecho: [], cuando: (q) => q.castillo.tramos[q.tramo].id === 'horqueta', tope: 5 },

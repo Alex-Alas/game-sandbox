@@ -52,6 +52,7 @@ export class Efectos {
       case 'parry': this.chispas(d.p, v3(0, 0.3, 0), d.perfecto ? 26 : 12, d.perfecto ? P.solCima : P.canto, d.perfecto ? 15 : 9, 1.2, 0.8, 2.4); this.destello(d.p, d.perfecto ? P.solCima : P.canto, d.perfecto ? 260 : 100); if (d.perfecto) this.aro(d.p, 0.3, 3.2, P.hilo, 0.22); break;
       case 'desvia': this.chispas(d.p, v3(0, 0, 0), 8, P.canto, 8, 1, 0.5); break;
       case 'aparece': { const m = new Mesh(unica('Box0.07,3.4,0.07', () => new BoxGeometry(0.07, 3.4, 0.07)), matLuz(P.canto, 2.2)); m.position.set(d.p.x, d.p.y + 1.3, d.p.z); this.fugaz(m, 0.9, (k) => { m.scale.set(1 + k * 3 * (1 - k), Math.min(1, k * 4) * (1 - Math.max(0, k - 0.8) * 5), 1); }); break; }
+      case 'riel': this.chispas(d.p, v3(0, 0.8, 0), 10, P.riel, 8, 0.9, 0.5, 2); break;
       case 'salto-aire': this.anillo(d.p, 1.5, P.canto, 0.28); break;
       case 'salto-pared': this.chispas(mas(d.p, v3(0, 0.8, 0), 1), d.n, 8, P.correrF, 7, 0.7, 0.4); break;
       case 'impulso': this.hilo(mas(d.p, v3(0, 0.9, 0), 1), mas(mas(d.p, v3(0, 0.9, 0), 1), d.dir, 4), 0.12, P.impulsoF, 1.6, 0.22); break;
@@ -115,6 +116,7 @@ export class Efectos {
     const pd = cl instanceof Pendulo ? cl : null; this.disco.visible = !!pd && pd.disco.modo !== 'mano'; if (pd && this.disco.visible) { const k = pd.disco; this.disco.position.set(k.pos.x, k.pos.y, k.pos.z); this.disco.rotation.set(0.15 * Math.sin(g.t * 9), g.t * 26, 0.1); if (Math.random() < dt * 90) this.chispas(k.pos, v3(0, 0, 0), 1, P.impulsoF, 2.5, 1, 0.55, 1.5, 0, 0.3); } if (pd?.lance && Math.random() < dt * 150) this.chispas(mas(j.centro, pd.lance.dir, 4), por(pd.lance.dir, -1), 2, P.impulsoF, 20, 0.25, 1.6, 1.4, 0, 0.18);
     const cz = cl instanceof Cazador ? cl : null; this.cuerda.visible = !!cz?.gancho; if (cz?.gancho) this.entre(this.cuerda, mano, cz.gancho.p, 0.035);
     this.marcas.forEach((m, i) => { const e = cz?.tajo?.ens[i], on = !!e && e.vida > 0 && cz!.tajo!.t * 14 + (cz!.tajo!.fase === 'corta' ? 99 : 0) > i; m.visible = on; if (on) { m.position.set(e!.centro.x, e!.centro.y, e!.centro.z); m.quaternion.copy(cam.quaternion); m.rotateZ(0.7 + i * 1.3); } });
+    if (j.riel && Math.random() < dt * j.riel.v * 4) this.chispas(mas(j.pos, unidad(j.vel), -0.2), por(unidad(j.vel), -1), 1, Math.random() < 0.4 ? P.peligro : P.riel, j.riel.v * 0.5, 0.35, 0.5, 2.2, 16, 0.4);
     // vida corta
     for (const l of this.luces) l.intensity *= Math.exp(-dt * 14);
     this.fug = this.fug.filter((f) => { f.t += dt; if (f.o.userData.mira) f.o.quaternion.copy(cam.quaternion); if (f.t >= f.dura) { this.raiz.remove(f.o); return false; } f.f(f.t / f.dura, dt); return true; });

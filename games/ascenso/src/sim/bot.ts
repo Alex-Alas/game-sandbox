@@ -8,11 +8,13 @@ import { N } from './numeros.ts';
 import type { Hito } from './obra.ts';
 import type { Partida } from './partida.ts';
 import { anguloDe, aSegmento, dentro, prensaEn } from './peligros.ts';
+import { cercaDe, enRiel, type Riel } from './rieles.ts';
 import { copia, adelante, derecha, dist, distH, largoH, lim, mas, punto, resta, unidadH, v3, type V3 } from './vec.ts';
 
-interface Paso extends Hito { tramo: number }
+interface Paso extends Hito { tramo: number; /** Su lugar en la ruta del tramo. */ n: number }
 export class Bot {
-  lista: Paso[] = []; k = 0; private atascado = 0; private mejor = 1e9; private espera = 0; private sentido = 1; private previo = { salto: false, fuego: false }; private reloj = 0; private rama: (paso: number) => number; private armado = 0; private probados = new Map<number, number>(); private vistoPaso = 0; private lado = 0; private asalto = false; 
+  lista: Paso[] = []; k = 0; private atascado = 0; private mejor = 1e9; private espera = 0; private sentido = 1; private previo = { salto: false, fuego: false }; private reloj = 0; private rama: (paso: number) => number; private armado = 0; private probados = new Map<number, number>(); private vistoPaso = 0; private lado = 0; private asalto = false;
+  /** Riel elegido como atajo y cuánto lleva intentándolo. */ private atajo: { r: Riel; t: number } | null = null; private malos = new Set<number>(); rieles = true;
   /** `rama` elige el lado en cada bifurcación. */
   constructor(g: Partida, rama: (paso: number) => number = () => 0) {
     this.rama = rama; this.extender(g);
@@ -22,7 +24,7 @@ export class Bot {
     const rama = this.rama; let lado = this.lado; for (; this.armado < g.castillo.pasos.length; this.armado++) {
       const n = this.armado, ids = g.castillo.pasos[n]; if (!ids) continue; if (ids.length > 1) lado = rama(n) % 2; const c = g.castillo.tramos[ids[ids.length > 1 ? lado : 0]], rs = g.lev.rutas[c.i];
       if (c.id === 'horqueta') lado = rama(n + 1) % 2; const fin = this.lista.at(-1)?.p; const r = rs.length === 1 ? rs[0] : c.id === 'horqueta' ? rs[lado] : fin ? rs.slice().sort((a, b) => dist(a[0].p, fin) - dist(b[0].p, fin))[0] : rs[0];
-      for (const h of r) this.lista.push({ ...h, tramo: c.i });
+      r.forEach((h, i) => { this.lista.push({ ...h, tramo: c.i, n: i }); });
     } this.lado = lado; if (this.k > 300) { this.lista.splice(0, 200); this.k -= 200; }
   }
   /** Mejora preferida: la más rara; de tu clase antes que común. En el altar compra solo si sobra tiempo. */
@@ -34,7 +36,9 @@ export class Bot {
 
   piensa(g: Partida): Entrada {
     const e = quieto(), j = g.jugador, p = j.pos; e.yaw = j.yaw; e.pitch = 0; this.reloj++; if (g.fin) return e; if (g.oferta) g.elegir(this.elige(g)); if (this.armado < g.castillo.pasos.length) this.extender(g);
-    const cerrado = g.director.encuentro?.cierre ? g.director.encuentro.tramo : -1;
+    const cerrado = g.director.encuentro?.cierre ? g.director.encuentro.tramo : -1; if (j.riel) return this.rielar(g, e, cerrado);
+    if (this.atajo && ((this.atajo.t += 1 / 120) > 5 || cerrado >= 0)) { this.malos.add(this.atajo.r.id); this.atajo = null; } const antes = this.lista[this.k - 1];
+    if (!this.atajo && this.rieles && cerrado < 0 && antes && distH(antes.p, p) < 7) { const r = j.rieles.find((q) => q.tramo === antes.tramo && q.de === antes.n && !this.malos.has(q.id)); if (r) this.atajo = { r, t: 0 }; }
     // avanzar por la lista
     for (let n = 0; n < 3; n++) { const h = this.lista[this.k]; if (!h) break; const llega = distH(h.p, p) < (j.enSuelo ? 1.5 : 1.1) && Math.abs(h.p.y - p.y) < 1.7 && (j.enSuelo || (h.p.y < p.y + 0.3 && (this.lista[this.k + 1]?.p.y ?? 0) < h.p.y + 1)); if (!llega && !(j.empujado && distH(h.p, p) < 2.6 && (this.lista[this.k + 1]?.p.y ?? 0) > h.p.y + 4)) break; const sig = this.k + this.sentido; if (cerrado >= 0 && (this.lista[sig]?.tramo !== cerrado || this.lista[sig + this.sentido]?.tramo !== cerrado)) { this.sentido = -this.sentido; break; } this.k = Math.max(0, sig); this.mejor = 1e9; this.atascado = 0; this.espera = 0; if (cerrado < 0) this.sentido = 1; }
     if (cerrado < 0) this.sentido = 1; else if (g.enemigos.length && this.reloj % 90 === 0) { // encerrado: ir hacia el enemigo más cercano, no dar vueltas
@@ -51,7 +55,7 @@ export class Bot {
     const J = g.jefe?.en ?? (g.final?.fase === 2 ? g.final.dia : null); if (J && distH(J.pos, p) > 19) { const u = unidadH(resta(J.pos, p)), firme = (l: number): V3 | null => { const x = mas(p, u, l), piso = g.mundo.rayo(v3(x.x, p.y + 1, x.z), v3(0, -1, 0), 8); return piso && g.mundo.libre(j.centro, v3(x.x, j.centro.y, x.z)) && !g.lev.porTramo[g.tramo].some((q) => (q.t === 'fundido' || q.t === 'vacio') && dentro(q.caja, v3(piso.p.x, Math.min(piso.p.y, q.caja.max.y - 0.1), piso.p.z), 1.5) && piso.p.y < q.caja.max.y + 1.7) ? piso.p : null; }, a = firme(3); if (a && firme(6) && firme(9)) meta = a; else if (distH(J.pos, p) < 34 && j.enSuelo && dist(meta, p) > 1) { meta = mas(p, v3(-u.z, 0, u.x), Math.sin(g.t * 0.8) * 2); } }
     // asalto: con el aguante lleno, cruza el foso a impulsos hasta pegarse al jefe
     if (!J || distH(J.pos, p) > 36 || (this.asalto && (dist(J.centro, j.centro) < 5 || (j.enSuelo && j.aguante < 1)))) this.asalto = false; else if (g.clase.id === 'cazador' && j.aguante >= 2.8 && dist(J.centro, j.centro) > 9 && g.mundo.libre(j.ojo, J.centro)) this.asalto = true; if (this.asalto && J) meta = copia(J.pos);
-    const refugio = this.refugio(g); if (refugio) meta = refugio;
+    if (this.atajo) meta = enRiel(this.atajo.r, 1).p; const refugio = this.refugio(g); if (refugio) meta = refugio;
     const T = meta;
     const col = g.lev.porTramo[g.tramo].find((q) => q.t === 'viento' && q.dir.y > 0.5 && q.vel > 0 && dentro(q.caja, v3(p.x, Math.max(p.y + 0.6, q.caja.min.y + 0.1), p.z)) && p.y > q.caja.min.y - 1.5);
     if (col && col.t === 'viento' && T.y > p.y + 0.25 && T.y - p.y > (j.empujado ? 0 : 3.2)) meta = v3((col.caja.min.x + col.caja.max.x) / 2, T.y, (col.caja.min.z + col.caja.max.z) / 2);
@@ -69,10 +73,17 @@ export class Bot {
       const cara = g.mundo.rayo(v3(p.x, p.y + 0.9, p.z), u, 0.9); if (cara && Math.abs(cara.n.y) < 0.4 && T.y > p.y) w = u; // empujar contra el borde para trepar
     }
     if (!refugio) { const a = this.apartarse(g); if (a) w = a; } if (this.brinca(g)) salta = true; if (!j.enSuelo && this.atascado > 5) { w = v3(-u.x, 0, -u.z); salta = false; }
-    if (this.asalto && j.enSuelo) salta = true;
+    if (this.asalto && j.enSuelo) salta = true; if (this.atajo && D < 2.6) { const t = enRiel(this.atajo.r, 1).t; e.yaw = Math.atan2(t.x, t.z); if (j.enSuelo) salta = true; }
     this.pelear(g, e, cerrado >= 0 || !!g.final?.fase); if (this.asalto && J && !j.impulso) { const q = resta(J.centro, j.ojo), l = largoH(q); e.yaw = Math.atan2(q.x, q.z); e.pitch = Math.atan2(q.y, l); e.impulso = l > 4 && this.reloj % 24 < 3; }
     const f = adelante(e.yaw), r = derecha(e.yaw); e.mz = lim(punto(w, f), -1, 1); e.mx = lim(punto(w, r), -1, 1);
     e.salto = salta && !this.previo.salto; this.previo.salto = e.salto; return e;
+  }
+  /** Encima de un riel: seguir hasta la punta si era el atajo; si no, saltar cuando la meta queda al lado. */
+  private rielar(g: Partida, e: Entrada, cerrado: number): Entrada {
+    const j = g.jugador, q = j.riel!, t = enRiel(q.r, q.s).t, meta = this.lista[this.k]?.p ?? j.pos, u = v3(t.x * q.dir, 0, t.z * q.dir); e.yaw = Math.atan2(u.x, u.z); e.mz = 1; const mio = this.atajo?.r === q.r;
+    if (mio) { const i = this.lista.findIndex((h) => h.tramo === q.r.tramo && h.n === q.r.a); if (i >= this.k) { this.k = i; this.mejor = 1e9; this.atascado = 0; } this.atajo!.t = 0; if ((q.dir > 0 ? q.r.largo - q.s : q.s) < 1) { this.atajo = null; this.malos.add(q.r.id); } }
+    else if (q.t > 0.5 && (cercaDe(q.r, meta).s - q.s) * q.dir < 0.5 && (!q.r.cerrado || distH(meta, j.pos) < 9 || q.t > 6)) { const d = unidadH(resta(meta, j.pos)); e.yaw = Math.atan2(d.x, d.z); e.salto = !this.previo.salto; }
+    this.pelear(g, e, cerrado >= 0 || !!g.final?.fase); if (this.brinca(g)) e.salto = !this.previo.salto; this.previo.salto = e.salto; return e;
   }
   /** Una capa o marea va a quemar esta altura: el hito a mano que queda afuera. */
   private refugio(g: Partida): V3 | null {
