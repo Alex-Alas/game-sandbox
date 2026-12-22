@@ -68,12 +68,13 @@ export class Hilandera implements Clase {
     const H = N.hilo, j = g.jugador; if (this.marca) this.marca.t += dt;
     if (j.pulso.alt && !this.marca && this.tHilo > H.espera) { j.pulso.alt = false; const p = this.apunta(g, dir); if (p) this.marca = { p, t: 0 }; else { this.tHilo = H.espera - 0.2; g.ev('hilo-falla'); } }
     if (!this.marca || e.alt) return; const { p, t } = this.marca, b = t > H.sostiene ? this.apunta(g, dir) : null; this.marca = null; this.tHilo = 0;
-    if (t > H.sostiene && b && dist(p, b) > 4) { this.tensar(g, p, b); return; } const a = v3(j.pos.x, j.pos.y + (j.enSuelo ? 0.5 : -0.15), j.pos.z); if (dist(a, p) > 3) this.tensar(g, a, p); else g.ev('hilo-falla');
+    if (b && dist(p, b) > 4 && this.tensar(g, p, b)) return; const a = v3(j.pos.x, j.pos.y + (j.enSuelo ? 0.5 : -0.15), j.pos.z); if (dist(a, p) <= 3 || !this.tensar(g, a, p)) g.ev('hilo-falla');
   }
-  private tensar(g: Partida, a: V3, b: V3): void {
-    const H = N.hilo, j = g.jugador, l = dist(a, b), u = por(resta(b, a), 1 / l); if (Math.abs(u.y) > 0.96 || !g.mundo.libre(mas(a, u, 0.3), mas(b, u, -0.3))) { g.ev('hilo-falla'); return; }
+  private tensar(g: Partida, a: V3, b: V3): boolean {
+    const H = N.hilo, j = g.jugador; let l = dist(a, b); const u = por(resta(b, a), 1 / l), h = g.mundo.rayo(mas(a, u, 0.3), u, l - 0.6); if (h) { l = h.t - 0.15; b = mas(a, u, l); } // si algo se cruza, el hilo se clava ahí
+    if (Math.abs(u.y) > 0.96 || l < 3) return false;
     const n = Math.max(4, Math.round(l / 2)), ps = Array.from({ length: n + 1 }, (_, i) => { const k = i / n, p = mas(a, u, l * k); p.y -= Math.min(0.5, l * 0.014) * 4 * k * (1 - k); return p; }), r = tender(-++this.ids, g.tramo, { ps, k: 'hilo', cerrado: false }); r.vence = g.t + H.dura * (1 + 0.35 * j.mods.hilo); r.vibra = { s: l, v: 20, t: g.t };
-    g.tejido = [...g.tejido, r].slice(-(H.max + j.mods.telar)); g.aMano(); g.ev('hilo', { a, b, id: r.id }); if (!j.enSuelo && !j.riel && dist(a, j.pos) < 1.2) j.montar(r, 1.3, g.ev);
+    g.tejido = [...g.tejido, r].slice(-(H.max + j.mods.telar)); g.aMano(); g.ev('hilo', { a, b, id: r.id }); if (!j.enSuelo && !j.riel && dist(a, j.pos) < 1.2) j.montar(r, 1.3, g.ev); return true;
   }
   /** Los hilos vencen, y mientras tanto cortan a quien los cruza. Una bola enemiga también se parte. */
   private cortar(g: Partida, dt: number): void {

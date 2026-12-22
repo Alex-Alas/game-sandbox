@@ -98,7 +98,7 @@ export function matEnemigo(alto: number): ShaderMaterial {
       if (!gl_FrontFacing && uPlano.w < 1e5) { gl_FragColor = vec4(vec3(${rgb(P.paja)})*1.25,1.); return; }
       vec3 v = normalize(cameraPosition-vMundo); float luz = max(dot(vNorm,uSol),0.); vec3 c = vec3(.022,.024,.032)*(1.+2.2*luz) + vec3(.03,.035,.06)*max(vNorm.y,0.);
       float e = vCara.z > .001 ? min(min(vCara.x,vCara.z-vCara.x),min(vCara.y,vCara.w-vCara.y)) : 1., w = max(.022, fwidth(e)*1.35), f = 1.-smoothstep(w*.5,w*1.2,e); float rim = pow(clamp(1.-dot(v,vNorm),0.,1.),3.);
-      c += mix(uCanto, vec3(${rgb(P.peligro)})*1.5, max(uTemple,0.)*.75)*(f*.85 + rim*.34); c += vec3(${rgb(P.peligro)})*max(uTemple,0.)*(.16+.1*sin(uT*3.+vAlto*4.))*smoothstep(1.,.1,vAlto/uAlto);
+      c += mix(uCanto, vec3(${rgb(P.peligro)})*1.5, max(uTemple,0.)*.75)*(f*.85 + rim*.34); c += vec3(${rgb(P.peligro)})*max(uTemple,0.)*(.42+.14*sin(uT*3.+vAlto*4.))*smoothstep(1.05,.05,vAlto/uAlto);
       if (uTemple < -.02) { float g1 = abs(fract(dot(vMundo,vec3(1.7,1.1,-.9)) + .35*sin(vMundo.y*7.))-.5), g2 = abs(fract(dot(vMundo,vec3(-.8,2.3,1.5)))-.5), gr2 = smoothstep(.06,.0,min(g1,g2)); c = mix(c, vec3(${rgb(P.cobre)})*.34 + vec3(${rgb(P.hilo)})*gr2, -uTemple*.85); }
       if (vDato.x > .5 && vDato.x < 1.5) c = vec3(${rgb(P.paja)})*(.58+.42*luz+.18*vNorm.y+.5*uGolpe); if (vDato.x > 1.5) c = mix(c, vec3(${rgb(P.peligro)})*1.7, .35+.65*uAviso);
       float lleno = step(vAlto, uAviso*uAlto*1.02)*step(.01,uAviso); c = mix(c, vec3(${rgb(P.aviso)})*(.86+.3*step(.92,uAviso)), lleno*(.82 - .5*f)); c = mix(c, vec3(1.6,1.5,1.3), uGolpe*.7);

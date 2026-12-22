@@ -27,7 +27,7 @@ export const N = {
   planeo: { caida: 2.5, combustible: 3.2, giro: 4.2, empuje: 7 },
   aguja: { velocidad: 88, espera: 0.115, dano: 15, radio: 0.4, dura: 0.7 },
   hebra: { max: 5, dura: 7, alcance: 42, espera: 0.7, vel: 26, tiempo: 0.75, choque: 26, porHebra: 15, jefe: 17, nudo: 32 },
-  hilo: { alcance: 40, max: 2, espera: 0.45, sostiene: 0.24, dura: 9, dano: 34, cadencia: 0.5, tensa: 0.65, honda: 18, suma: 13, tope: 38, arriba: 6, embiste: 55, sala: 42, cierra: 0.34, cierre: 165, porHebra: 22 },
+  hilo: { alcance: 84, max: 2, espera: 0.45, sostiene: 0.24, dura: 9, dano: 34, cadencia: 0.5, tensa: 0.65, honda: 18, suma: 13, tope: 38, arriba: 6, embiste: 55, sala: 42, cierra: 0.34, cierre: 165, porHebra: 22 },
   disco: { velocidad: 40, vuelta: 52, alcance: 30, radio: 1.05, dano: 70, reposo: 2.6, danoReposo: 27, cadencia: 0.15, atrapa: 1.5, cura: 3.5 },
   lance: { velocidad: 58, salida: 17, arriba: 4.2, suma: 1.6, tope: 30, dano: 80, espera: 0.05 },
   enjambre: { vida: 40, velocidad: 8.8, alcance: 3.1, prepara: 0.46, recupera: 0.65, dano: 13, embestida: 11, saltoMax: 12, separa: 2, juntos: 2, ronda: 7 },
