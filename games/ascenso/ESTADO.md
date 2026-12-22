@@ -45,6 +45,7 @@ Con 16 castillos, dos o tres victorias de diferencia son ruido. En el infinito c
 
 - La duración por victoria no está comprobada con una persona: los bots tardan menos porque no dudan ni se pierden.
 - El equilibrio salió de bots. La Hilandera sigue siendo la más fuerte en sus manos, y el Cazador cae mucho en el salón colgante y el acueducto; en ACERO lo más duro es el Fraguador, las cuchillas de la vaina y la cima.
+- En gráfica integrada a 1280×720 las salas quietas dan 60 o más, pero jugando hay bajones cortos sin causa hallada: al arrancar en la fragua (31 de media en el primer tramo medido) y en un tramo de EL FILO que cambia de una medición a otra (23 a 29), con algún cuadro de hasta 110 ms.
 - Los juramentos y el castillo del día están probados por reglas, no con partidas enteras de bots.
 - La racha usa el reloj del equipo: cambiar la fecha la altera.
 - Sin gamepad ni controles táctiles.
