@@ -34,6 +34,25 @@ Pedido por Alex el 2026-12-21: jugar por el mayor puntaje antes de morir o de qu
 - Récord por clase guardado en el navegador, con altura, mejor rango y mejoras usadas. Durante la partida se ve la marca del récord en la torre.
 - Disponible desde el principio, sin tener que ganar antes.
 - Pruebas: el bot termina partidas infinitas, el tiempo nunca crece sin límite y el récord sobrevive al recargar.
+## El castillo
+
+Pedido por Alex el 2026-12-22. La torre es **un castillo con forma de árbol**, como el de Drácula en Castlevania: abajo un solo pilar, y de ahí hacia arriba ductos, canales, pasillos y salas enormes que se extienden hacia arriba y a los lados, se ensanchan y se angostan. No es una subida recta.
+
+- **Un solo castillo continuo**, no niveles sueltos. Desde afuera se ve lo que falta y lo que ya se subió.
+- **Tipos de tramo:** pozo de subida, pasillo largo para correr, sala enorme, ducto angosto, puente o cornisa exterior y caída controlada. Nunca dos seguidos del mismo tipo, y cada región usa al menos cuatro.
+- **Contraste:** después de un ducto angosto, una sala que se abre de golpe. Cada región tiene un tramo exterior donde se ve el castillo entero.
+- **Dirección:** la ruta avanza hacia los lados y también baja. Al menos un tercio del recorrido no es subida.
+- **Ramas:** en cada bifurcación el jugador elige rama por icono; las ramas se vuelven a unir antes del jefe.
+- **Mapa:** la silueta del castillo-árbol, con la ruta hecha y las ramas posibles. Es también la pantalla de resultados.
+- **Infinito:** el castillo sigue brotando ramas nuevas.
+
+| Región | Lugar en el castillo | Forma |
+|---|---|---|
+| La Fragua | Raíz y pilar | Angosto, vertical, pozos y ductos con acero fundido |
+| El Viento | Ramas | Salas colgantes, puentes, pasillos largos hacia los lados |
+| El Filo | Copa | Salas enormes, agujas, mecanismos y el sol partido |
+
+La identidad es propia: se toma la estructura, no diseños, nombres ni arte de Castlevania.
 ## Clases (propuesta)
 
 Todas comparten correr, slide, salto con impulso conservado, control aéreo y wallrun. Cada una tiene su forma de volar.
@@ -54,7 +73,7 @@ Cada sala cumple todo esto, y se comprueba con una prueba automática cuando sea
 - Un peligro que también daña enemigos: prensas, cuchillas, vacío, corrientes de aire, acero fundido, plataformas que se rompen.
 - Un circuito que se recorre sin tocar el suelo.
 
-| Mundo | Identidad | Peligros |
+| Región | Identidad | Peligros |
 |---|---|---|
 | La Fragua | Fosos, cadenas, crisoles, luz de brasa | Acero fundido, prensas |
 | El Viento | Puentes rotos y torres al vacío | Corrientes, derrumbes |
@@ -111,4 +130,4 @@ No son entregas para Alex: son puntos de guardado, con commit y pruebas en cada 
 
 - Este repo es público: al publicar quedan a la vista el código web y este plan.
 - Publicar en `master` afecta a los demás juegos: antes, `npm run build`, `npm test` y `npm run typecheck`.
-- Las propuestas salen del pedido de Alex y de conocimiento general; todavía no se investigó en fuentes.
+- Lo investigado y lo que falta confirmar está en `INVESTIGACION.md`.
