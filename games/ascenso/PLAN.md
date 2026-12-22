@@ -22,6 +22,18 @@ Título → elegir clase → tres mundos de la torre → jefe por mundo → fina
 - **Progreso permanente:** clases, armas alternas, mejoras nuevas en el grupo, dificultades y récords. Desbloquea opciones, no poder obligatorio.
 - **Aprender jugando:** la primera sala enseña con geometría e iconos.
 
+## Modo infinito
+
+Pedido por Alex el 2026-12-21: jugar por el mayor puntaje antes de morir o de que se acabe el tiempo. Entra en la primera versión. El detalle es propuesta:
+
+- **El tiempo es la vida.** No hay barra de vida: cada golpe quita segundos y en cero termina. Matar con estilo, los parry y limpiar salas devuelven tiempo.
+- La torre no termina: salas de los tres mundos en orden variable, con jefe cada cinco.
+- Suben la cantidad de enemigos, los élites y los peligros, y cada muerte devuelve menos tiempo. Así toda partida termina.
+- Puntaje = estilo × altura alcanzada. El multiplicador baja al recibir daño.
+- Mismas clases, niveles y mejoras que la partida normal.
+- Récord por clase guardado en el navegador, con altura, mejor rango y mejoras usadas. Durante la partida se ve la marca del récord en la torre.
+- Disponible desde el principio, sin tener que ganar antes.
+- Pruebas: el bot termina partidas infinitas, el tiempo nunca crece sin límite y el récord sobrevive al recargar.
 ## Clases (propuesta)
 
 Todas comparten correr, slide, salto con impulso conservado, control aéreo y wallrun. Cada una tiene su forma de volar.
@@ -91,7 +103,7 @@ No son entregas para Alex: son puntos de guardado, con commit y pruebas en cada 
 8. Un bot que completa partidas, pruebas, rendimiento y revisión en navegador real.
 9. Registro en Vite, `tsconfig`, pruebas y portada; publicación en Pages.
 
-**Lista para Alex cuando:** se puede ganar y perder una partida con cada clase, el progreso sobrevive al recargar, no hay errores en consola y se midió el rendimiento. El feel lo juzga Alex.
+**Lista para Alex cuando:** se puede ganar y perder una partida con cada clase, el modo infinito funciona de principio a récord, el progreso sobrevive al recargar, no hay errores en consola y se midió el rendimiento. El feel lo juzga Alex.
 
 **Si la cuota no alcanza:** se recorta cantidad (salas, mejoras, enemigos), nunca el flujo completo. Un agente a la vez; Sonnet para lo mecánico.
 
