@@ -21,7 +21,7 @@ export type Fin = 'gano' | 'murio' | 'tiempo';
 /** Cuánto pega, aguanta y apura el castillo. */
 export interface Dificultad { id: string; dano: number; vida: number; ritmo: number; gasto: number; creditos: number; premio: number }
 export const DIFICULTADES: Dificultad[] = [
-  { id: 'BRASA', dano: 0.6, vida: 0.8, ritmo: 0.9, gasto: 0.75, creditos: 0.8, premio: 0.8 }, { id: 'ACERO', dano: 1, vida: 1, ritmo: 1, gasto: 1, creditos: 1, premio: 1 },
+  { id: 'BRASA', dano: 0.55, vida: 0.8, ritmo: 0.55, gasto: 0.6, creditos: 0.8, premio: 0.8 }, { id: 'ACERO', dano: 1, vida: 1, ritmo: 1, gasto: 1, creditos: 1, premio: 1 },
   { id: 'NOCHE', dano: 1.35, vida: 1.3, ritmo: 1.12, gasto: 1.12, creditos: 1.25, premio: 1.4 }, { id: 'ECLIPSE', dano: 1.8, vida: 1.65, ritmo: 1.22, gasto: 1.25, creditos: 1.5, premio: 2 },
 ];
 export interface Opciones { semilla: number; clase: ClaseId; arma?: number; dificultad?: number; infinito?: boolean; /** Mejoras con candado que ya se ganaron. */ abiertas?: string[]; /** Altura a batir en el infinito. */ record?: number; castillo?: Castillo; conEnemigos?: boolean }
@@ -109,7 +109,7 @@ export class Partida {
   private premiar(p: string): void { const j = this.jugador; if (p === 'tiempo') { const a = this.reloj; this.reloj = Math.min(N.reloj.max, a + 22); this.ev('tiempo', { s: this.reloj - a }); } else if (p === 'vida') { this.dar('temple'); this.curar(999); } else this.porOfrecer.push('rama'); this.ev('premio', { p, en: copia(j.pos) }); }
   /** Cayó al vacío: vuelve al último piso firme y paga. */
   caer(): void {
-    if (this.tCaida < 0.3) return; this.tCaida = 0; const j = this.jugador; this.caidas++; j.lanzar(v3()); j.pos = v3(this.seguro.p.x, this.seguro.p.y + 0.05, this.seguro.p.z); this.fuera = 0; this.tSeguro = 0; if (this.conReloj) this.reloj = Math.max(1, this.reloj - N.reloj.caida); this.ev('caida', { yaw: this.seguro.yaw }); this.herir(N.vida.caida, null, 'vacio', true); j.gracia = 1; const k = this.clase as any; if ('gancho' in k) k.gancho = null; if ('lance' in k) k.lance = null;
+    if (this.tCaida < 0.3) return; this.tCaida = 0; const j = this.jugador; this.caidas++; j.lanzar(v3()); j.pos = v3(this.seguro.p.x, this.seguro.p.y + 0.05, this.seguro.p.z); this.fuera = 0; this.tSeguro = 0; if (this.conReloj) this.reloj = Math.max(1, this.reloj - N.reloj.caida * this.dif.gasto); this.ev('caida', { yaw: this.seguro.yaw }); this.herir(N.vida.caida, null, 'vacio', true); j.gracia = 1; const k = this.clase as any; if ('gancho' in k) k.gancho = null; if ('lance' in k) k.lance = null;
   }
   sumarReloj(s: number): void {
     if (!this.conReloj) return; if (this.infinito) s /= 1 + N.infinito.vuelta * this.paso;
@@ -125,7 +125,7 @@ export class Partida {
   /** En el infinito no hay vida: curarse devuelve tiempo. */
   curar(v: number): void { const j = this.jugador; if (this.infinito) { if (v < 900) this.sumarReloj(v * j.mods.cura * N.infinito.cura); return; } j.vida = Math.min(j.vidaMax, j.vida + v * j.mods.cura); }
   /** Lo que duele un golpe acá: más arriba, más. */
-  get dureza(): number { return this.dif.dano * (this.infinito ? 0.8 + this.paso * 0.03 : [0.62, 0.85, 1.05][['fragua', 'viento', 'filo'].indexOf(this.castillo.tramos[this.tramo].region)]); }
+  get dureza(): number { return this.dif.dano * (this.infinito ? 0.8 + this.paso * 0.03 : [0.5, 0.78, 1][['fragua', 'viento', 'filo'].indexOf(this.castillo.tramos[this.tramo].region)]); }
   get vidaEnemigo(): number { return this.dif.vida * (this.infinito ? 0.85 + this.paso * 0.055 : 0.9 + this.paso * 0.035); }
   get vidaJefe(): number { return this.dif.vida * (this.infinito ? 0.45 + this.paso * 0.055 : 1); }
   herir(d: number, desde: V3 | null, causa: string, aunque = false): boolean {

@@ -38,7 +38,7 @@ export interface Novedad { t: 'arma' | 'mejora' | 'dificultad' | 'record'; id: s
 /** Anota una partida terminada y devuelve lo que se ganó con ella. */
 export function anotar(p: Progreso, r: Resumen): Novedad[] {
   const n: Novedad[] = [], m = p[r.infinito ? 'infinito' : 'normal'][r.clase], gano = r.fin === 'gano'; p.partidas++;
-  if (r.infinito ? r.altura > m.altura && r.altura > 5 : gano && r.puntaje > m.puntos) n.push({ t: 'record', id: r.clase }); m.altura = Math.max(m.altura, r.altura); m.puntos = Math.max(m.puntos, r.puntaje); if (gano) { m.victorias++; m.tiempo = m.tiempo ? Math.min(m.tiempo, r.t) : r.t; }
+  if (r.infinito ? r.altura > m.altura && r.altura > 5 : gano && (!m.victorias || r.puntaje > m.puntos)) n.push({ t: 'record', id: r.clase }); m.altura = Math.max(m.altura, r.altura); m.puntos = Math.max(m.puntos, r.puntaje); if (gano) { m.victorias++; m.tiempo = m.tiempo ? Math.min(m.tiempo, r.t) : r.t; }
   if (r.jefes >= 1 && !p.armas.includes(r.clase)) { p.armas.push(r.clase); n.push({ t: 'arma', id: r.clase }); }
   const abre = (id: string, si: boolean): void => { if (si && !p.mejoras.includes(id)) { p.mejoras.push(id); n.push({ t: 'mejora', id }); } }; abre('ladron', r.jefes >= 2); abre('eclipse', gano || (r.infinito && r.altura >= 200));
   const d = gano ? (r.dificultad >= 2 ? 4 : 3) : 2; if (d > p.dificultades) { p.dificultades = d; n.push({ t: 'dificultad', id: String(d - 1) }); } return n;
