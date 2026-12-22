@@ -107,11 +107,11 @@
 
   @media (min-width: 700px) {
     .games { grid-template-columns: repeat(2, 1fr); }
-    .g-catapum, .g-bananazo, .g-flechazo, .g-filo, .g-downcastle, .g-chibolazo, .g-abismo, .g-chispazo { grid-column: span 2; }
+    .g-ascenso, .g-catapum, .g-bananazo, .g-flechazo, .g-filo, .g-downcastle, .g-chibolazo, .g-abismo, .g-chispazo { grid-column: span 2; }
   }
   @media (min-width: 1080px) {
     .games { grid-template-columns: repeat(3, 1fr); }
-    .g-catapum, .g-bananazo, .g-flechazo, .g-filo, .g-chibolazo, .g-abismo, .g-chispazo { grid-column: span 3; }
+    .g-ascenso, .g-catapum, .g-bananazo, .g-flechazo, .g-filo, .g-chibolazo, .g-abismo, .g-chispazo { grid-column: span 3; }
     .g-downcastle { grid-column: span 2; }
   }
   @media (max-width: 699px) {
@@ -120,9 +120,12 @@
     .phone .media { aspect-ratio: 1; }
     .wide .body { padding: 18px 20px 20px; justify-content: flex-start; }
   }
-  @media (min-width: 700px) { .g-catapum .media, .g-bananazo .media, .g-flechazo .media, .g-filo .media { aspect-ratio: 16 / 9; } .wide .hook { font-size: 19px; } .g-bananazo, .g-filo { flex-direction: row-reverse; } }
+  @media (min-width: 700px) { .g-ascenso .media, .g-catapum .media, .g-bananazo .media, .g-flechazo .media, .g-filo .media { aspect-ratio: 16 / 9; } .wide .hook { font-size: 19px; } .g-bananazo, .g-filo { flex-direction: row-reverse; } }
 
   /* ── Voz de cada juego (colores y logo de su propia pantalla de título) ── */
+  .g-ascenso { --bg: #11121f; --fg: #f7edd6; --dim: #b9b7cb; --acc: #e0c878; --acc-ink: #11121f; }
+  .g-ascenso .logo { font: 700 clamp(38px, 4.8vw, 62px)/1 "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; letter-spacing: .02em; padding-bottom: 10px;
+    background: linear-gradient(180deg, #f7edd6 45%, #e0c878 62%, #b46a35 78%, #6f4a9c 92%); -webkit-background-clip: text; background-clip: text; color: transparent; }
   .g-catapum { --bg: #1a1033; --dim: #c4bce3; --acc: #ffd23f; --acc-ink: #2a1300; }
   .g-catapum .logo { font: 900 clamp(40px, 5.4vw, 70px)/.95 system-ui, "Segoe UI", Roboto, sans-serif; color: #ffd23f; transform: rotate(-3deg); transform-origin: left;
     -webkit-text-stroke: 3px #2a1300; paint-order: stroke fill; text-shadow: 0 4px 0 #ff7a3d, 0 8px 0 #2a1300; padding-bottom: 8px; }
@@ -190,6 +193,21 @@
 
 <main class="wrap">
   <ul class="games">
+    <li class="game wide g-ascenso">
+      <div class="media">
+        <video muted loop playsinline preload="none" poster="/hub/ascenso.webp" aria-hidden="true"><source src="/hub/ascenso.webm" type="video/webm" /><source src="/hub/ascenso.mp4" type="video/mp4" /></video>
+      </div>
+      <div class="body">
+        <h2 class="name"><a href="./games/ascenso/"><span class="logo">ASCENSO</span></a></h2>
+        <p class="hook">Subí un castillo de hierro partido en el cielo antes de que se vaya el sol. Moverte bien te da tiempo, pelear en el aire te da más, y arriba de todo hay que matar el día.</p>
+        <ul class="facts">
+          <li><svg aria-hidden="true"><use href="#i-desk"/></svg>Primera persona, teclado y ratón</li>
+          <li><svg aria-hidden="true"><use href="#i-star"/></svg>Tres clases y modo infinito</li>
+        </ul>
+        <span class="play" aria-hidden="true"><svg><use href="#i-play"/></svg>Jugar</span>
+      </div>
+    </li>
+
     <li class="game wide g-catapum" data-feature>
       <div class="media">
         <video muted loop playsinline preload="none" poster="/hub/catapum.webp" aria-hidden="true"><source src="/hub/catapum.webm" type="video/webm" /><source src="/hub/catapum.mp4" type="video/mp4" /></video>

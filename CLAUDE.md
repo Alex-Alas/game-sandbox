@@ -6,13 +6,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ```bash
 npm install
-npm run dev      # Vite en :5173 (hub en / ; ELYTRA en /games/elytra/ ; DOWNCASTLE en /games/downcastle/ ; VÓRTICE en /games/vortice/ ; LUCERO en /games/lucero/ ; HYPERFLOWGEON en /games/hyperflowgeon/ ; CATAPUM en /games/catapum/ ; BANANAZO en /games/bananazo/ ; FLECHAZO en /games/flechazo/ ; FILO en /games/filo/ ; GRISÚ en /games/grisu/ ; CHIBOLAZO en /games/chibolazo/ ; ABISMO en /games/abismo/ ; CHISPAZO en /games/chispazo/ ; BLUNDER! en /games/blunder/)
+npm run dev      # Vite en :5173 (hub en / ; ELYTRA en /games/elytra/ ; DOWNCASTLE en /games/downcastle/ ; VÓRTICE en /games/vortice/ ; LUCERO en /games/lucero/ ; HYPERFLOWGEON en /games/hyperflowgeon/ ; CATAPUM en /games/catapum/ ; BANANAZO en /games/bananazo/ ; FLECHAZO en /games/flechazo/ ; FILO en /games/filo/ ; GRISÚ en /games/grisu/ ; CHIBOLAZO en /games/chibolazo/ ; ABISMO en /games/abismo/ ; CHISPAZO en /games/chispazo/ ; BLUNDER! en /games/blunder/ ; ASCENSO en /games/ascenso/)
 npm run build    # salida en dist/
-npm test         # tests de HYPERFLOWGEON, CATAPUM, BANANAZO, FLECHAZO, GRISÚ, ABISMO y BLUNDER! (node --test, sin dependencias)
-npm run typecheck  # tsc sobre games/hyperflowgeon, games/catapum, games/bananazo, games/flechazo, games/filo, games/grisu y games/blunder (TypeScript 7)
+npm test         # tests de HYPERFLOWGEON, CATAPUM, BANANAZO, FLECHAZO, GRISÚ, ABISMO, BLUNDER! y ASCENSO (node --test, sin dependencias)
+npm run typecheck  # tsc sobre games/hyperflowgeon, games/catapum, games/bananazo, games/flechazo, games/filo, games/grisu, games/blunder y games/ascenso (TypeScript 7)
 ```
 
-No hay linter. HYPERFLOWGEON, CATAPUM, BANANAZO, FLECHAZO, GRISÚ, ABISMO y BLUNDER! tienen tests (FILO tiene typecheck); lo demás se verifica en el navegador con el dev server (`.claude/launch.json`, config `sandbox`).
+No hay linter. HYPERFLOWGEON, CATAPUM, BANANAZO, FLECHAZO, GRISÚ, ABISMO, BLUNDER! y ASCENSO tienen tests (FILO tiene typecheck); lo demás se verifica en el navegador con el dev server (`.claude/launch.json`, config `sandbox`).
 
 ## Arquitectura
 
@@ -301,3 +301,12 @@ Roguelite isométrico por oleadas con clases por verbo y diseño «reto primero�
 - `window.__blunder`: `state()`, `cfg`, `ui`, `view`, `mode()`, `start(sala, seed, clase?)`, `cls(clase?)`, `advance(n, entrada | (k) => entrada)` (sin rAF), `auto(on | política)`, `clear()`, `dead()`, `title()`, `nextRoom()` (cobra con la primera opción y entra por la primera puerta), `doors()`, `enterDoor(puerta)`, `boss()` (salta a la sala de la Dama).
 - Verificado con Playwright global contra `npm run dev` en 1280×720 (teclado: WASD va hacia donde dice la pantalla; ratón) y 844×390 con `hasTouch` (joystick y GOLPE por CDP, sala limpia, muerte con análisis, AJUSTES), los dos blunders forzados y los cuatro modos de la partida anotada. F2: el Caballo con teclado y con el bot hasta la sala 5 (contras, pausa, todas las pestañas de AJUSTES) y en 844×390 táctil (SALTO, ZARPAZO, FRENESÍ y el análisis al morir), y el Alfil contra las contras de las dos clases (Verdugo, Fintero y Enjambre en las salas 4–6), sin errores de consola. El Alfil rediseñado (DD-28): con el reloj congelado (`page.clock.install()` antes de abrir y `pauseAt`, si no el bucle real avanza la sim entre `evaluate`) y `advance` (tiempo lento a 0,3, parry → QTE a 0,1, las tres contras, DESPEJE, JAQUE, el bot), con teclado real y el bucle real (mantener K, soltar antes del golpe, J = CLAVADA) y en 844×390 táctil (botones de la QTE y JAQUE dorado). F3: con el reloj congelado y `advance`, en 1280×720 y 844×390 táctil: sala limpia con premio, tienda y puertas (en el teléfono acostado entra sin scroll), el Brasero, el Escudero y el Carcelero, la Dama (entrada, embestida, MEDIO JUEGO con la barra, ¡JAQUE MATE!) y la pantalla del acto ganado, sin errores de consola.
 
+### ASCENSO (`games/ascenso/`)
+
+Movement shooter en primera persona (teclado y ratón) sobre un castillo flotante procedural: tres clases, 47 mejoras, tres jefes, final «matar el día» y modo infinito donde el tiempo es la vida. Plan y decisiones en `PLAN.md`, referencias en `INVESTIGACION.md`, arquitectura y fallas conocidas en `ESTADO.md` (los tres en la carpeta del juego).
+
+- `src/sim/` es pura (120 Hz fijos, Node la corre sin compilar, imports con `.ts`, sintaxis borrable; una prueba verifica que no use DOM, Three ni `Math.random`): `Partida.tick(entrada)` avanza y `vaciar()` entrega los sucesos, única salida hacia `src/render/`, `src/ui/` y `src/sonido.ts`. Los números están en `numeros.ts` (F1 los edita en vivo).
+- Convenciones: metros, Y arriba, yaw 0 mira a +Z y la derecha es −X. En el infinito el castillo se poda: `tramos`, `pasos`, `rutas` y `porTramo` quedan con huecos, así que se recorren con `forEach`/`filter`, no con `for…of`.
+- Los efectos crean mallas todo el tiempo: su geometría sale de `unica()` (`efectos.ts`); una nueva por efecto se acumula en la GPU.
+- Guardado en localStorage `ascenso` (`progreso.ts`, versión con migraciones; `leer` tolera cualquier basura).
+- `window.__ascenso`: `jugar(clase, semilla, { dificultad, infinito, arma })`, `probar(tramo, clase, conEnemigos)`, `bot(sí)`, `avanzar(seg)`, `congelar(sí)`, `estado()`, `partida`, `vista`, `progreso`.

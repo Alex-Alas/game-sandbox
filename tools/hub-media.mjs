@@ -51,6 +51,11 @@ const hideUI = (keep = []) => {
 // `size` es la salida del video; `secs` lo que dura el loop; `dpr` y `zoom` capturan con más resolución y
 // recortan el centro (acerca la cámara sin perder nitidez).
 const GAMES = {
+  ascenso: {
+    // el bot sube con el Cazador por la fragua, contra enemigos de verdad (conviene un navegador con GPU)
+    url: '/games/ascenso/', view: [1280, 720], size: [960, 540], secs: 6, seed: 3, crf: 30, keep: ['#juego'],
+    async setup(page) { await page.waitForFunction(() => window.__ascenso, null, { timeout: 60000, polling: 200 }); await pumpFor(page, 0.5); await page.evaluate(() => { __ascenso.jugar('cazador', 26, { dificultad: 0 }); __ascenso.bot(); __ascenso.avanzar(37); }); await pumpFor(page, 0.5); },
+  },
   catapum: {
     url: '/games/catapum/', view: [1280, 720], dpr: 1.5, zoom: 1.2, size: [1280, 720], secs: 6, seed: 21,
     // un duelo de bots en ISLAS BUM, dibujado como la partida de fondo del menú (sin HUD)

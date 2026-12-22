@@ -79,3 +79,4 @@ h1, h2 { font-family: var(--serif); margin: 0; }
 @media (max-height: 760px) { .carta { padding: 14px 18px; } .firma { height: 96px; } .ajuste { margin: 18px 0 14px; } .opciones label { height: 35px; } .opciones h2, .records h2 { font-size: 32px; margin-bottom: 12px; } .cols { margin-bottom: 14px; } #fin-mapa { height: 80vh; } .datos { margin: 14px 0 18px; } }
 .titulo .pie button:not(.ppal) { opacity: 1; background: rgba(17, 18, 31, .82); padding: 9px 16px; } .titulo .pie button:not(.ppal):hover { background: #34345a; }
 #habs { padding: 9px 12px 12px; background: rgba(17, 18, 31, .5); }
+@media (max-height: 860px) { .fin .sello { display: none; } .fin h2 { font-size: 38px; margin-bottom: 14px; } .fin .datos { margin: 10px 0 12px; } .fin .corto { margin-bottom: 12px; } .fin .corto span { padding: 3px 6px; font-size: 16px; } .fin .gana { margin-bottom: 12px; } .fin .gana div { padding: 6px 10px; font-size: 18px; } .fin .gana b { font-size: 14px; } }
