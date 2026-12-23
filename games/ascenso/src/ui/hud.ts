@@ -1,5 +1,5 @@
 // HUD: la hoja vista de canto. Trazos finos, casi sin palabras. Solo lee la partida y sus sucesos.
-import { Artillera, Cazador, Pendulo, type ClaseId } from '../sim/clases.ts';
+import { Artillera, Cazador, KIT, Pendulo, type ClaseId } from '../sim/clases.ts';
 import { Hilandera } from '../sim/hilandera.ts';
 import { Veladora } from '../sim/veladora.ts';
 import { LETRAS } from '../sim/estilo.ts';
@@ -19,10 +19,12 @@ import { dibujarCerca, nombreRegion } from './mapa.ts';
 
 /** Icono de cada habilidad y la acción que la dispara. */
 export const HABILIDADES: Record<ClaseId, [string, Accion][]> = {
-  cazador: [['katana', 'fuego'], ['desvio', 'alt'], ['dash', 'impulso'], ['patada', 'patada'], ['gancho', 'especial'], ['tajo', 'final']], artillera: [['cohete', 'fuego'], ['escopeta', 'alt'], ['impulso', 'impulso'], ['patada', 'patada'], ['planeo', 'salto'], ['salva', 'final']], pendulo: [['disco', 'fuego'], ['lance', 'alt'], ['impulso', 'impulso'], ['patada', 'patada'], ['clava', 'especial'], ['caza', 'final']],
+  cazador: [['katana', 'fuego'], ['desvio', 'alt'], ['dash', 'impulso'], ['patada', 'patada'], ['gancho', 'especial'], ['tajo', 'final']], artillera: [['cohete', 'fuego'], ['escopeta', 'alt'], ['impulso', 'impulso'], ['patada', 'patada'], ['planeo', 'salto'], ['caldera', 'especial'], ['salva', 'final']], pendulo: [['disco', 'fuego'], ['lance', 'alt'], ['impulso', 'impulso'], ['patada', 'patada'], ['clava', 'especial'], ['caza', 'final']],
   veladora: [['farol', 'fuego'], ['vela', 'alt'], ['impulso', 'impulso'], ['patada', 'patada'], ['trueque', 'especial'], ['misa', 'final']],
   hilandera: [['aguja', 'fuego'], ['hilo', 'alt'], ['impulso', 'impulso'], ['patada', 'patada'], ['jala', 'especial'], ['cierre', 'final']],
 };
+/** Las habilidades con lo que se haya cambiado en el menú. */
+export const habilidades = (c: ClaseId, kit: readonly number[] = [0, 0]): [string, Accion][] => HABILIDADES[c].map(([i, a]) => [a === 'alt' ? KIT[c].alt[kit[0]] ?? i : a === 'especial' ? KIT[c].especial[kit[1]] ?? i : i, a]);
 const DE_MOV: Record<string, string> = { 'salto-aire': 'salto', pared: 'pared', 'salto-pared': 'trepamuros', slide: 'slide', impulso: 'impulso', riel: 'riel', trepa: 'trepamuros', surca: 'marea', 'corriente-lanza': 'aliento', gancho: 'gancho', embiste: 'dash', lance: 'lance', bota: 'suela' };
 const DE_TIPO: Record<string, string> = { corte: 'katana', remate: 'katana', embiste: 'dash', tajo: 'tajo', explosion: 'cohete', escopeta: 'escopeta', disco: 'disco', lance: 'lance', caza: 'caza', parry: 'parry', devuelta: 'desvio', bola: 'desvio', onda: 'salto', peligro: 'sol', rayo: 'rayo', brasa: 'brasa', detona: 'detona', meteoro: 'meteoro', estela: 'estela', orbita: 'orbita', 'onda-filo': 'media-luna', latigazo: 'latigazo', choque: 'choque', alba: 'alba', riel: 'riel', aguja: 'aguja', hebra: 'jala', hilo: 'hilo', honda: 'honda', nudo: 'nudo-ciego', descarrile: 'descarrile', olla: 'olla', brasero: 'suelo', cierre: 'cierre', quiebre: 'quiebre', patada: 'patada', estampa: 'puntera', bolos: 'bolos', ejecuta: 'patada', pisoton: 'suela', caldero: 'caldero', abre: 'escudo' };
 /** El dibujo de cada cosa que hace daño; los enemigos usan el suyo. */
@@ -37,7 +39,7 @@ export class Hud {
   /** Qué lo golpeó: su cara al lado de la mira, un instante. */
   private culpar(causa: string, s = 0, largo = false): void { const k = DE_CAUSA[causa] ?? `e-${causa}`; if (!hayIcono(k)) return; this.culpa.querySelectorAll('div').forEach((e) => { e.remove(); }); this.flota(this.culpa, `${icono(k)}${s >= 1 ? `<b>−${Math.round(s)}</b>` : ''}`, largo ? 'quien largo' : 'quien', largo ? 2600 : 1500); }
   private culpa = (() => { const e = document.createElement('div'); e.id = 'culpa'; $('#hud').append(e); return e; })();
-  empezar(g: Partida): void { this.habs.innerHTML = HABILIDADES[g.clase.id].map(([i, t]) => `<div class="hab"><i></i>${icono(i)}<kbd>${nombreTecla(this.teclas![t])}</kbd></div>`).join(''); this.raiz.classList.toggle('sin-vida', g.conReloj); this.huella = []; this.llega = null; this.cine(false); this.raiz.classList.remove('dorada'); this.jefe.hidden = true; this.pintarMejoras(g); this.vida.innerHTML = '<b></b>'.repeat(5); this.lista.innerHTML = this.avisos.innerHTML = this.olas.innerHTML = ''; this.golpes = []; this.mostrar(true); this.region(g.castillo.tramos[0].region); }
+  empezar(g: Partida): void { this.habs.innerHTML = habilidades(g.clase.id, g.clase.kit).map(([i, t]) => `<div class="hab"><i></i>${icono(i)}<kbd>${nombreTecla(this.teclas![t])}</kbd></div>`).join(''); this.raiz.classList.toggle('sin-vida', g.conReloj); this.huella = []; this.llega = null; this.caras.clear(); this.acecho.innerHTML = ''; this.cine(false); this.raiz.classList.remove('dorada'); this.jefe.hidden = true; this.pintarMejoras(g); this.vida.innerHTML = '<b></b>'.repeat(5); this.lista.innerHTML = this.avisos.innerHTML = this.olas.innerHTML = ''; this.golpes = []; this.mostrar(true); this.region(g.castillo.tramos[0].region); }
   /** Las mejoras juntadas, con el número de copias. */
   /** Solo las que mandan: las seis más raras, y a igual rareza las últimas. La lista entera está en la pausa. */
   private pintarMejoras(g: Partida): void { const l = [...g.mejoras.tiene].map(([id, n], i) => ({ id, n, i, r: mejora(id).r })), q = [...l].sort((a, b) => b.r - a.r || b.i - a.i).slice(0, 6), mas = l.length - q.length; this.mejoras.innerHTML = q.map(({ id, n, r }) => `<span class="r${r}">${icono(id)}${n > 1 ? `<b>${n}</b>` : ''}</span>`).join('') + (mas > 0 ? `<small>+${mas}</small>` : ''); }
@@ -53,11 +55,24 @@ export class Hud {
   /** Solo nombres propios: dónde estás y a quién tenés enfrente. Qué hacer lo muestra el castillo, y la historia está en el cuaderno. */
   private region(r: Region): void { this.avisos.querySelectorAll('.region').forEach((e) => { e.remove(); }); this.flota(this.avisos, nombreRegion[r], 'region', 2600); }
   suelta(): void { this.flota(this.avisos, icono('libro'), 'libre', 1800); }
+  /** Quién llegó y no se ve: su retrato en el borde de la pantalla, hacia donde está. En PRESAGIO se queda, tenue, y se enciende cuando va a pegar. */
+  private acecho = (() => { const e = document.createElement('div'); e.id = 'acecho'; $('#hud').append(e); return e; })(); private caras = new Map<number, { el: HTMLElement; t: number }>();
+  private acechar(g: Partida, dt: number, yaw: number): void {
+    const p = g.jugador.pos, w = innerWidth / 2, h = innerHeight / 2; for (const [id, c] of this.caras) if (!g.rivales.some((e) => e.id === id && e.vida > 0)) { c.el.remove(); this.caras.delete(id); }
+    const orden = g.rivales.filter((e) => this.caras.has(e.id)).sort((a, b) => Math.hypot(a.pos.x - p.x, a.pos.z - p.z) - Math.hypot(b.pos.x - p.x, b.pos.z - p.z)); let n = 0; const puestos: { a: number; k: string; n: number; el: HTMLElement }[] = [];
+    for (const e of orden) {
+      const c = this.caras.get(e.id)!; if (e.estado !== 'nace' || e.t > 0) c.t += dt; const dx = e.pos.x - p.x, dz = e.pos.z - p.z, l = Math.hypot(dx, dz), a = Math.atan2(dx, dz) - yaw, visto = Math.cos(a) > 0.66, pega = e.aviso > 0.05 && l < 45, dura = g.pres ? 4 : 2.6, k = visto || c.t <= 0 || n >= 8 ? 0 : pega ? 1 : c.t < dura ? Math.min(1, (dura - c.t) * 2) : g.pres ? 0.5 : 0, junto = k > 0 ? puestos.find((q) => q.k === e.k && Math.cos(q.a - a) > 0.95) : undefined;
+      if (junto) { junto.n++; junto.el.dataset.n = `×${junto.n}`; if (pega) junto.el.classList.add('pega'); c.el.style.opacity = '0'; continue; } // un grupo es un solo retrato, con cuántos son
+      if (k > 0) { n++; puestos.push({ a, k: e.k, n: 1, el: c.el }); c.el.dataset.n = ''; const x = -Math.sin(a), y = -Math.cos(a), q = 1 / Math.max(Math.abs(x) / 0.88, Math.abs(y) / 0.72), s = (pega ? 1.25 : 1) * Math.max(0.62, 1.2 - l / 60) * (1 + 0.6 * Math.max(0, 1 - c.t * 4)); c.el.style.transform = `translate(${(x * q * w).toFixed(1)}px,${(y * q * h).toFixed(1)}px) translate(-50%,-50%) scale(${s.toFixed(2)})`; c.el.style.setProperty('--a', `${Math.atan2(y, x)}rad`); c.el.classList.toggle('pega', pega); }
+      c.el.style.opacity = k.toFixed(2);
+    }
+  }
   suceso(s: Sucedido, g: Partida): void {
     const d = s.d;
     switch (s.t) {
       case 'tiempo': if (d.s >= 0.5) { this.gana = 1; this.flota(this.deltas, `+${d.s.toFixed(1)}`, 'mas', 900); } else if (d.s <= -0.5) this.flota(this.deltas, `−${(-d.s).toFixed(1)}`, 'menos', 900); break;
       case 'caida': if (d.s) this.flota(this.deltas, `−${d.s}`, 'menos', 900); break;
+      case 'aparece': if (d.id && hayIcono(`e-${d.k}`) && !this.caras.has(d.id) && g.rivales.some((e) => e.id === d.id)) { const el = document.createElement('div'); el.innerHTML = `<i></i>${icono(`e-${d.k}`)}`; el.style.opacity = '0'; this.acecho.append(el); this.caras.set(d.id, { el, t: 0 }); } break;
       case 'mejora': this.pintarMejoras(g); break; case 'nivel': this.repite(this.nivel, 'pega'); break;
       case 'jefe': this.jefe.hidden = true; this.avisos.innerHTML = ''; this.llega = { nombre: d.nombre, barra: `<h3>${d.nombre}</h3><div><i></i><u style="left:33%"></u><u style="left:66%"></u></div>`, t: 9 }; break;
       case 'dia': this.jefe.hidden = true; this.llega = { nombre: '', barra: '<div><i></i></div>', t: 9 }; break;
@@ -92,11 +107,11 @@ export class Hud {
     this.barraE.parentElement!.style.setProperty('--f', String(g.estilo.flujo)); this.barraE.parentElement!.classList.toggle('fluye', g.estilo.flujo > 0.85); const R = N.estilo.rangos, q = g.estilo.rango, on = g.estilo.puntos > 8; this.letra.textContent = on ? LETRAS[q] : ''; this.letra.dataset.r = String(q); this.barraE.hidden = !on; this.barraE.style.setProperty('--k', String(on ? (g.estilo.puntos - R[q]) / ((R[q + 1] ?? N.estilo.max) - R[q]) : 0));
     const cl = g.clase, ag = Math.min(1, j.aguante); let listo: number[];
     if (cl instanceof Cazador) listo = [1, Math.min(1, cl.tDesvio / N.desvio.espera), cl.mira.en ? 1 : ag, cl.mira.gancho ? 1 : 0.35, c];
-    else if (cl instanceof Artillera) listo = [Math.min(1, cl.tCohete / N.cohete.espera), Math.min(1, cl.tEscopeta / N.escopeta.espera), ag, cl.combustible / N.planeo.combustible, c];
+    else if (cl instanceof Artillera) listo = [Math.min(1, cl.tCohete / N.cohete.espera), Math.min(1, cl.tEscopeta / cl.esperaAlt), ag, cl.combustible / N.planeo.combustible, Math.min(1, cl.tEspecial / cl.esperaE), c];
     else if (cl instanceof Veladora) listo = [1, Math.min(1, cl.tVela / N.vela.espera), ag, cl.velas.length ? Math.min(1, cl.tTrueque / N.vela.trueque) : 0.3, c];
     else if (cl instanceof Hilandera) listo = [1, Math.min(1, cl.tHilo / N.hilo.espera), ag, cl.cosidos.size ? Math.min(1, cl.tJala / N.hebra.espera) : 0.3, c];
     else { const k = (cl as Pendulo).disco.modo; listo = [k === 'mano' ? 1 : 0.4, k === 'mano' ? 0.3 : 1, ag, k === 'va' || k === 'vuelve' ? 1 : 0.3, c]; }
-    listo.splice(3, 0, g.patada.lista); [...this.habs.children].forEach((e, i) => { (e as HTMLElement).style.setProperty('--k', String(listo[i])); e.classList.toggle('no', listo[i] < 0.999); }); this.dibujarMira(g, dt, yaw); if (this.verMapa) dibujarCerca(this.mapa, g, yaw, this.huella);
+    listo.splice(3, 0, g.patada.lista); [...this.habs.children].forEach((e, i) => { (e as HTMLElement).style.setProperty('--k', String(listo[i])); e.classList.toggle('no', listo[i] < 0.999); }); this.dibujarMira(g, dt, yaw); this.acechar(g, dt, yaw); if (this.verMapa) dibujarCerca(this.mapa, g, yaw, this.huella);
   }
   /** El reloj es una hoja con su hamon: la parte de noche avanza desde el mango hacia la punta. */
   private dibujarHoja(r: number): void {

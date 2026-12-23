@@ -11,7 +11,7 @@ import { copia, dist, largo, mas, mirada, por, resta, unidad, v3, type V3 } from
 export interface Polilla { id: number; pos: V3; vel: V3; t: number }
 export interface Vela { id: number; p: V3; n: V3; t: number }
 export class Veladora implements Clase {
-  id: ClaseId = 'veladora'; arma = HIERROS.veladora[0]; get ocupa(): boolean { return false; }
+  id: ClaseId = 'veladora'; kit: readonly number[] = [0, 0]; arma = HIERROS.veladora[0]; get ocupa(): boolean { return false; }
   polillas: Polilla[] = []; velas: Vela[] = []; private ids = 0; tPolilla = 9; tVela = 9; tTrueque = 9; private tCirculo = 0;
   misa: { t: number; n: number } | null = null;
   get cerrado(): boolean { return this.velas.length >= 3; }
@@ -19,7 +19,7 @@ export class Veladora implements Clase {
   tick(g: Partida, e: Entrada, dt: number): void {
     const j = g.jugador, dir = mirada(j.yaw, j.pitch); this.tPolilla += dt; this.tVela += dt; this.tTrueque += dt; for (const v of this.velas) v.t += dt;
     if (j.pulso.final && g.estilo.carga >= 1 && !this.misa && g.cercanosA(j.centro, N.vela.sala, 1).length) { g.estilo.carga = 0; j.gracia = Math.max(j.gracia, N.vela.misa + 0.5); this.misa = { t: 0, n: this.velas.length }; g.ev('misa', { p: j.centro, dura: N.vela.misa }); } j.pulso.final = false;
-    j.tick(g.mundo, e, dt, g.ev); if (j.toma('especial')) this.trocar(g, dir);
+    j.tick(g.mundo, e, dt, g.ev); if (j.toma('especial')) { if (this.kit[1] === 1) this.arder(g); else this.trocar(g, dir); }
     if (j.pulso.alt) { j.pulso.alt = false; this.plantar(g, dir); }
     this.volar(g, e, dir, dt); this.velas = this.velas.filter((v) => { const vive = v.t < N.vela.dura * (1 + 0.35 * j.mods.cera); if (!vive) g.ev('vela-fin', { id: v.id, p: v.p }); return vive; });
     if (this.cerrado && (this.tCirculo += dt) >= N.vela.cadencia) { this.tCirculo = 0; this.apagar(g); } if (this.misa) this.oficiar(g, dt);
@@ -50,6 +50,8 @@ export class Veladora implements Clase {
     j.pos = p; j.lanzar(v3(dir.x * s * 0.8 + v.n.x * 4, Math.max(5, dir.y * s), dir.z * s * 0.8 + v.n.z * 4)); j.recargarAire(); j.gracia = Math.max(j.gracia, 0.25);
     const r = V.estalla * (1 + 0.4 * j.mods.trueque); g.reventar(mas(de, v3(0, 1, 0), 1), V.radio, r, 'trueque'); g.reventar(mas(p, v3(0, 1, 0), 1), V.radio, r, 'trueque'); v.p = de; v.n = v3(0, 1, 0); v.t = 0; g.ev('trueque', { a: de, b: copia(p) });
   }
+  /** Todas las velas a la vez, cada una una llamarada. */
+  private arder(g: Partida): void { const V = N.candela; if (!this.velas.length || this.tTrueque < V.espera) { g.ev('vela-falla'); return; } this.tTrueque = 0; for (const v of this.velas) { g.ev('vela-fin', { id: v.id, p: v.p }); g.reventar(mas(v.p, v.n, 0.5), V.radio, V.dano * (1 + 0.4 * g.jugador.mods.trueque), 'trueque'); } this.velas = []; }
   // ── El círculo ──
   adentro(p: V3): boolean { if (!this.cerrado) return false; const [a, b, c] = this.velas.map((v) => v.p), l = (m: V3, n: V3): number => (n.x - m.x) * (p.z - m.z) - (n.z - m.z) * (p.x - m.x), x = l(a, b), y = l(b, c), z = l(c, a), h = [a.y, b.y, c.y]; return (x >= 0) === (y >= 0) && (y >= 0) === (z >= 0) && p.y > Math.min(...h) - 3 && p.y < Math.max(...h) + N.vela.alto; }
   private apagar(g: Partida): void { const m = g.jugador.mods, V = N.vela; for (const en of g.enemigos.slice()) if (en.vida > 0 && en.estado !== 'nace' && this.adentro(en.centro)) { g.ev('circulo-quema', { p: en.centro }); g.golpear(en, V.dano * (1 + 0.45 * m.circulo), 'circulo', v3(0, 1, 0)); if (!en.jefe) en.vel = por(en.vel, 0.4); } }

@@ -1,6 +1,7 @@
 // Las clases (la Hilandera vive en hilandera.ts). Cada una manda sobre su arma y, mientras `ocupa` es cierto, también sobre el movimiento.
 import { cabe } from './colision.ts';
-import type { Enemigo } from './enemigos.ts';
+import { VOLADOR, type Enemigo } from './enemigos.ts';
+import { despedir } from './patada.ts';
 import { Hilandera } from './hilandera.ts';
 import { Veladora } from './veladora.ts';
 import type { Entrada } from './jugador.ts';
@@ -18,17 +19,21 @@ export const HIERROS: Record<ClaseId, [Hierro, Hierro]> = {
   cazador: [hierro('katana'), hierro('nodachi', 1.75, 0.62, 1.4)], artillera: [hierro('cohete'), hierro('mortero', 1.45, 0.72, 1, 1.35, 0.72, 13)], pendulo: [hierro('disco'), hierro('sierra', 0.55, 1, 0.75, 1.35, 0.6)], veladora: [hierro('farol'), hierro('incensario', 2.1, 0.5, 1, 1.6, 0.75)], hilandera: [hierro('aguja'), hierro('punzon', 3.4, 0.3, 1, 1.5, 1.25)],
 };
 export interface Clase {
-  id: ClaseId; ocupa: boolean; arma: Hierro;
+  id: ClaseId; ocupa: boolean; arma: Hierro; /** Qué lleva en el secundario y en el especial. */ kit: readonly number[];
   tick(g: Partida, e: Entrada, dt: number): void;
   /** Un enemigo te pega cuerpo a cuerpo: true si lo parás. */
   para(g: Partida, e: Enemigo): boolean;
   /** Algo viene hacia vos: true si se devuelve. */
   desvia(g: Partida, pos: V3): boolean;
 }
-export const nuevaClase = (id: ClaseId, arma = 0): Clase => { const c = id === 'cazador' ? new Cazador() : id === 'artillera' ? new Artillera() : id === 'hilandera' ? new Hilandera() : id === 'veladora' ? new Veladora() : new Pendulo(); c.arma = HIERROS[id][arma] ?? HIERROS[id][0]; return c; };
+export const nuevaClase = (id: ClaseId, arma = 0, kit: readonly number[] = [0, 0]): Clase => { const c = id === 'cazador' ? new Cazador() : id === 'artillera' ? new Artillera() : id === 'hilandera' ? new Hilandera() : id === 'veladora' ? new Veladora() : new Pendulo(); c.arma = HIERROS[id][arma] ?? HIERROS[id][0]; c.kit = [KIT[id].alt[kit[0]] ? kit[0] : 0, KIT[id].especial[kit[1]] ? kit[1] : 0]; return c; };
+/** El banco de pruebas: lo que cada clase puede llevar en el botón secundario y en el especial. La primera es la de siempre. */
+export const KIT: Record<ClaseId, { alt: string[]; especial: string[] }> = {
+  cazador: { alt: ['desvio'], especial: ['gancho', 'filoVuela'] }, artillera: { alt: ['escopeta', 'pegote', 'fuelle'], especial: ['caldera', 'sifon'] }, pendulo: { alt: ['lance'], especial: ['clava', 'estallido'] }, hilandera: { alt: ['hilo'], especial: ['jala', 'lanzar'] }, veladora: { alt: ['vela'], especial: ['trueque', 'candela'] },
+};
 
 export class Cazador implements Clase {
-  id: ClaseId = 'cazador'; arma = HIERROS.cazador[0];
+  id: ClaseId = 'cazador'; kit: readonly number[] = [0, 0]; private tFilo = 9; arma = HIERROS.cazador[0];
   corte: { n: number; t: number; dio: Set<number>; toco: boolean } | null = null; combo = 0; private tCorte = 9; private recupera = 0;
   tDesvio = 9; perfecto = 9;
   gancho: { p: V3; l: number; t: number } | null = null; private tGancho = 9;
@@ -44,7 +49,8 @@ export class Cazador implements Clase {
     this.mira = { gancho: this.buscarGancho(g, dir), en: g.objetivo(j.ojo, dir, N.embiste.alcance, N.embiste.cono) };
     if (j.pulso.final && g.estilo.carga >= 1) { j.pulso.final = false; if (this.empezarTajo(g, dir)) return; }
     if (j.pulso.impulso && this.mira.en && this.tEmbiste > N.embiste.espera && !this.embiste) { j.pulso.impulso = false; const en = this.mira.en; this.gancho = null; j.impulso = null; j.trepa = null; j.pared = null; this.embiste = { en, t: 0, dir: unidad(resta(en.centro, j.centro)), antes: largoH(j.vel) }; g.ev('embiste', { p: copia(j.pos) }); }
-    if (j.toma('especial') && this.tGancho > N.gancho.espera && this.mira.gancho && !this.embiste) { this.gancho = { p: this.mira.gancho, l: dist(this.mira.gancho, j.centro), t: 0 }; this.saltoPrevio = e.salto; j.pared = null; j.impulso = null; j.trepa = null; if (j.enSuelo) { j.enSuelo = false; j.vel.y = Math.max(j.vel.y, 5.5); } j.recargarAire(); g.ev('gancho', { p: this.gancho.p }); }
+    this.tFilo += dt; if (this.kit[1] === 1 && this.tFilo > N.filoVuela.espera && !this.embiste && j.toma('especial')) { this.tFilo = 0; g.disparar({ pos: mas(j.ojo, dir, 1), vel: por(dir, N.filoVuela.vel), de: 'jugador', dano: N.filoVuela.dano, filo: true }); g.ev('corte', { n: 3 }); }
+    if (this.kit[1] === 0 && j.toma('especial') && this.tGancho > N.gancho.espera && this.mira.gancho && !this.embiste) { this.gancho = { p: this.mira.gancho, l: dist(this.mira.gancho, j.centro), t: 0 }; this.saltoPrevio = e.salto; j.pared = null; j.impulso = null; j.trepa = null; if (j.enSuelo) { j.enSuelo = false; j.vel.y = Math.max(j.vel.y, 5.5); } j.recargarAire(); g.ev('gancho', { p: this.gancho.p }); }
     if (this.embiste) this.embestir(g, dt); else if (this.gancho) this.colgar(g, e, dt); else j.tick(g.mundo, e, dt, g.ev);
     if (j.toma('alt') && this.tDesvio > N.desvio.espera) { this.tDesvio = 0; this.corte = null; g.ev('desvio'); }
     this.katana(g, dir, dt);
@@ -108,22 +114,41 @@ export class Cazador implements Clase {
   }
 }
 
-export interface Cohete { id: number; pos: V3; vel: V3; t: number; guia: Enemigo | null }
+export interface Cohete { id: number; pos: V3; vel: V3; t: number; guia: Enemigo | null; /** Carga que se queda pegada hasta que se la detona. */ pega?: boolean; quieto?: boolean; en?: Enemigo | null; /** Cuánto de más pega. */ k?: number }
 export class Artillera implements Clase {
-  id: ClaseId = 'artillera'; arma = HIERROS.artillera[0]; ocupa = false; cohetes: Cohete[] = [];
+  id: ClaseId = 'artillera'; kit: readonly number[] = [0, 0]; tEspecial = 9; get esperaE(): number { return this.kit[1] ? N.sifon.espera : N.caldera.espera; } get esperaAlt(): number { return [N.escopeta, N.pegote, N.fuelle][this.kit[0]].espera; } arma = HIERROS.artillera[0]; ocupa = false; cohetes: Cohete[] = [];
   tCohete = 9; tEscopeta = 9; combustible = N.planeo.combustible; planea = false; salva: { n: number; t: number } | null = null; private ids = 0;
   tick(g: Partida, e: Entrada, dt: number): void {
-    const j = g.jugador, dir = mirada(j.yaw, j.pitch), P = N.planeo; this.tCohete += dt; this.tEscopeta += dt;
+    const j = g.jugador, dir = mirada(j.yaw, j.pitch), P = N.planeo; this.tCohete += dt; this.tEscopeta += dt; this.tEspecial += dt;
     if (j.enSuelo || j.pared) this.combustible = Math.min(P.combustible * (1 + j.mods.planeo), this.combustible + dt * 4 * (1 + j.mods.planeo));
     const planea = e.salto && !j.enSuelo && !j.pared && j.vel.y < 1.5 && j.tAire > 0.25 && this.combustible > 0; if (planea !== this.planea) g.ev(planea ? 'planeo' : 'planeo-fin'); this.planea = planea; if (planea) this.combustible -= dt;
     j.tick(g.mundo, e, dt, g.ev, planea ? { caida: P.caida, giro: P.giro, empuje: P.empuje * (1 + j.mods.planeo * 0.5) } : null);
     if (e.fuego && this.tCohete > N.cohete.espera / (j.cadencia * this.arma.ritmo)) { this.tCohete = 0; j.pulso.fuego = false; this.lanzar(g, dir, j.mods.guia ? g.objetivo(j.ojo, dir, 60, 0.18 + 0.12 * j.mods.guia) : null); g.ev('cohete'); }
     if (j.pulso.final && g.estilo.carga >= 1) { g.estilo.carga = 0; this.salva = { n: N.cohete.salva, t: 0 }; g.ev('salva'); } j.pulso.final = false;
     if (this.salva) { this.salva.t -= dt; if (this.salva.t <= 0) { this.salva.t = 0.09; const k = this.salva.n--, r = derecha(j.yaw), d = unidad(suma(suma(dir, por(r, (k % 2 ? 0.5 : -0.5) * (0.4 + k * 0.12))), v3(0, 0.45, 0))), cerca = g.rivales.filter((q) => q.estado !== 'nace').sort((a, b) => dist(a.pos, j.pos) - dist(b.pos, j.pos)); this.lanzar(g, d, cerca.length ? cerca[k % cerca.length] : null); g.ev('cohete'); if (this.salva.n <= 0) this.salva = null; } }
-    if (j.pulso.alt && this.tEscopeta > N.escopeta.espera / j.cadencia) { j.pulso.alt = false; this.tEscopeta = 0; this.perdigonada(g, dir); }
+    if (j.pulso.alt && this.tEscopeta > this.esperaAlt / j.cadencia) { j.pulso.alt = false; this.tEscopeta = 0; if (this.kit[0] === 1) this.pegar(g, dir); else if (this.kit[0] === 2) this.soplar(g, dir); else this.perdigonada(g, dir); }
+    if (this.tEspecial > this.esperaE && (this.kit[1] === 1 || this.combustible > 0.3) && j.toma('especial')) { this.tEspecial = 0; if (this.kit[1] === 1) this.chupar(g, dir); else this.hervir(g, dir); }
     this.volar(g, dt);
   }
   private lanzar(g: Partida, d: V3, guia: Enemigo | null): void { const j = g.jugador; this.cohetes.push({ id: ++this.ids, pos: mas(j.ojo, d, 0.5), vel: suma(por(d, N.cohete.velocidad * this.arma.vel), por(j.vel, 0.15)), t: 0, guia }); }
+  /** Lleno: el cohete queda listo y vuelve algo de planeo. Es lo que une una cosa con la otra. */
+  private recarga(g: Partida): void { this.tCohete = 9; this.combustible = Math.min(N.planeo.combustible * (1 + g.jugador.mods.planeo), this.combustible + N.escopeta.combustible); g.ev('recarga'); }
+  /** Cargas que se pegan a lo que tocan, aunque camine. Con alguna pegada, el mismo botón las revienta todas. */
+  private pegar(g: Partida, dir: V3): void {
+    const K = N.pegote, j = g.jugador, l = this.cohetes.filter((c) => c.quieto); if (l.length) { this.cohetes = this.cohetes.filter((c) => !c.quieto); for (const c of l) g.explotar(c.pos, K.radio * j.mods.radio, K.dano * this.arma.dano); return; }
+    if (this.cohetes.filter((c) => c.pega).length >= K.max) return; this.cohetes.push({ id: ++this.ids, pos: mas(j.ojo, dir, 0.5), vel: suma(por(dir, K.velocidad), por(j.vel, 0.4)), t: 0, guia: null, pega: true }); g.ev('patea');
+  }
+  /** Un soplido de fuelle: manda a volar, devuelve lo que venía y apura los cohetes propios. */
+  private soplar(g: Partida, dir: V3): void {
+    const F = N.fuelle, j = g.jugador, o = j.ojo; let dio = 0; for (const en of g.cercanosA(o, F.alcance, 12)) { if (punto(unidad(resta(en.centro, o)), dir) < F.cono || !g.mundo.libre(o, en.centro)) continue; dio++; const r = g.golpear(en, F.dano, 'patada', dir, j.pos); if (r !== 'escudo' && !en.jefe && en.vida > 0) despedir(en, mas(por(dir, F.empuje), v3(0, 1, 0), F.alza)); }
+    for (const b of g.bolas) if (b.de === 'enemigo' && dist(b.pos, o) < F.alcance && punto(unidad(resta(b.pos, o)), dir) > F.cono) { b.de = 'jugador'; b.vel = por(dir, largo(b.vel) * 1.6); b.dano = N.desvio.dano; g.estilo.sumar(g, 'bola', 80); g.ev('desvia', { p: b.pos }); }
+    for (const c of this.cohetes) if (!c.quieto && dist(c.pos, o) < 16 && punto(unidad(resta(c.pos, o)), dir) > 0.4) { c.vel = por(dir, N.cohete.velocidad * F.cohete); c.k = 1.4; }
+    if (!j.enSuelo) { j.vel = mas(j.vel, dir, -F.retro); if (dir.y < -0.5) j.vel.y = Math.max(j.vel.y, 6); } if (dio) this.recarga(g); g.ev('fuelle', { p: mas(o, dir, 2), dir }); g.ev('revienta', { p: mas(o, dir, 3), r: 2.6, tipo: 'choque' });
+  }
+  /** La caldera de la espalda, de un golpe: arriba y hacia donde se mira, y quema lo que quede debajo. */
+  private hervir(g: Partida, dir: V3): void { const C = N.caldera, j = g.jugador; this.combustible = Math.max(0, this.combustible - C.gasta); g.reventar(j.centro, C.radio, C.dano, 'choque'); if (j.riel) j.soltarRiel('cae', v3(), g.ev); j.lanzar(v3(j.vel.x * 0.45 + dir.x * C.avanza, Math.max(C.sube, dir.y * C.avanza), j.vel.z * 0.45 + dir.z * C.avanza)); g.ev('bota', { p: copia(j.pos) }); }
+  /** Junta a los que tenga delante en un solo montón, a la distancia justa para un cohete. */
+  private chupar(g: Partida, dir: V3): void { const S = N.sifon, o = g.jugador.ojo, m = mas(o, dir, S.lejos); for (const en of g.cercanosA(o, S.alcance, 14)) { const u = resta(en.centro, o); if (en.jefe || punto(unidad(u), dir) < Math.cos(S.cono) || !g.mundo.libre(o, en.centro)) continue; const q = resta(m, en.centro), l = largo(q); en.aturdir(); en.vel = mas(por(q, Math.min(S.vel, l * 2.2) / Math.max(l, 0.1)), v3(0, 1, 0), 4.5); en.enSuelo = false; } g.ev('jala', { p: m, de: [], n: 1 }); }
   private perdigonada(g: Partida, dir: V3): void {
     const E = N.escopeta, j = g.jugador, o = j.ojo, r = derecha(j.yaw), u = v3(dir.y * -Math.sin(j.yaw), Math.cos(j.pitch), dir.y * -Math.cos(j.yaw)), heridas = new Map<Enemigo, number>(), trazos: V3[] = [], plomo = E.perdigones + 3 * j.mods.culata;
     for (let i = 0; i < plomo; i++) {
@@ -132,23 +157,24 @@ export class Artillera implements Clase {
       if (en) heridas.set(en, (heridas.get(en) ?? 0) + E.dano * (l < 8 ? 1 : 1 - ((l - 8) / E.alcance) * 0.7)); trazos.push(mas(o, d, l));
     }
     for (const b of g.bolas) if (b.de === 'enemigo' && dist(b.pos, o) < 6 && punto(unidad(resta(b.pos, o)), dir) > 0.9) { b.t = 99; g.estilo.sumar(g, 'bola', 60); }
-    for (const [en, d] of heridas) { const s = g.golpear(en, d, 'escopeta', dir, j.pos); if (s !== 'escudo') en.vel = mas(en.vel, dir, d * 0.12); } if (heridas.size) g.congelar(N.peso.golpe * 0.6);
+    for (const [en, d0] of heridas) { const d = d0 * (en.lanzado > 0 || (!en.enSuelo && !VOLADOR.has(en.k)) ? E.vuela : 1) * (dist(en.centro, o) < 6 ? E.cerca : 1), s = g.golpear(en, d, 'escopeta', dir, j.pos); if (s !== 'escudo') en.vel = mas(en.vel, dir, d * 0.12); } if (heridas.size) { g.congelar(N.peso.golpe * 0.6); this.recarga(g); }
     j.vel = mas(j.vel, dir, -E.retro * (1 + 0.35 * j.mods.culata) * (j.enSuelo ? 0.45 : 1)); if (!j.enSuelo && dir.y < -0.5) j.vel.y = Math.max(j.vel.y, 5); g.ev('escopeta', { trazos });
   }
   private volar(g: Partida, dt: number): void {
     const C = N.cohete, j = g.jugador;
     this.cohetes = this.cohetes.filter((c) => {
-      c.t += dt; if (c.guia && c.guia.vida > 0 && c.t > 0.18) { const u = unidad(resta(c.guia.centro, c.pos)); c.vel = por(unidad(mas(unidad(c.vel), u, dt * 9)), C.velocidad); } else c.vel.y -= this.arma.cae * dt;
-      const s = largo(c.vel), d = por(c.vel, 1 / s), h = g.mundo.rayo(c.pos, d, s * dt + 0.05); let fin = h ? h.p : null; const hasta = h ? h.t : s * dt;
-      for (const q of g.enemigos) if (q.estado !== 'nace') { const a = aSegmento(v3(q.pos.x, lim(c.pos.y, q.pos.y + 0.3, q.pos.y + q.alto - 0.3), q.pos.z), c.pos, mas(c.pos, d, hasta)); if (a.d < q.radio + 0.3) fin = a.q; }
-      if (fin) { g.explotar(mas(fin, d, -0.12), C.radio * this.arma.radio * j.mods.radio, C.dano * this.arma.dano); return false; } c.pos = mas(c.pos, c.vel, dt); return c.t < 4;
+      c.t += dt; if (c.quieto) { if (c.en) { if (c.en.vida <= 0) { c.en = null; } else c.pos = mas(c.en.centro, v3(0, 1, 0), c.en.radio * 0.5); } return c.t < N.pegote.dura; } if (c.pega) c.vel.y -= N.pegote.cae * dt; else if (c.guia && c.guia.vida > 0 && c.t > 0.18) { const u = unidad(resta(c.guia.centro, c.pos)); c.vel = por(unidad(mas(unidad(c.vel), u, dt * 9)), C.velocidad); } else c.vel.y -= this.arma.cae * dt;
+      const s = largo(c.vel), d = por(c.vel, 1 / s), h = g.mundo.rayo(c.pos, d, s * dt + 0.05); let fin = h ? h.p : null, toco: Enemigo | null = null; const hasta = h ? h.t : s * dt;
+      for (const q of g.enemigos) if (q.estado !== 'nace') { const a = aSegmento(v3(q.pos.x, lim(c.pos.y, q.pos.y + 0.3, q.pos.y + q.alto - 0.3), q.pos.z), c.pos, mas(c.pos, d, hasta)); if (a.d < q.radio + 0.3) { fin = a.q; toco = q; } }
+      if (fin && c.pega) { c.quieto = true; c.en = toco; c.pos = mas(fin, d, -0.12); c.t = 0; g.ev('aguja-clava', { p: c.pos, n: v3(0, 1, 0), dir: d }); return true; }
+      if (fin) { g.explotar(mas(fin, d, -0.12), C.radio * this.arma.radio * j.mods.radio, C.dano * this.arma.dano * (c.k ?? 1)); return false; } c.pos = mas(c.pos, c.vel, dt); return c.t < 4;
     });
   }
   para(): boolean { return false; } desvia(): boolean { return false; }
 }
 
 export class Pendulo implements Clase {
-  id: ClaseId = 'pendulo'; arma = HIERROS.pendulo[0];
+  id: ClaseId = 'pendulo'; kit: readonly number[] = [0, 0]; arma = HIERROS.pendulo[0];
   disco: { modo: 'mano' | 'va' | 'vuelve' | 'quieto' | 'caza'; pos: V3; vel: V3; hecho: number; t: number; rebotes: number; dio: Map<number, number>; presas: Enemigo[] } = { modo: 'mano', pos: v3(), vel: v3(), hecho: 0, t: 0, rebotes: 0, dio: new Map(), presas: [] };
   lance: { t: number; antes: number; dir: V3; dio: Set<number> } | null = null; private tLance = 9; cadena = 0; tTiro = 9; tAtrapa = 9;
   get ocupa(): boolean { return !!this.lance; }
@@ -156,7 +182,7 @@ export class Pendulo implements Clase {
     const j = g.jugador, dir = mirada(j.yaw, j.pitch), k = this.disco; this.tLance += dt; this.tTiro += dt; this.tAtrapa += dt; if (j.enSuelo && j.tCoyote === 0 && !this.lance) this.cadena = 0;
     if (j.pulso.final && g.estilo.carga >= 1) { const ps = g.rivales.filter((q) => q.estado !== 'nace' && dist(q.pos, j.pos) < 45).sort((a, b) => dist(a.pos, j.pos) - dist(b.pos, j.pos)).slice(0, 8); if (ps.length) { g.estilo.carga = 0; if (k.modo === 'mano') k.pos = mas(j.ojo, dir, 0.6); k.modo = 'caza'; k.presas = ps; k.t = 0; g.ev('caza'); } } j.pulso.final = false;
     if (j.pulso.fuego && this.tTiro > 0.14) { j.pulso.fuego = false; if (k.modo === 'mano') { k.modo = 'va'; k.pos = mas(j.ojo, dir, 0.6); k.vel = suma(por(dir, N.disco.velocidad * this.arma.vel), por(j.vel, 0.35)); k.hecho = 0; k.rebotes = 0; k.t = 0; k.dio.clear(); this.tTiro = 0; g.ev('disco'); } else if (k.modo !== 'caza') k.modo = 'vuelve'; }
-    if (j.toma('especial') && (k.modo === 'va' || k.modo === 'vuelve')) { k.modo = 'quieto'; k.t = 0; g.ev('clava', { p: copia(k.pos) }); }
+    if (j.toma('especial') && (k.modo === 'va' || k.modo === 'vuelve')) { if (this.kit[1] === 1) { g.reventar(k.pos, N.estallido.radio, N.estallido.dano, 'choque'); k.modo = 'vuelve'; k.dio.clear(); } else { k.modo = 'quieto'; k.t = 0; g.ev('clava', { p: copia(k.pos) }); } }
     if (j.pulso.alt && k.modo !== 'mano' && !this.lance && this.tLance > N.lance.espera) { j.pulso.alt = false; const u = resta(k.pos, j.centro); if (largo(u) > 1.5) { this.lance = { t: 0, antes: largo(j.vel), dir: unidad(u), dio: new Set() }; j.impulso = null; j.pared = null; j.trepa = null; g.ev('lance', { p: copia(j.pos) }); } }
     if (this.lance) this.lanzarse(g, dt); else j.tick(g.mundo, e, dt, g.ev);
     this.girar(g, dt); this.orbitar(g, dt);

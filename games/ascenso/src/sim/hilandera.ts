@@ -4,6 +4,7 @@ import { HIERROS, type Clase, type ClaseId } from './clases.ts';
 import type { Enemigo } from './enemigos.ts';
 import type { Entrada } from './jugador.ts';
 import { N } from './numeros.ts';
+import { despedir } from './patada.ts';
 import type { Partida } from './partida.ts';
 import { aSegmento } from './peligros.ts';
 import { entreSegmentos, tender } from './rieles.ts';
@@ -12,7 +13,7 @@ import { copia, dist, largo, lim, mas, mirada, por, resta, suma, unidad, v3, typ
 export interface Aguja { id: number; pos: V3; vel: V3; t: number; dio: Set<number> }
 interface Jalon { en: Enemigo; meta: V3; n: number; t: number; antes: V3; junto: boolean }
 export class Hilandera implements Clase {
-  id: ClaseId = 'hilandera'; arma = HIERROS.hilandera[0]; get ocupa(): boolean { return false; }
+  id: ClaseId = 'hilandera'; kit: readonly number[] = [0, 0]; arma = HIERROS.hilandera[0]; get ocupa(): boolean { return false; }
   agujas: Aguja[] = []; private ids = 0; tAguja = 9; tHilo = 9; tJala = 9;
   /** Hebras clavadas en cada enemigo y cuánto les queda. */ cosidos = new Map<number, { en: Enemigo; n: number; t: number }>();
   /** Mientras se sostiene el tendido: el primer punto y hace cuánto. */ marca: { p: V3; t: number } | null = null;
@@ -46,8 +47,9 @@ export class Hilandera implements Clase {
   /** Todos los cosidos hacia un mismo nudo. Si hay uno solo, hacia donde mirás: una pared, el agua, el fundido. */
   private jalar(g: Partida, dir: V3): void {
     const H = N.hebra, j = g.jugador, l = [...this.cosidos.values()].filter((c) => dist(c.en.centro, j.centro) < H.alcance); if (!l.length || this.tJala < H.espera) return; this.tJala = 0; const suelto = l.filter((c) => !c.en.jefe);
-    const h = g.mundo.rayo(j.ojo, dir, H.alcance), mira = h ? h.p : mas(j.ojo, dir, H.alcance), nudo = suelto.length > 1 ? por(suelto.reduce((a, c) => suma(a, c.en.centro), v3()), 1 / suelto.length) : mira;
-    for (const c of l) { const u = unidad(resta(nudo, c.en.centro)); this.cosidos.delete(c.en.id); if (c.en.jefe) { g.golpear(c.en, H.jefe * c.n * (1 + 0.3 * j.mods.hebra), 'hebra', unidad(resta(j.centro, c.en.centro))); if (j.mods.nudo) g.reventar(c.en.centro, 3, H.nudo * j.mods.nudo, 'nudo'); continue; } c.en.aturdir(); c.en.vel = por(u, H.vel); this.jalones.push({ en: c.en, meta: nudo, n: c.n, t: 0, antes: copia(c.en.pos), junto: suelto.length > 1 }); }
+    const h = g.mundo.rayo(j.ojo, dir, H.alcance), mira = h ? h.p : mas(j.ojo, dir, H.alcance), junta = suelto.length > 1 && this.kit[1] === 0, nudo = junta ? por(suelto.reduce((a, c) => suma(a, c.en.centro), v3()), 1 / suelto.length) : mira;
+    if (this.kit[1] === 1 && suelto.length) { for (const c of suelto) { this.cosidos.delete(c.en.id); despedir(c.en, mas(por(unidad(resta(mira, c.en.centro)), N.lanzar.vel), v3(0, 1, 0), 3)); } g.ev('jala', { p: mira, de: suelto.map((c) => c.en.centro), n: suelto.length }); return; }
+    for (const c of l) { const u = unidad(resta(nudo, c.en.centro)); this.cosidos.delete(c.en.id); if (c.en.jefe) { g.golpear(c.en, H.jefe * c.n * (1 + 0.3 * j.mods.hebra), 'hebra', unidad(resta(j.centro, c.en.centro))); if (j.mods.nudo) g.reventar(c.en.centro, 3, H.nudo * j.mods.nudo, 'nudo'); continue; } c.en.aturdir(); c.en.vel = por(u, H.vel); this.jalones.push({ en: c.en, meta: nudo, n: c.n, t: 0, antes: copia(c.en.pos), junto: junta }); }
     g.ev('jala', { p: nudo, de: l.map((c) => c.en.centro), n: l.length });
   }
   private tirar(g: Partida, dt: number): void {

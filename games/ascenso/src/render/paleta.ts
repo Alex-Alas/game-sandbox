@@ -10,8 +10,8 @@ export const col = (h: number): Color => new Color(h);
 export const css = (h: number): string => `#${h.toString(16).padStart(6, '0')}`;
 /** Carácter de cada región: tinte de la piedra, ambiente, cielo y niebla. */
 export const AIRE = {
-  fragua: { piedra: 0x6a6280, piso: 0x5f5876, ambiente: 0x685a86, rebote: 0x93603f, cenit: 0xb98348, horizonte: 0x1d1629, niebla: 0x33243f, fuerza: 1.2 },
-  viento: { piedra: 0x5b6890, piso: 0x586284, ambiente: 0x737a94, rebote: 0x57566a, cenit: 0xcbb482, horizonte: 0x2f3754, niebla: 0x414a6b, fuerza: 1 },
-  temple: { piedra: 0x4a6388, piso: 0x546478, ambiente: 0x6f8790, rebote: 0x4a7471, cenit: 0xb7b487, horizonte: 0x14313d, niebla: 0x2f4d56, fuerza: 1.02 },
-  filo: { piedra: 0x514868, piso: 0x4b4365, ambiente: 0x62527f, rebote: 0x704863, cenit: 0xd98d4c, horizonte: 0x33193b, niebla: 0x4b2a44, fuerza: 1.06 },
+  fragua: { piedra: 0xa8664c, piso: 0x7a6488, ambiente: 0x9a94a4, rebote: 0xa87a58, cenit: 0xffa64a, horizonte: 0x4a1f4a, niebla: 0x5a3444, fuerza: 1.2 },
+  viento: { piedra: 0x5a86c8, piso: 0x6a9a96, ambiente: 0x98a2b4, rebote: 0x7c7a8e, cenit: 0x7cc4f0, horizonte: 0x2c4c94, niebla: 0x44648e, fuerza: 1.12 },
+  temple: { piedra: 0x3f9a88, piso: 0x4c8e94, ambiente: 0x8eaaa8, rebote: 0x5a9a8c, cenit: 0xc8e69a, horizonte: 0x0f4a58, niebla: 0x2a7478, fuerza: 1.12 },
+  filo: { piedra: 0x8a4a94, piso: 0x74507e, ambiente: 0x968a9e, rebote: 0x985a80, cenit: 0xff8a5c, horizonte: 0x5a1c62, niebla: 0x5a3258, fuerza: 1.15 },
 } as const;

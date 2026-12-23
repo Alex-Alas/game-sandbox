@@ -23,6 +23,17 @@ const TEMPLE = /* glsl */ `
 uniform sampler2D uPiedra, uMetal; uniform float uT; uniform vec4 uLinea; uniform vec3 uNiebla; uniform vec3 uCenit; uniform vec3 uRango;
 varying vec3 vMundo; varying vec3 vNorm; varying vec4 vCara; varying vec3 vDato;
 ${RUIDO}
+// Los colores de la casa: cada región empapela distinto. De noche es el mismo muro, en añil.
+vec3 papel(float r, float k){ // 0 fondo, 1 dibujo, 2 zócalo, 3 junta, 4 moldura
+  if (r < .5) return k < .5 ? vec3(.40,.105,.065) : k < 1.5 ? vec3(.56,.185,.085) : k < 2.5 ? vec3(.60,.43,.24) : k < 3.5 ? vec3(.20,.04,.07) : vec3(.93,.60,.16);
+  if (r < 1.5) return k < .5 ? vec3(.075,.20,.40) : k < 1.5 ? vec3(.14,.32,.53) : k < 2.5 ? vec3(.50,.25,.10) : k < 3.5 ? vec3(.04,.08,.26) : vec3(.93,.80,.52);
+  if (r < 2.5) return k < .5 ? vec3(.05,.27,.24) : k < 1.5 ? vec3(.13,.42,.34) : k < 2.5 ? vec3(.10,.14,.38) : k < 3.5 ? vec3(.02,.13,.17) : vec3(.90,.86,.66);
+  return k < .5 ? vec3(.24,.065,.25) : k < 1.5 ? vec3(.40,.12,.33) : k < 2.5 ? vec3(.33,.11,.07) : k < 3.5 ? vec3(.11,.02,.15) : vec3(.95,.62,.13); }
+vec3 losa(float r, float k){
+  if (r < .5) return k < .5 ? vec3(.15,.12,.22) : vec3(.42,.30,.21);
+  if (r < 1.5) return k < .5 ? vec3(.10,.21,.26) : vec3(.42,.41,.34);
+  if (r < 2.5) return k < .5 ? vec3(.045,.17,.23) : vec3(.24,.41,.35);
+  return k < .5 ? vec3(.14,.06,.17) : vec3(.44,.28,.16); }
 float hamon(float u){ return (ruido(vec2(u*.18,3.))-.5)*1.5 + (ruido(vec2(u*.85,9.))-.5)*.5 + abs(fract(u*.31)-.5)*.35; }
 vec3 revenido(float h){ // azul, púrpura, bronce, paja: los colores reales del acero al calentarse
   vec3 c = mix(vec3(${rgb(P.azul)}), vec3(${rgb(P.purpura)}), smoothstep(.25,.75,h)); c = mix(c, vec3(${rgb(P.bronce)}), smoothstep(.9,1.6,h)); return mix(c, vec3(${rgb(P.paja)}), smoothstep(1.7,3.3,h)); }
@@ -48,18 +59,29 @@ export function matCastillo(): MeshLambertMaterial {
         vec3 brillo = vec3(0.), relieve = vec3(0.); vec3 mira = cameraPosition - vMundo; float lejos = length(mira), nitido = 1. - smoothstep(60.,150.,lejos), cerca = 1. - smoothstep(4.,20.,lejos), noche = 1. - uDia;
         float reg = floor((vDato.z+.01)*.1), mat = vDato.z - reg*10., esPiso = step(.7, vNorm.y), esMuro = step(abs(vNorm.y), .7);
         float u = abs(vNorm.x) > abs(vNorm.z) ? vMundo.z : vMundo.x; vec3 eU = abs(vNorm.x) > abs(vNorm.z) ? vec3(0.,0.,1.) : vec3(1.,0.,0.), eV = vec3(0.,1.,0.);
-        vec3 aN = abs(vNorm); vec2 sT = aN.y > .7 ? vMundo.xz : vec2(u, vMundo.y); vec3 tU = aN.y > .7 ? vec3(1.,0.,0.) : eU, tV = aN.y > .7 ? vec3(0.,0.,1.) : eV; float esMet = step(2.5,mat);
+        vec3 aN = abs(vNorm); vec2 sT = aN.y > .7 ? vMundo.xz : vec2(u, vMundo.y); vec3 tU = aN.y > .7 ? vec3(1.,0.,0.) : eU, tV = aN.y > .7 ? vec3(0.,0.,1.) : eV; float esMet = step(2.5,mat), esMetB = esMet;
         vec4 tG, tF; vec2 dX = dFdx(sT), dY = dFdy(sT); if (uRetro > .5) sT = (floor(sT*24.)+.5)/24.; /* grano a cuadros, de cuatro centímetros */ if (esMet > .5) { tG = textureGrad(uMetal, sT*.42, dX*.42, dY*.42); tF = textureGrad(uMetal, sT.yx*1.3, dX.yx*1.3, dY.yx*1.3); } else { tG = textureGrad(uPiedra, sT*.155 + reg*.37, dX*.155, dY*.155); tF = textureGrad(uPiedra, sT.yx*.61 + .3, dX.yx*.61, dY.yx*.61); } // el grano grande y el de cerca
         vec3 base = diffuseColor.rgb; float e = vCara.z > .01 ? min(min(vCara.x, vCara.z-vCara.x), min(vCara.y, vCara.w-vCara.y)) : 9.;
         if (mat < 3.5 && esMuro > .5) {
           float yl = mix(vDato.x, vDato.y, uLinea.x), z0 = vMundo.y - yl; if (z0 > -5. && z0 < 6.2*uLinea.w+2.) yl += hamon(u + vMundo.x*.13); float d = vMundo.y - yl, h = d / uLinea.w; // la ondulación solo se calcula donde se llega a ver
-          vec3 flor = reg < .5 ? vec3(.62,.36,.2) : reg < 1.5 ? vec3(.62,.56,.42) : reg < 2.5 ? vec3(.36,.47,.5) : vec3(.6,.31,.21);
-          vec3 alto = mix(revenido(max(h,0.)), flor, smoothstep(2.6,6.2,h)) * mix(1.,.6,smoothstep(.5,1.,(vMundo.y-vDato.x)/max(1.,vDato.y-vDato.x)));
-          base = mix(base, alto * mix(1., .72, step(1.5,mat)), smoothstep(-.12,.12,d));
+          // papel tapiz, ladrillo o azulejo, dibujado a cuadros gruesos; de lejos se funde en su color medio para que no titile
+          vec2 tx = (floor(vec2(u,vMundo.y)*16.)+.5)/16.; float ve = 1. - smoothstep(.35,1.1,max(fwidth(u),fwidth(vMundo.y))*16.), dib = .35, som = 1.; vec2 S0 = reg < .5 ? vec2(1.5,.625) : reg < 1.5 ? vec2(1.5,2.) : reg < 2.5 ? vec2(1.,1.) : vec2(2.,2.5);
+          float fi0 = floor(tx.y/S0.y), ux = tx.x + (reg < .5 ? mod(fi0,2.)*.75 : 0.); vec2 ce = vec2(floor(ux/S0.x),fi0), q0 = vec2(ux,tx.y)-ce*S0, bo = min(q0,S0-q0), ct = q0-S0*.5; float az = h21(ce+reg*7.), jn = 0.;
+          if (reg < .5) { jn = step(min(bo.x,bo.y),.05); dib = floor(az*3.)/2.; som = 1.+.3*step(S0.y-q0.y,.125)-.3*step(q0.y,.125); }
+          else if (reg < 1.5) { dib = step(.75,q0.x)*.8; float ro = abs(ct.x)+abs(ct.y)*.6; dib = mix(dib,1.7,step(ro,.24)*step(.08,ro)); }
+          else if (reg < 2.5) { jn = step(min(bo.x,bo.y),.05); dib = step(.5,az)*.7+az*.3; som = 1.+.35*step(.7,q0.x)*step(.7,q0.y)*step(q0.x+q0.y,1.75); }
+          else { vec2 k0 = abs(ct)/S0; float ro = k0.x+k0.y; dib = step(ro,.5)*.55; dib = mix(dib,1.75,step(ro,.15)); dib = mix(dib,1.4,step(abs(ro-.5),.035)); }
+          vec3 pa = papel(reg,0.), pb = papel(reg,1.), pm = papel(reg,4.), dia = mix(mix(pa,pb,.4), mix(mix(mix(pa,pb,min(dib,1.)),pm,max(0.,dib-1.)),papel(reg,3.),jn)*som, ve);
+          float ym = floor(vCara.y*16.)/16., alta = step(4.5,vCara.w)*step(mat,.5)*step(.01,vCara.z), zo = alta*step(ym,1.75); // zócalo y molduras: solo en los muros altos
+          float ta = mod(tx.x,1.25), tab = step(ta,.07), pan = step(.2,ta)*step(ta,1.1)*step(.35,ym)*step(ym,1.4), luzP = step(1.3,ym)*step(ym,1.4)-step(.35,ym)*step(ym,.45);
+          vec3 zc = papel(reg,2.)*(1.-.5*tab*ve)*(1.+.22*pan+.35*luzP*step(.2,ta)*step(ta,1.1)); dia = mix(dia,zc,zo); float mo = alta*(step(1.75,ym)*step(ym,1.99)+step(vCara.w-.56,ym)*step(ym,vCara.w-.2)); dia = mix(dia,pm*(ym < 2.2 ? (ym < 1.82 ? .6 : 1.) : (ym < vCara.w-.44 ? .6 : 1.)),min(1.,mo));
+          if (mat > .5) dia = mat < 1.5 ? papel(reg,2.)*(.9+.2*az) : mix(papel(reg,4.)*vec3(.62,.60,.62), papel(reg,2.), .3)*(.5+1.6*dot(base,vec3(.333)));
+          dia *= .86+.28*ruido(vec2(u,vMundo.y)*.21); vec3 osc = dot(dia,vec3(.3,.55,.15))*vec3(.50,.46,1.05)*.72+dia*vec3(.26,.24,.42);
+          base = mix(osc, dia, smoothstep(-.12,.12,d)); base = mix(base, revenido(max(h,0.)), (1.-smoothstep(.3,1.5,h))*step(0.,d)*.75);
           float hilo = 1. - smoothstep(0., max(.075, fwidth(d)*1.3), abs(d)), onda = length(vMundo.xz-uPaso.xy), pasa = pow(.5+.5*sin(onda*.42 - uPaso.z), 10.)*uEstilo*smoothstep(90.,20.,onda);
           brillo += vec3(${rgb(P.hilo)}) * hilo * (1.35 + pasa*2.2); brillo += vec3(${rgb(P.bronce)}) * exp(-abs(d)*(2.6-1.2*pasa)) * (pasa*.55 + noche*.16);
           float yb = mix(vDato.x, vDato.y, uLinea.y), moja = step(yl, vMundo.y) * step(vMundo.y, yb + .6) * uLinea.z; base *= 1. - .35*moja; brillo += vec3(${rgb(P.hilo)})*moja*.22;
-          if (nitido > 0. && mat < 2.5) { // sillares: cada región corta y traba la piedra a su manera
+          if (nitido > 0. && mat > 1.5 && mat < 2.5) { // sillares: cada región corta y traba la piedra a su manera
             vec2 S = reg < .5 ? vec2(5.4,3.2) : reg < 1.5 ? vec2(2.3,4.8) : reg < 2.5 ? vec2(4.6,1.7) : vec2(6.6,2.6);
             float fila = floor(vMundo.y/S.y), us = u + h21(vec2(fila,7.+reg))*S.x*.8, col = floor(us/S.x); vec2 q = vec2(us-col*S.x, vMundo.y-fila*S.y); float pieza = h21(vec2(col,fila));
             if (reg > 2.5 && pieza > .45) { float cor = (q.x + (q.y-S.y*.5)*.55) - S.x*.5; q.x = cor < 0. ? S.x*.5 + cor + 1e-3 : cor; S.x = q.x > S.x*.5 ? S.x : S.x*.5; } // en EL FILO, sillares partidos al sesgo
@@ -81,7 +103,7 @@ export function matCastillo(): MeshLambertMaterial {
         } else if (mat < 3.5 && esPiso > .5) {
           vec2 s = vMundo.xz; float L = reg < .5 ? 2.6 : reg < 1.5 ? 3.4 : reg < 2.5 ? 2. : 4.2; vec2 cel = floor(s/L), q = s - cel*L; float pieza = h21(cel+reg);
           if (reg > .5 && reg < 1.5 || pieza > .72) { q.x = mod(q.x, L*.5); } vec2 S = vec2(reg > .5 && reg < 1.5 || pieza > .72 ? L*.5 : L, L), b = min(q, S-q), lado = sign(S*.5-q); float junta = min(b.x,b.y);
-          base *= mix(1., .7 + .5*pieza, nitido); base *= .72 + .5*ruido(vMundo.xz*.17); base *= 1. - .5*(1.-smoothstep(.02,.02+max(.03,fwidth(junta)),junta))*nitido; // manchado del paso, a otra escala que la losa
+          { vec2 c0 = floor((floor(s*16.)+.5)/16./(reg > 1.5 && reg < 2.5 ? 1. : 1.5)); float aj = mod(c0.x+c0.y,2.), vp = 1.-smoothstep(.5,1.4,max(fwidth(s.x),fwidth(s.y))*8.); vec3 cl = mix(losa(reg,0.),losa(reg,1.),mix(.42,aj,vp)); cl *= .9+.2*h21(c0+3.); base = mat > 1.5 ? mix(base*1.4, cl, .6) : cl; } base *= .8 + .4*ruido(vMundo.xz*.17); base *= 1. - .5*(1.-smoothstep(.02,.02+max(.03,fwidth(junta)),junta))*nitido; // manchado del paso, a otra escala que la losa
           brillo += mix(uNiebla,uCenit,.6)*pow(1.-clamp(mira.y/max(lejos,.01),0.,1.),4.)*(.1+.2*pieza)*(.25+.75*uDia)*nitido;
           vec2 ch = lado*(1.-smoothstep(0.,.12,b)); relieve -= vec3(ch.x,0.,ch.y)*.6*nitido;
           if (cerca > 0.) { float m2 = junta; base *= 1. - cerca*.32*(1.-smoothstep(.014,.034,abs(m2-.24))); float cin = fract((q.x+q.y*(pieza > .5 ? 1. : -1.))*2.2); base *= 1. - cerca*.13*step(.3,m2)*step(pieza,.5)*smoothstep(.6,.7,cin); }
@@ -89,10 +111,10 @@ export function matCastillo(): MeshLambertMaterial {
         }
         if (mat < 1.5 && vNorm.y < -.7) { // techo: casetones hundidos entre vigas
           float L = reg < .5 ? 3.6 : reg < 1.5 ? 2.8 : reg < 2.5 ? 3.2 : 4.4; vec2 g = vMundo.xz; if (reg > 2.5) g = vec2(g.x+g.y, g.x-g.y)*.7071; vec2 q = mod(g, L), b = min(q, L-q), la = sign(L*.5-q); float j = min(b.x,b.y), v1 = smoothstep(.42,.5,j)-smoothstep(.62,.7,j), v2 = smoothstep(.78,.84,j)-smoothstep(.94,1.,j); vec2 ch = b.x < b.y ? vec2(la.x,0.) : vec2(0.,la.y);
-          relieve += vec3(ch.x,0.,ch.y)*(v1*1.1 - v2*.7)*nitido; base *= mix(1., mix(1.18,.62,smoothstep(.42,.9,j)), nitido); float fl = length(q-L*.5); base = mix(base, base*1.7, nitido*(1.-smoothstep(.03,.07,abs(fl-L*.13))));
+          relieve += vec3(ch.x,0.,ch.y)*(v1*1.1 - v2*.7)*nitido; base = mix(papel(reg,2.), papel(reg,0.), step(.7,j))*1.1; base *= mix(1., mix(1.25,.7,smoothstep(.42,.9,j)), nitido); float fl = length(q-L*.5); base = mix(base, base*1.7, nitido*(1.-smoothstep(.03,.07,abs(fl-L*.13))));
         }
         if (mat < 3.5 || (mat > 7.5 && mat < 8.5)) { // piedra picada o metal martillado, a dos escalas
-          float k = mix(.95, .8, esMet)*nitido; relieve += (tU*(tG.x-.5) + tV*(tG.y-.5))*2.1*k + (tU*(tF.y-.5) + tV*(tF.x-.5))*1.5*cerca; base *= mix(1., (.5+1.*tG.b), k)*mix(1., .66+.68*tF.b, cerca); base = mix(base, base*mix(.62,1.55,esMet), tG.a*.55*nitido);
+          float k = mix(.95, .8, esMet)*nitido; relieve *= 1.; relieve += (tU*(tG.x-.5) + tV*(tG.y-.5))*(esMet > .5 ? 2.1 : 1.)*k + (tU*(tF.y-.5) + tV*(tF.x-.5))*1.5*cerca; float gr = esMet > .5 ? 1. : .42; base *= mix(1., (.5+1.*tG.b), k*gr)*mix(1., .66+.68*tF.b, cerca*gr); if (mat > 1.5) { float lm = dot(base,vec3(.3,.55,.15)); base = max(mix(vec3(lm),base,1.35),0.)*1.2; } base = mix(base, base*mix(.62,1.55,esMet), tG.a*.55*nitido);
         }
         if (vCara.z > .01) { // canto pulido de cada arista; de noche es lo que dice por dónde se pisa
           float an = clamp(min(vCara.z,vCara.w)*.08,.03,.14), f = (1. - smoothstep(an*.5, an*.5+max(.02,fwidth(e)*1.2), e))*(1.-smoothstep(50.,200.,lejos)); f *= .3+.7*smoothstep(.34,.62,tG.b*.6+tF.b*.4); f *= smoothstep(.34,.1,fwidth(e)/min(vCara.z,vCara.w))*mix(.4,1.,smoothstep(.2,.9,min(vCara.z,vCara.w))); vec3 cc = mix(vec3(${rgb(P.canto)}), vec3(${rgb(P.hilo)}), esPiso*.5);
@@ -114,7 +136,7 @@ export function matCastillo(): MeshLambertMaterial {
         diffuseColor.rgb = base;`)
       .replace('#include <normal_fragment_maps>', /* glsl */ `#include <normal_fragment_maps>
         vec3 nR = normalize(vNorm + relieve*(gl_FrontFacing ? 1. : -1.)); normal = normalize((viewMatrix*vec4(nR,0.)).xyz);
-        brillo += diffuseColor.rgb*pow(max(dot(nR,normalize(mira)),0.),14.)*cerca*(.2+.12*noche);
+        brillo += diffuseColor.rgb*pow(max(dot(nR,normalize(mira)),0.),14.)*cerca*esMetB*(.2+.12*noche);
         if ((mat > 7.5 && mat < 8.5) || (mat > 1.5 && mat < 3.5)) { vec3 oj = -normalize(mira), rf = reflect(oj, nR); float fr = pow(1.-max(dot(-oj,nR),0.),4.), mt = step(7.5,mat); brillo += (mix(uNiebla*.6, mix(uNiebla,uCenit,.6)*(.35+.65*uDia), smoothstep(-.4,.7,rf.y))*(.05*mt+.34*fr) + uSolColor*pow(max(dot(rf,uSol),0.),22.)*(.1+.4*mt)*uDia)*(.3+tG.b)*(1.-smoothstep(60.,160.,lejos)); }`)
       .replace('#include <opaque_fragment>', /* glsl */ `
         outgoingLight += brillo; float nk = smoothstep(uRango.x, uRango.y, lejos)*uRango.z; nk = max(nk, smoothstep(-30.,-95., vMundo.y - cameraPosition.y)*.55*smoothstep(20.,90.,lejos));
@@ -159,7 +181,7 @@ export function matEnemigo(alto: number): ShaderMaterial {
       vec3 gl = al.x > al.y && al.x > al.z ? vec3(0.,g.y,g.x) : al.y > al.z ? vec3(g.x,0.,g.y) : vec3(g,0.); vec3 n = normalize(normalize(vNorm)*(gl_FrontFacing ? 1. : -1.) + mat3(modelMatrix)*gl*(1.5-.95*step(.5,vDato.y)));
       float nl = dot(n,uSol), luz = max(nl,0.), hemi = .5+.5*n.y, nv = max(dot(n,v),0.); vec3 re = reflect(-v,n), cielo = mix(uNiebla*.55, mix(uNiebla,uCenit,.6)*(.35+.65*uDia), smoothstep(-.35,.65,re.y));
       float bo = vCara.z > .001 ? min(min(vCara.x,vCara.z-vCara.x),min(vCara.y,vCara.w-vCara.y)) : 1., esc = uAlto > 3.5 ? 2.6 : 1.; float esm = step(.5,vDato.y), gasta = esm*smoothstep(.52,.7,mt.a*.75+.5*smoothstep(.035*esc,.0,bo)*(.4+mt.b)); // la pintura se come primero en los cantos
-      vec3 pinta = mix(vCol*mix(1.,.62,esm), vec3(.2,.215,.25), gasta*.85); if (vDato.x > 1.5) { float q = clamp(bo/(.075*esc)+(mt.b-.5)*1.1,0.,1.); pinta = mix(vec3(${rgb(P.paja)}), vec3(${rgb(P.bronce)}), smoothstep(.0,.22,q)); pinta = mix(pinta, vec3(${rgb(P.purpura)}), smoothstep(.2,.45,q)); pinta = mix(pinta, vec3(${rgb(P.azul)}), smoothstep(.45,.75,q)); pinta = mix(pinta, vec3(.42,.46,.54), smoothstep(.75,1.,q))*.85; } // acero revenido: del filo de paja al azul
+      vec3 vivo = max(mix(vec3(dot(vCol,vec3(.3,.55,.15))),vCol,1.4),0.)*1.3, pinta = mix(vivo*mix(1.,.8,esm), vec3(.2,.215,.25), gasta*.85); if (vDato.x > 1.5) { float q = clamp(bo/(.075*esc)+(mt.b-.5)*1.1,0.,1.); pinta = mix(vec3(${rgb(P.paja)}), vec3(${rgb(P.bronce)}), smoothstep(.0,.22,q)); pinta = mix(pinta, vec3(${rgb(P.purpura)}), smoothstep(.2,.45,q)); pinta = mix(pinta, vec3(${rgb(P.azul)}), smoothstep(.45,.75,q)); pinta = mix(pinta, vec3(.42,.46,.54), smoothstep(.75,1.,q))*.85; } // acero revenido: del filo de paja al azul
       vec3 c = pinta*mix(.6+.7*mt.b, .82+.28*mt.b, esm)*(mix(uSolColor,vec3(1.),.5)*luz*1.9*(.3+.7*uDia) + mix(uNiebla,uCenit,hemi)*(.55+.9*hemi)); c = mix(c, c*1.5+.02, mt.a*.4*(1.-esm)); c += cielo*(.05+.55*pow(1.-nv,4.))*(.5+mt.b*.7); c += uSolColor*pow(max(dot(re,uSol),0.),26.)*(.25+.75*mt.b)*.75*uDia;
       float e = vCara.z > .001 ? min(min(vCara.x,vCara.z-vCara.x),min(vCara.y,vCara.w-vCara.y)) : 1., w = max(uAlto > 3.5 ? .04 : .016, fwidth(e)*1.2), f = (1.-smoothstep(w*.4,w*(.7+.9*mt.b),e))*(.45+.55*smoothstep(.3,.6,mt.b)); float rim = pow(clamp(1.-dot(v,normalize(vNorm)),0.,1.),3.);
       c += mix(uCanto, vec3(${rgb(P.peligro)})*1.5, max(uTemple,0.)*.75)*(f*(.22+.5*(1.-uDia))*(1.-.6*esm) + rim*(.12+.4*(1.-uDia))); c += vec3(${rgb(P.peligro)})*max(uTemple,0.)*(.42+.14*sin(uT*3.+vAlto*4.))*smoothstep(1.05,.05,vAlto/uAlto);

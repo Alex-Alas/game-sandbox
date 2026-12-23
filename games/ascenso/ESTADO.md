@@ -157,3 +157,11 @@ Pruebas: `node --test "games/ascenso/tests/*.test.mjs"`.
 ## Multijugador (preparación)
 
 `Partida` supone un solo `jugador` (también `clase`, `estilo`, `mejoras` y `reloj`). Primer paso: separar un `Participante` con esas cuatro cosas y que los enemigos elijan blanco. La simulación ya es determinista y de paso fijo, así que alcanza con mandar entradas. El sitio es estático: hace falta WebRTC y algo que presente a los jugadores.
+
+## La casa pintada
+
+- Color por región en `materiales.ts`: `papel(reg, k)` (fondo, dibujo, zócalo, junta, moldura) y `losa(reg, k)`. Se dibuja a 16 cuadros por metro y se funde en su color medio con la distancia (`ve`), para que no titile. Sobre la línea el muro es de día; debajo, el mismo muro en añil.
+- Jefes: `llamarJefe` anula `entrando` (si no, nace colgado hasta 16 m arriba y con retraso, y la escena, que detiene la simulación, filma el piso vacío). Siempre hay presentación; al repetir jefe va 1,7 veces más rápida. El nombre sale 0,26 s después de `PLANTA`; ruge en `RUGE`.
+- `cuida` en `main.ts`: un oyente que falla se anota una vez y no corta el cuadro. Un error en una lección congelaba a la Veladora.
+- Avisos de llegada: `Enemigo.saluda` (se dejan ver antes de moverse), `matSilueta` (se pinta solo donde algo los tapa) y `Hud.acechar` (retratos en el borde). En PRESAGIO duran más.
+- `KIT` en `clases.ts`: habilidades intercambiables (secundaria y especial), guardadas en `progreso.kits`. Las nuevas usan retratos prestados (ver `iconos.ts`).
