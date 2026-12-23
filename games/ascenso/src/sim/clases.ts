@@ -102,7 +102,7 @@ export class Cazador implements Clase {
   private tajar(g: Partida): void {
     const T = N.tajo, j = g.jugador, q = this.tajo!; q.t += g.dtReal;
     if (q.fase === 'marca') { if (q.t >= T.marca) { q.fase = 'corta'; q.t = T.paso; } return; }
-    if (q.t < T.paso) return; q.t = 0; const en = q.ens[q.i++];
+    if (q.t < Math.max(T.minimo, T.paso - T.apura * q.i)) return; q.t = 0; const en = q.ens[q.i++];
     if (en) { if (en.jefe) { g.golpear(en, T.dano * 1.6, 'tajo', v3(0, -1, 0)); g.ev('tajo-paso', { p: en.centro, i: q.i }); return; } if (en.vida <= 0) return; const u = unidadH(resta(en.pos, j.pos)); for (const k of [-1.7, 1.7, 0]) { const p = v3(en.pos.x + u.x * k, en.pos.y + 0.2, en.pos.z + u.z * k); if (cabe(g.mundo, p, j.radio, j.alto)) { j.pos = p; break; } } g.golpear(en, T.dano, 'tajo', unidad(v3(Math.sin(q.i * 2.4), -0.5, Math.cos(q.i * 2.4)))); g.ev('tajo-paso', { p: copia(en.pos), i: q.i }); return; }
     this.tajo = null; g.escala = 1; j.gracia = 0.5; j.vel = mas(por(j.vel, 0.2), v3(0, 1, 0), 6); j.enSuelo = false; j.recargarAire(); g.congelar(T.final); g.ev('tajo-fin');
   }

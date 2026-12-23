@@ -10,7 +10,7 @@ import { Azar } from '../sim/azar.ts';
 import type { Sello } from '../sim/sellos.ts';
 import { decorar } from './decorado.ts';
 import { ritos } from './vigilia.ts';
-import { DE_REGION, U, matAgua, matCastillo, matFundido, matJoya, matLuz, matRiel, matVapor, matViento } from './materiales.ts';
+import { DE_REGION, U, matAgua, matBruma, matCastillo, matFundido, matJoya, matLuz, matRiel, matVapor, matViento } from './materiales.ts';
 import { AIRE, P } from './paleta.ts';
 import { cincho, en, eslabones, mt, remaches } from './forja.ts';
 import { Talla } from './talla.ts';
@@ -100,6 +100,7 @@ export class Castillo3D {
   }
   private peligros(i: number): void {
     const gr = this.grupo(i); for (const p of this.g.lev.porTramo[i]) {
+      if (p.t === 'vacio') { const b = p.caja; for (const [dy, a, f] of [[0.35, 1, 0], [1.15, 0.8, 3.7]]) { const m = new Mesh(new PlaneGeometry(b.max.x - b.min.x, b.max.z - b.min.z).rotateX(-Math.PI / 2), matBruma()), u = (m.material as any).uniforms; u.uAlfa.value = a; u.uFase.value = f; m.position.set((b.min.x + b.max.x) / 2, b.max.y + dy, (b.min.z + b.max.z) / 2); m.renderOrder = f ? 2 : 1; gr.add(m); } }
       if (p.t === 'fundido') { const b = p.caja, g = new PlaneGeometry(b.max.x - b.min.x, b.max.z - b.min.z); g.rotateX(-Math.PI / 2); const m = new Mesh(g, this.fundido); m.position.set((b.min.x + b.max.x) / 2, b.max.y - 0.02, (b.min.z + b.max.z) / 2); gr.add(m); this.focos.push({ p: v3(m.position.x, b.max.y + 3.5, m.position.z), h: P.peligro, k: Math.min(900, 120 + (b.max.x - b.min.x) * (b.max.z - b.min.z) * 1.4), tramo: i }); }
       else if (p.t === 'agua') this.agua(p, gr);
       else if (p.t === 'vapor') {
@@ -115,7 +116,8 @@ export class Castillo3D {
       } else if (p.t === 'viento') { const o = this.corriente(p); gr.add(o); if (p.acto) { o.visible = !p.quieto; this.moviles.push({ p, o, tramo: p.tramo, cae: 0 }); } }
       else if (p.t === 'prensa') {
         const o = new Group(), t = new Talla(); t.extra = [0, 1, 8]; t.bisel = 0.16; t.tinte(0x3a3c52).recta(0, 0, 0, p.h.x * 2, p.h.y * 2, p.h.z * 2).tinte(0x191a26).recta(0, p.h.y + 0.25, 0, p.h.x * 1.5, 0.5, p.h.z * 1.5).recta(0, p.h.y + 8, 0, Math.min(1.4, p.h.x * 0.5), 16, Math.min(1.4, p.h.z * 0.5)); t.tinte(P.paja, 0.55); for (const y of [-0.55, 0.55]) t.recta(0, y * p.h.y, 0, p.h.x * 2 + 0.14, 0.2, p.h.z * 2 + 0.14); t.tinte(0x7a8099); for (const s of [-1, 1]) for (let k = 0; k < 5; k++) { const f = (k - 2) / 2.4; t.remache(v3(f * p.h.x, 0, s * p.h.z), v3(0, 0, s), 0.13).remache(v3(s * p.h.x, 0, f * p.h.z), v3(s), 0.13); } for (let k = 0; k < 9; k++) t.recta(0, p.h.y + 1.2 + k * 1.6, 0, Math.min(1.7, p.h.x * 0.64), 0.3, Math.min(1.7, p.h.z * 0.64));
-        const m = new Mesh(t.geometria(), this.mat); m.castShadow = m.receiveShadow = true; const d = new Talla().recta(0, -p.h.y + 0.12, 0, p.h.x * 2 + 0.08, 0.24, p.h.z * 2 + 0.08); o.add(m, new Mesh(d.geometria(), this.luz(P.bronce, 0.95))); o.position.set(p.c.x, p.c.y + p.y, p.c.z); gr.add(o);
+        const m = new Mesh(t.geometria(), this.mat); m.castShadow = m.receiveShadow = true; const d = new Talla().recta(0, -p.h.y + 0.03, 0, p.h.x * 2 + 0.24, 0.2, p.h.z * 2 + 0.24); // asoma por abajo y por los lados: ninguna cara queda pegada a otra
+         o.add(m, new Mesh(d.geometria(), this.luz(P.bronce, 0.95))); o.position.set(p.c.x, p.c.y + p.y, p.c.z); gr.add(o);
         const mk = new Talla(), y = p.c.y - p.h.y + 0.03; for (const s of [-1, 1]) { mk.recta(p.c.x + s * (p.h.x - 0.1), y, p.c.z, 0.16, 0.06, p.h.z * 2); mk.recta(p.c.x, y, p.c.z + s * (p.h.z - 0.1), p.h.x * 2, 0.06, 0.16); mk.barra(v3(p.c.x - p.h.x * 0.6, y, p.c.z + s * p.h.z * 0.6), v3(p.c.x + p.h.x * 0.6, y, p.c.z - s * p.h.z * 0.6), 0.14, 0.05); }
         const marca = new Mesh(mk.geometria(), matLuz(P.peligro, 1.2)); gr.add(marca); this.moviles.push({ p, o, marca, tramo: p.tramo, cae: 0 });
       } else if (p.t === 'cuchilla') {

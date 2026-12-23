@@ -1,4 +1,6 @@
-// Glifos en rejilla de 64, dibujados como trazo y tallados después a cincel (ver `tallar`). Se usan en el HUD, las clases, las mejoras, las lecciones y los resultados.
+// Los menús y las habilidades usan retratos de piezas modeladas (ver arte/iconos.py); las mejoras, glifos en rejilla de 64, dibujados como trazo y tallados después a cincel (ver `tallar`). Se usan en el HUD, las clases, las mejoras, las lecciones y los resultados.
+import { ATLAS, COLUMNAS, FILAS } from './atlas.ts';
+const hoja = new URL('./iconos.webp', import.meta.url).href;
 const G: Record<string, string> = {
   katana: 'M8 58 L14 52 M14 44 L24 54 M20 46 Q40 32 46 6 Q60 26 28 50 M10 40 Q0 58 18 62', desvio: 'M32 8 L52 18 V34 Q50 50 32 58 Q14 50 12 34 V18 Z M20 44 L46 20', gancho: 'M8 56 L34 30 M34 30 Q30 12 46 10 Q58 12 54 26 Q50 34 42 30', dash: 'M6 32 H38 M28 18 L46 32 L28 46 M46 14 L58 32 L46 50',
   tajo: 'M8 50 L56 14 M12 30 L44 8 M22 56 L56 34', cohete: 'M10 54 L22 42 M20 34 L30 44 L50 24 Q56 12 54 10 Q52 8 40 14 Z', escopeta: 'M8 44 L20 32 M20 32 L34 24 M20 36 L40 28 M24 44 L42 38 M44 18 L56 12 M46 30 L58 28 M46 42 L56 48', planeo: 'M6 26 Q32 4 58 26 Q46 24 32 30 Q18 24 6 26 M32 30 V54 M24 46 L32 54 L40 46', salva: 'M12 56 L12 30 M12 24 L6 32 M12 24 L18 32 M32 50 V20 M32 12 L25 22 M32 12 L39 22 M52 56 V30 M52 24 L46 32 M52 24 L58 32',
@@ -66,5 +68,6 @@ function tallar(d: string): string {
   return `<path class="so" d="${sombra}"/><path d="${luz}"/>`;
 }
 const hechos = new Map<string, string>();
-export const icono = (n: string, cls = ''): string => { const k = n in G ? n : 'muerte'; let t = hechos.get(k); if (!t) hechos.set(k, (t = tallar(G[k]))); return `<svg class="g ${cls}" viewBox="0 0 64 64" aria-hidden="true">${t}</svg>`; };
-export const hayIcono = (n: string): boolean => n in G;
+const LUGAR = new Map(ATLAS.map((n, i) => [n, i]));
+export const icono = (n: string, cls = ''): string => { const q = LUGAR.get(n); if (q !== undefined) { const x = q % COLUMNAS, y = Math.floor(q / COLUMNAS); return `<svg class="g pz ${cls}" viewBox="0 0 64 64" aria-hidden="true"><svg x="-5" y="-5" width="74" height="74" viewBox="${x * 128} ${y * 128} 128 128"><image href="${hoja}" width="${COLUMNAS * 128}" height="${FILAS * 128}"/></svg></svg>`; } const k = n in G ? n : 'muerte'; let t = hechos.get(k); if (!t) hechos.set(k, (t = tallar(G[k]))); return `<svg class="g ${cls}" viewBox="0 0 64 64" aria-hidden="true">${t}</svg>`; };
+export const hayIcono = (n: string): boolean => n in G || LUGAR.has(n);

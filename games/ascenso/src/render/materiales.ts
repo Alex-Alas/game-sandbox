@@ -126,6 +126,14 @@ export function matCastillo(): MeshLambertMaterial {
 
 const VERT = /* glsl */ `varying vec3 vMundo; varying vec3 vNorm; varying vec2 vUv; void main(){ vUv = uv; vec4 w = modelMatrix*vec4(position,1.); vMundo = w.xyz; vNorm = normalize(mat3(modelMatrix)*normal+1e-5); gl_Position = projectionMatrix*viewMatrix*w; }`;
 /** Acero fundido: costra oscura que se abre sobre metal vivo. */
+/** La noche enterrada: donde no hay piso, niebla que se arremolina, y ojos que se abren a mirar quién viene. Tocarla es caer. */
+export const matBruma = (): ShaderMaterial => new ShaderMaterial({ transparent: true, depthWrite: false, side: DoubleSide, uniforms: { uT: U.uT, uNiebla: U.uNiebla, uRango: U.uRango, uAlfa: { value: 1 }, uFase: { value: 0 } }, vertexShader: VERT, fragmentShader: /* glsl */ `
+  uniform float uT,uAlfa,uFase; uniform vec3 uNiebla,uRango; varying vec3 vMundo; varying vec2 vUv; float hb(vec2 p){ return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5); }
+  float nb(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(hb(i),hb(i+vec2(1.,0.)),f.x),mix(hb(i+vec2(0.,1.)),hb(i+vec2(1.,1.)),f.x),f.y); }
+  void main(){ vec2 p = vMundo.xz*.17 + uFase; vec2 w = vec2(nb(p+uT*.09),nb(p.yx+4.-uT*.11)); float f = nb(p*1.6+w*2.6-uT*.06)*.62 + nb(p*4.3-w*3.2+uT*.14)*.38;
+    vec3 c = mix(vec3(.010,.006,.026), vec3(.17,.075,.30), smoothstep(.34,.72,f)); c += vec3(.40,.22,.80)*smoothstep(.62,.86,f)*.34;
+    if (uFase < .5) { vec2 g = vMundo.xz/6.5, id = floor(g), q = (fract(g)-.5)*6.5 - (vec2(hb(id),hb(id+9.))-.5)*2.6; float ab = smoothstep(.35,.8,sin(uT*.55+hb(id+3.)*40.)), b = ab*.34*(1.-q.x*q.x/.95), ojo = step(abs(q.y),b)*step(abs(q.x),.97)*step(.35,hb(id+5.)); c = mix(c, vec3(1.5,1.0,.42)*(1.-step(length(q),.2)*.97), ojo); }
+    float l = smoothstep(uRango.x,uRango.y,distance(vMundo,cameraPosition))*uRango.z; gl_FragColor = vec4(mix(c,uNiebla,l*.7), uAlfa*(uFase < .5 ? .97 : smoothstep(.38,.8,f)*.7)); }` });
 export const matFundido = (): ShaderMaterial => new ShaderMaterial({ uniforms: { uT: U.uT, uNiebla: U.uNiebla, uRango: U.uRango }, vertexShader: VERT, fragmentShader: /* glsl */ `
   uniform float uT; uniform vec3 uNiebla; uniform vec3 uRango; varying vec3 vMundo; varying vec3 vNorm; ${RUIDO}
   void main(){ vec2 p = abs(vNorm.y) > .5 ? vMundo.xz : vec2(vMundo.x+vMundo.z, vMundo.y*2.+uT*3.); vec2 f = vec2(ruido(p*.22+uT*.09), ruido(p*.22+7.-uT*.07))*3.; float n = ruido(p*.45+f), g = 1.-abs(2.*ruido(p*.85+f*1.4+uT*.12)-1.);
@@ -144,7 +152,7 @@ export function matEnemigo(alto: number): ShaderMaterial {
     vertexShader: /* glsl */ `attribute vec4 cara; attribute vec3 dato; varying vec4 vCara; varying vec3 vDato, vMundo, vNorm, vPos, vCol, vLocal; varying float vAlto; uniform float uY; void main(){ vPos = position; vCol = color; vLocal = normal; vCara = cara; vDato = dato; vec4 w = modelMatrix*vec4(position,1.); vMundo = w.xyz; vAlto = w.y - uY; vNorm = normalize(mat3(modelMatrix)*normal+1e-5); gl_Position = projectionMatrix*viewMatrix*w; }`,
     fragmentShader: /* glsl */ `uniform float uAviso,uGolpe,uAlto,uNace,uT,uTemple,uDia,uCalor; uniform vec4 uPlano; uniform vec3 uCanto,uNiebla,uRango,uSol,uCenit,uSolColor; uniform sampler2D uMetal; uniform mat4 modelMatrix; varying vec4 vCara; varying vec3 vDato, vMundo, vNorm, vPos, vCol, vLocal; varying float vAlto;
     float gr(vec2 p){ return fract(52.9829*fract(dot(floor(p),vec2(.06711,.00584)))); }
-    void main(){ if (dot(uPlano.xyz,vMundo)-uPlano.w > 0.) discard; float lejos = distance(vMundo,cameraPosition); if (smoothstep(.7,1.5,lejos) < gr(gl_FragCoord.xy)) discard; // lo que toca la cámara se deshace
+    void main(){ if (dot(uPlano.xyz,vMundo)-uPlano.w > 0.) discard; float lejos = distance(vMundo,cameraPosition); if (smoothstep(.16,.42,lejos) < gr(gl_FragCoord.xy)) discard; // lo que toca la cámara se deshace
       if (!gl_FrontFacing && uPlano.w < 1e5) { gl_FragColor = vec4(mix(vec3(${rgb(P.paja)})*.42, mix(vec3(${rgb(P.peligro)})*1.5, vec3(2.1,1.6,.8), smoothstep(.45,1.,uCalor)), smoothstep(0.,.35,uCalor)),1.); return; }
       // chapa martillada: relieve y desgaste por el eje dominante de la pieza, brillo de sol y reflejo del cielo de la sala
       vec3 v = normalize(cameraPosition-vMundo), al = abs(vLocal), pt = vPos*(uAlto > 3.5 ? .42 : .95); vec2 tu = al.x > al.y && al.x > al.z ? pt.zy : al.y > al.z ? pt.xz : pt.xy; vec4 mt = texture2D(uMetal, tu); vec2 g = (mt.xy-.5)*(1.-smoothstep(9.,26.,lejos)*.7);

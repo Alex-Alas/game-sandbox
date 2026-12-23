@@ -30,7 +30,7 @@ export const N = {
   acto: { guarda: 9, tinajas: 3, baja: 1.5, silencio: 1.1, entra: 0.16, sube: 0.7, remate: 0.75, lento: 0.28 },
   evento: { desde: 3, prob: 0.5, horda: 0.45, hordaN: 8 },
   embiste: { alcance: 23, cono: 0.3, velocidad: 60, llega: 1.5, dano: 48, salida: 13, arriba: 4.4, espera: 1.1 },
-  tajo: { alcance: 60, cono: 0.96, objetivos: 8, marca: 0.45, paso: 0.08, lento: 0.1, dano: 260, final: 0.14 },
+  tajo: { alcance: 60, cono: 0.96, objetivos: 8, marca: 0.45, /** Entre tajo y tajo: el primero se saborea y cada uno llega antes. */ paso: 0.34, apura: 0.035, minimo: 0.12, lento: 0.1, dano: 260, final: 0.3 },
   cohete: { velocidad: 34, radio: 4.4, dano: 98, propio: 5, empuje: 15.5, empujeH: 1.15, espera: 0.68, salva: 6 },
   escopeta: { perdigones: 10, dano: 9, abre: 0.075, alcance: 24, retro: 7.5, espera: 0.8 },
   planeo: { caida: 2.5, combustible: 2.6, giro: 3, empuje: 5 },
@@ -69,7 +69,7 @@ export const N = {
   /** Flujo: sube al encadenar movimientos distintos. A tope da daño y velocidad, y el estilo cae a la mitad. `combo` paga una baja hecha justo después de un movimiento. */
   flujo: { nuevo: 0.17, visto: 0.05, memoria: 3, puntos: 14, corre: 11, baja: 0.05, frena: 0.3, golpe: 0.4, dano: 0.2, velocidad: 0.07, retiene: 0.5, ventana: 1.1, combo: 45, tiempo: 0.8 },
   estilo: { rangos: [0, 150, 380, 650, 950], max: 1250, baja: 30, bajaPorRango: 22, aire: 1.3, pared: 1.5, riel: 1.6, peligro: 1.8, cadena: 40, cadenaSube: 12, ventanaCadena: 2.5, fresco: 0.22, frescoVuelve: 0.08, frescoMin: 0.3, cargaTajo: 1 / 2000 },
-  peso: { golpe: 0.05, remate: 0.1, parry: 0.1, herido: 0.05 },
+  peso: { golpe: 0.05, remate: 0.1, parry: 0.16, herido: 0.05 },
   camara: { fov: 100, fovVel: 14, fovImpulso: 9, rollPared: 0.17, rollCorrer: 0.018, suave: 11, sacude: 1, sensibilidad: 0.0021 },
 };
 export type Numeros = typeof N;

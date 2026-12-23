@@ -20,10 +20,10 @@ export class Musica {
   /** En menús queda solo el fondo. */
   descansa(): void { const t = this.m.c.currentTime; this.capas.forEach((g, i) => { g.gain.setTargetAtTime(i ? 0 : 0.34, t, 0.5); }); for (const b of this.bordon) this.m.pon(b, 0.34, 2 ** ((TONO.fragua.raiz - 33) / 12), 900, 0.5); }
   actualizar(a: Animo, dt: number): void {
-    const t = this.m.c.currentTime, meta = Math.min(1, a.pelea * 0.5 + a.rango * 0.13 + a.jefe * 0.6), T = (this.T = TONO[a.region]); this.fuerza += (meta - this.fuerza) * Math.min(1, dt * (meta > this.fuerza ? 1.6 : 0.35)); const f = this.fuerza, en = (x: number, y: number): number => Math.max(0, Math.min(1, (f - x) / (y - x)));
-    const v = [0.42 - 0.12 * f, 0.5 * (1 - en(0.2, 0.55)) + 0.25 * a.jefe, 0.85 * en(0.08, 0.4), 0.62 * en(0.35, 0.7), 0.5 * en(0.62, 0.95), 0.62 * a.jefe]; this.capas.forEach((g, i) => { g.gain.setTargetAtTime(v[i], t, i ? 0.25 : 0.9); });
+    const t = this.m.c.currentTime, meta = Math.min(1, a.pelea * 0.5 + a.rango * 0.13 + a.jefe * 0.6), T = (this.T = TONO[a.region]); this.fuerza += (meta - this.fuerza) * Math.min(1, dt * (meta > this.fuerza ? 2.4 : 0.55)); const f = this.fuerza, en = (x: number, y: number): number => Math.max(0, Math.min(1, (f - x) / (y - x)));
+    const v = [0.46 - 0.12 * f, 0.85 * (1 - en(0.2, 0.5)) + 0.25 * a.jefe, 1.15 * en(0.06, 0.24), 0.9 * en(0.22, 0.45), 0.78 * en(0.42, 0.75), 0.8 * a.jefe]; this.capas.forEach((g, i) => { g.gain.setTargetAtTime(v[i], t, i ? 0.25 : 0.9); });
     const baja = -0.8 * a.apuro ** 2; for (const b of this.bordon) this.m.pon(b, 0.2 + 0.1 * f, 2 ** ((T.raiz - 33 + baja) / 12), 420 + 2600 * f + 500 * Math.sin(t * 0.21), 0.7); this.m.brillo.frequency.setTargetAtTime(2400 + 13000 * f, t, 0.5);
-    const paso = 60 / T.bpm / 4; if (this.sig < t - 0.3) this.sig = t + 0.05; while (this.sig < t + 0.15) { this.compas(this.n++, this.sig - t, a, paso, baja); this.sig += paso; }
+    const apura = f < 0.16 ? 0.7 : 0.84 + 0.26 * f + 0.06 * a.jefe, paso = 60 / (T.bpm * apura) / 4; if (this.sig < t - 0.3) this.sig = t + 0.05; while (this.sig < t + 0.15) { this.compas(this.n++, this.sig - t, a, paso, baja); this.sig += paso; }
   }
   private toca(capa: number, k: string, en: number, v: number, semis = 0, o: { pan?: number; eco?: number; corta?: number; lp?: number } = {}): void { if (this.capas[capa].gain.value < 0.02) return; this.m.toca(k, { v: v * (0.86 + Math.random() * 0.24), en: en + Math.random() * 0.007, r: 2 ** (semis / 12), bus: this.capas[capa], eco: 0, ...o }); }
   /** Un dieciseisavo. */

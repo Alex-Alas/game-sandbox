@@ -3,7 +3,7 @@
 // Se compila como variante aparte: con el modo apagado, los sombreadores quedan idénticos a los de siempre.
 import { Material, Vector2, type IUniform } from 'three';
 
-export const PSX = { on: false, /** Alto de la cuadrícula donde caen los vértices; la imagen se dibuja entera. */ lineas: 400, /** Media cuadrícula. */ media: { value: new Vector2(160, 120) }, /** Cuadros de textura por metro. */ grano: 8, /** Cuánto se tuerce la textura, en metros. */ tuerce: 0.36 };
+export const PSX = { on: false, /** Alto de la cuadrícula donde caen los vértices; la imagen se dibuja entera. */ lineas: 640, /** Media cuadrícula. */ media: { value: new Vector2(160, 120) }, /** Cuadros de textura por metro. */ grano: 8, /** Cuánto se tuerce la textura, en metros. */ tuerce: 0.12 };
 interface Fuente { vertexShader: string; fragmentShader: string; uniforms: Record<string, IUniform> }
 const cierra = (s: string, mas: string): string => { const i = s.lastIndexOf('}'); return `${s.slice(0, i)}${mas}}${s.slice(i + 1)}`; };
 export function aPsx(s: Fuente, castillo = false): void {
