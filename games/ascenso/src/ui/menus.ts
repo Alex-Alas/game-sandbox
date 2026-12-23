@@ -138,8 +138,9 @@ export class Menus {
     this.en('[data-hoja]', (b) => { this.hoja = Number(b.dataset.hoja); this.sel = this.hoja === 2 ? Math.max(0, HERRAMIENTAS.findIndex((h) => q.includes(h.k))) : 0; this.verCuaderno(); }); this.en('[data-sel]', (b) => { this.sel = Number(b.dataset.sel); this.verCuaderno(); }); this.en('[data-volver]', () => { this.volver(); });
   }
 
+/** El navegador se quedó con un Ctrl+W en plena subida. */ avisoCtrl = false;
   verPausa(g: Partida): void {
-    this.abrir('pausa', `<div class="caja"><h2>PAUSA</h2><div class="tengo">${[...g.mejoras.tiene].map(([id, n]) => { const m = mejora(id); return `<span class="r${m.r}">${icono(id)}<b>${n}</b><i>${m.texto}</i></span>`; }).join('')}</div><button class="ppal" data-o="seguir" data-p>SEGUIR</button><div class="fila"><button data-ajustes>${icono('ajustes')}<small>OPCIONES</small></button><button data-o="otra">${icono('otra')}<small>REINICIAR</small></button><button data-o="titulo">${icono('casa')}<small>SALIR</small></button></div></div>`); this.volver = () => { this.verPausa(g); };
+    this.abrir('pausa', `<div class="caja"><h2>PAUSA</h2><div class="tengo">${[...g.mejoras.tiene].map(([id, n]) => { const m = mejora(id); return `<span class="r${m.r}">${icono(id)}<b>${n}</b><i>${m.texto}</i></span>`; }).join('')}</div>${this.avisoCtrl ? '<p class="ctrl">Tu navegador cierra la pestaña con Ctrl+W. Deslizá con <b>⇧</b> o <b>C</b>, o quitale ese atajo en sus ajustes</p>' : ''}<button class="ppal" data-o="seguir" data-p>SEGUIR</button><div class="fila"><button data-ajustes>${icono('ajustes')}<small>OPCIONES</small></button><button data-o="otra">${icono('otra')}<small>REINICIAR</small></button><button data-o="titulo">${icono('casa')}<small>SALIR</small></button></div></div>`); this.volver = () => { this.verPausa(g); };
   }
   // ── Opciones y récords ──
   verOpciones(entra = false): void {

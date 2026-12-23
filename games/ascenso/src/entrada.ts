@@ -12,15 +12,17 @@ export class Mando {
   /** Con el ratón tomado y un menú abierto, el movimiento va acá en vez de a la cámara. */ alMover: ((dx: number, dy: number) => void) | null = null;
   constructor(el: HTMLElement) {
     this.el = el; this.poner(this.teclas); const da = (a: Accion): void => { this.abajo.add(a); this.tocado.add(a); };
-    addEventListener('keydown', (e) => { const a = this.mapa.get(e.code); if (!this.activo || this.alMover || !a) return; e.preventDefault(); if (!e.repeat) da(a); }); addEventListener('keyup', (e) => { const a = this.mapa.get(e.code); if (a) this.abajo.delete(a); });
+    addEventListener('keydown', (e) => { const a = this.mapa.get(e.code); if (this.activo && (e.ctrlKey || e.metaKey)) e.preventDefault(); /* recargar, guardar, buscar, marcadores: jugando no existen */ if (!this.activo || this.alMover || !a) return; e.preventDefault(); if (!e.repeat) da(a); }); addEventListener('keyup', (e) => { const a = this.mapa.get(e.code); if (a) this.abajo.delete(a); });
     addEventListener('mousedown', (e) => { const a = this.mapa.get(`Mouse${e.button}`); if (this.activo && !this.alMover && a) { e.preventDefault(); da(a); } }); addEventListener('mouseup', (e) => { const a = this.mapa.get(`Mouse${e.button}`); if (a) this.abajo.delete(a); }); addEventListener('contextmenu', (e) => { e.preventDefault(); });
     addEventListener('mousemove', (e) => { if (!this.activo || document.pointerLockElement !== el || Math.abs(e.movementX) > 500 || Math.abs(e.movementY) > 500) return; const m = Math.hypot(e.movementX, e.movementY), brinco = m > 90 && m > this.ritmo * 7 + 60 && !this.brinco; this.brinco = brinco; if (brinco) return; this.ritmo += (Math.min(m, 220) - this.ritmo) * 0.25; if (this.alMover) { this.alMover(e.movementX, e.movementY); return; } const s = N.camara.sensibilidad * this.sensibilidad; this.yaw -= e.movementX * s; this.pitch = Math.max(-1.55, Math.min(1.55, this.pitch - e.movementY * s * (this.invertir ? -1 : 1))); });
+    addEventListener('wheel', (e) => { if (this.activo && e.ctrlKey) e.preventDefault(); }, { passive: false });
     addEventListener('blur', () => { this.abajo.clear(); }); document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && this.activo) this.alSoltar(); });
   }
   poner(t: Record<Accion, string>): void { this.teclas = t; this.mapa = new Map(Object.entries(TAMBIEN)); for (const [a, c] of Object.entries(t)) this.mapa.set(c, a as Accion); }
   get tomado(): boolean { return document.pointerLockElement === this.el; }
+  /** Si se está apretando Ctrl para jugar. */ get conCtrl(): boolean { return this.abajo.has('slide') && Object.entries(this.teclas).some(([a, c]) => a === 'slide' && c.startsWith('Control')); }
   limpiar(): void { this.abajo.clear(); this.tocado.clear(); }
-  tomar(): void { this.activo = true; this.alMover = null; this.limpiar(); this.cuidar(); if (!this.tomado) this.pedir(); }
+  tomar(): void { this.activo = true; this.alMover = null; this.limpiar(); if (!this.tomado) this.pedir(); this.cuidar(); /* el ratón primero: la pantalla completa gasta el permiso del clic */ }
   /** Ctrl+W cierra la pestaña y la página no puede impedirlo, salvo en pantalla completa y con el teclado capturado. */
   private cuidar(): void { if (!Object.values(this.teclas).some((c) => c.startsWith('Control'))) return; const k = (navigator as { keyboard?: { lock?: (c: string[]) => Promise<void> } }).keyboard; if (!k?.lock) return; const traba = (): void => { void k.lock!(Object.values(this.teclas).filter((c) => !c.startsWith('Mouse'))).catch(() => {}); }; if (document.fullscreenElement) traba(); else void document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(traba, () => {}); }
   /** Sin la aceleración del sistema el ratón no pega saltos; si el navegador no sabe, se pide como siempre. */
