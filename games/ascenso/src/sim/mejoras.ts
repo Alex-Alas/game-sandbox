@@ -102,6 +102,10 @@ export const MEJORAS: Mejora[] = [
   trato('sonambulo', 1, '−25 % gravedad y +1 salto en el aire', '−25 % daño con los pies en el piso', (q) => { q.gravedad *= 0.75; q.saltosAereos += 1; q.sonambulo = 1; }),
   trato('sanguijuela', 1, 'Cada baja cura +10', 'Las salas ya no dan tiempo', (q) => { q.curaBaja += 10; q.sinSala = 1; }),
 ];
+/** Mejoras que solo tocan una habilidad: [0 secundaria o 1 especial, cuál]. Con otra puesta no harían nada, así que no salen. */
+export const USA: Record<string, [0 | 1, number]> = { cadena: [1, 0], latigazo: [1, 0], culata: [0, 0], remolino: [1, 0], ojal: [1, 0], 'nudo-ciego': [1, 0] };
+/** Mejoras que no hacen nada sin otra que las encienda. */
+export const PIDE: Record<string, string> = { detona: 'brasa' };
 /** Obras maestras: aparecen al tener las dos mejoras que juntan, y cambian la forma de jugar. */
 const obra = (id: string, nombre: string, de: [string, string], texto: string, pon: (m: Mods) => void, clase?: ClaseId): Mejora => ({ id, r: 3, max: 1, texto, pon, clase, nombre, de });
 export const OBRAS: Mejora[] = [
@@ -124,22 +128,25 @@ export const PRECIO: Record<Rareza, number> = { 0: 8, 1: 15, 2: 26, 3: 30 };
 const PESO: Record<Motivo, [number, number, number]> = { nivel: [50, 38, 12], rama: [0, 82, 18], jefe: [0, 55, 45], altar: [45, 40, 15], sello: [0, 0, 100] };
 
 export class Mejoras {
-  tiene = new Map<string, number>(); private clase: ClaseId; private abiertas: Set<string>;
-  constructor(clase: ClaseId, abiertas: readonly string[] = []) { this.clase = clase; this.abiertas = new Set(abiertas); }
+  tiene = new Map<string, number>(); private clase: ClaseId; private abiertas: Set<string>; private kit: readonly number[]; private vedadas: ReadonlySet<string>;
+  /** `vedadas`: las que un juramento deja sin efecto. */
+  constructor(clase: ClaseId, abiertas: readonly string[] = [], kit: readonly number[] = [0, 0], vedadas: readonly string[] = []) { this.kit = kit; this.vedadas = new Set(vedadas); this.clase = clase; this.abiertas = new Set(abiertas); }
   n(id: string): number { return this.tiene.get(id) ?? 0; }
   get total(): number { let t = 0; for (const n of this.tiene.values()) t += n; return t; }
   sumar(id: string): void { this.tiene.set(id, this.n(id) + 1); }
   /** Las obras van al final: multiplican lo que ya hay. */ mods(): Mods { const q = modsBase(), l = [...this.tiene].map(([id, n]) => ({ x: mejora(id), n })).sort((a, b) => Number(a.x.r === 3) - Number(b.x.r === 3)); for (const { x, n } of l) x.pon(q, n); return q; }
   /** Las obras maestras que ya se pueden forjar. */
   get obras(): Mejora[] { return OBRAS.filter((o) => (!o.clase || o.clase === this.clase) && !this.n(o.id) && o.de!.every((id) => this.n(id) > 0)); }
+  /** Si esta mejora le haría algo a quien juega ahora. */
+  sirve(x: Mejora): boolean { const u = USA[x.id], p = PIDE[x.id]; return !this.vedadas.has(x.id) && (!u || (this.kit[u[0]] ?? 0) === u[1]) && (!p || this.n(p) > 0); }
   /** Tres mejoras distintas que todavía entran. Las de tu clase salen el doble. */
   ofrecer(az: Azar, motivo: Motivo): Oferta {
-    const pool = MEJORAS.filter((x) => !x.contra && (!x.clase || x.clase === this.clase) && (!x.candado || this.abiertas.has(x.id)) && this.n(x.id) < x.max), ops: Oferta['ops'] = [], P = PESO[motivo];
+    const pool = MEJORAS.filter((x) => !x.contra && this.sirve(x) && (!x.clase || x.clase === this.clase) && (!x.candado || this.abiertas.has(x.id)) && this.n(x.id) < x.max), ops: Oferta['ops'] = [], P = PESO[motivo];
     while (ops.length < 3 && pool.length) {
       const hay = ([0, 1, 2] as const).map((r) => (pool.some((x) => x.r === r) ? P[r] + 0.01 : 0)); let t = az.sig() * (hay[0] + hay[1] + hay[2]), r = 0; while (r < 2 && (t -= hay[r]) > 0) r++; while (!hay[r]) r = (r + 1) % 3;
       const l = pool.filter((x) => x.r === r).flatMap((x) => (x.clase ? [x, x] : [x])), e = az.de(l); pool.splice(pool.indexOf(e), 1); ops.push({ id: e.id, costo: motivo === 'altar' ? PRECIO[e.r] : 0 });
     }
-    const tr = MEJORAS.filter((x) => x.contra && this.n(x.id) < x.max); if (tr.length && ops.length === 3 && motivo !== 'sello' && az.sig() < (motivo === 'nivel' ? 0.7 : 0.45)) ops[2] = { id: az.de(tr).id, costo: motivo === 'altar' ? PRECIO[1] : 0 };
+    const tr = MEJORAS.filter((x) => x.contra && this.sirve(x) && this.n(x.id) < x.max); if (tr.length && ops.length === 3 && motivo !== 'sello' && az.sig() < (motivo === 'nivel' ? 0.7 : 0.45)) ops[2] = { id: az.de(tr).id, costo: motivo === 'altar' ? PRECIO[1] : 0 };
     const o = this.obras; if (o.length) ops[Math.min(1, ops.length)] = { id: az.de(o).id, costo: motivo === 'altar' ? PRECIO[3] : 0 }; // una obra lista siempre ocupa el centro
     return { motivo, ops };
   }

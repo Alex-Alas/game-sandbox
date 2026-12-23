@@ -68,6 +68,6 @@ function tallar(d: string): string {
   return `<path class="so" d="${sombra}"/><path d="${luz}"/>`;
 }
 const hechos = new Map<string, string>();
-const LUGAR = new Map(ATLAS.map((n, i) => [n, i])); /** Habilidades de prueba que todavía usan el retrato de otra cosa. */ for (const [a, b] of Object.entries({ pegote: 'c-bola', fuelle: 'c-onda', caldera: 'despegue', sifon: 'marea', filoVuela: 'hoja-corta', estallido: 'quiebre', lanzar: 'lance', candela: 'c-fundido' })) if (LUGAR.has(b)) LUGAR.set(a, LUGAR.get(b)!);
+const LUGAR = new Map(ATLAS.map((n, i) => [n, i])); /** Habilidades de prueba que todavía usan el retrato de otra cosa. */ for (const [a, b] of Object.entries({ pegote: 'c-bola', fuelle: 'c-onda', caldera: 'despegue', sifon: 'marea', cruza: 'hoja-corta', estallido: 'quiebre', lanzar: 'lance', candela: 'c-fundido' })) if (LUGAR.has(b)) LUGAR.set(a, LUGAR.get(b)!);
 export const icono = (n: string, cls = ''): string => { const q = LUGAR.get(n); if (q !== undefined) { const x = q % COLUMNAS, y = Math.floor(q / COLUMNAS); return `<svg class="g pz ${cls}" viewBox="0 0 64 64" aria-hidden="true"><svg x="-5" y="-5" width="74" height="74" viewBox="${x * 128} ${y * 128} 128 128"><image href="${hoja}" width="${COLUMNAS * 128}" height="${FILAS * 128}"/></svg></svg>`; } const k = n in G ? n : 'muerte'; let t = hechos.get(k); if (!t) hechos.set(k, (t = tallar(G[k]))); return `<svg class="g ${cls}" viewBox="0 0 64 64" aria-hidden="true">${t}</svg>`; };
 export const hayIcono = (n: string): boolean => n in G || LUGAR.has(n);

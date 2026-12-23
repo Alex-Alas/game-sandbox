@@ -29,11 +29,11 @@ export interface Clase {
 export const nuevaClase = (id: ClaseId, arma = 0, kit: readonly number[] = [0, 0]): Clase => { const c = id === 'cazador' ? new Cazador() : id === 'artillera' ? new Artillera() : id === 'hilandera' ? new Hilandera() : id === 'veladora' ? new Veladora() : new Pendulo(); c.arma = HIERROS[id][arma] ?? HIERROS[id][0]; c.kit = [KIT[id].alt[kit[0]] ? kit[0] : 0, KIT[id].especial[kit[1]] ? kit[1] : 0]; return c; };
 /** El banco de pruebas: lo que cada clase puede llevar en el botón secundario y en el especial. La primera es la de siempre. */
 export const KIT: Record<ClaseId, { alt: string[]; especial: string[] }> = {
-  cazador: { alt: ['desvio'], especial: ['gancho', 'filoVuela'] }, artillera: { alt: ['escopeta', 'pegote', 'fuelle'], especial: ['caldera', 'sifon'] }, pendulo: { alt: ['lance'], especial: ['clava', 'estallido'] }, hilandera: { alt: ['hilo'], especial: ['jala', 'lanzar'] }, veladora: { alt: ['vela'], especial: ['trueque', 'candela'] },
+  cazador: { alt: ['desvio'], especial: ['gancho', 'cruza'] }, artillera: { alt: ['escopeta', 'pegote', 'fuelle'], especial: ['caldera', 'sifon'] }, pendulo: { alt: ['lance'], especial: ['clava', 'estallido'] }, hilandera: { alt: ['hilo'], especial: ['jala', 'lanzar'] }, veladora: { alt: ['vela'], especial: ['trueque', 'candela'] },
 };
 
 export class Cazador implements Clase {
-  id: ClaseId = 'cazador'; kit: readonly number[] = [0, 0]; private tFilo = 9; arma = HIERROS.cazador[0];
+  id: ClaseId = 'cazador'; kit: readonly number[] = [0, 0]; /** Tajo de paso en curso, y cuánto falta para el próximo. */ cruce: { dir: V3; queda: number; antes: number; dio: Set<number>; de: V3 } | null = null; tCruza = 0; private listo = 0; arma = HIERROS.cazador[0];
   corte: { n: number; t: number; dio: Set<number>; toco: boolean } | null = null; combo = 0; private tCorte = 9; private recupera = 0;
   tDesvio = 9; perfecto = 9;
   gancho: { p: V3; l: number; t: number } | null = null; private tGancho = 9;
@@ -41,17 +41,19 @@ export class Cazador implements Clase {
   tajo: { fase: 'marca' | 'corta'; t: number; ens: Enemigo[]; i: number } | null = null;
   /** Lo que la mira tiene a mano; lo dibujan el HUD y las señales. */
   mira: { gancho: V3 | null; en: Enemigo | null } = { gancho: null, en: null };
-  get ocupa(): boolean { return !!(this.gancho || this.embiste || this.tajo); }
+  /** 1 cuando la embestida está lista. */ get cargaEmbiste(): number { return Math.min(1, this.tEmbiste / N.embiste.espera); }
+  get ocupa(): boolean { return !!(this.gancho || this.embiste || this.tajo || this.cruce); }
 
   tick(g: Partida, e: Entrada, dt: number): void {
     const j = g.jugador, dir = mirada(j.yaw, j.pitch); this.tCorte += dt; this.tDesvio += dt; this.perfecto += dt; this.tGancho += dt; this.tEmbiste += dt; this.recupera -= dt;
     if (this.tajo) { this.tajar(g); return; }
     this.mira = { gancho: this.buscarGancho(g, dir), en: g.objetivo(j.ojo, dir, N.embiste.alcance, N.embiste.cono) };
     if (j.pulso.final && g.estilo.carga >= 1) { j.pulso.final = false; if (this.empezarTajo(g, dir)) return; }
-    if (j.pulso.impulso && this.mira.en && this.tEmbiste > N.embiste.espera && !this.embiste) { j.pulso.impulso = false; const en = this.mira.en; this.gancho = null; j.impulso = null; j.trepa = null; j.pared = null; this.embiste = { en, t: 0, dir: unidad(resta(en.centro, j.centro)), antes: largoH(j.vel) }; g.ev('embiste', { p: copia(j.pos) }); }
-    this.tFilo += dt; if (this.kit[1] === 1 && this.tFilo > N.filoVuela.espera && !this.embiste && j.toma('especial')) { this.tFilo = 0; g.disparar({ pos: mas(j.ojo, dir, 1), vel: por(dir, N.filoVuela.vel), de: 'jugador', dano: N.filoVuela.dano, filo: true }); g.ev('corte', { n: 3 }); }
+    if (j.pulso.impulso && this.mira.en && this.tEmbiste > N.embiste.espera && !this.embiste && !this.cruce) { j.pulso.impulso = false; const en = this.mira.en; this.gancho = null; j.impulso = null; j.trepa = null; j.pared = null; this.embiste = { en, t: 0, dir: unidad(resta(en.centro, j.centro)), antes: largoH(j.vel) }; g.ev('embiste', { p: copia(j.pos) }); }
+    this.tCruza = Math.max(0, this.tCruza - dt); this.listo -= dt;
+    if (this.kit[1] === 1 && this.tCruza <= 0 && !this.embiste && !this.cruce && j.toma('especial')) { const C = N.cruza, en = g.objetivo(j.ojo, dir, C.largo, C.cono), u = en ? unidad(resta(en.centro, j.centro)) : dir; if (j.riel) j.soltarRiel('cae', v3(), g.ev); this.tCruza = C.espera; j.pared = null; j.impulso = null; j.trepa = null; this.corte = null; this.cruce = { dir: j.enSuelo && u.y < 0.04 ? unidad(v3(u.x, 0.04, u.z)) : u, queda: en ? Math.min(C.largo, dist(en.centro, j.centro) + C.pasa) : C.largo, antes: largoH(j.vel), dio: new Set(), de: copia(j.centro) }; g.ev('embiste', { p: copia(j.pos) }); g.ev('corte', { n: 3 }); }
     if (this.kit[1] === 0 && j.toma('especial') && this.tGancho > N.gancho.espera && this.mira.gancho && !this.embiste) { this.gancho = { p: this.mira.gancho, l: dist(this.mira.gancho, j.centro), t: 0 }; this.saltoPrevio = e.salto; j.pared = null; j.impulso = null; j.trepa = null; if (j.enSuelo) { j.enSuelo = false; j.vel.y = Math.max(j.vel.y, 5.5); } j.recargarAire(); g.ev('gancho', { p: this.gancho.p }); }
-    if (this.embiste) this.embestir(g, dt); else if (this.gancho) this.colgar(g, e, dt); else j.tick(g.mundo, e, dt, g.ev);
+    if (this.cruce) this.cruzar(g, dt); else if (this.embiste) this.embestir(g, dt); else if (this.gancho) this.colgar(g, e, dt); else j.tick(g.mundo, e, dt, g.ev);
     if (j.toma('alt') && this.tDesvio > N.desvio.espera) { this.tDesvio = 0; this.corte = null; g.ev('desvio'); }
     this.katana(g, dir, dt);
   }
@@ -71,6 +73,12 @@ export class Cazador implements Clase {
     if (brinca || !e.especial || q.t > G.dura || l < G.minimo) { j.tBuffer = 9; if (brinca) j.vel.y = Math.max(j.vel.y, 0) + G.saltoFinal; else if (l < G.minimo) j.vel.y = Math.max(j.vel.y, 7); this.gancho = null; this.tGancho = 0; g.ev('gancho-fin'); if (j.mods.latigazo && q.t > 0.35) g.reventar(j.centro, 4.5, 32 * j.mods.latigazo, 'latigazo'); }
   }
   private saltoPrevio = true;
+  /** Avanza el tajo de paso: a todos los que toca los corta una vez, y al salir el próximo corte ya es el tercero. */
+  private cruzar(g: Partida, dt: number): void {
+    const j = g.jugador, q = this.cruce!, C = N.cruza, a = copia(j.centro), pide = Math.min(q.queda, C.vel * dt); j.gracia = Math.max(j.gracia, 0.12); j.enSuelo = false; j.vel = por(q.dir, pide / dt); j.avanzar(g.mundo, dt, () => {}); const b = j.centro, hizo = dist(a, b); q.queda -= pide;
+    for (const en of g.enemigos.slice()) { if (q.dio.has(en.id) || en.vida <= 0 || en.estado === 'nace' || aSegmento(en.centro, a, b).d > en.radio + C.ancho) continue; q.dio.add(en.id); g.golpear(en, C.dano * this.arma.dano, 'cruza', q.dir); this.tCruza = Math.min(this.tCruza, en.vida <= 0 ? 0 : C.pega); if (q.dio.size === 1) g.congelar(N.peso.golpe * 0.6); }
+    if (q.queda > 0.05 && hizo > pide * 0.3) return; const h = unidadH(q.dir), s = Math.max(C.salida, q.antes); this.cruce = null; this.listo = 1.6; j.recargarAire(); j.lanzar(v3(h.x * s, Math.max(C.arriba, q.dir.y * s * 0.6), h.z * s)); g.ev('cruza-fin', { a: q.de, b: copia(b) });
+  }
   private embestir(g: Partida, dt: number): void {
     const j = g.jugador, q = this.embiste!, E = N.embiste; q.t += dt; const u = resta(q.en.centro, j.centro), l = largo(u); j.gracia = Math.max(j.gracia, 0.12);
     if (l > E.llega + q.en.radio && q.t < 0.6 && q.en.vida > 0) { q.dir = por(u, 1 / l); j.enSuelo = false; j.vel = por(q.dir, Math.min(E.velocidad, l / dt)); const a = copia(j.pos); j.avanzar(g.mundo, dt, () => {}); if (dist(a, j.pos) > 0.05) return; }
@@ -81,7 +89,7 @@ export class Cazador implements Clase {
   private katana(g: Partida, dir: V3, dt: number): void {
     const K = N.katana, j = g.jugador, A = this.arma, dura = K.corte / (j.cadencia * A.ritmo);
     if (j.pulso.fuego && this.recupera <= 0 && this.tDesvio > 0.15 && (!this.corte || this.corte.t > dura * K.encadena)) {
-      j.pulso.fuego = false; this.combo = this.tCorte < K.ventana + dura ? (this.combo % 3) + 1 : 1; this.corte = { n: this.combo, t: 0, dio: new Set(), toco: false }; this.tCorte = 0; g.ev('corte', { n: this.combo }); if ((this.combo === 3 || j.mods.guadana) && j.mods.onda) for (let k = 0; k < j.mods.onda; k++) { const a = j.yaw + (j.mods.onda > 1 ? (k - 0.5) * 0.22 : 0); g.disparar({ pos: mas(j.ojo, dir, 1), vel: por(mirada(a, j.pitch), 46), de: 'jugador', dano: 55, filo: true }); }
+      j.pulso.fuego = false; this.combo = this.listo > 0 ? 3 : this.tCorte < K.ventana + dura ? (this.combo % 3) + 1 : 1; this.corte = { n: this.combo, t: 0, dio: new Set(), toco: false }; this.tCorte = this.listo = 0; g.ev('corte', { n: this.combo }); if ((this.combo === 3 || j.mods.guadana) && j.mods.onda) for (let k = 0; k < j.mods.onda; k++) { const a = j.yaw + (j.mods.onda > 1 ? (k - 0.5) * 0.22 : 0); g.disparar({ pos: mas(j.ojo, dir, 1), vel: por(mirada(a, j.pitch), 46), de: 'jugador', dano: 55, filo: true }); }
       const en = g.objetivo(j.ojo, dir, K.iman, K.imanArco); // el imán cierra la distancia
       if (en && !this.ocupa) { const u = resta(en.centro, j.centro), l = largo(u); if (l > 2.3) { const h = unidadH(u), s = Math.max(K.imanVel, largoH(j.vel)); j.vel.x = h.x * s; j.vel.z = h.z * s; if (!j.enSuelo) j.vel.y = lim(u.y * 4 + 2, -10, 12); } }
     }
@@ -103,7 +111,7 @@ export class Cazador implements Clase {
   }
   private empezarTajo(g: Partida, dir: V3): boolean {
     const T = N.tajo, j = g.jugador, o = j.ojo; const ens = g.rivales.filter((e) => e.estado !== 'nace' && dist(e.centro, o) < T.alcance && Math.acos(lim(punto(unidad(resta(e.centro, o)), dir), -1, 1)) < T.cono && g.mundo.libre(o, e.centro)).sort((a, b) => dist(a.pos, j.pos) - dist(b.pos, j.pos)).slice(0, T.objetivos);
-    if (!ens.length) return false; g.estilo.carga = 0; this.tajo = { fase: 'marca', t: 0, ens, i: 0 }; this.gancho = null; this.embiste = null; j.impulso = null; g.escala = T.lento; j.gracia = 9; g.ev('tajo', { n: ens.length }); return true;
+    if (!ens.length) return false; g.estilo.carga = 0; this.tajo = { fase: 'marca', t: 0, ens, i: 0 }; this.gancho = null; this.embiste = null; this.cruce = null; j.impulso = null; g.escala = T.lento; j.gracia = 9; g.ev('tajo', { n: ens.length }); return true;
   }
   private tajar(g: Partida): void {
     const T = N.tajo, j = g.jugador, q = this.tajo!; q.t += g.dtReal;

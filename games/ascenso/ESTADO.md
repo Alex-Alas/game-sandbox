@@ -183,3 +183,9 @@ Pruebas: `node --test "games/ascenso/tests/*.test.mjs"`.
 - `g.eco` marca al invitado: sin director ni enemigos propios. Una sala que se cierra trae al que quedó afuera (`traerA`). Elegir mejora o pausar detiene a los dos.
 - Solo modo normal: sin infinito, presagio ni juramentos. Sin servidor TURN: algunas redes muy cerradas no van a conectar.
 - Probado: dos bots con 5 % de mensajes perdidos terminan el castillo con las mismas bajas; dos navegadores hacen invitar, pausar, perder, otra vez y abandono.
+
+## Cartas que sirven y movimiento del Afilador
+
+- `USA` y `PIDE` en `sim/mejoras.ts`: una carta que depende de una habilidad solo sale si esa habilidad está puesta. Al sumar una mejora o una habilidad alternativa, revisar ahí.
+- `cruza` (Tajo de paso) reemplaza al filo volador, que repetía a Media Luna. La embestida volvió a 0,45 s de espera y 30 m; el HUD muestra su recarga.
+- Cooperativo: `empuja` manda al anfitrión los empujones del invitado.

@@ -30,7 +30,7 @@ export const N = {
   /** Actos: cuánto tarda en bajar un andamio, el silencio antes del último, cada cuánto entra uno y lo que dura el remate en cámara lenta. */
   acto: { /** Segundos que se dejan ver al llegar; en PRESAGIO, más. */ saluda: 0.35, saludaP: 0.95, guarda: 9, tinajas: 3, baja: 1.5, silencio: 1.1, entra: 0.16, sube: 0.7, remate: 0.75, lento: 0.28 },
   evento: { desde: 3, prob: 0.5, horda: 0.45, hordaN: 8 },
-  embiste: { alcance: 23, cono: 0.3, velocidad: 60, llega: 1.5, dano: 48, salida: 13, arriba: 4.4, espera: 1.1 },
+  embiste: { alcance: 30, cono: 0.34, velocidad: 64, llega: 1.5, dano: 48, salida: 14, arriba: 4.4, espera: 0.45 },
   tajo: { alcance: 60, cono: 0.96, objetivos: 8, marca: 0.45, /** Entre tajo y tajo: el primero se saborea y cada uno llega antes. */ paso: 0.34, apura: 0.035, minimo: 0.12, lento: 0.1, dano: 260, final: 0.3 },
   cohete: { velocidad: 34, radio: 4.4, dano: 98, propio: 5, empuje: 15.5, empujeH: 1.15, espera: 0.95, salva: 6 },
   escopeta: { perdigones: 10, dano: 9, abre: 0.075, alcance: 24, retro: 8.5, espera: 0.62, /** Al que está en el aire. */ vuela: 1.7, cerca: 1.3, combustible: 0.8 },
@@ -38,7 +38,7 @@ export const N = {
   fuelle: { alcance: 9.5, cono: 0.55, empuje: 21, alza: 6.5, dano: 12, retro: 10, espera: 0.7, cohete: 1.55 },
   caldera: { espera: 1.6, gasta: 0.7, sube: 12.5, avanza: 15, radio: 4.4, dano: 46 },
   sifon: { espera: 3.4, alcance: 24, cono: 0.95, lejos: 7.5, vel: 15 },
-  filoVuela: { espera: 1.5, dano: 70, vel: 44 },
+  /** Tajo de paso: cruza en línea recta cortando lo que atraviesa. Pegar acorta la espera y matar la borra. */ cruza: { /** Metros que sigue de largo tras el que se apuntó. */ pasa: 6, espera: 2.2, pega: 1.1, largo: 26, vel: 85, dano: 62, ancho: 1.7, salida: 18, arriba: 4.5, cono: 0.2 },
   estallido: { radio: 6, dano: 78 },
   lanzar: { vel: 31 },
   candela: { radio: 5.4, dano: 62, espera: 0.8 },

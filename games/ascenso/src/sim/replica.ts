@@ -2,6 +2,7 @@
 // Nada de lo que llega se usa sin medirlo: del otro lado puede haber cualquier cosa.
 import { copia, mas, resta, v3, type V3 } from './vec.ts';
 import { Enemigo, TALLA, type Clave, type Elite, type Bola, type Onda } from './enemigos.ts';
+import { despedir } from './patada.ts';
 import { NEUTRO } from './objetos.ts';
 import { abrirActo } from './actos.ts';
 import type { ZonaNueva } from './zonas.ts';
@@ -15,7 +16,7 @@ export interface Foto { q: 'foto'; n: number; reloj: number; marea: number; paso
 export type Suelto =
   | { q: 'zona'; z: ZonaNueva } | { q: 'onda'; o: Onda } | { q: 'bola'; b: Pick<Bola, 'pos' | 'vel' | 'dano' | 'filo'> }
   | { q: 'puertas'; on: number[] } | { q: 'acto'; tramo: number; n: number } | { q: 'muere'; id: number; tipo: string; dir: V3; v: number; k: string; p: V3; yaw: number; elite: number; jefe: boolean }
-  | { q: 'aviso'; a: Aviso } | { q: 'golpe'; id: number; d: number; tipo: string; dir: V3 } | { q: 'reloj'; s: number } | { q: 'ven'; tramo: number } | { q: 'suceso'; t: string; d: unknown } | { q: 'fin'; f: string };
+  | { q: 'aviso'; a: Aviso } | { q: 'golpe'; id: number; d: number; tipo: string; dir: V3 } | { q: 'empuja'; id: number; v: V3; lanza: boolean } | { q: 'reloj'; s: number } | { q: 'ven'; tramo: number } | { q: 'suceso'; t: string; d: unknown } | { q: 'fin'; f: string };
 
 const r2 = (x: number): number => Math.round(x * 100) / 100, num = (x: unknown, a: number, b: number): number => { if (typeof x !== 'number' || !(x >= a && x <= b)) throw new Error('fuera de rango'); return x; };
 /** Sucesos del anfitrión que el invitado también ve y oye. */
@@ -54,6 +55,7 @@ export function acatar(g: Partida, m: unknown, anfitrion: boolean): boolean {
   try {
     const s = m as Suelto; if (anfitrion) switch (s.q) {
       case 'golpe': { const e = g.enemigos.find((x) => x.id === s.id); if (e) g.golpeAjeno(e, num(s.d, 0, 5000), texto(s.tipo), punto3(s.dir, 2)); return true; }
+      case 'empuja': { const e = g.enemigos.find((x) => x.id === s.id), v = punto3(s.v, 90); if (!e || e.jefe || e.vida <= 0 || e.estado === 'nace') return true; if (s.lanza === true) despedir(e, v); else { if (!e.neutro) e.aturdir(); e.vel = v; } return true; }
       case 'reloj': g.reloj += num(s.s, -120, 60); return true; default: return false;
     }
     switch (s.q) {
