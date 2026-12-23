@@ -34,7 +34,7 @@ export const DIFICULTADES: Dificultad[] = [
   { id: 'NOCHE', dano: 1.35, vida: 1.3, ritmo: 1.12, gasto: 1.12, creditos: 1.25, premio: 1.4, forja: 1.3 }, { id: 'ECLIPSE', dano: 1.8, vida: 1.65, ritmo: 1.22, gasto: 1.25, creditos: 1.5, premio: 2, forja: 1.6 },
 ];
 export interface Opciones { semilla: number; clase: ClaseId; arma?: number; /** Qué lleva en el botón secundario y en el especial: ver KIT en clases.ts. */ kit?: readonly number[]; dificultad?: number; infinito?: boolean; /** Un golpe y se vuelve a la puerta: ver presagio.ts. */ presagio?: boolean; /** Reglas que se impuso: ver juramentos.ts. */ juramentos?: readonly string[]; /** Fecha, si es el castillo del día. */ diario?: string; /** Mejoras con candado que ya se ganaron. */ abiertas?: string[]; /** Altura a batir en el infinito. */ record?: number; castillo?: Castillo; conEnemigos?: boolean; /** Niveles comprados en la despensa y velas prestadas: ver casa.ts. */ casa?: readonly number[]; ayuda?: number }
-const VALOR: Record<Clave, number> = { enjambre: 60, tirador: 100, vigia: 130, guardian: 200, plomada: 130, zarza: 110, arpia: 110, mortero: 130, anguila: 110, rondana: 140, muela: 130, devana: 140, desvelado: 120, coro: 150, nodriza: 220, caldero: 0, tinaja: 0, gong: 0, fraguador: 900, veleta: 1100, campana: 1250, astro: 1400, nucleo: 200, dia: 2000 };
+export const VALOR: Record<Clave, number> = { enjambre: 60, tirador: 100, vigia: 130, guardian: 200, plomada: 130, zarza: 110, arpia: 110, mortero: 130, anguila: 110, rondana: 140, muela: 130, devana: 140, desvelado: 120, coro: 150, nodriza: 220, caldero: 0, tinaja: 0, gong: 0, fraguador: 900, veleta: 1100, campana: 1250, astro: 1400, nucleo: 200, dia: 2000 };
 
 export class Partida {
   semilla: number; castillo: Castillo; lev: Levantado; mundo: Mundo; jugador: Jugador; clase: Clase; dif: Dificultad; infinito: boolean; record: number; readonly o: Opciones;
@@ -93,7 +93,9 @@ export class Partida {
   get gasto(): number { return this.dorada > 0 ? 0 : this.dif.gasto * (1 + this.jugador.mods.gasto) * (1 + N.vida.porHerida * this.heridas) * (this.infinito ? 1 + N.infinito.gasto * this.paso : 1); }
   private acabar(f: Fin): void { if (this.fin) return; this.fin = f; this.escala = 1; this.ev('fin', { f }); }
   /** Se acabó la vida o el tiempo: o vuelve el alba, o termina. */
+  /** El final lo decide el anfitrión. */ cerrarAjeno(f: Fin): void { this.acabar(f); }
   private agotar(f: Fin): void {
+    if (this.eco) { this.reloj = Math.max(this.reloj, 0.01); return; } // con una vela para dos, quien avisa que se apagó es el anfitrión
     const j = this.jugador; if (this.vueltas < j.mods.vidas) { this.vueltas++; j.vida = Math.max(j.vida, j.vidaMax * 0.6); this.reloj = Math.max(this.reloj, 35); this.heridas = this.herida = 0; j.gracia = 2; this.reventar(j.centro, 9, 120, 'alba'); this.ev('alba', { p: j.centro }); return; }
     if (this.conReloj) this.reloj = 0; else j.vida = 0; this.acabar(f);
   }
@@ -136,11 +138,19 @@ export class Partida {
       if (nuevo && c.id === 'nudo' && deRama) this.premiar(deRama);
       if (nuevo) { const r = this.lev.rutas[i].slice().sort((a, b) => dist(a[0].p, j.pos) - dist(b[0].p, j.pos))[0]; this.seguro = { p: copia(r[0].p), yaw: Math.atan2(r[1].p.x - r[0].p.x, r[1].p.z - r[0].p.z) }; }
       if (c.paso > this.paso) { if (k.tramos[k.pasos[this.paso][0]].region !== c.region) { this.sumarReloj(N.reloj.region); this.ev('region', { region: c.region }); } this.paso = c.paso; this.sumarReloj(N.reloj.tramo); this.ev('tramo', { i, id: c.id }); if (this.infinito) this.crecer(); }
-      if (this.pres && nuevo) entrarSala(this, i, this.seguro); this.director.entrar(this, i); this.enemigos = this.enemigos.filter((x) => k.tramos[x.tramo] && Math.abs(k.tramos[x.tramo].paso - c.paso) <= 1); if (c.id === 'cima' && this.conEnemigos && !this.final) this.final = { fase: 0, tramo: i, t: 0, n: 0, dia: null };
+      if (this.pres && nuevo) entrarSala(this, i, this.seguro); if (!this.eco) this.director.entrar(this, i); if (!this.eco) this.enemigos = this.enemigos.filter((x) => k.tramos[x.tramo] && Math.abs(k.tramos[x.tramo].paso - c.paso) <= 1); if (c.id === 'cima' && this.conEnemigos && !this.final && !this.eco) this.final = { fase: 0, tramo: i, t: 0, n: 0, dia: null };
     }
     this.tSeguro = j.enSuelo && j.pisado && !j.pisado.movil && j.pisado.mat !== 'fragil' && !j.slide && !perdido ? this.tSeguro + dt : 0;
     if (this.tSeguro > 0.2 && [0, 1, 2, 3].every((q) => this.mundo.rayo(v3(j.pos.x + Math.sin(q * 1.57) * 0.8, j.pos.y + 0.6, j.pos.z + Math.cos(q * 1.57) * 0.8), v3(0, -1, 0), 1.4))) { this.seguro = { p: copia(j.pos), yaw: j.yaw }; this.tSeguro = 0; }
-    const c = k.tramos[this.tramo]; if (c.id === 'cima' && !this.final) { const a = this.lev.adornos.find((x) => x.tramo === c.i && x.a.t === 'altar'); if (a && dist(a.a.p, j.pos) < 4.2) this.acabar('gano'); }
+    const c = k.tramos[this.tramo]; if (c.id === 'cima' && !this.final && !this.eco) { const a = this.lev.adornos.find((x) => x.tramo === c.i && x.a.t === 'altar'); if (a && dist(a.a.p, j.pos) < 4.2) this.acabar('gano'); }
+  }
+  /** El compañero pisó una sala antes que este: el camino avanza para los dos. */
+  avanzar(i: number): void {
+    const c = this.castillo.tramos[i]; if (!c || c.paso <= this.paso) return; const antes = this.castillo.tramos[this.castillo.pasos[this.paso][0]].region; this.paso = c.paso; this.sumarReloj(N.reloj.tramo + (antes === c.region ? 0 : N.reloj.region)); if (antes !== c.region) this.ev('region', { region: c.region }); this.director.entrar(this, i); if (c.dato.cierre) this.traerA(i); if (c.id === 'cima' && this.conEnemigos && !this.final) { this.final = { fase: 0, tramo: i, t: 0, n: 0, dia: null }; this.traerA(i); }
+  }
+  /** Lo lleva a la entrada de una sala que se cerró sin él. */
+  traerA(i: number): void {
+    const c = this.castillo.tramos[i], j = this.jugador; if (!c || this.tramo === i) return; const r = this.lev.rutas[i][0], a = r[0].p, b = r[1].p; this.tramo = i; if (!this.visitados.includes(i)) this.visitados.push(i); this.paso = Math.max(this.paso, c.paso); this.seguro = { p: v3(a.x + (b.x - a.x) * 0.3, a.y + 0.05, a.z + (b.z - a.z) * 0.3), yaw: Math.atan2(b.x - a.x, b.z - a.z) }; this.cerca(); this.rescate = null; j.pos = copia(this.seguro.p); j.vel = v3(); j.riel = null; j.gracia = 1.2; this.fuera = 0; this.ev('aparece', { p: copia(j.pos) });
   }
   /** El infinito brota por delante y suelta lo que quedó muy abajo. */
   private crecer(): void {
@@ -178,9 +188,9 @@ export class Partida {
   curar(v: number): void { const j = this.jugador; if (this.jura.has('ayuno')) return; v *= 1 + 0.5 * j.mods.pleamar * this.marea; if (this.conReloj) { if (v < 900) this.sumarReloj(v * j.mods.cura * (this.infinito ? N.infinito.cura : N.vida.cura)); return; } j.vida = Math.min(j.vidaMax, j.vida + v * j.mods.cura); }
   /** Lo que duele un golpe acá: más arriba, más. */
   get dureza(): number { return this.dif.dano * (this.infinito ? 0.8 + this.paso * 0.03 : { fragua: 0.62, viento: 0.85, temple: 1, filo: 1.15 }[this.castillo.tramos[this.tramo].region]); }
-  get vidaEnemigo(): number { return this.dif.vida * (this.pres ? N.presagio.vida : 1) * (this.infinito ? 0.85 + this.paso * 0.055 : 0.9 + this.paso * 0.027); }
+  get vidaEnemigo(): number { return (this.socio ? 1.45 : 1) * this.dif.vida * (this.pres ? N.presagio.vida : 1) * (this.infinito ? 0.85 + this.paso * 0.055 : 0.9 + this.paso * 0.027); }
   /** En BRASA la arena no se empieza a oscuras: siempre hay luz para aprender al jefe. */ get luzDeArena(): number { return (this.o.dificultad ?? 1) === 0 && !this.infinito && !this.pres && !this.jura.has('hoja-corta') ? 80 + 10 * (this.o.ayuda ?? 0) : 0; }
-  get vidaJefe(): number { return ((this.o.dificultad ?? 1) === 0 ? 0.8 - 0.07 * (this.o.ayuda ?? 0) : 1) * this.dif.vida * (this.pres ? N.presagio.jefe : 1) * (this.infinito ? 0.45 + this.paso * 0.055 : 1); }
+  get vidaJefe(): number { return (this.socio ? 1.7 : 1) * ((this.o.dificultad ?? 1) === 0 ? 0.8 - 0.07 * (this.o.ayuda ?? 0) : 1) * this.dif.vida * (this.pres ? N.presagio.jefe : 1) * (this.infinito ? 0.45 + this.paso * 0.055 : 1); }
   herir(d: number, desde: V3 | null, causa: string, aunque = false): boolean {
     if (this.ajeno) { this.ajeno.avisos.push({ d, desde: desde && copia(desde), causa, aunque }); return true; }
     const j = this.jugador; if (this.fin || (j.gracia > 0 && !aunque) || (aunque && j.gracia > 1)) return false; if (this.canto >= 1 && causa !== 'vacio') { this.canto = 0; j.gracia = Math.max(j.gracia, 0.7); this.ev('absorbe', { p: j.centro }); return true; }

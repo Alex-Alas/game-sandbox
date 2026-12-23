@@ -176,8 +176,10 @@ Pruebas: `node --test "games/ascenso/tests/*.test.mjs"`.
 - `duelo.ts`: el enlace `#duelo=` lleva reglas y recorrido comprimidos. `descifrar` desconfía de todo: tamaño, rangos y nombres. Si cambia el generador de castillos, subir `VERSION` o los enlaces viejos mostrarán una vela que atraviesa muros.
 - `sim/mansion.ts`: zaguán y cocina (entradas, ver `INICIOS`), comedor, azotea, baños, biblioteca y escalinata. La bifurcación cambia de lugar en cada región (`planear`).
 
-## Cooperativo (en construcción, sin publicar)
+## Cooperativo
 
-- `sim/pareja.ts`: `Socio` y `delante`: el enemigo que persigue al compañero actúa con `g.jugador` cambiado. Los golpes al compañero salen por `avisos`; los resuelve él.
-- `red.ts`: `Hilo`, WebRTC con código de ida y de vuelta. Canal `ya` para poses y `fijo` para lo que no se puede perder. Probado entre dos navegadores.
-- Falta: réplica del invitado (enemigos, zonas, bolas, puertas, jefe y reloj desde el anfitrión), golpes del invitado, caer y levantar al compañero, elegir mejoras sin congelar al otro, su modelo en pantalla, menú de invitar, y una partida completa entre dos navegadores.
+- Una sola vela para los dos: no hay caer y revivir. El anfitrión manda sobre enemigos, reloj, puertas, jefes y final; cada quien simula a su personaje y resuelve los golpes que recibe.
+- `sim/pareja.ts` (`Socio.delante`: el enemigo que persigue al compañero actúa con `g.jugador` cambiado), `sim/replica.ts` (fotos y avisos, todo medido al llegar), `juntos.ts` (qué se manda y cuándo), `red.ts` (WebRTC con código de ida y vuelta), `render/companero.ts`.
+- `g.eco` marca al invitado: sin director ni enemigos propios. Una sala que se cierra trae al que quedó afuera (`traerA`). Elegir mejora o pausar detiene a los dos.
+- Solo modo normal: sin infinito, presagio ni juramentos. Sin servidor TURN: algunas redes muy cerradas no van a conectar.
+- Probado: dos bots con 5 % de mensajes perdidos terminan el castillo con las mismas bajas; dos navegadores hacen invitar, pausar, perder, otra vez y abandono.

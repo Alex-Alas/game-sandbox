@@ -15,7 +15,7 @@ export interface Aviso { d: number; desde: V3 | null; causa: string; aunque: boo
 const TERCO = 0.75;
 
 export class Socio {
-  j: Jugador; clase: Clase; patada = new Patada(); caido = false; avisos: Aviso[] = []; private blancos = new Map<number, boolean>();
+  j: Jugador; clase: Clase; patada = new Patada(); caido = false; avisos: Aviso[] = []; /** Último tramo que pisó. */ tramo = 0; private blancos = new Map<number, boolean>();
   constructor(clase: ClaseId, p: V3) { this.j = new Jugador(copia(p)); this.clase = nuevaClase(clase); }
   poner(q: Pose): void { const j = this.j; j.pos = copia(q.p); j.vel = copia(q.v); j.yaw = q.yaw; j.pitch = q.pitch; j.enSuelo = q.suelo; j.slide = q.slide; }
   /** Si este enemigo va por el compañero. */

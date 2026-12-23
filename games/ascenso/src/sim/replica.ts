@@ -1,7 +1,8 @@
 // Lo que viaja entre los dos: fotos frecuentes del anfitrión y avisos sueltos que no se pueden perder.
 // Nada de lo que llega se usa sin medirlo: del otro lado puede haber cualquier cosa.
 import { copia, mas, resta, v3, type V3 } from './vec.ts';
-import { Enemigo, type Clave, type Elite, type Bola, type Onda } from './enemigos.ts';
+import { Enemigo, TALLA, type Clave, type Elite, type Bola, type Onda } from './enemigos.ts';
+import { NEUTRO } from './objetos.ts';
 import { abrirActo } from './actos.ts';
 import type { ZonaNueva } from './zonas.ts';
 import type { Pose, Aviso } from './pareja.ts';
@@ -13,10 +14,14 @@ type Ficha = [number, string, number, number, number, number, number, number, st
 export interface Foto { q: 'foto'; n: number; reloj: number; marea: number; paso: number; yo: Pose; es: Ficha[]; jefe: [number, number, number] | null }
 export type Suelto =
   | { q: 'zona'; z: ZonaNueva } | { q: 'onda'; o: Onda } | { q: 'bola'; b: Pick<Bola, 'pos' | 'vel' | 'dano' | 'filo'> }
-  | { q: 'puertas'; on: number[] } | { q: 'acto'; tramo: number; n: number } | { q: 'muere'; id: number; tipo: string; dir: V3 }
-  | { q: 'aviso'; a: Aviso } | { q: 'golpe'; id: number; d: number; tipo: string; dir: V3 } | { q: 'reloj'; s: number } | { q: 'cae' } | { q: 'alza' } | { q: 'fin'; f: string };
+  | { q: 'puertas'; on: number[] } | { q: 'acto'; tramo: number; n: number } | { q: 'muere'; id: number; tipo: string; dir: V3; v: number; k: string; p: V3; yaw: number; elite: number; jefe: boolean }
+  | { q: 'aviso'; a: Aviso } | { q: 'golpe'; id: number; d: number; tipo: string; dir: V3 } | { q: 'reloj'; s: number } | { q: 'ven'; tramo: number } | { q: 'suceso'; t: string; d: unknown } | { q: 'fin'; f: string };
 
 const r2 = (x: number): number => Math.round(x * 100) / 100, num = (x: unknown, a: number, b: number): number => { if (typeof x !== 'number' || !(x >= a && x <= b)) throw new Error('fuera de rango'); return x; };
+/** Sucesos del anfitrión que el invitado también ve y oye. */
+export const ECOS: ReadonlySet<string> = new Set(['encierro', 'evento', 'oleada', 'sala-limpia', 'remate', 'region', 'jefe', 'fase', 'jefe-muere', 'dia', 'dia-cae', 'sacude', 'campana', 'misa', 'misa-fin', 'nana', 'coro', 'mortero', 'explosion', 'rinde', 'quiebre', 'chilla']);
+/** Copia de un dato ajeno con solo números, letras simples y listas cortas: nada que pueda volverse código en pantalla. */
+const limpio = (x: unknown, h = 0): unknown => { if (typeof x === 'number' && Number.isFinite(x) || typeof x === 'boolean' || x === null || x === undefined) return x; if (typeof x === 'string') return x.replace(/[^\p{L}\p{N} _.-]/gu, '').slice(0, 40); if (h > 3 || typeof x !== 'object') return null; if (Array.isArray(x)) return x.slice(0, 40).map((y) => limpio(y, h + 1)); return Object.fromEntries(Object.entries(x).slice(0, 20).filter(([k]) => /^[a-z]{1,12}$/i.test(k)).map(([k, y]) => [k, limpio(y, h + 1)])); };
 const LEJOS = 1e5, TOPE = 80, punto3 = (p: unknown, m = LEJOS): V3 => { const q = p as V3; return v3(num(q?.x, -m, m), num(q?.y, -m, m), num(q?.z, -m, m)); }, texto = (s: unknown): string => { if (typeof s !== 'string' || !/^[\w-]{1,24}$/.test(s)) throw new Error('texto raro'); return s; };
 export const posar = (g: Partida): Pose => { const j = g.jugador; return { p: v3(r2(j.pos.x), r2(j.pos.y), r2(j.pos.z)), v: v3(r2(j.vel.x), r2(j.vel.y), r2(j.vel.z)), yaw: r2(j.yaw), pitch: r2(j.pitch), suelo: j.enSuelo, slide: j.slide }; };
 export function leerPose(m: unknown): Pose | null { try { const q = m as Pose; return { p: punto3(q.p), v: punto3(q.v, 400), yaw: num(q.yaw, -1e4, 1e4), pitch: num(q.pitch, -4, 4), suelo: q.suelo === true, slide: q.slide === true }; } catch { return null; } }
@@ -34,11 +39,12 @@ export class Replica {
       f = m as Foto; if (num(f.n, 0, 1e9) <= this.ultima || !Array.isArray(f.es) || f.es.length > TOPE) return false; yo = leerPose(f.yo); if (!yo) return false; num(f.reloj, -10, 1e5); num(f.marea, 0, 1);
       es = f.es.map((e) => { if (!Array.isArray(e) || e.length !== 16 || !this.claves.has(e[1])) throw new Error('enemigo raro'); e.forEach((x, i) => { if (i === 8) texto(x); else if (i !== 1) num(x, -1e7, 1e9); }); return e; });
     } catch { return false; }
-    this.ultima = f.n; g.reloj = f.reloj; g.marea = f.marea; g.socio?.poner(yo); const hay = new Map(g.enemigos.map((e) => [e.id, e])), nuevos: Enemigo[] = [];
+    const jf = f.jefe; if (jf !== null && (!Array.isArray(jf) || jf.length !== 3 || jf.some((x) => typeof x !== 'number' || !Number.isFinite(x)))) return false; this.ultima = f.n; g.reloj = f.reloj; g.marea = f.marea; g.socio?.poner(yo); const hay = new Map(g.enemigos.map((e) => [e.id, e])), nuevos: Enemigo[] = [];
     for (const [id, k, x, y, z, yaw, vida, max, estado, t, aviso, arriba, elite, abierto, quiebre, s] of es) {
       let e = hay.get(id); const p = v3(x, y, z); if (!e || e.k !== k) { e = new Enemigo(id, k as Clave, p, g.tramo, max, elite as Elite); g.ev('aparece', { p }); }
       e.vidaMax = max; e.vida = vida; e.yaw = yaw; e.estado = estado as Enemigo['estado']; e.t = t; e.aviso = aviso; e.arriba = arriba; e.abierto = abierto; e.quiebre = quiebre; e.jefe = !!(s & 1); e.neutro = !!(s & 2); e.rojo = !!(s & 4); e.enSuelo = !!(s & 8); this.metas.set(id, p); nuevos.push(e);
     }
+    const en = jf && nuevos.find((e) => e.id === jf[0]); g.jefe = en ? { ...(g.jefe?.en === en ? g.jefe : { en, tramo: g.tramo, ataque: '', t: 0, dura: 1, previo: [], agenda: [], tajadas: 99, n: 0, pausa: false, acoso: 0 }), fase: Math.max(0, Math.min(2, Math.round(jf[1]))), muda: jf[2] } : null;
     g.enemigos = nuevos; for (const id of this.metas.keys()) if (!nuevos.some((e) => e.id === id)) this.metas.delete(id); return true;
   }
   mover(g: Partida, dt: number): void { const k = 1 - Math.exp(-dt * 18); for (const e of g.enemigos) { const m = this.metas.get(e.id); if (!m) continue; const d = resta(m, e.pos); e.t += dt; e.golpeado += dt; e.pos = Math.hypot(d.x, d.y, d.z) > 6 ? copia(m) : mas(e.pos, d, k); } }
@@ -48,15 +54,19 @@ export function acatar(g: Partida, m: unknown, anfitrion: boolean): boolean {
   try {
     const s = m as Suelto; if (anfitrion) switch (s.q) {
       case 'golpe': { const e = g.enemigos.find((x) => x.id === s.id); if (e) g.golpeAjeno(e, num(s.d, 0, 5000), texto(s.tipo), punto3(s.dir, 2)); return true; }
-      case 'reloj': g.reloj += num(s.s, -120, 0); return true; case 'cae': if (g.socio) g.socio.caido = true; return true; case 'alza': if (g.socio) g.socio.caido = false; return true; default: return false;
+      case 'reloj': g.reloj += num(s.s, -120, 60); return true; default: return false;
     }
     switch (s.q) {
       case 'zona': { const z = s.z; g.zona({ ...z, c: punto3(z.c), r: num(z.r, 0, 200), alto: num(z.alto, -50, 200), aviso: num(z.aviso, 0, 30), dura: num(z.dura, 0, 60), dano: num(z.dano, 0, 500), causa: texto(z.causa) }); return true; }
       case 'onda': g.ondas.push({ c: punto3(s.o.c), r: num(s.o.r, 0, 200), dio: false, dano: s.o.dano === undefined ? undefined : num(s.o.dano, 0, 500), hasta: s.o.hasta === undefined ? undefined : num(s.o.hasta, 0, 300) }); g.ev('onda', { p: punto3(s.o.c) }); return true;
       case 'bola': g.disparar({ pos: punto3(s.b.pos), vel: punto3(s.b.vel, 400), de: 'enemigo', dano: num(s.b.dano, 0, 500), filo: s.b.filo === true || undefined }); return true;
-      case 'puertas': { const on = new Set(s.on.slice(0, 200).map((i) => num(i, 0, 1e5))); g.lev.puertas.forEach((p, i) => { p.solido.on = on.has(i); }); return true; }
+      case 'puertas': { const on = new Set(s.on.slice(0, 200).map((i) => num(i, 0, 1e5))); g.lev.puertas.forEach((p, i) => { p.solido.on = on.has(i); }); const c = g.lev.puertas.find((_, i) => on.has(i)); g.director.encuentro = c ? { tramo: c.tramo, cierre: true, ola: 1, olas: 1, creditos: 0, t: 0, quieto: 0, evento: null, calma: 0 } : null; return true; }
       case 'acto': { const ps = g.lev.porTramo[num(s.tramo, 0, 1e5)]; if (!ps) return false; g.ev('acto', { n: s.n, ps: abrirActo(ps, num(s.n, 0, 9)) }); return true; }
-      case 'muere': { const e = g.enemigos.find((x) => x.id === s.id); if (e) { g.enemigos = g.enemigos.filter((x) => x !== e); g.ev('muerte', { p: copia(e.pos), id: e.id, k: e.k, tipo: texto(s.tipo), dir: punto3(s.dir, 2), yaw: e.yaw, elite: e.elite }); } return true; }
+      case 'muere': { // la foto ya pudo haberlo borrado: el aviso trae todo lo que hace falta
+        const k = texto(s.k) as Clave, tipo = texto(s.tipo), dir = punto3(s.dir, 2), p = punto3(s.p), jefe = s.jefe === true; if (!Object.hasOwn(TALLA, k)) return false; g.enemigos = g.enemigos.filter((x) => x.id !== s.id); g.ev('muerte', { p, id: num(s.id, 0, 1e9), k, tipo, dir, yaw: num(s.yaw, -1e4, 1e4), elite: num(s.elite, 0, 3) as Elite });
+        if (NEUTRO.has(k)) return true; g.bajas++; g.jugador.recargarAire(); g.estilo.sumar(g, tipo, num(s.v, 0, 5000)); if (jefe && k !== 'dia') { g.jefes++; g.ofrecer('jefe'); } return true; }
+      case 'ven': g.traerA(num(s.tramo, 0, 1e5)); return true; case 'fin': g.cerrarAjeno(s.f === 'gano' ? 'gano' : 'tiempo'); return true;
+      case 'suceso': { if (!ECOS.has(s.t)) return false; g.ev(s.t as 'fase', limpio(s.d) as never); return true; }
       case 'aviso': { const a = s.a; g.herir(num(a.d, 0, 500), a.desde && punto3(a.desde), texto(a.causa), a.aunque === true); return true; }
       default: return false;
     }
