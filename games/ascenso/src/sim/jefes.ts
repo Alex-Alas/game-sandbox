@@ -19,7 +19,7 @@ const lugar = (g: Partida, tramo: number, x: number, y: number, z: number): V3 =
 /** Pone al jefe de una arena y lo deja al mando de `g.jefe`. */
 export function llamarJefe(g: Partida, tramo: number): void {
   const k = DE_ARENA[g.castillo.tramos[tramo].id]; if (!k) return; const p = lugar(g, tramo, ...CUNA[k]);
-  g.entrando = null; /* no cae del techo como los demás: su llegada la cuenta la escena */ const en = g.nacer(k, p, tramo, 0, g.vidaJefe); en.jefe = true; g.jefe = { en, tramo, fase: 0, ataque: '', t: 0, dura: 1.4, previo: [], agenda: [], tajadas: N.jefe.tajadas, n: 0, muda: 0, pausa: true, acoso: 0 }; if (g.pres && g.pres.jefe > 0) { const f = g.pres.jefe; g.jefe.fase = f; en.vida = en.vidaMax * N.jefe.fases[f - 1] - 1; g.jefe.tajadas = Math.ceil((en.vida / en.vidaMax) * N.jefe.tajadas); } g.ev('jefe', { k, nombre: NOMBRES[k], otra: !!g.pres && g.pres.jefe >= 0 });
+  g.reloj = Math.max(g.reloj, g.luzDeArena); g.entrando = null; /* no cae del techo como los demás: su llegada la cuenta la escena */ const en = g.nacer(k, p, tramo, 0, g.vidaJefe); en.jefe = true; g.jefe = { en, tramo, fase: 0, ataque: '', t: 0, dura: 1.4, previo: [], agenda: [], tajadas: N.jefe.tajadas, n: 0, muda: 0, pausa: true, acoso: 0 }; if (g.pres && g.pres.jefe > 0) { const f = g.pres.jefe; g.jefe.fase = f; en.vida = en.vidaMax * N.jefe.fases[f - 1] - 1; g.jefe.tajadas = Math.ceil((en.vida / en.vidaMax) * N.jefe.tajadas); } g.ev('jefe', { k, nombre: NOMBRES[k], otra: !!g.pres && g.pres.jefe >= 0 });
 }
 /** Elige el próximo ataque sin repetir los dos últimos y corre su agenda. */
 function pensar(g: Partida, e: Enemigo, dt: number, ataques: Record<string, () => { dura: number; citas: [number, () => void][] }>, puede: (a: string) => boolean): void {

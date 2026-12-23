@@ -4,7 +4,7 @@ import { REGIONES, aConector, brotar, generar, infinito, levantar, seTocan, suel
 import { cabe } from '../src/sim/colision.ts';
 import { Bot } from '../src/sim/bot.ts';
 import { Partida } from '../src/sim/partida.ts';
-import { RAMAS, TODOS, TRAMOS } from '../src/sim/tramos.ts';
+import { INICIOS, RAMAS, TODOS, TRAMOS } from '../src/sim/tramos.ts';
 import { dist } from '../src/sim/vec.ts';
 
 const SEMILLAS = Array.from({ length: 200 }, (_, i) => i * 37 + 1), castillos = SEMILLAS.map(generar);
@@ -17,7 +17,7 @@ test('200 semillas: ningún tramo se encima con otro', () => {
   castillos.forEach((k, s) => { for (const a of k.tramos) for (const b of k.tramos) if (a.i < b.i) for (const u of a.vols) for (const w of b.vols) assert.ok(!seTocan(u, w), `semilla ${SEMILLAS[s]}: ${a.id} con ${b.id}`); });
 });
 test('200 semillas: cada salida toca la entrada que sigue, de la raíz a la cima', () => {
-  castillos.forEach((k, s) => { assert.equal(k.tramos[k.pasos[0][0]].id, 'raiz'); assert.equal(k.tramos[k.pasos.at(-1)[0]].id, 'cima');
+  castillos.forEach((k, s) => { assert.ok(INICIOS.includes(k.tramos[k.pasos[0][0]].id)); assert.equal(k.tramos[k.pasos.at(-1)[0]].id, 'cima');
     for (let p = 0; p + 1 < k.pasos.length; p++) for (const b of k.pasos[p + 1]) for (const a of k.pasos.length ? k.pasos[p] : []) { const A = k.tramos[a], B = k.tramos[b], d = Math.min(...A.dato.salidas.flatMap((x) => B.dato.entradas.map((y) => dist(aConector(A, x).p, aConector(B, y).p)))); assert.ok(d < 0.05, `semilla ${SEMILLAS[s]} paso ${p}: ${A.id} -> ${B.id} a ${d.toFixed(2)} m`); } });
 });
 test('200 semillas: variedad de tipos, cuatro regiones en orden y bifurcaciones que se reúnen', () => {

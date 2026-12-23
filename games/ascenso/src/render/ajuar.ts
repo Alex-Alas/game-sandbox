@@ -70,7 +70,7 @@ export const CIRIOS: Pieza = { s: 'pie', b: [1.3, 0.8, 1.2], f: (t, m) => { m(3)
 export interface Oficio { foco: Pieza; pie: Pieza; muro: Pieza; techo: Pieza }
 const CAPILLA: Oficio = { foco: altar, pie: sarcofago, muro: nichos, techo: corona }, CALABOZO: Oficio = { foco: celda, pie: celda, muro: nichos, techo: jaula }, ARCHIVO: Oficio = { foco: altar, pie: estante, muro: nichos, techo: corona }, CRIPTA: Oficio = { foco: altar, pie: sarcofago, muro: nichos, techo: jaula };
 const DE_SALA: Record<string, Oficio> = {
-  raiz: CAPILLA, fundicion: CAPILLA, crisol: CAPILLA, organo: CAPILLA, nudo: CAPILLA, arenaFragua: CAPILLA, arenaFilo: CAPILLA, chimenea: CALABOZO, martillos: CALABOZO, salonColgante: CALABOZO, valvulas: CALABOZO, esclusas: CALABOZO, vaina: CALABOZO, ramaPozo: CALABOZO, ramaPasillo: CALABOZO, caida: CALABOZO,
+  zaguan: CAPILLA, comedor: CAPILLA, biblioteca: CAPILLA, escalinata: CAPILLA, cocina: CALABOZO, raiz: CAPILLA, fundicion: CAPILLA, crisol: CAPILLA, organo: CAPILLA, nudo: CAPILLA, arenaFragua: CAPILLA, arenaFilo: CAPILLA, chimenea: CALABOZO, martillos: CALABOZO, salonColgante: CALABOZO, valvulas: CALABOZO, esclusas: CALABOZO, vaina: CALABOZO, ramaPozo: CALABOZO, ramaPasillo: CALABOZO, caida: CALABOZO,
   galeria: ARCHIVO, campanario: ARCHIVO, telar: ARCHIVO, reloj: ARCHIVO, arenaViento: ARCHIVO, ramaPuente: ARCHIVO, cuba: CRIPTA, cisterna: CRIPTA, acequia: CRIPTA, noria: CRIPTA, hojas: CRIPTA, horqueta: CRIPTA, arenaTemple: CRIPTA,
 };
 export const oficio = (id: string): Oficio | null => DE_SALA[id.split('/')[0]] ?? null;

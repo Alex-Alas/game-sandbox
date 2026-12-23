@@ -8,6 +8,7 @@ import type { Mundo } from './colision.ts';
 import { Director, firme } from './director.ts';
 import { Enemigo, moverOndas, VOLADOR, type Bola, type Clave, type Elite, type Onda } from './enemigos.ts';
 import { Estilo, MOVIMIENTOS } from './estilo.ts';
+import { efecto } from './casa.ts';
 import { anochecer, type Final, type Jefe } from './jefes.ts';
 import { BOTONES, Jugador, type Entrada, type Suceso } from './jugador.ts';
 import { Mejoras, paraNivel, type Motivo, type Oferta } from './mejoras.ts';
@@ -31,11 +32,11 @@ export const DIFICULTADES: Dificultad[] = [
   { id: 'BRASA', dano: 0.55, vida: 0.8, ritmo: 0.55, gasto: 0.6, creditos: 0.8, premio: 0.8, forja: 0.85 }, { id: 'ACERO', dano: 1, vida: 1, ritmo: 1, gasto: 1, creditos: 1, premio: 1, forja: 1 },
   { id: 'NOCHE', dano: 1.35, vida: 1.3, ritmo: 1.12, gasto: 1.12, creditos: 1.25, premio: 1.4, forja: 1.3 }, { id: 'ECLIPSE', dano: 1.8, vida: 1.65, ritmo: 1.22, gasto: 1.25, creditos: 1.5, premio: 2, forja: 1.6 },
 ];
-export interface Opciones { semilla: number; clase: ClaseId; arma?: number; /** Qué lleva en el botón secundario y en el especial: ver KIT en clases.ts. */ kit?: readonly number[]; dificultad?: number; infinito?: boolean; /** Un golpe y se vuelve a la puerta: ver presagio.ts. */ presagio?: boolean; /** Reglas que se impuso: ver juramentos.ts. */ juramentos?: readonly string[]; /** Fecha, si es el castillo del día. */ diario?: string; /** Mejoras con candado que ya se ganaron. */ abiertas?: string[]; /** Altura a batir en el infinito. */ record?: number; castillo?: Castillo; conEnemigos?: boolean }
+export interface Opciones { semilla: number; clase: ClaseId; arma?: number; /** Qué lleva en el botón secundario y en el especial: ver KIT en clases.ts. */ kit?: readonly number[]; dificultad?: number; infinito?: boolean; /** Un golpe y se vuelve a la puerta: ver presagio.ts. */ presagio?: boolean; /** Reglas que se impuso: ver juramentos.ts. */ juramentos?: readonly string[]; /** Fecha, si es el castillo del día. */ diario?: string; /** Mejoras con candado que ya se ganaron. */ abiertas?: string[]; /** Altura a batir en el infinito. */ record?: number; castillo?: Castillo; conEnemigos?: boolean; /** Niveles comprados en la despensa y velas prestadas: ver casa.ts. */ casa?: readonly number[]; ayuda?: number }
 const VALOR: Record<Clave, number> = { enjambre: 60, tirador: 100, vigia: 130, guardian: 200, plomada: 130, zarza: 110, arpia: 110, mortero: 130, anguila: 110, rondana: 140, muela: 130, devana: 140, desvelado: 120, coro: 150, nodriza: 220, caldero: 0, tinaja: 0, gong: 0, fraguador: 900, veleta: 1100, campana: 1250, astro: 1400, nucleo: 200, dia: 2000 };
 
 export class Partida {
-  semilla: number; castillo: Castillo; lev: Levantado; mundo: Mundo; jugador: Jugador; clase: Clase; dif: Dificultad; infinito: boolean; record: number; private o: Opciones;
+  semilla: number; castillo: Castillo; lev: Levantado; mundo: Mundo; jugador: Jugador; clase: Clase; dif: Dificultad; infinito: boolean; record: number; readonly o: Opciones;
   enemigos: Enemigo[] = []; bolas: Bola[] = []; ondas: Onda[] = []; zonas: Zona[] = []; director: Director; estilo = new Estilo(); jefe: Jefe | null = null; final: Final | null = null;
   /** La marea, 0 baja y 1 alta, igual en todo el castillo. `mareaFija` la clava en un nivel (jefe); `mareaRitmo` la apura. */
   marea = 0; mareaFija: number | null = null; mareaRitmo = 1; /** El ritmo de siempre en esta partida. */ mareaBase = 1; private tMarea = 0; private mareaVa = 0;
@@ -55,9 +56,9 @@ export class Partida {
   sucesos: Sucedido[] = []; private ids = 0; private seguro: { p: V3; yaw: number }; private tSeguro = 0; private fuera = 0; private turno = 0; private tMuestra = 0; private cada = 0.5; private cercanos: Peligro[] = []; private tCaida = 9; private luego: { t: number; f: () => void }[] = []; private cortados = new Set<number>(); private superado = false; private rielado = 0;
 
   constructor(o: Opciones) {
-    this.o = o; this.semilla = o.semilla; this.infinito = !!o.infinito; this.castillo = o.castillo ?? (o.infinito ? infinito(o.semilla) : generar(o.semilla)); this.lev = levantar(this.castillo); this.mundo = this.lev.mundo; this.conEnemigos = o.conEnemigos ?? true; this.dif = DIFICULTADES[o.dificultad ?? 1]; this.ritmo = this.dif.ritmo; this.record = o.record ?? 0; this.jura = new Set(jurar(o.juramentos ?? [])); if (this.jura.has('marea')) this.mareaRitmo = this.mareaBase = N.juramento.marea; if (this.jura.has('hoja-corta')) this.reloj = N.juramento.hoja; this.az = new Azar(o.semilla * 53 + 11); this.azCaldero = new Azar(o.semilla * 71 + 29);
+    this.o = o; this.semilla = o.semilla; this.infinito = !!o.infinito; this.castillo = o.castillo ?? (o.infinito ? infinito(o.semilla) : generar(o.semilla)); this.lev = levantar(this.castillo); this.mundo = this.lev.mundo; this.conEnemigos = o.conEnemigos ?? true; const casa = efecto(o.casa ?? [], o.ayuda), D = DIFICULTADES[o.dificultad ?? 1]; this.dif = { ...D, dano: D.dano * casa.dano, gasto: D.gasto * casa.gasto, vida: D.vida * casa.vida }; this.reloj += casa.reloj; this.ritmo = this.dif.ritmo; this.record = o.record ?? 0; this.jura = new Set(jurar(o.juramentos ?? [])); if (this.jura.has('marea')) this.mareaRitmo = this.mareaBase = N.juramento.marea; if (this.jura.has('hoja-corta')) this.reloj = N.juramento.hoja; this.az = new Azar(o.semilla * 53 + 11); this.azCaldero = new Azar(o.semilla * 71 + 29);
     const r = this.lev.rutas[0][0], a = r[0].p, b = r[1].p; this.jugador = new Jugador(v3(a.x, a.y + 0.05, a.z)); this.jugador.yaw = Math.atan2(b.x - a.x, b.z - a.z); this.mejoras = new Mejoras(o.clase, o.abiertas);
-    this.seguro = { p: copia(this.jugador.pos), yaw: this.jugador.yaw }; this.clase = nuevaClase(o.clase, o.arma, o.kit); this.director = new Director(o.semilla); this.cerca(); if (o.presagio) { this.reloj = N.presagio.inicio; entrarSala(this, 0, this.seguro); } this.director.entrar(this, 0);
+    this.seguro = { p: copia(this.jugador.pos), yaw: this.jugador.yaw }; this.clase = nuevaClase(o.clase, o.arma, o.kit); this.director = new Director(o.semilla); this.cerca(); if (o.presagio) { this.reloj = N.presagio.inicio; entrarSala(this, 0, this.seguro); } if (casa.chispa) this.porOfrecer.push('nivel'); this.director.entrar(this, 0);
   }
   ev: Suceso = (t, d = {}) => { this.sucesos.push({ t, d }); if (MOVIMIENTOS.has(t)) this.estilo.mover(t); };
   /** Saca y vacía los sucesos acumulados. */
@@ -176,7 +177,8 @@ export class Partida {
   /** Lo que duele un golpe acá: más arriba, más. */
   get dureza(): number { return this.dif.dano * (this.infinito ? 0.8 + this.paso * 0.03 : { fragua: 0.62, viento: 0.85, temple: 1, filo: 1.15 }[this.castillo.tramos[this.tramo].region]); }
   get vidaEnemigo(): number { return this.dif.vida * (this.pres ? N.presagio.vida : 1) * (this.infinito ? 0.85 + this.paso * 0.055 : 0.9 + this.paso * 0.027); }
-  get vidaJefe(): number { return this.dif.vida * (this.pres ? N.presagio.jefe : 1) * (this.infinito ? 0.45 + this.paso * 0.055 : 1); }
+  /** En BRASA la arena no se empieza a oscuras: siempre hay luz para aprender al jefe. */ get luzDeArena(): number { return (this.o.dificultad ?? 1) === 0 && !this.infinito && !this.pres && !this.jura.has('hoja-corta') ? 80 + 10 * (this.o.ayuda ?? 0) : 0; }
+  get vidaJefe(): number { return ((this.o.dificultad ?? 1) === 0 ? 0.8 - 0.07 * (this.o.ayuda ?? 0) : 1) * this.dif.vida * (this.pres ? N.presagio.jefe : 1) * (this.infinito ? 0.45 + this.paso * 0.055 : 1); }
   herir(d: number, desde: V3 | null, causa: string, aunque = false): boolean {
     const j = this.jugador; if (this.fin || (j.gracia > 0 && !aunque) || (aunque && j.gracia > 1)) return false; if (this.canto >= 1 && causa !== 'vacio') { this.canto = 0; j.gracia = Math.max(j.gracia, 0.7); this.ev('absorbe', { p: j.centro }); return true; }
     if (this.pres) { this.congelar(N.peso.remate); this.estilo.golpe(); despertar(this, causa); return true; }

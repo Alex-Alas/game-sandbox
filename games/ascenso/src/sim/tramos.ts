@@ -1,5 +1,6 @@
 // El catálogo de tramos del castillo. Cada función dibuja una pieza en coordenadas locales: se entra por el origen
 // mirando a +Z y se sale por su conector. Los pasos de la ruta común caben en un salto doble (hasta 3 m de alto y 6 m de largo).
+import { azotea, banos, biblioteca, cocina, comedor, escalinata, zaguan } from './mansion.ts';
 import { selloAire, selloCadena, selloRiel } from './pruebas.ts';
 import { ensanchar, Obra, type Region, type TramoDato } from './obra.ts';
 import { acequia, acueducto, cisterna, esclusas, rebosadero, sumidero, valvulas } from './temple.ts';
@@ -365,18 +366,21 @@ export const TRAMOS: Ficha[] = [
   { id: 'acueducto', regiones: A, hacer: acueducto }, { id: 'sumidero', regiones: A, hacer: sumidero }, { id: 'rebosadero', regiones: A, hacer: rebosadero },
   { id: 'reloj', regiones: L, hacer: reloj, gira: true }, { id: 'agujas', regiones: L, hacer: agujas }, { id: 'hojas', regiones: L, hacer: hojas, ancho: [1.4, 1] },
   { id: 'vaina', regiones: L, hacer: vaina, ancho: [1.4, 1.2] }, { id: 'rendija', regiones: L, hacer: rendija }, { id: 'granTajo', regiones: L, hacer: granTajo },
+  { id: 'comedor', regiones: F, hacer: comedor }, { id: 'azotea', regiones: W, hacer: azotea }, { id: 'banos', regiones: A, hacer: banos }, { id: 'biblioteca', regiones: L, hacer: biblioteca }, { id: 'escalinata', regiones: T, hacer: escalinata },
 ];
 export const RAMAS: Ficha[] = [
   { id: 'ramaPuente', regiones: T, hacer: ramaPuente }, { id: 'ramaPozo', regiones: T, hacer: ramaPozo },
   { id: 'ramaPasillo', regiones: T, hacer: ramaPasillo, ancho: [1.25, 1] }, { id: 'ramaDucto', regiones: T, hacer: ramaDucto },
 ];
 export const FIJOS: Ficha[] = [
-  { id: 'raiz', regiones: F, hacer: raiz }, { id: 'horqueta', regiones: T, hacer: horqueta }, { id: 'nudo', regiones: T, hacer: nudo, gira: true },
+  { id: 'raiz', regiones: F, hacer: raiz }, { id: 'zaguan', regiones: F, hacer: zaguan }, { id: 'cocina', regiones: F, hacer: cocina }, { id: 'horqueta', regiones: T, hacer: horqueta }, { id: 'nudo', regiones: T, hacer: nudo, gira: true },
   { id: 'arenaFragua', regiones: F, hacer: arenaFragua, gira: true }, { id: 'arenaViento', regiones: W, hacer: arenaViento, gira: true }, { id: 'arenaTemple', regiones: A, hacer: arenaTemple, gira: true }, { id: 'arenaFilo', regiones: L, hacer: arenaFilo, gira: true },
   { id: 'cima', regiones: L, hacer: cima },
 ];
 /** Salas de las puertas selladas: el generador no las usa, se levantan al entrar. */
 export const SELLADAS: Ficha[] = [{ id: 'selloAire', regiones: T, hacer: selloAire }, { id: 'selloRiel', regiones: T, hacer: selloRiel }, { id: 'selloCadena', regiones: T, hacer: selloCadena }];
+/** Por dónde se puede entrar al castillo. */
+export const INICIOS = ['raiz', 'zaguan', 'cocina'];
 const hechos = new Map<string, TramoDato>();
 /** Los datos de un tramo por su nombre, dibujados una sola vez. */
 export function tramo(id: string): TramoDato {

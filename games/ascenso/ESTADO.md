@@ -168,3 +168,10 @@ Pruebas: `node --test "games/ascenso/tests/*.test.mjs"`.
 - Música: ocho capas en `musica.ts`. La 6 (bajo roto) entra con la pelea a fondo y la 7 (corazón, segundero y arco que sube) con `apuro`. `responde` encola bajas, desvíos, oleadas y rangos, y los toca en la próxima corchea.
 - `#agonia` (HUD): bordes, ojos y cuenta atrás cuando queda poco. `ui/telon.ts`: carga, apertura en iris y cierre de partida con la vela; `cargar` espera antes de crear la partida para que el reloj no corra a escondidas.
 - Tallado: al empezar se hacen todas las cáscaras y los interiores a menos de dos pasos (`acaba`); los demás son generadores que `labra` avanza de a pocos milisegundos. Empezar una partida pasó de unos 6 s a menos de 1. Al agregar algo pesado a un interior, ceder con `yield`.
+
+## La casa recuerda (progreso, duelos y salas nuevas)
+
+- `sim/casa.ts`: despensa (cera y cinco reservas) y `ayuda`, las velas prestadas tras perder seguido en BRASA. Entran por `Opciones.casa` y `Opciones.ayuda`; el castillo del día no las usa.
+- Primer jefe en BRASA: `vidaJefe` más baja y `luzDeArena` asegura un mínimo de reloj. Con un bot torpe (250 ms tarde, pulsos perdidos) lo pasaba el 20 % y ahora el 60 %; con dos velas, el 85 %.
+- `duelo.ts`: el enlace `#duelo=` lleva reglas y recorrido comprimidos. `descifrar` desconfía de todo: tamaño, rangos y nombres. Si cambia el generador de castillos, subir `VERSION` o los enlaces viejos mostrarán una vela que atraviesa muros.
+- `sim/mansion.ts`: zaguán y cocina (entradas, ver `INICIOS`), comedor, azotea, baños, biblioteca y escalinata. La bifurcación cambia de lugar en cada región (`planear`).

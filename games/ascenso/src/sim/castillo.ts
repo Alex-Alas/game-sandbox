@@ -3,7 +3,7 @@ import { andamiar } from './actos.ts';
 import { Azar } from './azar.ts';
 import { Mundo, type Solido } from './colision.ts';
 import { PUERTA, type Adorno, type Caja3, type Conector, type Disco, type Hito, type PeligroDato, type Puesto, type Region, type Tipo, type TramoDato } from './obra.ts';
-import { FIJOS, RAMA, RAMAS, TRAMOS, formas, tramo, type Ficha } from './tramos.ts';
+import { INICIOS, FIJOS, RAMA, RAMAS, TRAMOS, formas, tramo, type Ficha } from './tramos.ts';
 import { enRiel, tender, type Riel } from './rieles.ts';
 import type { Sello } from './sellos.ts';
 import { largo, mas, por, resta, suma, unidad, v3, type V3 } from './vec.ts';
@@ -41,7 +41,7 @@ function planear(az: Azar): Plan[] {
   const tipo = (f: Ficha): Tipo => tramo(f.id).tipo;
   for (const [ri, region] of REGIONES.entries()) {
     const pon = (hueco: Hueco): void => { plan.push({ region, hueco }); };
-    if (ri === 0) pon({ clase: 'fijo', id: 'raiz' });
+    if (ri === 0) pon({ clase: 'fijo', id: az.de(INICIOS) });
     const pool = TRAMOS.filter((f) => f.regiones.includes(region)); let elegidos: Ficha[] = [], cola: Ficha | undefined;
     for (let intento = 0; ; intento++) {
       if (intento > 4000) throw new Error(`La región ${region} no tiene combinación válida`);
@@ -53,8 +53,9 @@ function planear(az: Azar): Plan[] {
       if (!cola || tipo(cola) === 'sala' || new Set([...ts, tipo(cola), 'sala']).size < 5) continue;
       elegidos = s; break;
     }
-    for (const f of elegidos) { pon({ clase: 'suelto', op: [f.id] }); usados.add(f.id); }
-    const [a, b] = az.baraja(RAMAS); pon({ clase: 'rama', a: a.id, b: b.id });
+    const [a, b] = az.baraja(RAMAS), corte = az.baraja([2, 3, 4]).find((n) => n === 4 || (tipo(elegidos[n - 1]) !== 'sala' && tipo(elegidos[n]) !== 'sala'))!; // el camino se parte en un lugar distinto cada vez; la horqueta y el nudo ya son salas y no se pegan a otra
+    for (const [i, f] of elegidos.entries()) { if (i === corte) pon({ clase: 'rama', a: a.id, b: b.id }); pon({ clase: 'suelto', op: [f.id] }); usados.add(f.id); }
+    if (corte === 4) pon({ clase: 'rama', a: a.id, b: b.id });
     pon({ clase: 'suelto', op: [cola!.id] }); usados.add(cola!.id);
     pon({ clase: 'fijo', id: ARENA[region] }); previo = 'sala';
     if (region === 'filo') { pon({ clase: 'suelto', op: az.baraja(['vaina', 'hojas', 'caida']).filter((id) => tramo(id).tipo !== 'puente') }); pon({ clase: 'fijo', id: 'cima' }); }
@@ -140,7 +141,7 @@ export function brotar(k: Castillo): Colocado[] {
   throw new Error(`El castillo ${k.semilla} no pudo seguir creciendo tras ${B.n} brotes`);
 }
 export function infinito(semilla: number): Castillo {
-  const az = new Azar(semilla * 977 + 5), tramos: Colocado[] = [], pasos: number[][] = [], sal = crecer(az, [{ region: 'fragua', hueco: { clase: 'fijo', id: 'raiz' } }], tramos, pasos, { p: v3(), q: az.entero(4) })!;
+  const az = new Azar(semilla * 977 + 5), tramos: Colocado[] = [], pasos: number[][] = [], sal = crecer(az, [{ region: 'fragua', hueco: { clase: 'fijo', id: az.de(INICIOS) } }], tramos, pasos, { p: v3(), q: az.entero(4) })!;
   const k: Castillo = { semilla, tramos, pasos, subida: 0, huella: [], brote: { sal, n: 0, region: 'filo' } }; brotar(k); brotar(k); return k;
 }
 const HUELLA = 140;
