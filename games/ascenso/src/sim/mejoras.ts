@@ -107,7 +107,7 @@ export type Motivo = 'nivel' | 'altar' | 'jefe' | 'rama' | 'sello';
 export interface Oferta { motivo: Motivo; ops: { id: string; costo: number }[] }
 /** Segundos que pide el altar según la rareza. */
 export const PRECIO: Record<Rareza, number> = { 0: 8, 1: 15, 2: 26, 3: 30 };
-const PESO: Record<Motivo, [number, number, number]> = { nivel: [68, 26, 6], rama: [0, 82, 18], jefe: [0, 55, 45], altar: [45, 40, 15], sello: [0, 0, 100] };
+const PESO: Record<Motivo, [number, number, number]> = { nivel: [50, 38, 12], rama: [0, 82, 18], jefe: [0, 55, 45], altar: [45, 40, 15], sello: [0, 0, 100] };
 
 export class Mejoras {
   tiene = new Map<string, number>(); private clase: ClaseId; private abiertas: Set<string>;
@@ -130,4 +130,4 @@ export class Mejoras {
   }
 }
 /** Estilo que pide cada nivel. */
-export const paraNivel = (n: number): number => 260 + 120 * n + 6 * n * n;
+export const paraNivel = (n: number): number => 240 + 330 * n + 32 * n * n;

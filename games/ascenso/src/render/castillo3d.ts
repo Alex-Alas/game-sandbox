@@ -45,7 +45,7 @@ export class Castillo3D {
       t.tinte(s.mat === 'muro' ? A.piedra : s.mat === 'piso' ? A.piso : s.mat === 'pieza' ? 0x4c4866 : s.mat === 'viga' ? 0x24243a : 0xffffff);
       if (s.casco) t.casco(s.casco); else t.caja(s.c, s.ejes, s.h);
     }
-    this.fachada(c.i, t, [y0, y1]); t.bisel = 0.07; const fino = new Talla(); this.cadenas(c.i, fino); this.umbrales(c.i, t); this.marcos(c.i, t); t.bisel = 0; decorar(g, c, c.dato.exterior ? t : fino, [y0, y1], gr, this.mat); ritos(g, c.i, gr);
+    this.fachada(c.i, t, [y0, y1]); t.bisel = 0.07; const fino = new Talla(); this.cadenas(c.i, fino); this.umbrales(c.i, t); this.marcos(c.i, t); t.bisel = 0; for (const p of decorar(g, c, c.dato.exterior ? t : fino, [y0, y1], gr, this.mat)) this.focos.push({ p, h: P.solCima, k: 75, tramo: c.i }); ritos(g, c.i, gr);
     if (!fino.vacia) { const f = new Mesh(fino.geometria(), this.mat); f.receiveShadow = true; f.matrixAutoUpdate = false; gr.add(f); } // lo labrado solo se dibuja en las salas cercanas y sin repasos
     const m = new Mesh(t.geometria(), this.mat); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; const fo = fondo(m); gr.userData.piedra = m; gr.userData.fondo = fo; fuera.add(m, fo); this.peligros(i); this.sueltos(i);
   }

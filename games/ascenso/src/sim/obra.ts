@@ -35,6 +35,13 @@ export interface TramoDato {
 export interface Hueco { lado: 'n' | 's' | 'e' | 'o'; c: number; y: number; w?: number; h?: number }
 
 const X = v3(1), Y = v3(0, 1), Z = v3(0, 0, 1);
+/** Ensancha un tramo ya dibujado: estira planta y contenido, y deja las alturas como están. Las rampas siguen siendo rampas. */
+export function ensanchar(d: TramoDato, kx: number, kz: number): void {
+  const p = (v: V3): V3 => v3(v.x * kx, v.y, v.z * kz), c = (b: Caja3): Caja3 => ({ min: p(b.min), max: p(b.max) }), m = Math.min(kx, kz), largo = (v: V3): number => Math.hypot(v.x, v.y, v.z);
+  d.volumenes = d.volumenes.map(c); for (const l of [d.entradas, d.salidas, d.puestos, d.adornos, d.discos, ...d.rutas] as { p: V3 }[][]) for (const q of l) q.p = p(q.p); for (const a of d.adornos) if (a.t !== 'cadena') a.e = p(a.e); d.anclas = d.anclas.map(p); for (const r of d.rieles) r.ps = r.ps.map(p);
+  for (const s of d.solidos) { const [x, y, z] = s.ejes; s.c = p(s.c); if (s.casco) { s.casco = s.casco.map(p); s.h = p(s.h); } else { const a = p(x), b = p(z), f = unidad(b), l = unidad(a), recto = y.y > 0.999; s.h = v3(s.h.x * largo(a), s.h.y, s.h.z * largo(b)); s.ejes = [l, recto ? y : unidad(cruz(f, l)), f]; } }
+  for (const q of d.peligros) { if ('caja' in q) q.caja = c(q.caja); else { q.c = p(q.c); if ('h' in q) q.h = p(q.h); else if (q.t === 'vapor') q.r *= m; else if (q.t === 'cuchilla' && q.eje === 'y') q.largo *= m; } }
+}
 export const PUERTA = { w: 6, h: 5.5 };
 export class Obra {
   d: TramoDato;

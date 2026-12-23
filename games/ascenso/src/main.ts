@@ -3,7 +3,9 @@
 import { Mando, nombreTecla } from './entrada.ts';
 import { APUNTES, HOJAS, hojaNueva } from './historia.ts';
 import { Vista } from './render/escena.ts';
+import { CONTORNO } from './render/figuras.ts';
 import { Bot } from './sim/bot.ts';
+import type { Enemigo } from './sim/enemigos.ts';
 import { suelto } from './sim/castillo.ts';
 import { abrir, anotar } from './progreso.ts';
 import { Sonido } from './sonido.ts';
@@ -28,7 +30,9 @@ let pantalla: Pantalla = 'titulo', partida = fondo, acumulado = 0, antes: V3 = c
 /** La fecha del jugador, en su huso: lo único que la simulación recibe del calendario. */
 const hoy = (): string => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }; let delDia = false;
 /** Jefes ya presentados en esta visita: la primera vez el castillo se detiene a mostrarlos. */ const vistos = new Set<string>(); let desde = 0;
-const presentar = (p: Partida): void => { const e = p.jefe?.en; if (!e || (bot && !muestra) || vista.calma || vistos.has(e.k)) return; vistos.add(e.k); desde = performance.now(); vista.presentar(e); hud.cine(true); };
+/** El jefe ya está en su lugar: tiembla, suena y recién entonces sale su nombre. */
+const plantar = (e: Enemigo): void => { hud.plantar(); sonido.suceso({ t: 'planta', d: { k: e.k, p: e.centro } }, partida); };
+const presentar = (p: Partida): void => { const e = p.jefe?.en ?? p.final?.dia; if (!e) return; if ((bot && !muestra) || vista.calma || vistos.has(e.k)) { plantar(e); return; } vistos.add(e.k); desde = performance.now(); vista.presentar(e); hud.cine(true); };
 const saltar = (): void => { if (vista.presentando && performance.now() - desde > 500) vista.presentar(null); };
 const semillaNueva = (): number => Number(parametros.get('semilla')) || 1 + Math.floor(Math.random() * 99999);
 
@@ -37,7 +41,7 @@ function jugarDia(): void { const f = hoy(), d = diario(f); delDia = true; poner
 function jugar(): void { delDia = false; const u = progreso.ultima; guardar(); poner(new Partida({ semilla: menus.semilla, clase: u.clase, arma: u.arma, dificultad: u.dificultad, infinito: u.infinito, juramentos: u.juramentos, abiertas: progreso.mejoras, record: u.infinito ? progreso.infinito[u.clase].altura : 0 })); mando.tomar(); }
 /** Lleva las opciones a la imagen, el sonido y los controles, y las guarda. */
 const calma = matchMedia('(prefers-reduced-motion: reduce)'); calma.addEventListener('change', () => { aplicar(); });
-function aplicar(): void { const o = progreso.opciones; vista.calma = calma.matches; vista.ajustar({ fov: o.fov, sacudida: o.sacudida, destellos: o.destellos, calidad: o.calidad, retro: o.retro }); sonido.volumen(o); mando.sensibilidad = o.sensibilidad; mando.invertir = o.invertir === 1; mando.poner(progreso.teclas); hud.teclas = progreso.teclas; guardar(); }
+function aplicar(): void { const o = progreso.opciones; vista.calma = calma.matches; vista.ajustar({ fov: o.fov, sacudida: o.sacudida, destellos: o.destellos, calidad: o.calidad, retro: o.retro }); CONTORNO.on = o.contorno > 0; sonido.volumen(o); mando.sensibilidad = o.sensibilidad; mando.invertir = o.invertir === 1; mando.poner(progreso.teclas); hud.teclas = progreso.teclas; guardar(); }
 function ofrecer(): void { pantalla = 'oferta'; mando.limpiar(); mando.alMover = (x, y) => { menus.mover(x, y); }; menus.verOferta(partida.oferta!, partida); }
 function titulo(): void { pantalla = 'titulo'; sonido.callar(); lecciones.quitar(); mando.soltar(); hud.mostrar(false); partida = fondo; vista.empezar(fondo, false); menus.verTitulo(); }
 function pausar(): void { if (pantalla !== 'juego' && pantalla !== 'oferta') return; pantalla = 'pausa'; mando.soltar(); sonido.callar(); menus.verPausa(partida); }
@@ -55,7 +59,7 @@ menus.alMejorar = (i) => { if (!partida.elegir(i)) return false; menus.cerrar();
 for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => { sonido.despertar(); }, true);
 mando.alSoltar = () => { if (!panel.abierto) pausar(); };
 lienzo.addEventListener('click', () => { if (pantalla === 'juego' && !document.pointerLockElement && !panel.abierto) mando.tomar(); });
-vista.alCaer = (p, agua) => { sonido.cae(p, agua, partida); }; addEventListener('pointerdown', saltar); addEventListener('keydown', (e) => { if (!e.repeat && ['Space', 'Enter'].includes(e.code)) saltar(); });
+vista.alPlantar = plantar; vista.alCaer = (p, agua) => { sonido.cae(p, agua, partida); }; addEventListener('pointerdown', saltar); addEventListener('keydown', (e) => { if (!e.repeat && ['Space', 'Enter'].includes(e.code)) saltar(); });
 addEventListener('resize', () => { vista.medir(); });
 addEventListener('keydown', (e) => {
   if (e.code === 'F1') { e.preventDefault(); panel.alternar(); if (pantalla === 'juego') { if (panel.abierto) mando.soltar(); else mando.tomar(); } }
@@ -69,7 +73,7 @@ function repartir(): void {
   for (const s of partida.vaciar()) {
     vista.suceso(s); hud.suceso(s, partida); sonido.suceso(s, partida); lecciones.suceso(s);
     if (s.t === 'muerte') apuntar(s.d.k); else if (s.t === 'sello-abre') { const h = hojaNueva(progreso.cuaderno); if (apuntar(h)) hud.suelta(); }
-    if (s.t === 'caida' || s.t.startsWith('sello-') && 'yaw' in s.d) { mando.yaw = s.d.yaw; mando.pitch = 0; } if (s.t === 'jefe') presentar(partida); if (s.t === 'fin') setTimeout(terminar, s.d.f === 'gano' ? 3600 : 1300, partida);
+    if (s.t === 'caida' || s.t.startsWith('sello-') && 'yaw' in s.d) { mando.yaw = s.d.yaw; mando.pitch = 0; } if (s.t === 'jefe' || s.t === 'dia') presentar(partida); if (s.t === 'fin') setTimeout(terminar, s.d.f === 'gano' ? 3600 : 1300, partida);
   }
 }
 function cuadro(ahora: number): void {

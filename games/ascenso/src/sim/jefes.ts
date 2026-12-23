@@ -9,7 +9,7 @@ import { aSegmento } from './peligros.ts';
 import { copia, dist, largo, lim, mas, por, resta, suma, unidad, v3, type V3 } from './vec.ts';
 
 interface Cita { t: number; f: () => void }
-export interface Jefe { en: Enemigo; tramo: number; fase: number; ataque: string; t: number; dura: number; previo: string[]; agenda: Cita[]; tajadas: number; n: number }
+export interface Jefe { en: Enemigo; tramo: number; fase: number; ataque: string; t: number; dura: number; previo: string[]; agenda: Cita[]; tajadas: number; n: number; /** Segundos que le quedan cambiando de fase: nada lo hiere. */ muda: number }
 export const NOMBRES: Record<Jefazo, string> = { fraguador: 'EL FRAGUADOR', veleta: 'LA VELETA', campana: 'LA CAMPANA', astro: 'EL SOL PARTIDO' };
 const DE_ARENA: Record<string, Jefazo> = { arenaFragua: 'fraguador', arenaViento: 'veleta', arenaTemple: 'campana', arenaFilo: 'astro' };
 /** Dónde aparece cada uno, en coordenadas de su arena. */
@@ -19,12 +19,12 @@ const lugar = (g: Partida, tramo: number, x: number, y: number, z: number): V3 =
 /** Pone al jefe de una arena y lo deja al mando de `g.jefe`. */
 export function llamarJefe(g: Partida, tramo: number): void {
   const k = DE_ARENA[g.castillo.tramos[tramo].id]; if (!k) return; const p = lugar(g, tramo, ...CUNA[k]);
-  const en = g.nacer(k, p, tramo, 0, g.vidaJefe); en.jefe = true; g.jefe = { en, tramo, fase: 0, ataque: '', t: 0, dura: 1.4, previo: [], agenda: [], tajadas: N.jefe.tajadas, n: 0 }; g.ev('jefe', { k, nombre: NOMBRES[k] });
+  const en = g.nacer(k, p, tramo, 0, g.vidaJefe); en.jefe = true; g.jefe = { en, tramo, fase: 0, ataque: '', t: 0, dura: 1.4, previo: [], agenda: [], tajadas: N.jefe.tajadas, n: 0, muda: 0 }; g.ev('jefe', { k, nombre: NOMBRES[k] });
 }
 /** Elige el próximo ataque sin repetir los dos últimos y corre su agenda. */
 function pensar(g: Partida, e: Enemigo, dt: number, ataques: Record<string, () => { dura: number; citas: [number, () => void][] }>, puede: (a: string) => boolean): void {
-  const J = g.jefe; if (!J || J.en !== e) return; J.t += dt; J.agenda = J.agenda.filter((c) => { if (J.t < c.t) return true; c.f(); return false; });
-  const f = N.jefe.fases.filter((x) => e.vida / e.vidaMax < x).length; if (f > J.fase) { J.fase = f; e.abierto = 0; g.ev('fase', { f, p: e.centro }); g.sumarReloj(12); g.refuerzos(J.tramo, 2 + f); }
+  const J = g.jefe; if (!J || J.en !== e) return; J.t += dt; J.muda = Math.max(0, J.muda - dt); J.agenda = J.agenda.filter((c) => { if (J.t < c.t) return true; c.f(); return false; });
+  const f = N.jefe.fases.filter((x) => e.vida / e.vidaMax < x).length; if (f > J.fase) { J.fase = f; J.muda = N.jefe.muda; e.abierto = e.quiebre = 0; g.ev('fase', { f, p: e.centro }); g.sumarReloj(12); g.refuerzos(J.tramo, 2 + f); }
   if (J.t < J.dura) return; const l = Object.keys(ataques).filter((a) => !J.previo.includes(a) && puede(a)), a = l.length ? g.az.de(l) : Object.keys(ataques)[0]; J.previo = [a, ...J.previo].slice(0, 2); const q = ataques[a](); J.ataque = a; J.t = 0; J.n++;
   J.dura = q.dura; J.agenda = q.citas.map(([t, h]) => ({ t, f: h })); g.ev('ataque', { a, p: e.centro });
 }

@@ -118,6 +118,15 @@ Pruebas: `node --test "games/ascenso/tests/*.test.mjs"`.
 - `render/vigilia.ts`: farol, velas, polillas y `ritos` (círculos de tiza con velas en los pisos).
 - Balance en ACERO con el bot: Veladora 27 de 36, Cazador 16 de 20, Péndulo 9 de 20.
 
+## Pulido después de jugarla
+
+- Jefes: entran primero, a los 2,1 s se plantan y sale el título; la barra aparece al terminar la cinemática. Cada fase los deja intocables 1,5 s y ningún golpe se salta una (`N.jefe.muda`, `golpear`).
+- Mejoras: `paraNivel` pide más, `Dificultad.forja` lo estira (BRASA 0,85 a ECLIPSE 1,6) y el juramento `forja-lenta` lo duplica. Cada nivel suma 8,5 % de daño para compensar. En ACERO el bot recibe una cada 31 a 45 s (antes 21 a 26).
+- Salas altas más anchas: `Ficha.ancho` en `tramos.ts` con `ensanchar` de `obra.ts`.
+- Enemigos: contorno (`CONTORNO` en `figuras.ts`, se apaga en opciones) y flechas siempre activas, hasta seis.
+- `render/ajuar.ts`: cada sala tiene un oficio (capilla, calabozo, archivo, cripta) con su mueble principal, y velas junto al recorrido. No tiene choque.
+- Balance en ACERO con el bot, 24 partidas: Fogonera 21, Hilandera 15, Veladora 14, Afilador 14, Relojero 12.
+
 ## Sonido
 
 - Nada de archivos: todo se sintetiza. `materia.ts` (cuerpos que vibran, aire, gargantas, cuerdas), `banco.ts` (98 recetas con variantes), `salas.ts` (respuesta de cada sala por región, tamaño y si es al aire libre), `taller.ts` (hilo aparte donde se fabrica), `mesa.ts` (mezcla, distancia, paredes, eco), `ambiente.ts` y `musica.ts`.

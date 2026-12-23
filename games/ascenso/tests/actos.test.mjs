@@ -9,7 +9,7 @@ const con = (id) => { for (let s = 1; s < 400; s++) { const g = nueva(s), c = g.
 test('cada sala cerrada cuelga andamios a dos alturas, con lugar para pararse arriba y una columna que llega', () => {
   for (const id of SALAS) {
     const { g, i, c } = con(id), l = g.lev.porTramo[i], a = l.filter((p) => p.t === 'andamio'), ys = new Set(a.map((p) => p.acto)); assert.ok(ys.has(2) && ys.has(3), id);
-    for (const p of a) { assert.ok(p.rec > 3, id); assert.ok(p.c.y + p.rec < c.vols[0].max.y, id); const v = l.find((q) => q.t === 'viento' && q.acto === p.acto && Math.abs((q.caja.min.x + q.caja.max.x) / 2 - p.c.x) + Math.abs((q.caja.min.z + q.caja.max.z) / 2 - p.c.z) < 6); assert.ok(v && v.caja.max.y > p.c.y + 1, id); }
+    for (const p of a) { assert.ok(p.rec > 3, id); assert.ok(p.c.y + p.rec < c.vols[0].max.y, id); const v = l.find((q) => q.t === 'viento' && q.acto === p.acto && Math.abs((q.caja.min.x + q.caja.max.x) / 2 - p.c.x) + Math.abs((q.caja.min.z + q.caja.max.z) / 2 - p.c.z) < p.h.x + 2); assert.ok(v && v.caja.max.y > p.c.y + 1, id); }
   }
 });
 test('ningún andamio cae sobre el camino ni tapa la salida: los pies quedan a más de tres metros de la ruta', () => {

@@ -7,6 +7,7 @@ import type { Caja3, Region } from '../sim/obra.ts';
 import type { Partida } from '../sim/partida.ts';
 import { enRiel } from '../sim/rieles.ts';
 import { dist, mas, mezcla, v3, type V3 } from '../sim/vec.ts';
+import { CANDELABRO, CIRIOS, oficio, type Oficio } from './ajuar.ts';
 import { geoTela, matHaz, matTela, tallarHaces } from './aire.ts';
 import { DE_REGION } from './materiales.ts';
 import { AIRE, P } from './paleta.ts';
@@ -17,21 +18,21 @@ import { Talla } from './talla.ts';
 const GEO = new Map<Pieza, BufferGeometry>(), telas = new Map<Region, Material>(); let tela: BufferGeometry | null = null, haz: Material | null = null;
 /** Lo que se talla una vez y comparten todos los castillos lleva esta marca: no se suelta con la partida. */
 const comparte = (g: BufferGeometry): BufferGeometry => { g.userData.compartida = true; return g; };
-const geo = (p: Pieza, r: Region): BufferGeometry => { let g = GEO.get(p); if (!g) { const t = new Talla(); t.bisel = 0.05; p.f(t, (k) => { t.extra = [-9999, -9998, k + DE_REGION[r]]; return t; }); GEO.set(p, (g = comparte(t.geometria()))); } return g; };
+const geo = (p: Pieza, r: Region): BufferGeometry => { let g = GEO.get(p); if (!g) { const t = new Talla(); t.bisel = 0.05; p.f(t, (k) => { t.extra = k === 3 ? [9999, 9998, 3 + DE_REGION[r]] : [-9999, -9998, k + DE_REGION[r]]; return t; }); /* la Línea no quema la cera, el paño ni la madera */ GEO.set(p, (g = comparte(t.geometria()))); } return g; };
 
 /** Una cara interior de muro: normal hacia la sala, derecha, centro del largo sobre el plano y alturas. */
 interface Cara { n: V3; r: V3; c: V3; l: number; y0: number; y1: number }
 const Y = v3(0, 1), caja = (p: V3, x: number, y: number, z: number): Caja3 => ({ min: v3(p.x - x, p.y - y, p.z - z), max: v3(p.x + x, p.y + y, p.z + z) });
 
 /** Suma la estructura de un tramo a su talla y deja lo suelto en `gr`. */
-export function decorar(g: Partida, c: Colocado, t: Talla, yy: [number, number], gr: Group, mat: Material): void { new Decorado(g, c, t, yy, gr, mat).hacer(); }
+export function decorar(g: Partida, c: Colocado, t: Talla, yy: [number, number], gr: Group, mat: Material): V3[] { const d = new Decorado(g, c, t, yy, gr, mat); d.hacer(); return d.luces; }
 
 class Decorado {
   private ss: { mat: string; h: V3; c: V3; llano: boolean; b: Caja3 }[]; /** Donde no va nada. */ private veda: Caja3[] = []; /** De esas, las que tampoco dejan pasar una pilastra. */ private fijas = 0; /** Por dónde pasa el jugador. */ private paso: V3[] = [];
-  private puestas = new Map<Pieza, Matrix4[]>(); private telaM: Matrix4[] = []; private total = 0; private az: Azar; private R: Region; private piedra: number; /** Las salas altas llevan piezas más grandes. */ private e = 1;
+  private puestas = new Map<Pieza, Matrix4[]>(); private telaM: Matrix4[] = []; private total = 0; private az: Azar; private R: Region; private piedra: number; /** Las salas altas llevan piezas más grandes. */ private e = 1; /** Para qué se usa la sala. */ private of: Oficio | null; /** Dónde quedaron velas que dan luz de verdad. */ luces: V3[] = [];
   private g: Partida; private c: Colocado; private t: Talla; private yy: [number, number]; private gr: Group; private mat: Material;
   constructor(g: Partida, c: Colocado, t: Talla, yy: [number, number], gr: Group, mat: Material) {
-    this.g = g; this.c = c; this.t = t; this.yy = yy; this.gr = gr; this.mat = mat; const v = c.vols[0]; this.e = Math.min(1.75, Math.max(1, Math.min(v.max.y - v.min.y, v.max.x - v.min.x, v.max.z - v.min.z) / 21)); this.R = c.region; this.piedra = AIRE[c.region].piedra; this.az = new Azar(g.semilla * 733 + c.i * 97 + 5); const lev = g.lev, veda = this.veda, paso = this.paso, i = c.i;
+    this.g = g; this.c = c; this.t = t; this.yy = yy; this.gr = gr; this.mat = mat; const v = c.vols[0]; this.e = Math.min(1.75, Math.max(1, Math.min(v.max.y - v.min.y, v.max.x - v.min.x, v.max.z - v.min.z) / 21)); this.R = c.region; this.of = oficio(c.id); this.piedra = AIRE[c.region].piedra; this.az = new Azar(g.semilla * 733 + c.i * 97 + 5); const lev = g.lev, veda = this.veda, paso = this.paso, i = c.i;
     this.ss = g.mundo.solidos.filter((s) => s.tramo === i).map((s) => { const e = (k: 'x' | 'y' | 'z'): number => Math.abs(s.ejes[0][k]) * s.h.x + Math.abs(s.ejes[1][k]) * s.h.y + Math.abs(s.ejes[2][k]) * s.h.z, h = v3(e('x'), e('y'), e('z')); return { mat: s.mat, h, c: s.c, llano: s.ejes[1].y > 0.99, b: caja(s.c, h.x, h.y, h.z) }; });
     for (const k of [...c.dato.entradas, ...c.dato.salidas]) veda.push(caja(mas(aConector(c, k).p, Y, 3), 4.4, 3.8, 4.4)); for (const s of lev.sellos) if (s.tramo === i) veda.push(caja(mas(s.p, Y, 3.2), 3.2, 3.6, 3.2));
     for (const { a, tramo } of lev.adornos) if (tramo === i) { const al = a.t === 'cadena' ? a.e.y / 2 : 0; veda.push(caja(mas(a.p, Y, al), Math.max(1, a.e.x), al || Math.max(1, a.e.y), Math.max(1, a.e.z))); }
@@ -46,6 +47,8 @@ class Decorado {
   /** ¿Tapa el camino, un riel, una puerta u otro sólido? `m`: aire que se le deja al que pasa. */
   private choca(b: Caja3, m: number, solidos = true): boolean { return this.veda.some((v) => seTocan(b, v)) || (solidos && this.ss.some((s) => s.mat !== 'invisible' && seTocan(b, s.b, 0.04))) || this.paso.some((p) => p.x > b.min.x - m && p.x < b.max.x + m && p.z > b.min.z - m && p.z < b.max.z + m && p.y > b.min.y - 1.4 && p.y < b.max.y + 1.4); }
   private limpio(b: Caja3): boolean { for (let i = 0; i < this.fijas; i++) if (seTocan(b, this.veda[i])) return false; return true; }
+  /** El oficio de la sala se intercala con lo propio de la región. */
+  private mezcla(l: Pieza[], q?: Pieza): Pieza[] { return q ? l.flatMap((p) => [q, p]) : l; }
   private piezas(s: Sitio): Pieza[] { return PIEZAS[this.R].filter((p) => p.s === s); }
   /** Lo que lleva la Línea de Temple, o metal liso. */
   private piedraDe(k: number): Talla { this.t.extra = [this.yy[0], this.yy[1], 2 + DE_REGION[this.R]]; return this.t.tinte(this.piedra, k); }
@@ -60,13 +63,13 @@ class Decorado {
   }
 
   hacer(): void {
-    if (this.c.dato.exterior) this.afuera(); else { const alta = Math.max(...this.c.vols.map((v) => v.max.y)); let gigante = false, vuelta = this.az.entero(7); for (const k of this.caras()) { this.estructura(k, alta); if (this.total <= 22) gigante = this.vestir(k, vuelta, gigante); vuelta++; } this.techo(vuelta); this.bajos(); }
+    if (this.c.dato.exterior) this.afuera(); else { const alta = Math.max(...this.c.vols.map((v) => v.max.y)); let gigante = false, vuelta = this.az.entero(7); const cs = this.caras(); if (this.of) this.principal(cs, this.of); for (const k of cs) { this.estructura(k, alta); if (this.total <= 34) gigante = this.vestir(k, vuelta, gigante); vuelta++; } this.techo(vuelta); this.bajos(); this.camino(); }
     for (const [p, ms] of this.puestas) { const o = new InstancedMesh(geo(p, this.R), this.mat, ms.length); ms.forEach((m, i) => { o.setMatrixAt(i, m); }); o.castShadow = p.s !== 'muro'; o.receiveShadow = true; o.computeBoundingSphere(); this.gr.add(o); }
     if (this.telaM.length) { let m = telas.get(this.R); if (!m) telas.set(this.R, (m = matTela(this.R))); const o = new InstancedMesh((tela ??= comparte(geoTela())), m, this.telaM.length); this.telaM.forEach((x, i) => { o.setMatrixAt(i, x); }); o.computeBoundingSphere(); o.boundingSphere!.radius += 2; this.gr.add(o); }
   }
   /** Las paredes de la sala, de la más grande a la más chica. */
   private caras(): Cara[] {
-    const l: Cara[] = []; for (const s of this.ss) { if (s.mat !== 'muro' || s.h.y < 2.2) continue; for (const v of this.c.vols) for (const k of ['x', 'z'] as const) { if (s.h[k] > 0.61) continue; const o = k === 'x' ? 'z' : 'x'; for (const [lado, sg] of [['min', 1], ['max', -1]] as const) if (s.h[o] >= 2 && Math.abs(s.b[lado][k] - v[lado][k]) < 0.05) { const n = k === 'x' ? v3(sg) : v3(0, 0, sg), p = v3(s.c.x, 0, s.c.z); p[k] = s.c[k] + sg * s.h[k]; l.push({ n, r: v3(n.z, 0, -n.x), c: p, l: s.h[o] * 2, y0: s.b.min.y, y1: s.b.max.y }); } } }
+    const l: Cara[] = []; for (const s of this.ss) { if (s.mat !== 'muro' || s.h.y < 2.2) continue; for (const v of this.c.vols) for (const k of ['x', 'z'] as const) { if (s.h[k] > 0.85) continue; const o = k === 'x' ? 'z' : 'x'; for (const [lado, sg] of [['min', 1], ['max', -1]] as const) if (s.h[o] >= 2 && Math.abs(s.b[lado][k] - v[lado][k]) < 0.05) { const n = k === 'x' ? v3(sg) : v3(0, 0, sg), p = v3(s.c.x, 0, s.c.z); p[k] = s.c[k] + sg * s.h[k]; l.push({ n, r: v3(n.z, 0, -n.x), c: p, l: s.h[o] * 2, y0: s.b.min.y, y1: s.b.max.y }); } } }
     return l.sort((a, b) => b.l * (b.y1 - b.y0) - a.l * (a.y1 - a.y0));
   }
   /** Medias columnas con basa y capitel, cornisa moldurada, friso y un arco apuntado por vano. Cada región las labra a su modo. */
@@ -93,9 +96,29 @@ class Decorado {
       }
     });
   }
+  /** Altura del piso firme delante de un muro, probando donde se camina. */
+  private pisoEn(o: V3, alturas: number[]): number | null { for (const h of alturas) { const s = this.g.mundo.rayo(v3(o.x, h, o.z), v3(0, -1, 0), 4); if (s && s.n.y > 0.95 && !s.s.movil && s.s.mat !== 'fragil') return s.p.y + 0.01; } return null; }
+  /** ¿Apoya entero? El mueble no puede quedar con una esquina en el aire. */
+  private apoya(k: Cara, x: number, y: number, w: number, d: number): boolean { return [[-w / 2, 0.3], [w / 2, 0.3], [-w / 2, d], [w / 2, d]].every(([a, z]) => { const p = this.en(k, x + a * 0.92, y + 0.4, z), s = this.g.mundo.rayo(p, v3(0, -1, 0), 1); return !!s && Math.abs(s.p.y - y) < 0.12; }) && !this.g.lev.porTramo[this.c.i].some((q) => (q.t === 'fundido' || q.t === 'agua' || q.t === 'vacio') && seTocan(this.bulto(k, x, y, w, 1, d), q.caja)); }
+  /** Prueba un mueble contra el muro. Devuelve si entró. */
+  private mueble(k: Cara, q: Pieza, x: number, aire: number): boolean {
+    const y = this.pisoEn(this.en(k, x, 0, q.b[2] * 0.6), [k.y0 + 1.5, ...this.paso.filter((p) => { const o = this.en(k, x, 0, 1); return Math.hypot(p.x - o.x, p.z - o.z) < 14; }).slice(0, 5).map((p) => p.y + 1)]); if (y === null || y + q.b[1] > k.y1 - 0.4 || Math.abs(x) + q.b[0] / 2 > k.l / 2 - 0.5 || !this.apoya(k, x, y, q.b[0], q.b[2])) return false;
+    const b = this.bulto(k, x, y + 0.05, ...q.b); if (this.choca(b, aire)) return false; this.pon(q, this.marco(k.r, Y, k.n, this.en(k, x, y, 0)), b); return true;
+  }
+  /** El mueble que dice qué es esta sala: en el muro más ancho donde entre, al centro y con candelabros a los lados. */
+  private principal(cs: Cara[], o: Oficio): void {
+    for (const k of cs) for (const x of [0, k.l * 0.18, -k.l * 0.18, k.l * 0.32, -k.l * 0.32]) { if (!this.mueble(k, o.foco, x, 0.9)) continue; const p = this.en(k, x, 0, 2.4), y = this.pisoEn(p, [this.veda[this.veda.length - 1].min.y + 1]) ?? 0; this.luces.push(v3(p.x, y + 3, p.z)); for (const s of [-1, 1]) if (this.mueble(k, CANDELABRO, x + s * (o.foco.b[0] / 2 + 1.2), 0.7)) for (const m of [1]) this.mueble(k, o.pie, x + s * (o.foco.b[0] / 2 + 2.4 + o.pie.b[0] / 2 + m * 0.2), 0.8); return; }
+  }
+  /** Velas a los lados del recorrido: quien subió antes las dejó prendidas, y de paso dicen por dónde se sigue. */
+  private camino(): void {
+    let n = 0; for (const r of this.g.lev.rutas[this.c.i]) for (let q = 1; q < r.length && n < 9; q++) {
+      const a = r[q - 1].p, b = r[q].p, l = Math.hypot(b.x - a.x, b.z - a.z); if (l < 3) continue; const u = v3((b.x - a.x) / l, 0, (b.z - a.z) / l), d = v3(u.z, 0, -u.x);
+      for (let s = 2.5; s < l && n < 9; s += 11) { const c = mezcla(a, b, s / l), w = (n + q) % 2 ? 1 : -1; for (const f of [2.9 * w, -2.9 * w, 3.8 * w, -3.8 * w]) { const o = mas(c, d, f), y = this.pisoEn(o, [c.y + 1.2]); if (y === null || Math.abs(y - c.y) > 1.6) continue; const alto = n % 3 === 1, pz = alto ? CANDELABRO : CIRIOS, m = alto ? 0.85 : 0.65, bb: Caja3 = { min: v3(o.x - m, y + 0.05, o.z - m), max: v3(o.x + m, y + pz.b[1], o.z + m) }; if (this.choca(bb, 1.1) || [[m, m], [-m, m], [m, -m], [-m, -m]].some(([x, z]) => { const h = this.g.mundo.rayo(v3(o.x + x, y + 0.4, o.z + z), v3(0, -1, 0), 1); return !h || Math.abs(h.p.y - y) > 0.12; })) continue; const g = v3(-d.x * Math.sign(f), 0, -d.z * Math.sign(f)); this.pon(pz, this.marco(v3(g.z, 0, -g.x), Y, g, mas(v3(o.x, y, o.z), g, -0.6)), bb); if (this.luces.length < 3 && alto) this.luces.push(v3(o.x, y + 2.8, o.z)); n++; break; } }
+    }
+  }
   /** Un vano, un objeto al pie; si queda muro arriba, otro más liviano. Una sola pieza gigante por sala. */
   private vestir(k: Cara, vuelta: number, gigante: boolean): boolean {
-    const H = k.y1 - k.y0, n = Math.max(1, Math.round(k.l / 8.4)), ancho = k.l / n, pies = this.piezas('pie'), muros = this.piezas('muro'), E = Math.min(this.e, ancho / 5.4), gig = this.piezas('gigante')[0], sale = (x: number, y: number, e = 1): Matrix4 => this.marco(k.r, Y, k.n, this.en(k, x, y, 0), e);
+    const H = k.y1 - k.y0, n = Math.max(1, Math.round(k.l / 8.4)), ancho = k.l / n, pies = this.mezcla(this.piezas('pie'), this.of?.pie), muros = this.mezcla(this.piezas('muro'), this.of?.muro), E = Math.min(this.e, ancho / 5.4), gig = this.piezas('gigante')[0], sale = (x: number, y: number, e = 1): Matrix4 => this.marco(k.r, Y, k.n, this.en(k, x, y, 0), e);
     if (!gigante && gig && k.l > gig.b[0] + 1.5 && H > gig.b[1] + 7) for (const f of [0.52, 0.66, 0.4]) { const y = k.y0 + (H - gig.b[1]) * f, b = this.bulto(k, 0, y, ...gig.b); if (this.choca(b, 1)) continue; this.pon(gig, sale(0, y), b); gigante = true; break; }
     for (let i = 0; i < n; i++) {
       const x = -k.l / 2 + (i + 0.5) * ancho, o = this.en(k, x, 0, 0.7), q = pies.length ? pies[(vuelta + i) % pies.length] : null; let puso = false;
@@ -109,7 +132,7 @@ class Decorado {
   }
   /** Lo que cuelga, los haces que entran por la reja y, donde el techo es macizo, sus nervios. */
   private techo(vuelta: number): void {
-    const v = this.c.vols[0], w = v.max.x - v.min.x, l = v.max.z - v.min.z, col = this.piezas('techo'), reja = this.ss.some((s) => s.mat === 'invisible' && s.b.max.y > v.max.y - 0.6); let n = 0;
+    const v = this.c.vols[0], w = v.max.x - v.min.x, l = v.max.z - v.min.z, col = this.mezcla(this.piezas('techo'), this.of?.techo), reja = this.ss.some((s) => s.mat === 'invisible' && s.b.max.y > v.max.y - 0.6); let n = 0;
     if (Math.min(w, l) >= 12) for (const [fx, fz] of [[0.5, 0.5], [0.28, 0.3], [0.72, 0.7], [0.72, 0.3], [0.28, 0.7], [0.5, 0.2], [0.5, 0.8]]) {
       if (n >= 4) break; const p = v3(v.min.x + w * fx, v.max.y - 1, v.min.z + l * fz), q = col[(vuelta + n) % col.length], a = this.az.sig() < 0.5 ? 0 : Math.PI / 2, e = this.e, m = (Math.max(q.b[0], q.b[2]) * e) / 2, b: Caja3 = { min: v3(p.x - m, p.y - q.b[1] * e, p.z - m), max: v3(p.x + m, p.y - 0.7, p.z + m) };
       if (this.g.mundo.rayo(v3(p.x, b.min.y, p.z), v3(0, -1, 0), 5) || this.choca(b, 1.6)) continue; this.pon(q, this.marco(v3(Math.cos(a), 0, -Math.sin(a)), Y, v3(Math.sin(a), 0, Math.cos(a)), p, e), b); n++;

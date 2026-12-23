@@ -1,9 +1,9 @@
 // Autómatas del castillo: cada cuerpo sale de una herramienta, con esmalte propio sobre mecánica oscura. Cada uno se reconoce por su silueta en gris.
-import { Color, Group, Mesh, Vector4, type ShaderMaterial } from 'three';
+import { BackSide, BufferAttribute, type BufferGeometry, Color, Group, Mesh, ShaderMaterial, Vector2, Vector4 } from 'three';
 import { VOLADOR, type Clave, type Enemigo } from '../sim/enemigos.ts';
 import { v3, type V3 } from '../sim/vec.ts';
 import { AC, BR, CELESTE, COBALTO, HI, MARFIL, NE, VERDE, bloque, cincho, en, eslabones, espejo, hoz, mt, viga, vuelta } from './forja.ts';
-import { matEnemigo } from './materiales.ts';
+import { matEnemigo, U } from './materiales.ts';
 import { animar, nuevos, PARES, t, type Nueva, type Partes } from './moldes.ts';
 import { P } from './paleta.ts';
 
@@ -51,14 +51,26 @@ const moldes = (): Record<Clave, Partes> => (molde ??= {
 });
 export const ALTO: Record<Clave, number> = { enjambre: 1.85, tirador: 2.2, guardian: 2.75, vigia: 1.5, plomada: 1.8, zarza: 2, arpia: 1.1, mortero: 2, anguila: 1, rondana: 1.7, muela: 1.7, devana: 1.8, desvelado: 2, coro: 1.9, nodriza: 3.8, tinaja: 0.85, gong: 2.3, caldero: 1.2, campana: 6, fraguador: 7.4, veleta: 3.8, astro: 5.2, nucleo: 2.3, dia: 9 };
 /** Color del canto de cada élite: ígneo, veloz, acorazado. */
+/** Línea de contorno: la misma forma inflada unos píxeles y vista del revés. Se enciende cuando está por pegar y toma el color del élite. */
+export const CONTORNO = { on: true, uPx: { value: new Vector2(1 / 960, 1 / 540) } };
+const matContorno = (): ShaderMaterial => new ShaderMaterial({ side: BackSide, uniforms: { uPx: CONTORNO.uPx, uColor: { value: new Color(P.canto) }, uGrosor: { value: 1.6 }, uNiebla: U.uNiebla, uRango: U.uRango },
+  vertexShader: `attribute vec3 suave; uniform vec2 uPx; uniform float uGrosor; varying float vLejos; void main(){ vec4 w = modelMatrix*vec4(position,1.); vLejos = distance(w.xyz,cameraPosition); vec4 c = projectionMatrix*viewMatrix*w; vec2 d = (projectionMatrix*viewMatrix*vec4(normalize(mat3(modelMatrix)*suave+1e-6),0.)).xy/uPx; d *= 1./max(length(d),1e-4); c.xy += d*uPx*2.*min(uGrosor, 34./max(vLejos,1.))*c.w; vec4 f = projectionMatrix*viewMatrix*vec4(w.xyz + normalize(w.xyz-cameraPosition)*.55,1.); c.z = f.z/f.w*c.w; gl_Position = c; }`,
+  fragmentShader: `uniform vec3 uColor,uNiebla,uRango; varying float vLejos; void main(){ if (vLejos < 1.6) discard; gl_FragColor = vec4(mix(uColor,uNiebla,smoothstep(uRango.x,uRango.y,vLejos)*uRango.z*.45),1.); }` });
+/** Normales promediadas por vértice: sin esto el contorno se abre en cada canto vivo. */
+function suavizar(g: BufferGeometry): BufferGeometry {
+  if (g.getAttribute('suave')) return g; const p = g.getAttribute('position'), n = g.getAttribute('normal'), m = new Map<string, [number, number, number]>(), ll = (i: number): string => `${Math.round(p.getX(i) * 500)},${Math.round(p.getY(i) * 500)},${Math.round(p.getZ(i) * 500)}`, a = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) { const k = ll(i), v = m.get(k) ?? [0, 0, 0]; v[0] += n.getX(i); v[1] += n.getY(i); v[2] += n.getZ(i); m.set(k, v); }
+  for (let i = 0; i < p.count; i++) { const v = m.get(ll(i))!; let l = Math.hypot(...v); if (l < 1e-3) { v[0] = n.getX(i); v[1] = n.getY(i); v[2] = n.getZ(i); l = 1; } a[i * 3] = v[0] / l; a[i * 3 + 1] = v[1] / l; a[i * 3 + 2] = v[2] / l; } g.setAttribute('suave', new BufferAttribute(a, 3)); return g;
+}
+const SIN_LINEA = new Set<Clave>(['caldero', 'tinaja', 'gong', 'dia']), LINEA = [0xff4b3e, P.peligro, P.correr, P.tiempo].map((h, i) => new Color(h).multiplyScalar(i ? 1.5 : 0.85)), AVISO = new Color(P.aviso).multiplyScalar(1.9), RENDIDO = new Color(P.solCima).multiplyScalar(1.6);
 const ELITE = [P.canto, P.peligro, P.correr, P.tiempo];
 const CLASICOS = new Set<Clave>(['enjambre', 'tirador', 'guardian', 'vigia']);
 
 export class Figura {
-  raiz = new Group(); mat: ShaderMaterial; k: Clave; p: Record<string, Mesh> = {}; private fase = Math.random() * 6; private golpe = 0; private nace = 0; private talla: number; private elite: number;
+  raiz = new Group(); mat: ShaderMaterial; k: Clave; p: Record<string, Mesh> = {}; private fase = Math.random() * 6; private golpe = 0; private nace = 0; private talla: number; private elite: number; private linea: ShaderMaterial | null = null; private lineas: Mesh[] = [];
   constructor(k: Clave, elite = 0) {
     this.elite = elite; this.talla = (k === 'vigia' ? 1.15 : k === 'devana' ? 1.15 : CLASICOS.has(k) ? 1.08 : 1) * (elite ? 1.22 : 1);
-    this.k = k; this.mat = matEnemigo(ALTO[k]); this.mat.uniforms.uCanto.value = new Color(ELITE[elite]).multiplyScalar(elite ? 1.9 : 1); const m = moldes()[k], mk = (n: string, g = n): Mesh => { const x = new Mesh(m[g], this.mat); x.castShadow = true; this.p[n] = x; this.raiz.add(x); return x; };
+    this.k = k; this.mat = matEnemigo(ALTO[k]); if (!SIN_LINEA.has(k)) this.linea = matContorno(); this.mat.uniforms.uCanto.value = new Color(ELITE[elite]).multiplyScalar(elite ? 1.9 : 1); const m = moldes()[k], mk = (n: string, g = n): Mesh => { const x = new Mesh(m[g], this.mat); x.castShadow = true; this.p[n] = x; this.raiz.add(x); if (this.linea) { const l = new Mesh(suavizar(m[g]), this.linea); this.lineas.push(l); x.add(l); } return x; };
     if (k === 'enjambre') { mk('pi', 'pierna'); mk('pd', 'pierna'); mk('cuerpo'); mk('bi', 'brazo'); mk('fi', 'filo'); mk('bd', 'brazo'); mk('fd', 'filo'); }
     else if (k === 'guardian') { mk('zocalo'); mk('torso'); mk('espalda'); mk('escudo'); mk('bi', 'brazo'); mk('bd', 'brazo'); } else for (const n of Object.keys(m)) { mk(n); if (PARES[k as Nueva]?.includes(n)) mk(`${n}S`, n).scale.x = -1; }
     this.raiz.scale.setScalar(this.talla); this.raiz.rotation.order = 'YXZ'; if (k === 'caldero' || k === 'tinaja' || k === 'gong') this.mat.uniforms.uAlto.value = -1; // encendida la colada, no la olla
@@ -67,6 +79,7 @@ export class Figura {
     const p = this.p, u = this.mat.uniforms, v = Math.hypot(e.vel.x, e.vel.z), nace = e.estado === 'nace'; this.fase += dt * (4 + v * 1.7); this.nace = nace ? Math.max(0, Math.min(1, e.t / 0.9)) : 1; const cae = nace && e.cae > 0; this.raiz.visible = !nace || e.t > 0; if (cae) this.nace = 1; this.golpe = e.golpeado < 0.12 ? 1 - e.golpeado / 0.12 : 0;
     this.raiz.position.set(e.pos.x, e.pos.y, e.pos.z); const s = this.talla, vuelca = e.lanzado > 0 ? -Math.min(9, e.vuela * 11) * (1 - 0.5 * (e.vez ? 1 : 0)) : e.rendido > 0 ? 0.3 + 0.05 * Math.sin(this.fase * 3) : 0, medio = ALTO[e.k] * s * 0.45; this.raiz.rotation.set(vuelca, e.yaw, 0); if (e.lanzado > 0) { const q = Math.sin(vuelca) * medio; this.raiz.position.x -= Math.sin(e.yaw) * q; this.raiz.position.z -= Math.cos(e.yaw) * q; this.raiz.position.y += medio * (1 - Math.cos(vuelca)); } // gira sobre su centro, no sobre los pies
     if (cae) { const k = Math.max(0, e.t / 0.9), vuela = VOLADOR.has(e.k), q = Math.max(0, 1 - k / 0.72); this.raiz.position.y += e.cae * (vuela ? q * q : 1 - Math.min(1, k / 0.72) ** 2); const a = k > 0.72 && !vuela ? Math.sin(((k - 0.72) / 0.28) * Math.PI) * 0.22 : 0; this.raiz.scale.set(s * (1 + a * 0.6), s * (1 - a), s * (1 + a * 0.6)); } else this.raiz.scale.set(s * (nace ? 0.03 + 0.97 * this.nace * this.nace : 1), s, s); u.uNace.value = this.nace; u.uAviso.value = e.aviso; u.uGolpe.value = Math.max(this.golpe, e.rendido > 0 ? 0.42 + 0.3 * Math.sin(e.rendido * 16) : e.abierto > 0 ? 0.3 + 0.18 * Math.sin(this.fase * 2) : 0, e.arde > 0 ? 0.18 : 0) * (e.jefe ? 0.35 : 1); u.uTemple.value += ((e.quiebre > 0 ? -1 : e.rojo ? 1 : 0) - u.uTemple.value) * Math.min(1, dt * (e.quiebre > 0 ? 14 : 3)); u.uY.value = e.pos.y - (e.k === 'vigia' ? 0.8 : 0);
+    if (this.linea) { const q = this.linea.uniforms, r = e.rendido > 0, k = r ? 0.5 + 0.5 * Math.sin(this.fase * 5) : Math.min(1, e.aviso * 1.6), c = q.uColor.value as Color; c.copy(LINEA[this.elite]).lerp(r ? RENDIDO : AVISO, k); q.uGrosor.value = (this.elite ? 1.8 : 1.35) + 1.2 * k; for (const l of this.lineas) l.visible = CONTORNO.on; }
     const a = e.aviso, atur = e.estado === 'aturdido' ? 1 : 0, aire = !e.enSuelo && e.k !== 'vigia' ? 1 : 0, golpe = e.estado === 'golpe' ? 1 : 0;
     if (!CLASICOS.has(e.k)) { animar(e.k as Nueva, p, e, this.fase / 4); return; }
     if (e.k === 'enjambre') {
@@ -78,5 +91,5 @@ export class Figura {
     else { const inc = e.estado === 'golpe' ? Math.sin(e.t * 50) * 0.02 : 0.45 * (1 - a) * (e.id % 2 ? 1 : -1); p.poste.position.y = 0; p.viga.position.y = 0.55; p.viga.rotation.z = inc; p.viga.rotation.x = atur * 0.6; p.ojo.scale.setScalar(1 + a * 0.35); }
   }
   /** Se parte en dos por el plano del tajo: esta figura queda como una mitad y devuelve la otra. */
-  partir(n: { x: number; y: number; z: number }, c: { x: number; y: number; z: number }): Figura { const o = new Figura(this.k, this.elite); for (const k in this.p) { const a = this.p[k], b = o.p[k]; b.position.copy(a.position); b.rotation.copy(a.rotation); b.scale.copy(a.scale); } o.raiz.position.copy(this.raiz.position); o.raiz.rotation.copy(this.raiz.rotation); for (const [f, s] of [[this, 1], [o, -1]] as const) { f.mat.uniforms.uAviso.value = 0; f.mat.uniforms.uGolpe.value = 0; f.mat.uniforms.uPlano.value = new Vector4(n.x * s, n.y * s, n.z * s, (n.x * c.x + n.y * c.y + n.z * c.z) * s); } return o; }
+  partir(n: { x: number; y: number; z: number }, c: { x: number; y: number; z: number }): Figura { const o = new Figura(this.k, this.elite); for (const l of [...this.lineas, ...o.lineas]) l.removeFromParent(); for (const k in this.p) { const a = this.p[k], b = o.p[k]; b.position.copy(a.position); b.rotation.copy(a.rotation); b.scale.copy(a.scale); } o.raiz.position.copy(this.raiz.position); o.raiz.rotation.copy(this.raiz.rotation); for (const [f, s] of [[this, 1], [o, -1]] as const) { f.mat.uniforms.uAviso.value = 0; f.mat.uniforms.uGolpe.value = 0; f.mat.uniforms.uPlano.value = new Vector4(n.x * s, n.y * s, n.z * s, (n.x * c.x + n.y * c.y + n.z * c.z) * s); } return o; }
 }

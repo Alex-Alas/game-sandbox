@@ -3,12 +3,13 @@
 import { Azar } from './azar.ts';
 import { CLASES, type ClaseId } from './clases.ts';
 
-export type JuramentoId = 'marea' | 'suelo' | 'veloces' | 'cristal' | 'ayuno' | 'herrumbre' | 'hoja-corta';
+export type JuramentoId = 'marea' | 'suelo' | 'veloces' | 'cristal' | 'ayuno' | 'herrumbre' | 'hoja-corta' | 'forja-lenta';
 export interface Juramento { id: JuramentoId; nombre: string; texto: string; /** Lo que suma al puntaje. */ premio: number }
 export const JURAMENTOS: Juramento[] = [
   { id: 'marea', nombre: 'MAREA', texto: 'La marea nunca para', premio: 0.15 }, { id: 'suelo', nombre: 'BRASERO', texto: 'Quedarse en el suelo quema', premio: 0.35 },
   { id: 'veloces', nombre: 'APURO', texto: 'Las herramientas trabajan un tercio más rápido', premio: 0.3 }, { id: 'cristal', nombre: 'CRISTAL', texto: 'Un solo golpe y termina', premio: 0.6 },
   { id: 'ayuno', nombre: 'AYUNO', texto: 'Nada te cura', premio: 0.2 }, { id: 'herrumbre', nombre: 'HERRUMBRE', texto: 'Subir de nivel no da mejoras', premio: 0.35 },
+  { id: 'forja-lenta', nombre: 'FORJA LENTA', texto: 'Las mejoras tardan el doble en llegar', premio: 0.25 },
   { id: 'hoja-corta', nombre: 'TARDE CORTA', texto: 'El reloj no pasa de 1:10', premio: 0.3 },
 ];
 export const TOPE = 3;

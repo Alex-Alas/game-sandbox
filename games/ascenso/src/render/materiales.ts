@@ -91,7 +91,7 @@ export function matCastillo(): MeshLambertMaterial {
           float L = reg < .5 ? 3.6 : reg < 1.5 ? 2.8 : reg < 2.5 ? 3.2 : 4.4; vec2 g = vMundo.xz; if (reg > 2.5) g = vec2(g.x+g.y, g.x-g.y)*.7071; vec2 q = mod(g, L), b = min(q, L-q), la = sign(L*.5-q); float j = min(b.x,b.y), v1 = smoothstep(.42,.5,j)-smoothstep(.62,.7,j), v2 = smoothstep(.78,.84,j)-smoothstep(.94,1.,j); vec2 ch = b.x < b.y ? vec2(la.x,0.) : vec2(0.,la.y);
           relieve += vec3(ch.x,0.,ch.y)*(v1*1.1 - v2*.7)*nitido; base *= mix(1., mix(1.18,.62,smoothstep(.42,.9,j)), nitido); float fl = length(q-L*.5); base = mix(base, base*1.7, nitido*(1.-smoothstep(.03,.07,abs(fl-L*.13))));
         }
-        if (mat < 3.5 || mat > 7.5) { // piedra picada o metal martillado, a dos escalas
+        if (mat < 3.5 || (mat > 7.5 && mat < 8.5)) { // piedra picada o metal martillado, a dos escalas
           float k = mix(.95, .8, esMet)*nitido; relieve += (tU*(tG.x-.5) + tV*(tG.y-.5))*2.1*k + (tU*(tF.y-.5) + tV*(tF.x-.5))*1.5*cerca; base *= mix(1., (.5+1.*tG.b), k)*mix(1., .66+.68*tF.b, cerca); base = mix(base, base*mix(.62,1.55,esMet), tG.a*.55*nitido);
         }
         if (vCara.z > .01) { // canto pulido de cada arista; de noche es lo que dice por dónde se pisa
@@ -108,13 +108,14 @@ export function matCastillo(): MeshLambertMaterial {
           vec3 re = reflect(-normalize(mira), normalize(vNorm)); brillo += uSolColor*pow(max(dot(re,uSol),0.),20.)*.7*uDia + mix(uNiebla,uCenit,.5+.5*re.y)*.16;
         } else if (mat > 5.5 && mat < 6.5) { float rj = min(abs(fract(vCara.x*1.25)-.5), abs(fract(vCara.y*.8)-.5)); base = vec3(.03); brillo += mix(vec3(${rgb(P.purpura)})*.3, uSolColor*1.35, uDia)*smoothstep(.03,.06,rj)*smoothstep(0.,.1,e); }
         else if (mat > 6.5 && mat < 7.5) { float n = ruido(vMundo.xy*1.7+vMundo.z+vec2(0.,-uT*.8)); base = vec3(.05); brillo += mix(vec3(.5,.07,.01), vec3(1.5,.62,.16), smoothstep(.3,.85,n + .12*sin(uT*3.+vMundo.x))); }
+        else if (mat > 8.5) { base = vec3(.04); brillo += mix(vec3(1.5,.62,.14), vec3(2.3,1.75,.95), smoothstep(.35,.9,abs(dot(normalize(vNorm),normalize(mira)))))*(.88+.12*sin(uT*13.+vMundo.x*7.+vMundo.z*5.)); } // llama de vela
         if (reg > 1.5 && reg < 2.5 && mat < 4.5) { float ya = vMundo.y - vDato.x + 3.4, k = smoothstep(6.,.5,ya)*smoothstep(70.,20.,lejos); if (k > 0.) { vec2 c = (esPiso > .5 ? vMundo.xz : vec2(u,vMundo.y*1.4))*.8; float n = ruido(c+vec2(uT*.55,-uT*.2)+ruido(c*1.7-uT*.3)); brillo += vec3(${rgb(P.cobre)})*k*(1.-smoothstep(.0,.06,abs(n-.5)))*.07*(.35+.65*uDia); } } // el agua mueve su luz en la piedra
         float pie = smoothstep(0., 5., vMundo.y - (vDato.x - 5.)); base *= mix(.74, 1., pie);
         diffuseColor.rgb = base;`)
       .replace('#include <normal_fragment_maps>', /* glsl */ `#include <normal_fragment_maps>
         vec3 nR = normalize(vNorm + relieve*(gl_FrontFacing ? 1. : -1.)); normal = normalize((viewMatrix*vec4(nR,0.)).xyz);
         brillo += diffuseColor.rgb*pow(max(dot(nR,normalize(mira)),0.),14.)*cerca*(.2+.12*noche);
-        if (mat > 7.5 || (mat > 1.5 && mat < 3.5)) { vec3 oj = -normalize(mira), rf = reflect(oj, nR); float fr = pow(1.-max(dot(-oj,nR),0.),4.), mt = step(7.5,mat); brillo += (mix(uNiebla*.6, mix(uNiebla,uCenit,.6)*(.35+.65*uDia), smoothstep(-.4,.7,rf.y))*(.05*mt+.34*fr) + uSolColor*pow(max(dot(rf,uSol),0.),22.)*(.1+.4*mt)*uDia)*(.3+tG.b)*(1.-smoothstep(60.,160.,lejos)); }`)
+        if ((mat > 7.5 && mat < 8.5) || (mat > 1.5 && mat < 3.5)) { vec3 oj = -normalize(mira), rf = reflect(oj, nR); float fr = pow(1.-max(dot(-oj,nR),0.),4.), mt = step(7.5,mat); brillo += (mix(uNiebla*.6, mix(uNiebla,uCenit,.6)*(.35+.65*uDia), smoothstep(-.4,.7,rf.y))*(.05*mt+.34*fr) + uSolColor*pow(max(dot(rf,uSol),0.),22.)*(.1+.4*mt)*uDia)*(.3+tG.b)*(1.-smoothstep(60.,160.,lejos)); }`)
       .replace('#include <opaque_fragment>', /* glsl */ `
         outgoingLight += brillo; float nk = smoothstep(uRango.x, uRango.y, lejos)*uRango.z; nk = max(nk, smoothstep(-30.,-95., vMundo.y - cameraPosition.y)*.55*smoothstep(20.,90.,lejos));
         outgoingLight = mix(outgoingLight, mix(uNiebla, uCenit, .22*smoothstep(-40.,90.,vMundo.y-cameraPosition.y)), nk);

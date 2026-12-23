@@ -25,10 +25,10 @@ export const DT = 1 / 120;
 export interface Sucedido { t: string; d: Record<string, any> }
 export type Fin = 'gano' | 'murio' | 'tiempo';
 /** Cuánto pega, aguanta y apura el castillo. */
-export interface Dificultad { id: string; dano: number; vida: number; ritmo: number; gasto: number; creditos: number; premio: number }
+export interface Dificultad { id: string; dano: number; vida: number; ritmo: number; gasto: number; creditos: number; premio: number; /** Cuánto más estilo pide cada mejora. */ forja: number }
 export const DIFICULTADES: Dificultad[] = [
-  { id: 'BRASA', dano: 0.55, vida: 0.8, ritmo: 0.55, gasto: 0.6, creditos: 0.8, premio: 0.8 }, { id: 'ACERO', dano: 1, vida: 1, ritmo: 1, gasto: 1, creditos: 1, premio: 1 },
-  { id: 'NOCHE', dano: 1.35, vida: 1.3, ritmo: 1.12, gasto: 1.12, creditos: 1.25, premio: 1.4 }, { id: 'ECLIPSE', dano: 1.8, vida: 1.65, ritmo: 1.22, gasto: 1.25, creditos: 1.5, premio: 2 },
+  { id: 'BRASA', dano: 0.55, vida: 0.8, ritmo: 0.55, gasto: 0.6, creditos: 0.8, premio: 0.8, forja: 0.85 }, { id: 'ACERO', dano: 1, vida: 1, ritmo: 1, gasto: 1, creditos: 1, premio: 1, forja: 1 },
+  { id: 'NOCHE', dano: 1.35, vida: 1.3, ritmo: 1.12, gasto: 1.12, creditos: 1.25, premio: 1.4, forja: 1.3 }, { id: 'ECLIPSE', dano: 1.8, vida: 1.65, ritmo: 1.22, gasto: 1.25, creditos: 1.5, premio: 2, forja: 1.6 },
 ];
 export interface Opciones { semilla: number; clase: ClaseId; arma?: number; dificultad?: number; infinito?: boolean; /** Reglas que se impuso: ver juramentos.ts. */ juramentos?: readonly string[]; /** Fecha, si es el castillo del día. */ diario?: string; /** Mejoras con candado que ya se ganaron. */ abiertas?: string[]; /** Altura a batir en el infinito. */ record?: number; castillo?: Castillo; conEnemigos?: boolean }
 const VALOR: Record<Clave, number> = { enjambre: 60, tirador: 100, vigia: 130, guardian: 200, plomada: 130, zarza: 110, arpia: 110, mortero: 130, anguila: 110, rondana: 140, muela: 130, devana: 140, desvelado: 120, coro: 150, nodriza: 220, caldero: 0, tinaja: 0, gong: 0, fraguador: 900, veleta: 1100, campana: 1250, astro: 1400, nucleo: 200, dia: 2000 };
@@ -90,7 +90,9 @@ export class Partida {
   }
 
   // ── Experiencia y mejoras ──
-  ganarXp(p: number): void { this.xp += p; while (this.xp >= paraNivel(this.nivel)) { this.xp -= paraNivel(this.nivel); this.nivel++; if (!this.jura.has('herrumbre')) this.porOfrecer.push('nivel'); this.ev('nivel', { n: this.nivel }); } }
+  /** Estilo que falta juntar para el próximo nivel: lo estiran la dificultad y la forja lenta. */
+  get pide(): number { return paraNivel(this.nivel) * this.dif.forja * (this.jura.has('forja-lenta') ? N.juramento.forja : 1); }
+  ganarXp(p: number): void { this.xp += p; while (this.xp >= this.pide) { this.xp -= this.pide; this.nivel++; if (!this.jura.has('herrumbre')) this.porOfrecer.push('nivel'); this.ev('nivel', { n: this.nivel }); } }
   ofrecer(m: Motivo): void { this.porOfrecer.push(m); }
   /** ¿Queda alguna mejora por elegir? */ get debe(): boolean { return this.porOfrecer.length > 0; }
   /** El brasero: quedarse en el piso quema; deslizarse, saltar, correr por la pared o un riel lo apaga. */
@@ -171,13 +173,15 @@ export class Partida {
   }
   /** Daño final de un golpe del jugador, con todo lo que sumen sus mejoras. */
   private potencia(en: Enemigo, dano: number, tipo: string): number {
+    dano *= 1 + N.mejora.nivel * (this.nivel - 1); // cada nivel templa el arma un poco, haya o no mejora para elegir
     if (tipo === 'peligro') return en.jefe ? Math.min(dano, 90) : dano; const j = this.jugador, q = j.mods; let k = (this.dorada > 0 ? N.dorada.dano : 1) * q.dano * (1 + 0.25 * q.pleamar * this.marea) * (1 + N.flujo.dano * this.estilo.flujo); if (j.riel) k *= 1 + q.chispero; if (!j.enSuelo) k *= 1 + q.altura; if (q.vertigo) k *= 1 + q.vertigo * lim((largo(j.vel) - 8) / 20, 0, 1); if (en.vida < en.vidaMax * 0.35) k *= 1 + q.verdugo; if (en.hilado > 0 && tipo !== 'tajo') k *= N.devana.cubre; if (en.abierto > 0) k *= 1.6; if (en.quiebre > 0) k *= N.quiebre.dano + q.quiebre; else if (en.k === 'campana') k *= N.campana.coraza;
     if (q.critico && tipo !== 'brasa' && this.az.sig() < q.critico) { k *= N.mejora.critico; this.ev('critico', { p: en.centro }); } return dano * k;
   }
   golpear(en: Enemigo, dano: number, tipo: string, dir: V3, desde?: V3): 'muerto' | 'golpe' | 'escudo' {
+    const J0 = this.jefe?.en === en ? this.jefe : null; if (J0 && J0.muda > 0 && en.vida > 0) { this.ev('escudo', { p: mas(en.centro, dir, -en.radio), id: en.id }); return 'escudo'; }
     if (en.vida <= 0) return 'muerto'; if (en.neutro) { tocar(this, en, tipo); return en.vida > 0 ? 'golpe' : 'muerto'; } const p = en.centro, q = this.jugador.mods; if (en.k === 'dia' && this.final?.fase === 1) { this.ev('escudo', { p: mas(p, dir, -3), id: en.id }); return 'escudo'; }
     const alma = tipo === 'peligro' || tipo === 'tajo' || tipo === 'brasa' || tipo === 'rayo'; if (!alma && tipo !== 'explosion' && desde && en.cubre(desde)) { this.ev('escudo', { p: mas(p, en.frente, 1), id: en.id }); return 'escudo'; }
-    if (tipo === 'explosion' && desde && en.cubre(desde)) dano *= 0.4; dano = this.potencia(en, dano, tipo) * (en.jefe && (tipo === 'tajo' || tipo === 'cierre') ? 0.7 : 1); en.vida -= dano; en.golpeado = 0; if ((tipo === 'corte' || tipo === 'remate') && !this.jugador.enSuelo) this.jugador.vel.y = Math.max(this.jugador.vel.y, 2.4); /* cortar en el aire sostiene en el aire */ if (q.brasa && !alma) { en.arde = N.mejora.dura; en.ardeDano = N.mejora.brasa * q.brasa * q.dano; }
+    if (tipo === 'explosion' && desde && en.cubre(desde)) dano *= 0.4; dano = this.potencia(en, dano, tipo) * (en.jefe && (tipo === 'tajo' || tipo === 'cierre') ? 0.7 : 1); const antes = en.vida; en.vida -= dano; if (J0) { const f = N.jefe.fases[J0.fase]; if (f && en.vida < en.vidaMax * f) { en.vida = en.vidaMax * f - 1; dano = antes - en.vida; J0.muda = N.jefe.muda; } } /* un golpe enorme termina la fase, no la pelea */ en.golpeado = 0; if ((tipo === 'corte' || tipo === 'remate') && !this.jugador.enSuelo) this.jugador.vel.y = Math.max(this.jugador.vel.y, 2.4); /* cortar en el aire sostiene en el aire */ if (q.brasa && !alma) { en.arde = N.mejora.dura; en.ardeDano = N.mejora.brasa * q.brasa * q.dano; }
     if (en.vida > 0 && !en.rindio && !en.jefe && en.k !== 'nucleo' && en.k !== 'dia' && en.estado !== 'nace' && en.vida < en.vidaMax * N.patada.umbral) rendir(this, en);
     if (en.vida > 0) { this.ev('golpe', { p, id: en.id, tipo, dir, d: dano }); this.estilo.sumar(this, `roce-${tipo}`, 6); if (this.jefe?.en === en) { const J = this.jefe, n = Math.ceil((en.vida / en.vidaMax) * N.jefe.tajadas); if (n < J.tajadas) { J.tajadas = n; this.sumarReloj(N.jefe.porTajada); } } return 'golpe'; }
     this.morir(en, tipo, dir); return 'muerto';

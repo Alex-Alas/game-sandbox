@@ -5,7 +5,7 @@ import type { Clave } from './enemigos.ts';
 import { dentro } from './peligros.ts';
 import { dist, distH, mas, v3, type V3 } from './vec.ts';
 
-export const ACTOS = 3, MEDIO = 3.3;
+export const ACTOS = 3; /** Medio lado de un andamio: grande donde entra, y si no el chico. */ export const MEDIOS = [4.8, 4, 3.3];
 /** Cuánto baja un andamio: cae rápido, se pasa un poco y se asienta. */
 export const bajada = (k: number): number => { const x = Math.min(1, k); return x < 0.72 ? 1 - (x / 0.72) ** 2 : 0.035 * Math.sin(((x - 0.72) / 0.28) * Math.PI); };
 /** Lo que pesa cada acto en el presupuesto de la sala. */
@@ -21,8 +21,8 @@ export function andamiar(L: Levantado, c: Colocado): void {
   const hondo = L.porTramo[c.i].filter((q) => q.t === 'fundido' || q.t === 'vacio' || q.t === 'agua') as Extract<Peligro, { caja: unknown }>[], filos = L.porTramo[c.i].filter((q) => q.t === 'cuchilla') as Extract<Peligro, { t: 'cuchilla' }>[], otros = L.porTramo[c.i].filter((q) => q.t === 'viento' || q.t === 'vapor' || q.t === 'flota' || q.t === 'prensa');
   const rieles = L.rieles.filter((r) => r.tramo === c.i).flatMap((r) => r.ps), cuelga = L.adornos.filter((a) => a.tramo === c.i && a.a.t === 'cadena').map((a) => a.a.p), anclas = L.anclas.filter((a) => a.tramo === c.i).map((a) => a.p), rutas = L.rutas[c.i];
   const ocupa = (p: V3, r: number, y0: number): boolean => rieles.some((q) => q.y > y0 - 2 && distH(q, p) < r + 1.4) || cuelga.some((q) => distH(q, p) < r + 0.6) || anclas.some((q) => q.y > y0 - 3 && distH(q, p) < r + 2) || filos.some((f) => distH(f.c, p) < r + f.largo + 0.6 && Math.abs(f.c.y - p.y) < f.largo + 4) || otros.some((q) => ('caja' in q ? dentro(q.caja, v3(p.x, (q.caja.min.y + q.caja.max.y) / 2, p.z), r + 0.6) : distH(q.c, p) < r + 4));
-  const cabe = (p: V3): number => { let t = 99; for (const x of [0, -1, 1, -0.5, 0.5]) for (const z of [0, -1, 1, -0.5, 0.5]) { const o = v3(p.x + x * MEDIO, p.y - 2.6, p.z + z * MEDIO), h = m.rayo(o, Y, 60); t = Math.min(t, (h ? h.t : 0) - 2.6); if (t < 6) return 0; } return t; };
-  const tiro = (p: V3): { p: V3; y: number } | null => {
+  const cabe = (p: V3, MEDIO: number): number => { let t = 99; for (const x of [0, -1, 1, -0.5, 0.5]) for (const z of [0, -1, 1, -0.5, 0.5]) { const o = v3(p.x + x * MEDIO, p.y - 2.6, p.z + z * MEDIO), h = m.rayo(o, Y, 60); t = Math.min(t, (h ? h.t : 0) - 2.6); if (t < 6) return 0; } return t; };
+  const tiro = (p: V3, MEDIO: number): { p: V3; y: number } | null => {
     for (const d of LADOS) {
       const q = mas(p, d, MEDIO + 1.7), h = m.rayo(q, ABAJO, 60); if (!h || h.n.y < 0.95 || h.s.movil || h.s.mat === 'fragil' || hondo.some((k) => 'caja' in k && dentro(k.caja, v3(q.x, h.p.y + 0.3, q.z), 1.6) || 'caja' in k && k.t === 'agua' && dentro(k.caja, v3(q.x, h.p.y - 0.5, q.z), 1.6))) continue;
       const pie = v3(q.x, h.p.y + 0.4, q.z); if ([[0, 0], [1.3, 1.3], [-1.3, 1.3], [1.3, -1.3], [-1.3, -1.3]].some(([x, z]) => m.rayo(v3(pie.x + x, pie.y, pie.z + z), Y, p.y + 3 - pie.y)) || ocupa(pie, 1.6, h.p.y) || rutas.some((r) => r.some((n, i) => i > 0 && alTramo(pie, r[i - 1].p, n.p) < 3.2 && Math.abs(n.p.y - pie.y) < 8))) continue;
@@ -31,10 +31,10 @@ export function andamiar(L: Levantado, c: Colocado): void {
   };
   for (const [acto, y] of [[2, base + alto * 0.43], [3, base + alto * 0.66]] as const) {
     const ops: { p: V3; n: number; libre: number }[] = [];
-    for (let x = v.min.x + 6; x <= v.max.x - 6; x += 4) for (let z = v.min.z + 6; z <= v.max.z - 6; z += 4) { const p = v3(x, y, z), d = distH(p, medio); if (d > 24 || puestos.some((q) => distH(q.p, p) < 9.5) || ocupa(p, MEDIO, y)) continue; ops.push({ p, n: Math.abs(d - 11), libre: 0 }); }
+    for (let x = v.min.x + 6; x <= v.max.x - 6; x += 4) for (let z = v.min.z + 6; z <= v.max.z - 6; z += 4) { const p = v3(x, y, z), d = distH(p, medio); if (d > 24 || puestos.some((q) => distH(q.p, p) < 9.5) || ocupa(p, MEDIOS[2], y)) continue; ops.push({ p, n: Math.abs(d - 11), libre: 0 }); }
     ops.sort((a, b) => a.n - b.n); let n = 0;
     for (const o of ops) {
-      if (n >= 2) break; if (puestos.some((q) => distH(q.p, o.p) < 9.5) || (n && distH(o.p, puestos[puestos.length - 1].p) < 14)) continue; const libre = cabe(o.p); if (!libre) continue; const a = tiro(o.p); if (!a) continue; n++;
+      if (n >= 2) break; if (puestos.some((q) => distH(q.p, o.p) < 9.5) || (n && distH(o.p, puestos[puestos.length - 1].p) < 14)) continue; let MEDIO = 0, libre = 0, a: { p: V3; y: number } | null = null; for (const w of MEDIOS) { if (o.p.x - w < v.min.x + 1.4 || o.p.x + w > v.max.x - 1.4 || o.p.z - w < v.min.z + 1.4 || o.p.z + w > v.max.z - 1.4 || ocupa(o.p, w, y) || puestos.some((q) => distH(q.p, o.p) < w * 2 + 2.9) || !(libre = cabe(o.p, w)) || !(a = tiro(o.p, w))) continue; MEDIO = w; break; } if (!MEDIO || !a) continue; n++;
       const h = v3(MEDIO, 0.3, MEDIO), cc = v3(o.p.x, y - 0.3, o.p.z), rec = libre - 0.4;
       L.porTramo[c.i].push({ t: 'andamio', tramo: c.i, c: cc, h, rec, y: rec, k: 0, on: false, acto, solido: m.agregar({ c: { ...cc, y: cc.y }, ejes: [v3(1), Y, v3(0, 0, 1)], h, mat: 'prensa', tramo: c.i, recorrido: v3(0, rec) }) });
       const s = L.porTramo[c.i].at(-1)!.solido!; s.c.y = cc.y + rec;

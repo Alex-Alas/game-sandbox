@@ -8,11 +8,12 @@ import type { Partida, Sucedido } from '../sim/partida.ts';
 import type { ClasePrueba } from '../sim/sellos.ts';
 import { nombreTecla } from '../entrada.ts';
 import type { Accion } from '../progreso.ts';
-import { mejora, paraNivel } from '../sim/mejoras.ts';
+import { mejora } from '../sim/mejoras.ts';
 import { fraccion } from '../render/escena.ts';
 import { P, css } from '../render/paleta.ts';
 import { icono } from './iconos.ts';
 import type { Region } from '../sim/obra.ts';
+import type { V3 } from '../sim/vec.ts';
 import { dibujarMapa, nombreRegion } from './mapa.ts';
 
 /** Icono de cada habilidad y la acción que la dispara. */
@@ -30,15 +31,19 @@ export class Hud {
   private raiz = $('#hud'); private hoja = $<HTMLCanvasElement>('#hoja'); private mira = $<HTMLCanvasElement>('#mira'); private cifra = $('#cifra'); private deltas = $('#deltas'); private vida = $('#vida'); private tajo = $('#tajo'); private letra = $('#letra'); private barraE = $('#barra-e'); private lista = $('#lista'); private avisos = $('#avisos'); private habs = $('#habs'); private olas = $('#olas'); private mapa = $<HTMLCanvasElement>('#mapa');
   private tictac = 0; private gana = 0; private marca = 0; private mata = 0; private golpes: { a: number; t: number }[] = []; private verMapa = false; private jefe = $('#jefe'); private nivel = $('#nivel'); private mejoras = $('#mejoras'); private puntos = $('#puntos'); private pura = 0;
   teclas: Record<Accion, string> | null = null;
-  empezar(g: Partida): void { this.habs.innerHTML = HABILIDADES[g.clase.id].map(([i, t]) => `<div class="hab"><i></i>${icono(i)}<kbd>${nombreTecla(this.teclas![t])}</kbd></div>`).join(''); this.raiz.classList.toggle('sin-vida', g.infinito); this.cine(false); this.raiz.classList.remove('dorada'); this.jefe.hidden = true; this.pintarMejoras(g); this.vida.innerHTML = '<b></b>'.repeat(5); this.lista.innerHTML = this.avisos.innerHTML = this.olas.innerHTML = ''; this.golpes = []; this.mostrar(true); this.region(g.castillo.tramos[0].region); }
+  empezar(g: Partida): void { this.habs.innerHTML = HABILIDADES[g.clase.id].map(([i, t]) => `<div class="hab"><i></i>${icono(i)}<kbd>${nombreTecla(this.teclas![t])}</kbd></div>`).join(''); this.raiz.classList.toggle('sin-vida', g.infinito); this.llega = null; this.cine(false); this.raiz.classList.remove('dorada'); this.jefe.hidden = true; this.pintarMejoras(g); this.vida.innerHTML = '<b></b>'.repeat(5); this.lista.innerHTML = this.avisos.innerHTML = this.olas.innerHTML = ''; this.golpes = []; this.mostrar(true); this.region(g.castillo.tramos[0].region); }
   /** Las mejoras juntadas, con el número de copias. */
-  private pintarMejoras(g: Partida): void { this.mejoras.innerHTML = [...g.mejoras.tiene].map(([id, n]) => `<span class="r${mejora(id).r}">${icono(id)}${n > 1 ? `<b>${n}</b>` : ''}</span>`).join(''); }
+  /** Solo las que mandan: las seis más raras, y a igual rareza las últimas. La lista entera está en la pausa. */
+  private pintarMejoras(g: Partida): void { const l = [...g.mejoras.tiene].map(([id, n], i) => ({ id, n, i, r: mejora(id).r })), q = [...l].sort((a, b) => b.r - a.r || b.i - a.i).slice(0, 6), mas = l.length - q.length; this.mejoras.innerHTML = q.map(({ id, n, r }) => `<span class="r${r}">${icono(id)}${n > 1 ? `<b>${n}</b>` : ''}</span>`).join('') + (mas > 0 ? `<small>+${mas}</small>` : ''); }
   mostrar(si: boolean): void { this.raiz.hidden = !si; if (!si) this.mapaVer(false); }
   mapaVer(si: boolean): void { this.verMapa = si; this.mapa.hidden = !si; }
   private flota(donde: HTMLElement, html: string, cls: string, ms: number): void { const e = document.createElement('div'); e.className = cls; e.innerHTML = html; donde.append(e); setTimeout(() => { e.remove(); }, ms); while (donde.children.length > 5) donde.firstElementChild!.remove(); }
   private repite(e: HTMLElement, cls: string): void { e.classList.remove(cls); void e.offsetWidth; e.classList.add(cls); }
+  /** El jefe que está entrando: su nombre espera a que se plante, y su barra a que termine la escena. */
+  private llega: { nombre: string; barra: string; t: number } | null = null;
+  plantar(): void { const l = this.llega; if (!l) return; if (l.nombre) this.flota(this.avisos, l.nombre, 'region nombre', 2700); l.t = Math.min(l.t, 1.5); }
   /** Presentación de jefe: solo queda su nombre. */
-  cine(si: boolean): void { this.raiz.classList.toggle('cine', si); }
+  cine(si: boolean): void { this.raiz.classList.toggle('cine', si); if (!si && this.llega) this.llega.t = 0.15; }
   /** Solo nombres propios: dónde estás y a quién tenés enfrente. Qué hacer lo muestra el castillo, y la historia está en el cuaderno. */
   private region(r: Region): void { this.avisos.querySelectorAll('.region').forEach((e) => { e.remove(); }); this.flota(this.avisos, nombreRegion[r], 'region', 2600); }
   suelta(): void { this.flota(this.avisos, icono('libro'), 'libre', 1800); }
@@ -48,9 +53,9 @@ export class Hud {
       case 'tiempo': if (d.s >= 0.5) { this.gana = 1; this.flota(this.deltas, `+${d.s.toFixed(1)}`, 'mas', 900); } else if (d.s <= -0.5) this.flota(this.deltas, `−${(-d.s).toFixed(1)}`, 'menos', 900); break;
       case 'caida': if (d.s) this.flota(this.deltas, `−${d.s}`, 'menos', 900); break;
       case 'mejora': this.pintarMejoras(g); break; case 'nivel': this.repite(this.nivel, 'pega'); break;
-      case 'jefe': this.jefe.hidden = false; this.jefe.innerHTML = `<h3>${d.nombre}</h3><div><i></i><u style="left:33%"></u><u style="left:66%"></u></div>`; this.flota(this.avisos, d.nombre, 'region nombre', 3400); break;
-      case 'dia': this.jefe.hidden = false; this.jefe.innerHTML = '<div><i></i></div>'; break;
-      case 'jefe-muere': this.jefe.hidden = true; break; case 'record': this.flota(this.avisos, `${icono('copa')} RÉCORD`, 'libre', 2200); break; case 'alba': this.flota(this.avisos, icono('alba'), 'libre', 1800); break; case 'critico': this.mata = Math.max(this.mata, 0.5); break;
+      case 'jefe': this.jefe.hidden = true; this.avisos.innerHTML = ''; this.llega = { nombre: d.nombre, barra: `<h3>${d.nombre}</h3><div><i></i><u style="left:33%"></u><u style="left:66%"></u></div>`, t: 9 }; break;
+      case 'dia': this.jefe.hidden = true; this.llega = { nombre: '', barra: '<div><i></i></div>', t: 9 }; break;
+      case 'jefe-muere': this.jefe.hidden = true; this.llega = null; break; case 'record': this.flota(this.avisos, `${icono('copa')} RÉCORD`, 'libre', 2200); break; case 'alba': this.flota(this.avisos, icono('alba'), 'libre', 1800); break; case 'critico': this.mata = Math.max(this.mata, 0.5); break;
       case 'premio': this.flota(this.avisos, icono(d.p === 'tiempo' ? 'reloj' : d.p === 'vida' ? 'temple' : 'filo'), 'libre', 1600); break;
       case 'golpe': this.marca = 1; break;
       case 'muerte': this.marca = 1; this.mata = 1; break;
@@ -71,7 +76,8 @@ export class Hud {
     const j = g.jugador, r = g.reloj, m = Math.floor(r / 60), poco = r < 15, seg = poco ? r.toFixed(1) : `${m}:${String(Math.floor(r - m * 60)).padStart(2, '0')}`; this.cifra.textContent = seg; this.cifra.classList.toggle('poco', poco);
     this.gana = Math.max(0, this.gana - dt * 2.5); this.marca = Math.max(0, this.marca - dt * 5); this.mata = Math.max(0, this.mata - dt * 3.2); this.tictac += dt; this.dibujarHoja(r);
     [...this.vida.children].forEach((e, i) => { const k = Math.max(0, Math.min(1, (j.vida / j.vidaMax) * 5 - i)); (e as HTMLElement).style.setProperty('--k', String(k)); e.classList.toggle('rota', k <= 0); }); this.vida.classList.toggle('baja', j.vida < 30); this.vida.classList.toggle('canto', j.mods.escudo > 0 && g.canto >= 1);
-    this.nivel.style.setProperty('--k', String(g.xp / paraNivel(g.nivel))); this.nivel.dataset.n = String(g.nivel);
+    this.nivel.style.setProperty('--k', String(g.xp / g.pide)); this.nivel.dataset.n = String(g.nivel);
+    if (this.llega && !this.raiz.classList.contains('cine') && (this.llega.t -= dt) <= 0) { this.jefe.innerHTML = this.llega.barra; this.jefe.hidden = false; this.repite(this.jefe, 'nace'); this.llega = null; }
     const q0 = g.prueba; if (q0 && !this.jefe.hidden) { this.jefe.classList.remove('abierto'); this.jefe.style.setProperty('--k', String(q0.limite ? (q0.fase === 'va' ? Math.min(1, q0.queda / q0.limite) : 1) : Math.max(0, 1 - Math.hypot(q0.altar.x - j.pos.x, q0.altar.z - j.pos.z) / Math.max(1, Math.hypot(q0.altar.x - q0.ini.x, q0.altar.z - q0.ini.z))))); this.jefe.querySelectorAll('h3 b').forEach((e, i) => { e.classList.toggle('va', i < q0.n); }); }
     else if (!this.jefe.hidden) { const e = g.jefe?.en ?? g.final?.dia, nu = g.final?.fase === 1 ? g.enemigos.filter((x) => x.k === 'nucleo') : null, k = nu ? nu.reduce((a, x) => a + x.vida / x.vidaMax, 0) / 3 : e ? e.vida / e.vidaMax : 0; this.jefe.style.setProperty('--k', String(Math.max(0, k))); this.jefe.classList.toggle('abierto', !!e && e.abierto > 0); }
     if (g.infinito) { const p = g.estilo.pureza; this.puntos.innerHTML = `<b>${g.puntaje.toLocaleString('es')}</b><span>${icono('sube')}${Math.round(g.alturaMax)} m${g.record > 5 ? ` / ${Math.round(g.record)}` : ''}</span><em>×${p.toFixed(1)}</em>`; if (this.pura - p > 0.3) this.repite(this.puntos, 'pega'); this.pura = p; } else this.puntos.textContent = '';
@@ -96,12 +102,13 @@ export class Hud {
     for (const [k, o] of [[P.azul, 3], [P.purpura, 7], [P.bronce, 11]]) { c.strokeStyle = css(k); c.lineWidth = 4; c.beginPath(); for (let y = 0; y <= h; y += 2) c.lineTo(lim + o + onda(y), y); c.stroke(); }
     if (this.gana > 0) { c.fillStyle = `rgba(255,243,207,${this.gana * 0.7})`; c.fillRect(0, 0, w, h); } c.restore(); perfil(); c.strokeStyle = r < 15 && this.tictac % 1 < 0.5 ? css(P.aviso) : css(P.canto); c.lineWidth = 1.4; c.stroke();
   }
-  /** En una sala cerrada, dónde están los que no se ven; el triángulo chico dice si arriba o abajo. */
+  /** Dónde están los que no se ven: grande y encendida la del que está por pegar, y se apaga con la distancia. El triángulo chico dice si arriba o abajo. */
   private flechas(c: CanvasRenderingContext2D, g: Partida, yaw: number): void {
     const p = g.jugador.pos; let n = 0;
-    for (const e of g.rivales) {
-      const a = Math.atan2(e.pos.x - p.x, e.pos.z - p.z) - yaw, b = -Math.PI / 2 - a, r = 98, y = e.pos.y - p.y; if (Math.cos(a) > 0.55 || n++ > 4) continue; const x = Math.cos(b), z = Math.sin(b);
-      c.fillStyle = 'rgba(10,12,16,.7)'; c.beginPath(); c.arc(x * r, z * r, 7, 0, 7); c.fill(); c.fillStyle = css(P.peligro); c.beginPath(); c.moveTo(x * (r + 6), z * (r + 6)); c.lineTo(Math.cos(b + 0.06) * (r - 4), Math.sin(b + 0.06) * (r - 4)); c.lineTo(Math.cos(b - 0.06) * (r - 4), Math.sin(b - 0.06) * (r - 4)); c.fill();
+    const cierre = !!g.director.encuentro?.cierre, lejos = (e: { pos: V3 }): number => Math.hypot(e.pos.x - p.x, e.pos.y - p.y, e.pos.z - p.z);
+    for (const { e, d } of g.rivales.map((e) => ({ e, d: lejos(e) - (e.aviso > 0.05 ? 40 : 0) })).sort((a, b) => a.d - b.d)) {
+      const l = d + (e.aviso > 0.05 ? 40 : 0), ataca = e.aviso > 0.05 && l < 45, a = Math.atan2(e.pos.x - p.x, e.pos.z - p.z) - yaw, b = -Math.PI / 2 - a, r = 98, y = e.pos.y - p.y; if ((!cierre && l > 38) || Math.cos(a) > 0.55 || n++ > 5) continue; const x = Math.cos(b), z = Math.sin(b), k = ataca ? 1.55 + 0.25 * Math.sin(this.tictac * 22) : 1;
+      c.globalAlpha = ataca ? 1 : Math.max(0.4, 1.15 - l / 45); c.fillStyle = 'rgba(10,12,16,.7)'; c.beginPath(); c.arc(x * r, z * r, 7 * k, 0, 7); c.fill(); c.fillStyle = css(ataca ? P.aviso : P.peligro); c.beginPath(); c.moveTo(x * (r + 6 * k), z * (r + 6 * k)); c.lineTo(Math.cos(b + 0.06 * k) * (r - 4 * k), Math.sin(b + 0.06 * k) * (r - 4 * k)); c.lineTo(Math.cos(b - 0.06 * k) * (r - 4 * k), Math.sin(b - 0.06 * k) * (r - 4 * k)); c.fill();
       if (Math.abs(y) > 4) { const s = Math.sign(y), u = x * (r - 15), v = z * (r - 15); c.fillStyle = css(P.texto); c.beginPath(); c.moveTo(u, v - 5 * s); c.lineTo(u + 4, v + 3 * s); c.lineTo(u - 4, v + 3 * s); c.fill(); }
     }
   }
@@ -123,7 +130,7 @@ export class Hud {
     const cae = g.enemigos.find((e) => e.rendido > 0 && Math.hypot(e.pos.x - j.pos.x, e.pos.z - j.pos.z) < 5.5 && Math.abs(e.pos.y - j.pos.y) < 3); if (cae) { const y = 66, q = 0.5 + 0.5 * Math.sin(this.tictac * 14); traza(css(P.solCima), 3, () => { for (const s of [-1, 1]) { c.moveTo(s * (y - 8 * q), -16); c.lineTo(s * (y - 14 - 8 * q), 0); c.lineTo(s * (y - 8 * q), 16); } }); } // uno de rodillas a mano: la mira se cierra sobre él
     if (g.brasero > 0.15) traza(css(g.brasero > 0.7 ? P.peligro : P.aviso), 3.4, () => { c.arc(0, 0, 56, Math.PI / 2 - 0.9 * Math.min(1, g.brasero), Math.PI / 2 + 0.9 * Math.min(1, g.brasero)); });
     if (this.marca > 0) for (let i = 0; i < 4; i++) traza(this.mata > 0.4 ? css(P.peligro) : '#fff', this.mata > 0 ? 3.2 : 2, () => { aspa((i * Math.PI) / 2 + Math.PI / 4, 9 + (1 - this.marca) * 6, 9); });
-    if (g.director.encuentro?.cierre) this.flechas(c, g, yaw);
+    this.flechas(c, g, yaw); c.globalAlpha = 1;
     this.golpes = this.golpes.filter((q) => (q.t -= dt * 0.9) > 0); for (const q of this.golpes) { const a = -Math.PI / 2 - (q.a - yaw); c.globalAlpha = Math.min(1, q.t * 2); c.strokeStyle = css(P.encierro); c.lineWidth = 7; c.beginPath(); c.arc(0, 0, 84, a - 0.3, a + 0.3); c.stroke(); c.globalAlpha = 1; }
   }
 }
