@@ -26,7 +26,7 @@ Convenciones: metros, Y arriba, yaw 0 mira a +Z y la derecha es −X. En el infi
 
 ## Imagen PSX (prueba de concepto)
 
-- `render/psx.ts`, en Opciones → Imagen retro → PSX. Resolución completa: lo pixelado es la textura, no la imagen. Los vértices caen en una cuadrícula de 400 líneas y la textura se tuerce sin corregir la perspectiva.
+- `render/psx.ts`, en Opciones → Imagen retro → PSX. Resolución completa: lo pixelado es la textura, no la imagen. Los vértices caen en una cuadrícula de 640 líneas y la textura se tuerce sin corregir la perspectiva.
 - Se compila como variante aparte (`customProgramCacheKey`); con el modo apagado los sombreadores no cambian.
 
 ## Tres actos
@@ -137,3 +137,23 @@ Pruebas: `node --test "games/ascenso/tests/*.test.mjs"`.
 ## Demostración
 
 - `__ascenso.bot(true, true)`: el bot juega, pero las cartas y la presentación de los jefes se muestran. `__ascenso.carta()` dice cuál tomaría.
+
+## Presagio y vida unida al reloj
+
+- La vida es el reloj (`N.vida`): un golpe quita `golpe` segundos por punto y abre hasta tres heridas que lo hacen correr más. Sin reloj (`conReloj = false`) vuelve a haber vida, para las pruebas.
+- El tiempo que da una baja depende de la distancia (`N.reloj.pegado` y `lejos`) y las clases de tiro pegan menos (`N.deLejos`).
+- `sim/instinto.ts`: lo que sabe todo enemigo. `arriesga` evita vacío, prensas y cuchillas; si lleva mucho sin alcanzarte usa su último recurso; si abusás de la patada se planta (`planta`) y te agarra el pie; si abusás del corte se aparta.
+- Jefes: descansan entre ataques (`jadea`, `abierto`), se sacuden a quien les pega sin soltarlos (`acoso`) y cada fase tiene un tope de daño.
+- `sim/presagio.ts`: modo PRESAGIO. Un golpe rebobina hasta la puerta (`despertar`, `rearmar`); la sala siempre se siembra igual; el estilo se junta aparte y se cobra al terminar (`cobrar`). El tiempo gastado no vuelve, salvo un mínimo al entrar en cada sala nueva. Dos de cinco partidas del bot con el reloj fijo lo terminan; las otras repiten la misma jugada, porque el bot es determinista.
+- Caer al vacío (bruma con ojos) hiere y devuelve por el camino recorrido, sin salto instantáneo.
+- Causa del daño: `herido` lleva `causa`, y el HUD muestra el retrato de quién fue (`culpar`).
+- Los objetos neutros se duermen al asentarse (`Enemigo.apoyo`): si no, la gravedad y el piso se los disputan y tiemblan.
+- Cuadros de impacto (`impacto`, `uTinta`): oscurecen, nunca blanquean, con medio segundo de espera, y se apagan con movimiento reducido o sin destellos.
+
+## Iconos modelados
+
+`arte/iconos.py` modela y retrata cada pieza en Blender; `arte/atlas.py` las junta en `src/ui/iconos.webp` y escribe `src/ui/atlas.ts`. `icono(n)` usa el retrato si existe y si no el glifo cincelado (las mejoras). `c-…` son causas de daño, `k-…` clases y `e-…` enemigos, sacados de los modelos del juego.
+
+## Multijugador (preparación)
+
+`Partida` supone un solo `jugador` (también `clase`, `estilo`, `mejoras` y `reloj`). Primer paso: separar un `Participante` con esas cuatro cosas y que los enemigos elijan blanco. La simulación ya es determinista y de paso fijo, así que alcanza con mandar entradas. El sitio es estático: hace falta WebRTC y algo que presente a los jugadores.

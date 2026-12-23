@@ -68,7 +68,7 @@ const CLASICOS = new Set<Clave>(['enjambre', 'tirador', 'guardian', 'vigia']);
 
 export class Figura {
   /** Ya terminó de forjarse: no vuelve a aparecer. */ hecha = false;
-  raiz = new Group(); mat: ShaderMaterial; k: Clave; p: Record<string, Mesh> = {}; private fase = Math.random() * 6; private golpe = 0; private nace = 0; private talla: number; private elite: number; private linea: ShaderMaterial | null = null; private lineas: Mesh[] = [];
+  /** Cuánto se ve plantado, de 0 a 1. */ private firme = 0; raiz = new Group(); mat: ShaderMaterial; k: Clave; p: Record<string, Mesh> = {}; private fase = Math.random() * 6; private golpe = 0; private nace = 0; private talla: number; private elite: number; private linea: ShaderMaterial | null = null; private lineas: Mesh[] = [];
   constructor(k: Clave, elite = 0) {
     this.elite = elite; this.talla = (k === 'vigia' ? 1.15 : k === 'devana' ? 1.15 : CLASICOS.has(k) ? 1.08 : 1) * (elite ? 1.22 : 1);
     this.k = k; this.mat = matEnemigo(ALTO[k]); if (!SIN_LINEA.has(k)) this.linea = matContorno(); this.mat.uniforms.uCanto.value = new Color(ELITE[elite]).multiplyScalar(elite ? 1.9 : 1); const m = moldes()[k], mk = (n: string, g = n): Mesh => { const x = new Mesh(m[g], this.mat); x.castShadow = true; this.p[n] = x; this.raiz.add(x); if (this.linea) { const l = new Mesh(suavizar(m[g]), this.linea); this.lineas.push(l); x.add(l); } return x; };
@@ -83,6 +83,8 @@ export class Figura {
     if (this.linea) { const q = this.linea.uniforms, r = e.rendido > 0, k = r ? 0.5 + 0.5 * Math.sin(this.fase * 5) : Math.min(1, e.aviso * 1.6), c = q.uColor.value as Color; c.copy(LINEA[this.elite]).lerp(r ? RENDIDO : AVISO, k); q.uGrosor.value = (this.elite ? 1.8 : 1.35) + 1.2 * k; for (const l of this.lineas) l.visible = CONTORNO.on; }
     const a = e.aviso, atur = e.estado === 'aturdido' ? 1 : 0, aire = !e.enSuelo && e.k !== 'vigia' ? 1 : 0, golpe = e.estado === 'golpe' ? 1 : 0;
     if (!cae && !e.jefe && e.vida > 0) { const c = a * a, q = golpe * Math.max(0, 1 - e.t * 5), x = s * (nace ? 0.03 + 0.97 * this.nace * this.nace : 1); this.raiz.scale.set(x * (1 + 0.13 * c - 0.1 * q), s * (1 - 0.17 * c + 0.05 * q), s * (1 + 0.08 * c + 0.3 * q)); if (a > 0.72) { const w = Math.sin(this.fase * 31) * 0.035 * (a - 0.72) * 3.5; this.raiz.position.x += Math.cos(e.yaw) * w; this.raiz.position.z -= Math.sin(e.yaw) * w; } } // se encoge al cargar, tiembla justo antes y se estira al pegar
+    this.firme += ((e.planta > 0 ? 1 : 0) - this.firme) * Math.min(1, dt * 16); if (this.firme > 0.02 && !cae) { const f = this.firme; this.raiz.scale.x *= 1 + 0.34 * f; this.raiz.scale.z *= 1 + 0.2 * f; this.raiz.scale.y *= 1 - 0.3 * f; this.raiz.rotation.x += 0.3 * f; } // plantado: ancho, bajo y echado adelante. Al que se planta no se lo patea
+    if (e.jefe && e.abierto > 0 && !cae) { const h = Math.sin(this.fase * 1.6) * 0.035; this.raiz.scale.y *= 1 + h; this.raiz.scale.x *= 1 - h * 0.6; this.raiz.scale.z *= 1 - h * 0.6; } // sin aire: es el momento de pegarle
     if (!CLASICOS.has(e.k)) { animar(e.k as Nueva, p, e, this.fase / 4); return; }
     if (e.k === 'enjambre') {
       const c = Math.sin(this.fase) * Math.min(1, v / 5) * (1 - aire); p.pi.position.set(-0.16, 0.62, 0); p.pd.position.set(0.16, 0.62, 0); p.pi.rotation.x = c * 0.9 + aire * 0.9; p.pd.rotation.x = -c * 0.9 - aire * 0.4;

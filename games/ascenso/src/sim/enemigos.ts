@@ -59,9 +59,11 @@ export class Enemigo {
     else this.frena(dt, 8);
     this.cuerpo(g, dt);
   }
+  /** Un objeto que ya se asentó se queda quieto hasta que algo lo mueva o le falte el piso: si no, la gravedad y el piso se lo pelean. */ private apoyo: Solido | null = null; private asienta = 0;
   cuerpo(g: Partida, dt: number): void {
+    if (this.neutro) { const quieto = Math.hypot(this.vel.x, this.vel.z) < 0.05 && this.vel.y < 0.5 && this.vel.y > -3; if (this.apoyo && quieto && this.apoyo.on) { this.vel.y = 0; return; } this.apoyo = null; this.asienta = quieto ? this.asienta + dt : 0; }
     this.vel.y -= N.aire.gravedad * dt; const cs: Contacto[] = []; mover(g.mundo, this, dt, cs);
-    const p = cs.find((c) => c.n.y > N.cuerpo.pisoMinY); this.enSuelo = !!p; this.pisado = p?.s ?? null;
+    const p = cs.find((c) => c.n.y > N.cuerpo.pisoMinY); this.enSuelo = !!p; this.pisado = p?.s ?? null; if (this.neutro && p && !p.s.movil && this.asienta > 0.25) this.apoyo = p.s;
     if (p && this.estado === 'salta' && this.t > 0.12) { if (this.k === 'guardian') this.impacto(g); else this.pasa('sigue'); }
     if (this.estado === 'salta' && this.t > 3) this.pasa('sigue');
   }
