@@ -175,3 +175,9 @@ Pruebas: `node --test "games/ascenso/tests/*.test.mjs"`.
 - Primer jefe en BRASA: `vidaJefe` más baja y `luzDeArena` asegura un mínimo de reloj. Con un bot torpe (250 ms tarde, pulsos perdidos) lo pasaba el 20 % y ahora el 60 %; con dos velas, el 85 %.
 - `duelo.ts`: el enlace `#duelo=` lleva reglas y recorrido comprimidos. `descifrar` desconfía de todo: tamaño, rangos y nombres. Si cambia el generador de castillos, subir `VERSION` o los enlaces viejos mostrarán una vela que atraviesa muros.
 - `sim/mansion.ts`: zaguán y cocina (entradas, ver `INICIOS`), comedor, azotea, baños, biblioteca y escalinata. La bifurcación cambia de lugar en cada región (`planear`).
+
+## Cooperativo (en construcción, sin publicar)
+
+- `sim/pareja.ts`: `Socio` y `delante`: el enemigo que persigue al compañero actúa con `g.jugador` cambiado. Los golpes al compañero salen por `avisos`; los resuelve él.
+- `red.ts`: `Hilo`, WebRTC con código de ida y de vuelta. Canal `ya` para poses y `fijo` para lo que no se puede perder. Probado entre dos navegadores.
+- Falta: réplica del invitado (enemigos, zonas, bolas, puertas, jefe y reloj desde el anfitrión), golpes del invitado, caer y levantar al compañero, elegir mejoras sin congelar al otro, su modelo en pantalla, menú de invitar, y una partida completa entre dos navegadores.
