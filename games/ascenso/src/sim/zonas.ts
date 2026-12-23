@@ -1,7 +1,7 @@
 // Zonas: todo ataque de área avisado. Un cilindro (disco fino, columna o capa entera) o una barra que barre.
 // Primero se dibujan, después queman. Las usan enemigos y jefes; así todos avisan igual.
 import type { Partida } from './partida.ts';
-import { distH, lim, mas, resta, unidadH, type V3 } from './vec.ts';
+import { distH, lim, mas, resta, unidadH, v3, type V3 } from './vec.ts';
 
 export interface Zona {
   id: number; c: V3; r: number; alto: number; aviso: number; dura: number; dano: number; causa: string; t: number; dio: number;
@@ -23,7 +23,7 @@ export function moverZonas(g: Partida, dt: number): void {
     if (z.sigue && (z.siempre || z.t < z.aviso * 0.72)) { const u = resta(j.pos, z.c), l = distH(j.pos, z.c), q = Math.min(l, z.sigue * dt); if (l > 0.05) { const h = unidadH(u); z.c = mas(z.c, h, q); } }
     if (z.nivel !== undefined && z.t < z.aviso * 0.7) z.c.y += lim(j.pos.y + z.nivel - z.c.y, -14 * dt, 14 * dt);
     if (!on) continue; if (antes < z.aviso) g.ev('zona', { p: z.c, r: z.r, causa: z.causa }); z.dio -= dt; if (z.dio > 0 || !toca(z, j.pos, j.alto)) continue;
-    if (g.herir(z.dano, z.alto > 6 || z.barra ? null : z.c, z.causa)) z.dio = z.cada ?? 99;
+    if (g.herir(z.dano, z.alto > 6 || z.barra ? null : z.c, z.causa)) { if (z.causa === 'pisoton' && !g.clase.ocupa) { const h = unidadH(resta(j.pos, z.c)); j.lanzar(v3(h.x * 16, 7, h.z * 16)); } z.dio = z.cada ?? 99; }
   }
   g.zonas = g.zonas.filter((z) => z.t < z.aviso + z.dura);
 }

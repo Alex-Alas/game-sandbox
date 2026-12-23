@@ -17,6 +17,7 @@ import { aSegmento, moverPeligros, sufrir } from './peligros.ts';
 import { buscarSello, probar, type Prueba } from './sellos.ts';
 import { atropellar, NEUTRO, sembrar, tocar } from './objetos.ts';
 import { despedir, Patada, pisar, rendir } from './patada.ts';
+import { cobrar, despertar, entrarSala, rearmar, sonar, type Presagio } from './presagio.ts';
 import type { Riel } from './rieles.ts';
 import { copia, dist, largo, lim, mas, por, punto, resta, unidad, v3, type V3 } from './vec.ts';
 import { moverZonas, type Zona, type ZonaNueva } from './zonas.ts';
@@ -30,7 +31,7 @@ export const DIFICULTADES: Dificultad[] = [
   { id: 'BRASA', dano: 0.55, vida: 0.8, ritmo: 0.55, gasto: 0.6, creditos: 0.8, premio: 0.8, forja: 0.85 }, { id: 'ACERO', dano: 1, vida: 1, ritmo: 1, gasto: 1, creditos: 1, premio: 1, forja: 1 },
   { id: 'NOCHE', dano: 1.35, vida: 1.3, ritmo: 1.12, gasto: 1.12, creditos: 1.25, premio: 1.4, forja: 1.3 }, { id: 'ECLIPSE', dano: 1.8, vida: 1.65, ritmo: 1.22, gasto: 1.25, creditos: 1.5, premio: 2, forja: 1.6 },
 ];
-export interface Opciones { semilla: number; clase: ClaseId; arma?: number; dificultad?: number; infinito?: boolean; /** Reglas que se impuso: ver juramentos.ts. */ juramentos?: readonly string[]; /** Fecha, si es el castillo del día. */ diario?: string; /** Mejoras con candado que ya se ganaron. */ abiertas?: string[]; /** Altura a batir en el infinito. */ record?: number; castillo?: Castillo; conEnemigos?: boolean }
+export interface Opciones { semilla: number; clase: ClaseId; arma?: number; dificultad?: number; infinito?: boolean; /** Un golpe y se vuelve a la puerta: ver presagio.ts. */ presagio?: boolean; /** Reglas que se impuso: ver juramentos.ts. */ juramentos?: readonly string[]; /** Fecha, si es el castillo del día. */ diario?: string; /** Mejoras con candado que ya se ganaron. */ abiertas?: string[]; /** Altura a batir en el infinito. */ record?: number; castillo?: Castillo; conEnemigos?: boolean }
 const VALOR: Record<Clave, number> = { enjambre: 60, tirador: 100, vigia: 130, guardian: 200, plomada: 130, zarza: 110, arpia: 110, mortero: 130, anguila: 110, rondana: 140, muela: 130, devana: 140, desvelado: 120, coro: 150, nodriza: 220, caldero: 0, tinaja: 0, gong: 0, fraguador: 900, veleta: 1100, campana: 1250, astro: 1400, nucleo: 200, dia: 2000 };
 
 export class Partida {
@@ -43,6 +44,10 @@ export class Partida {
   t = 0; reloj = N.reloj.inicio; escala = 1; /** Segundos reales que faltan de cámara lenta: el último golpe de una sala. */ remate = 0; congelado = 0; dtReal = DT; ritmo = 1; conEnemigos: boolean; conReloj = true;
   tramo = 0; paso = 0; visitados: number[] = [0]; fin: Fin | null = null; tFin = 0;
   bajas = 0; xp = 0; alturaMax = 0; caidas = 0; parrys = 0; danoRecibido = 0; velMax = 0; jefes = 0; muestras: number[] = []; causa = '';
+  /** La vida es el reloj. Heridas abiertas, por las que se va más rápido, y segundos que faltan para que cierren. */ heridas = 0; herida = 0;
+  /** Lo que el jugador repite de más: los enemigos lo aprenden. */ mania = { patada: 0, corte: 0 }; /** Salas vencidas, y bajas seguidas para el hambre. */ salas = 0; saciado = 0; tSaciado = 0;
+  /** La noche lo devuelve: de dónde a dónde lo trae después de una caída. */ rescate: { t: number; dura: number; a: V3; b: V3; /** Camino que desanda, si está soñando. */ pista?: V3[] } | null = null;
+  /** El sueño de la sala en curso; null en los otros modos. */ pres: Presagio | null = null;
   /** Mejoras con reloj propio: frenesí restante, escudo (1 = listo) y vueltas a la vida usadas. */ frenesi = 0; canto = 0; vueltas = 0;
   patada = new Patada(); azCaldero: Azar; /** Hora dorada: segundos que quedan con el reloj quieto, y los que faltan para poder repetirla. */ dorada = 0; tDorada = 0; private tCaldero = 0;
   /** Los que pelean: los calderos no cuentan. */ get rivales(): Enemigo[] { return this.enemigos.filter((e) => !e.neutro); }
@@ -52,7 +57,7 @@ export class Partida {
   constructor(o: Opciones) {
     this.o = o; this.semilla = o.semilla; this.infinito = !!o.infinito; this.castillo = o.castillo ?? (o.infinito ? infinito(o.semilla) : generar(o.semilla)); this.lev = levantar(this.castillo); this.mundo = this.lev.mundo; this.conEnemigos = o.conEnemigos ?? true; this.dif = DIFICULTADES[o.dificultad ?? 1]; this.ritmo = this.dif.ritmo; this.record = o.record ?? 0; this.jura = new Set(jurar(o.juramentos ?? [])); if (this.jura.has('marea')) this.mareaRitmo = this.mareaBase = N.juramento.marea; if (this.jura.has('hoja-corta')) this.reloj = N.juramento.hoja; this.az = new Azar(o.semilla * 53 + 11); this.azCaldero = new Azar(o.semilla * 71 + 29);
     const r = this.lev.rutas[0][0], a = r[0].p, b = r[1].p; this.jugador = new Jugador(v3(a.x, a.y + 0.05, a.z)); this.jugador.yaw = Math.atan2(b.x - a.x, b.z - a.z); this.mejoras = new Mejoras(o.clase, o.abiertas);
-    this.seguro = { p: copia(this.jugador.pos), yaw: this.jugador.yaw }; this.clase = nuevaClase(o.clase, o.arma); this.director = new Director(o.semilla); this.cerca(); this.director.entrar(this, 0);
+    this.seguro = { p: copia(this.jugador.pos), yaw: this.jugador.yaw }; this.clase = nuevaClase(o.clase, o.arma); this.director = new Director(o.semilla); this.cerca(); if (o.presagio) { this.reloj = N.presagio.inicio; entrarSala(this, 0, this.seguro); } this.director.entrar(this, 0);
   }
   ev: Suceso = (t, d = {}) => { this.sucesos.push({ t, d }); if (MOVIMIENTOS.has(t)) this.estilo.mover(t); };
   /** Saca y vacía los sucesos acumulados. */
@@ -61,13 +66,14 @@ export class Partida {
   tick(e: Entrada): void {
     const j = this.jugador; j.leer(e); this.dtReal = DT; if (this.fin) { this.tFin += DT; return; }
     if (this.oferta) return; if (this.congelado > 0) { this.congelado -= DT; return; }
-    if (this.porOfrecer.length && !this.clase.ocupa && this.escala === 1) { const o = this.mejoras.ofrecer(this.az, this.porOfrecer.shift()!); if (o.ops.length) { this.oferta = o; this.ev('oferta', { motivo: o.motivo }); return; } }
+    const P = this.pres; if (this.porOfrecer.length && !this.rescate && (!P || P.hecha || P.libres > 0 || this.porOfrecer[0] === 'altar') && !this.clase.ocupa && this.escala === 1) { if (P && P.libres > 0) P.libres--; const o = this.mejoras.ofrecer(this.az, this.porOfrecer.shift()!); if (o.ops.length) { this.oferta = o; this.ev('oferta', { motivo: o.motivo }); return; } }
     const dt = DT * this.escala * (this.remate > 0 ? N.acto.lento : 1); this.remate -= DT; this.t += dt; j.gracia -= dt; this.turno -= dt; this.tCaida += dt; this.frenesi = Math.max(0, this.frenesi - dt); j.prisa = (this.frenesi > 0 ? 1 + j.mods.frenesi : 1) * (1 + N.flujo.velocidad * this.estilo.flujo); if (j.mods.escudo) this.canto = Math.min(1, this.canto + (dt * j.mods.escudo) / N.mejora.escudo);
     this.subir(dt); moverPeligros(this.cercanos, this.t, dt, this.marea);
-    if (this.clase.ocupa) { j.tBuffer += dt; j.tAire += dt; j.riel = null; } this.clase.tick(this, e, dt); if (this.fin) return; this.patada.tick(this, dt); this.alMoverse(); this.dorar(dt);
-    sufrir(this, this.cercanos, dt); if (this.luego.length) { const l = this.luego; this.luego = []; const q = l.filter((x) => { x.t -= dt; if (x.t > 0) return true; x.f(); return false; }); this.luego = q.concat(this.luego); } // lo que nace adentro espera su turno
+    this.mania.patada = Math.max(0, this.mania.patada - dt * 0.42); this.mania.corte = Math.max(0, this.mania.corte - dt * 1.3); if (this.herida > 0 && (this.herida -= dt) <= 0) { this.heridas = 0; this.ev('cierra'); } if (this.tSaciado > 0 && (this.tSaciado -= dt) <= 0) this.saciado = 0;
+    if (P && !this.rescate) sonar(this, dt); if (this.rescate) this.traer(dt); else { if (this.clase.ocupa) { j.tBuffer += dt; j.tAire += dt; j.riel = null; } this.clase.tick(this, e, dt); if (this.fin) return; this.patada.tick(this, dt); this.alMoverse(); this.dorar(dt);
+    sufrir(this, this.cercanos, dt); } if (this.luego.length) { const l = this.luego; this.luego = []; const q = l.filter((x) => { x.t -= dt; if (x.t > 0) return true; x.f(); return false; }); this.luego = q.concat(this.luego); } // lo que nace adentro espera su turno
    
-    const jauria = this.jura.has('veloces') ? N.juramento.jauria : 1; if (this.jura.has('suelo')) this.pisar(dt); for (const en of this.enemigos) { if (en.vida <= 0) continue; en.tick(this, dt * jauria); if (en.arde > 0) this.arder(en, dt); } this.separar(dt); atropellar(this); moverOndas(this, dt); moverZonas(this, dt); this.moverBolas(dt); this.director.tick(this, dt); this.reponer(dt); if (this.final) anochecer(this, dt); this.estilo.tick(this, dt); this.juntar(); if (this.prueba) probar(this, dt); else { this.ubicar(dt); buscarSello(this); }
+    const jauria = this.jura.has('veloces') ? N.juramento.jauria : 1; if (this.jura.has('suelo')) this.pisar(dt); for (const en of this.enemigos) { if (en.vida <= 0) continue; en.tick(this, dt * jauria); if (en.arde > 0) this.arder(en, dt); } this.separar(dt); atropellar(this); moverOndas(this, dt); moverZonas(this, dt); this.moverBolas(dt); this.director.tick(this, dt); this.reponer(dt); if (this.final) anochecer(this, dt); this.estilo.tick(this, dt); this.juntar(); if (this.prueba) probar(this, dt); else if (!this.rescate) { this.ubicar(dt); buscarSello(this); }
     this.enemigos = this.enemigos.filter((x) => { if (x.vida > 0 && x.pos.y > j.pos.y - 160) return true; if (x.jefe && x.vida > 0) { x.pos.y = j.pos.y + 6; return true; } return false; });
     this.velMax = Math.max(this.velMax, j.rapidez); this.alturaMax = Math.max(this.alturaMax, j.pos.y); if (this.record > 5 && !this.superado && this.alturaMax > this.record) { this.superado = true; this.ev('record', { p: copia(j.pos) }); }
     this.tMuestra -= dt; if (this.tMuestra <= 0) { this.tMuestra = this.cada; this.muestras.push(this.reloj); if (this.muestras.length > 1200) { this.muestras = this.muestras.filter((_, i) => i % 2); this.cada *= 2; } }
@@ -81,18 +87,19 @@ export class Partida {
   /** Lleva la marea a donde toca, sin saltos. Avisa cuando empieza a subir o a bajar. */
   private subir(dt: number): void { this.tMarea += dt * this.mareaRitmo; const q = N.marea.ritmo * Math.max(1, this.mareaRitmo) * dt, d = (this.mareaFija ?? mareaEn(this.tMarea)) - this.marea, va = Math.abs(d) < 1e-5 ? 0 : Math.sign(d); this.marea += lim(d, -q, q); if (va && va !== this.mareaVa) this.ev('marea', { sube: va > 0, n: this.marea, cerca: this.jugador.aguas.some((a) => a.caja.max.y - a.baja > 1) }); this.mareaVa = va; }
   /** Cuánto corre el reloj por segundo. En el infinito acelera con cada paso: por eso toda partida termina. */
-  get gasto(): number { return this.dorada > 0 ? 0 : this.dif.gasto * (this.infinito ? 1 + N.infinito.gasto * this.paso : 1); }
+  get gasto(): number { return this.dorada > 0 ? 0 : this.dif.gasto * (1 + this.jugador.mods.gasto) * (1 + N.vida.porHerida * this.heridas) * (this.infinito ? 1 + N.infinito.gasto * this.paso : 1); }
   private acabar(f: Fin): void { if (this.fin) return; this.fin = f; this.escala = 1; this.ev('fin', { f }); }
   /** Se acabó la vida o el tiempo: o vuelve el alba, o termina. */
   private agotar(f: Fin): void {
-    const j = this.jugador; if (this.vueltas < j.mods.vidas) { this.vueltas++; j.vida = Math.max(j.vida, j.vidaMax * 0.6); this.reloj = Math.max(this.reloj, 35); j.gracia = 2; this.reventar(j.centro, 9, 120, 'alba'); this.ev('alba', { p: j.centro }); return; }
-    if (f === 'tiempo') this.reloj = 0; else j.vida = 0; this.acabar(f);
+    const j = this.jugador; if (this.vueltas < j.mods.vidas) { this.vueltas++; j.vida = Math.max(j.vida, j.vidaMax * 0.6); this.reloj = Math.max(this.reloj, 35); this.heridas = this.herida = 0; j.gracia = 2; this.reventar(j.centro, 9, 120, 'alba'); this.ev('alba', { p: j.centro }); return; }
+    if (this.conReloj) this.reloj = 0; else j.vida = 0; this.acabar(f);
   }
 
   // ── Experiencia y mejoras ──
   /** Estilo que falta juntar para el próximo nivel: lo estiran la dificultad y la forja lenta. */
   get pide(): number { return paraNivel(this.nivel) * this.dif.forja * (this.jura.has('forja-lenta') ? N.juramento.forja : 1); }
-  ganarXp(p: number): void { this.xp += p; while (this.xp >= this.pide) { this.xp -= this.pide; this.nivel++; if (!this.jura.has('herrumbre')) this.porOfrecer.push('nivel'); this.ev('nivel', { n: this.nivel }); } }
+  /** Mejoras que esperan turno. */ get pendientes(): number { return this.porOfrecer.length; } recortar(n: number): void { this.porOfrecer.length = Math.min(this.porOfrecer.length, n); } get arma(): number | undefined { return this.o.arma; }
+  ganarXp(p: number): void { this.xp += p; if (this.pres && !this.pres.hecha) this.pres.junta += p; while (this.xp >= this.pide) { this.xp -= this.pide; this.nivel++; if (!this.jura.has('herrumbre')) this.porOfrecer.push('nivel'); this.ev('nivel', { n: this.nivel }); } }
   ofrecer(m: Motivo): void { this.porOfrecer.push(m); }
   /** ¿Queda alguna mejora por elegir? */ get debe(): boolean { return this.porOfrecer.length > 0; }
   /** El brasero: quedarse en el piso quema; deslizarse, saltar, correr por la pared o un riel lo apaga. */
@@ -126,7 +133,7 @@ export class Partida {
       if (nuevo && c.id === 'nudo' && deRama) this.premiar(deRama);
       if (nuevo) { const r = this.lev.rutas[i].slice().sort((a, b) => dist(a[0].p, j.pos) - dist(b[0].p, j.pos))[0]; this.seguro = { p: copia(r[0].p), yaw: Math.atan2(r[1].p.x - r[0].p.x, r[1].p.z - r[0].p.z) }; }
       if (c.paso > this.paso) { if (k.tramos[k.pasos[this.paso][0]].region !== c.region) { this.sumarReloj(N.reloj.region); this.ev('region', { region: c.region }); } this.paso = c.paso; this.sumarReloj(N.reloj.tramo); this.ev('tramo', { i, id: c.id }); if (this.infinito) this.crecer(); }
-      this.director.entrar(this, i); this.enemigos = this.enemigos.filter((x) => k.tramos[x.tramo] && Math.abs(k.tramos[x.tramo].paso - c.paso) <= 1); if (c.id === 'cima' && this.conEnemigos && !this.final) this.final = { fase: 0, tramo: i, t: 0, n: 0, dia: null };
+      if (this.pres && nuevo) entrarSala(this, i, this.seguro); this.director.entrar(this, i); this.enemigos = this.enemigos.filter((x) => k.tramos[x.tramo] && Math.abs(k.tramos[x.tramo].paso - c.paso) <= 1); if (c.id === 'cima' && this.conEnemigos && !this.final) this.final = { fase: 0, tramo: i, t: 0, n: 0, dia: null };
     }
     this.tSeguro = j.enSuelo && j.pisado && !j.pisado.movil && j.pisado.mat !== 'fragil' && !j.slide && !perdido ? this.tSeguro + dt : 0;
     if (this.tSeguro > 0.2 && [0, 1, 2, 3].every((q) => this.mundo.rayo(v3(j.pos.x + Math.sin(q * 1.57) * 0.8, j.pos.y + 0.6, j.pos.z + Math.cos(q * 1.57) * 0.8), v3(0, -1, 0), 1.4))) { this.seguro = { p: copia(j.pos), yaw: j.yaw }; this.tSeguro = 0; }
@@ -138,19 +145,21 @@ export class Partida {
     const fuera = podar(k, this.lev, this.paso - 4); if (!fuera.size) return; this.enemigos = this.enemigos.filter((e) => !fuera.has(e.tramo)); this.visitados = this.visitados.filter((i) => !fuera.has(i)); this.director.olvidar(fuera); this.cerca(); this.ev('poda', { tramos: [...fuera] });
   }
   /** El premio que prometía el icono de la rama. */
-  private premiar(p: string): void { const j = this.jugador; if (p === 'tiempo') { const a = this.reloj; this.reloj = Math.min(this.jura.has('hoja-corta') ? N.juramento.hoja : N.reloj.max, a + 22); this.ev('tiempo', { s: this.reloj - a }); } else if (p === 'vida') { this.dar('temple'); this.curar(999); } else this.porOfrecer.push('rama'); this.ev('premio', { p, en: copia(j.pos) }); }
+  private premiar(p: string): void { const j = this.jugador; if (p === 'tiempo') { const a = this.reloj; this.reloj = Math.min(this.jura.has('hoja-corta') ? N.juramento.hoja : N.reloj.max, a + 22); this.ev('tiempo', { s: this.reloj - a }); } else if (p === 'vida') { this.dar('temple'); this.sumarReloj(12); } else this.porOfrecer.push('rama'); this.ev('premio', { p, en: copia(j.pos) }); }
   /** Caídas seguidas en el mismo tramo sin avanzar de él. */ private tropiezo = { paso: -1, n: 0 };
   /** Tras varias caídas en el mismo lugar, el próximo punto firme del camino, para que nadie se quede a vivir en un hueco. */
   private adelantar(): void {
     const c = this.castillo.tramos[this.tramo], p = this.seguro.p, r = this.lev.rutas[c.i].slice().sort((a, b) => Math.min(...a.map((h) => dist(h.p, p))) - Math.min(...b.map((h) => dist(h.p, p))))[0]; let k = 0, m = Infinity; r.forEach((h, i) => { const d = dist(h.p, p); if (d < m) { m = d; k = i; } });
     for (let i = k + 1; i < r.length - 1; i++) { const q = r[i].p, h = this.mundo.rayo(v3(q.x, q.y + 1, q.z), v3(0, -1, 0), 1.8), s = r[i + 1].p; if (!h || h.s.movil || h.s.mat === 'fragil' || h.n.y < 0.9 || dist(q, p) < 5) continue; this.seguro = { p: copia(h.p), yaw: Math.atan2(s.x - q.x, s.z - q.z) }; return; }
   }
+  /** La noche no se queda con nadie despierto: lo levanta del vacío y lo suelta en el último piso firme. No hay corte: se ve todo el camino. */
+  private traer(dt: number): void { const q = this.rescate!, j = this.jugador; q.t += dt; const k = Math.min(1, q.t / q.dura), s = k * k * (3 - 2 * k), y = 1 - (1 - k) ** 2.4; j.tBuffer = 9; if (q.pista) { const x = s * (q.pista.length - 1), i = Math.min(q.pista.length - 2, Math.floor(x)), a = q.pista[i], b = q.pista[i + 1], f = x - i; j.pos = v3(a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f, a.z + (b.z - a.z) * f); } else j.pos = v3(q.a.x + (q.b.x - q.a.x) * s, q.a.y + (q.b.y - q.a.y) * y + Math.sin(k * Math.PI) * 2.2, q.a.z + (q.b.z - q.a.z) * s); j.vel = v3(); j.gracia = Math.max(j.gracia, 0.3); j.enSuelo = false; this.fuera = 0; if (k < 1) return; j.pos = v3(q.b.x, q.b.y + 0.05, q.b.z); this.rescate = null; this.tCaida = 0; for (const b of BOTONES) j.pulso[b] = false; if (this.pres) rearmar(this); this.ev('caida-fin', { p: copia(j.pos) }); }
   /** Cayó al vacío: vuelve al último piso firme y paga. */
   caer(): void {
-    if (this.tCaida < 0.3) return; this.tCaida = 0; const j = this.jugador, X = this.tropiezo; this.caidas++; if (X.paso === this.paso) X.n++; else this.tropiezo = { paso: this.paso, n: 1 }; const n = this.tropiezo.n; if (n > N.tropiezo.salta && !this.prueba) this.adelantar(); j.lanzar(v3()); j.pos = v3(this.seguro.p.x, this.seguro.p.y + 0.05, this.seguro.p.z); this.fuera = 0; this.tSeguro = 0; if (this.conReloj) this.reloj = Math.max(1, this.reloj - (n > N.tropiezo.gratis ? 0 : N.reloj.caida * this.dif.gasto)); this.ev('caida', { yaw: this.seguro.yaw, s: n > N.tropiezo.gratis ? 0 : N.reloj.caida }); if (n <= N.tropiezo.gratis) this.herir(N.vida.caida, null, 'vacio', true); j.gracia = 1; const k = this.clase as any; if ('gancho' in k) k.gancho = null; if ('lance' in k) k.lance = null;
+    if (this.tCaida < 0.3 || this.rescate) return; if (this.pres) { this.fuera = 0; despertar(this, 'vacio'); return; } this.tCaida = 0; const j = this.jugador, X = this.tropiezo; this.caidas++; if (X.paso === this.paso) X.n++; else this.tropiezo = { paso: this.paso, n: 1 }; const n = this.tropiezo.n; if (n > N.tropiezo.salta && !this.prueba) this.adelantar(); const b = copia(this.seguro.p), a = copia(j.pos); j.lanzar(v3()); this.fuera = 0; this.tSeguro = 0; if (this.conReloj) this.reloj = Math.max(1, this.reloj - (n > N.tropiezo.gratis ? 0 : N.reloj.caida * this.dif.gasto)); this.ev('caida', { yaw: this.seguro.yaw, p: a, s: n > N.tropiezo.gratis ? 0 : N.reloj.caida }); if (n <= N.tropiezo.gratis) this.herir(N.vida.caida, null, 'vacio', true); j.gracia = 1; if (!this.fin) this.rescate = { t: 0, dura: lim(0.75 + dist(a, b) / 45, 0.9, 1.6), a, b }; const k = this.clase as any; if ('gancho' in k) k.gancho = null; if ('lance' in k) k.lance = null;
   }
   sumarReloj(s: number): void {
-    if (!this.conReloj) return; if (this.infinito) s /= 1 + N.infinito.vuelta * this.paso;
+    if (!this.conReloj || (this.pres && !this.pres.paga)) return; if (this.infinito) s /= 1 + N.infinito.vuelta * this.paso;
     const R = N.reloj, a = this.reloj, lleno = lim((a - R.holgado) / (R.max - R.holgado), 0, 1); const tope = this.jura.has('hoja-corta') ? N.juramento.hoja : R.max; this.reloj = Math.min(tope, a + s * this.jugador.mods.reloj * Math.max(R.tope, (1 - lleno) ** 2)); this.ev('tiempo', { s: this.reloj - a }); // cuanto más lleno, menos entra
   }
   private juntar(): void {
@@ -160,25 +169,28 @@ export class Partida {
 
   // ── Daño ──
   congelar(s: number): void { this.congelado = Math.max(this.congelado, s); }
-  /** En el infinito no hay vida: curarse devuelve tiempo. */
-  curar(v: number): void { const j = this.jugador; if (this.jura.has('ayuno')) return; v *= 1 + 0.5 * j.mods.pleamar * this.marea; if (this.infinito) { if (v < 900) this.sumarReloj(v * j.mods.cura * N.infinito.cura); return; } j.vida = Math.min(j.vidaMax, j.vida + v * j.mods.cura); }
+  /** No hay vida aparte del reloj: curarse devuelve tiempo. */
+  curar(v: number): void { const j = this.jugador; if (this.jura.has('ayuno')) return; v *= 1 + 0.5 * j.mods.pleamar * this.marea; if (this.conReloj) { if (v < 900) this.sumarReloj(v * j.mods.cura * (this.infinito ? N.infinito.cura : N.vida.cura)); return; } j.vida = Math.min(j.vidaMax, j.vida + v * j.mods.cura); }
   /** Lo que duele un golpe acá: más arriba, más. */
-  get dureza(): number { return this.dif.dano * (this.infinito ? 0.8 + this.paso * 0.03 : { fragua: 0.5, viento: 0.78, temple: 0.88, filo: 1 }[this.castillo.tramos[this.tramo].region]); }
-  get vidaEnemigo(): number { return this.dif.vida * (this.infinito ? 0.85 + this.paso * 0.055 : 0.9 + this.paso * 0.027); }
-  get vidaJefe(): number { return this.dif.vida * (this.infinito ? 0.45 + this.paso * 0.055 : 1); }
+  get dureza(): number { return this.dif.dano * (this.infinito ? 0.8 + this.paso * 0.03 : { fragua: 0.62, viento: 0.85, temple: 1, filo: 1.15 }[this.castillo.tramos[this.tramo].region]); }
+  get vidaEnemigo(): number { return this.dif.vida * (this.pres ? N.presagio.vida : 1) * (this.infinito ? 0.85 + this.paso * 0.055 : 0.9 + this.paso * 0.027); }
+  get vidaJefe(): number { return this.dif.vida * (this.pres ? N.presagio.jefe : 1) * (this.infinito ? 0.45 + this.paso * 0.055 : 1); }
   herir(d: number, desde: V3 | null, causa: string, aunque = false): boolean {
     const j = this.jugador; if (this.fin || (j.gracia > 0 && !aunque) || (aunque && j.gracia > 1)) return false; if (this.canto >= 1 && causa !== 'vacio') { this.canto = 0; j.gracia = Math.max(j.gracia, 0.7); this.ev('absorbe', { p: j.centro }); return true; }
-    d *= this.dureza; this.danoRecibido += d; j.gracia = Math.max(j.gracia, N.vida.gracia); this.estilo.golpe(); this.congelar(N.peso.herido); this.causa = causa; if (this.infinito) { const s = d * N.infinito.golpe * (100 / j.vidaMax); this.reloj -= s; this.ev('tiempo', { s: -s }); } else j.vida -= d; this.ev('herido', { d, desde, causa });
-    if (desde && !this.clase.ocupa) { const u = unidad(resta(j.pos, desde)); j.vel = mas(j.vel, v3(u.x, 0.4, u.z), 4); } if (this.jura.has('cristal') && causa !== 'vacio') { this.agotar('murio'); return true; } if (j.vida <= 0) this.agotar('murio'); else if (this.infinito && this.reloj <= 0) this.agotar('tiempo'); return true;
+    if (this.pres) { this.congelar(N.peso.remate); this.estilo.golpe(); despertar(this, causa); return true; }
+    d *= this.dureza * j.mods.fragil * (this.jefe && causa !== 'vacio' ? N.jefe.dano : 1); this.danoRecibido += d; j.gracia = Math.max(j.gracia, N.vida.gracia); this.estilo.golpe(); this.congelar(N.peso.herido); this.causa = causa; if (this.conReloj) { const s = d * (this.infinito ? N.infinito.golpe : N.vida.golpe) * (100 / j.vidaMax); this.reloj -= s; this.heridas = Math.min(N.vida.heridas, this.heridas + 1); this.herida = N.vida.sangra; this.ev('tiempo', { s: -s }); } else j.vida -= d; this.ev('herido', { d, desde, causa });
+    if (desde && !this.clase.ocupa) { const u = unidad(resta(j.pos, desde)); j.vel = mas(j.vel, v3(u.x, 0.4, u.z), 4); } if (this.jura.has('cristal') && causa !== 'vacio') { this.agotar('murio'); return true; } if (j.vida <= 0 || (this.conReloj && this.reloj <= 0)) this.agotar(this.infinito ? 'tiempo' : 'murio'); return true;
   }
   /** Daño final de un golpe del jugador, con todo lo que sumen sus mejoras. */
   private potencia(en: Enemigo, dano: number, tipo: string): number {
     dano *= 1 + N.mejora.nivel * (this.nivel - 1); // cada nivel templa el arma un poco, haya o no mejora para elegir
-    if (tipo === 'peligro') return en.jefe ? Math.min(dano, 90) : dano; const j = this.jugador, q = j.mods; let k = (this.dorada > 0 ? N.dorada.dano : 1) * q.dano * (1 + 0.25 * q.pleamar * this.marea) * (1 + N.flujo.dano * this.estilo.flujo); if (j.riel) k *= 1 + q.chispero; if (!j.enSuelo) k *= 1 + q.altura; if (q.vertigo) k *= 1 + q.vertigo * lim((largo(j.vel) - 8) / 20, 0, 1); if (en.vida < en.vidaMax * 0.35) k *= 1 + q.verdugo; if (en.hilado > 0 && tipo !== 'tajo') k *= N.devana.cubre; if (en.abierto > 0) k *= 1.6; if (en.quiebre > 0) k *= N.quiebre.dano + q.quiebre; else if (en.k === 'campana') k *= N.campana.coraza;
+    if (tipo === 'peligro') return en.jefe ? Math.min(dano, 90) : dano; const j = this.jugador, q = j.mods; let k = (this.dorada > 0 ? N.dorada.dano : 1) * q.dano * (1 + 0.25 * q.pleamar * this.marea) * (1 + N.flujo.dano * this.estilo.flujo); if (j.riel) k *= 1 + q.chispero; if (!j.enSuelo) k *= 1 + q.altura; if (q.vertigo) k *= 1 + q.vertigo * lim((largo(j.vel) - 8) / 20, 0, 1); if (en.vida < en.vidaMax * 0.35) k *= 1 + q.verdugo; if (en.hilado > 0 && tipo !== 'tajo') k *= N.devana.cubre; if (en.abierto > 0) k *= 1.6; if (en.quiebre > 0) k *= N.quiebre.dano + q.quiebre; else if (en.jefe && en.k !== 'dia' && en.abierto <= 0) k *= en.k === 'campana' ? N.campana.coraza : N.jefe.cerrado;
+    if (q.apuesta && this.conReloj) k *= this.reloj < 30 ? 1.7 : this.reloj > 80 ? 0.8 : 1; if (q.hambre) k *= this.saciado ? 1 + 0.08 * q.hambre * Math.min(8, this.saciado) : 0.85; if (q.reliquia) k *= 0.85 + 0.05 * this.salas; if (q.coleccion) k *= 1 + 0.025 * this.mejoras.total; if (q.sonambulo && j.enSuelo) k *= 0.75;
     if (q.critico && tipo !== 'brasa' && this.az.sig() < q.critico) { k *= N.mejora.critico; this.ev('critico', { p: en.centro }); } return dano * k;
   }
   golpear(en: Enemigo, dano: number, tipo: string, dir: V3, desde?: V3): 'muerto' | 'golpe' | 'escudo' {
     const J0 = this.jefe?.en === en ? this.jefe : null; if (J0 && J0.muda > 0 && en.vida > 0) { this.ev('escudo', { p: mas(en.centro, dir, -en.radio), id: en.id }); return 'escudo'; }
+    if (!en.neutro && (tipo === 'corte' || tipo === 'remate')) this.mania.corte += 1; if (J0 && (tipo === 'corte' || tipo === 'remate' || tipo === 'patada' || tipo === 'embiste' || tipo === 'explosion') && dist(this.jugador.centro, en.centro) < en.radio + 5.5) J0.acoso += tipo === 'patada' ? 2 : 1;
     if (en.vida <= 0) return 'muerto'; if (en.neutro) { tocar(this, en, tipo); return en.vida > 0 ? 'golpe' : 'muerto'; } const p = en.centro, q = this.jugador.mods; if (en.k === 'dia' && this.final?.fase === 1) { this.ev('escudo', { p: mas(p, dir, -3), id: en.id }); return 'escudo'; }
     const alma = tipo === 'peligro' || tipo === 'tajo' || tipo === 'brasa' || tipo === 'rayo'; if (!alma && tipo !== 'explosion' && desde && en.cubre(desde)) { this.ev('escudo', { p: mas(p, en.frente, 1), id: en.id }); return 'escudo'; }
     if (tipo === 'explosion' && desde && en.cubre(desde)) dano *= 0.4; dano = this.potencia(en, dano, tipo) * (en.jefe && (tipo === 'tajo' || tipo === 'cierre') ? 0.7 : 1); const antes = en.vida; en.vida -= dano; if (J0) { const f = N.jefe.fases[J0.fase]; if (f && en.vida < en.vidaMax * f) { en.vida = en.vidaMax * f - 1; dano = antes - en.vida; J0.muda = N.jefe.muda; } } /* un golpe enorme termina la fase, no la pelea */ en.golpeado = 0; if ((tipo === 'corte' || tipo === 'remate') && !this.jugador.enSuelo) this.jugador.vel.y = Math.max(this.jugador.vel.y, 2.4); /* cortar en el aire sostiene en el aire */ if (q.brasa && !alma) { en.arde = N.mejora.dura; en.ardeDano = N.mejora.brasa * q.brasa * q.dano; }
@@ -190,7 +202,7 @@ export class Partida {
   quebrar(en: Enemigo): void { if (en.estado === 'nace' || en.neutro) return; en.rojo = false; en.arde = 0; en.quiebre = en.jefe ? N.quiebre.jefe : N.quiebre.dura; if (!en.jefe) { en.aturdir(); this.estilo.sumar(this, 'quiebre', 30); } this.ev('quiebre', { p: en.centro, id: en.id, k: en.k }); if (this.jugador.mods.olla) this.reventar(en.centro, 5.5, 110, 'olla'); }
   private morir(en: Enemigo, tipo: string, dir: V3): void {
     if (en.atados.length) { this.estilo.sumar(this, 'desata', 60); for (const o of this.enemigos) if (en.atados.includes(o.id) && o.vida > 0) { o.hilado = 0; o.aturdir(); } }
-    const q = this.jugador.mods, M = N.mejora, v = VALOR[en.k] * (en.elite ? N.elite.xp : 1), p = en.centro; this.bajas++; if (this.prueba?.fase === 'va' && en.tramo === this.prueba.sala) { this.prueba.n++; this.prueba.queda = this.prueba.limite; } this.estilo.limpia(); this.estilo.sumar(this, tipo, v); this.estilo.rematar(this, tipo); this.sumarReloj(N.reloj.muerte + N.reloj.porRango * this.estilo.rango + (en.elite ? N.elite.tiempo * (1 + 0.5 * q.ladron) : 0)); this.director.avisarMuerte(); this.curar(N.vida.baja + q.curaBaja); this.jugador.recargarAire(); this.ev('muerte', { p: copia(en.pos), id: en.id, k: en.k, tipo, dir, yaw: en.yaw, elite: en.elite });
+    const q = this.jugador.mods, M = N.mejora, v = VALOR[en.k] * (en.elite ? N.elite.xp : 1), p = en.centro; this.bajas++; this.saciado++; this.tSaciado = 5; if (tipo === 'ejecuta') this.cerrar(); if (this.prueba?.fase === 'va' && en.tramo === this.prueba.sala) { this.prueba.n++; this.prueba.queda = this.prueba.limite; } this.estilo.limpia(); this.estilo.sumar(this, tipo, v); this.estilo.rematar(this, tipo); this.sumarReloj(N.reloj.muerte + N.reloj.porRango * this.estilo.rango + (en.elite ? N.elite.tiempo * (1 + 0.5 * q.ladron) : 0)); this.director.avisarMuerte(); this.curar(N.vida.baja + q.curaBaja); this.jugador.recargarAire(); this.ev('muerte', { p: copia(en.pos), id: en.id, k: en.k, tipo, dir, yaw: en.yaw, elite: en.elite });
     if (q.frenesi) this.frenesi = 3; if (en.elite === 1) this.zona({ c: copia(en.pos), r: 3.2, alto: 1.4, aviso: 0.7, dura: 3, dano: 8, causa: 'fuego', cada: 0.6 });
     if (q.rayo && tipo !== 'rayo') for (const o of this.cercanosA(p, M.rayo, q.rayo + 2 * q.tormenta)) { if (q.tormenta) { o.arde = M.dura; o.ardeDano = M.brasa * Math.max(1, q.brasa) * q.dano; } this.ev('salta', { a: p, b: o.centro }); this.golpear(o, M.rayoDano, 'rayo', unidad(resta(o.centro, p))); }
     if (q.detona && en.arde > 0) this.reventar(p, M.detonaR, M.detona * q.detona, 'detona');
@@ -207,9 +219,11 @@ export class Partida {
     for (const en of this.enemigos) { if (en.estado === 'nace') continue; const c = v3(en.pos.x, lim(p.y, en.pos.y, en.pos.y + en.alto), en.pos.z), l = dist(c, p); if (l > radio + en.radio || !this.mundo.libre(p, en.centro) && l > 1.5) continue; const k = 1 - 0.55 * Math.max(0, l - en.radio) / radio, u = unidad(resta(en.centro, p)); if (this.golpear(en, dano * k, 'explosion', u, p) !== 'escudo' && !en.jefe) { if (en.k !== 'guardian' && en.k !== 'nucleo' && en.k !== 'dia' && !en.neutro && en.vida > 0 && k > 0.6) despedir(en, v3(en.vel.x + u.x * 13 * k, 6.5 * k + Math.max(0, u.y) * 5, en.vel.z + u.z * 13 * k), 3); else if (en.k !== 'gong') en.vel = mas(en.vel, v3(u.x, 0.6, u.z), en.k === 'guardian' ? 3 : 9 * k); } dio = true; }
     for (const b of this.bolas) if (b.de === 'enemigo' && dist(b.pos, p) < radio) b.t = 99;
     if (q.racimo && semilla) for (let i = 0; i < 2 + q.racimo; i++) { const a = this.az.sig() * 6.283, o = v3(p.x + Math.sin(a) * radio * 0.8, p.y + 0.3, p.z + Math.cos(a) * radio * 0.8); this.luego.push({ t: 0.16 + i * 0.08, f: () => { const b = q.avispero ? this.cercanosA(p, 13, 6).filter((x) => !x.neutro) : [], c = b.length ? b[i % b.length].centro : o; if (b.length) this.ev('salta', { a: p, b: c }); this.explotar(c, radio * 0.6, dano * (q.avispero ? 0.5 : 0.32), false); } }); }
-    const d = resta(j.centro, p), l = largo(d); if (semilla && l < radio + 0.7) { const k = 1 - 0.5 * (l / (radio + 0.7)), u = unidad(v3(d.x, d.y + 0.35, d.z)), E = C.empuje * (1 + q.empuje); j.lanzar(v3(j.vel.x + u.x * E * C.empujeH * k, Math.max(0, j.vel.y) * 0.6 + Math.max(u.y, 0.15) * E * k, j.vel.z + u.z * E * C.empujeH * k)); j.recargarAire(); if (q.colchon) j.aguante = Math.min(j.cargas, j.aguante + 0.5); else if (j.vida > C.propio && !this.infinito) j.vida -= C.propio * k; this.ev('cohete-salto', { p }); } if (dio) this.congelar(N.peso.golpe * 0.6);
+    const d = resta(j.centro, p), l = largo(d); if (semilla && l < radio + 0.7) { const k = 1 - 0.5 * (l / (radio + 0.7)), u = unidad(v3(d.x, d.y + 0.35, d.z)), E = C.empuje * (1 + q.empuje); j.lanzar(v3(j.vel.x + u.x * E * C.empujeH * k, Math.max(0, j.vel.y) * 0.6 + Math.max(u.y, 0.15) * E * k, j.vel.z + u.z * E * C.empujeH * k)); j.recargarAire(); if (q.colchon) j.aguante = Math.min(j.cargas, j.aguante + 0.5); else if (!this.conReloj) { if (j.vida > C.propio) j.vida -= C.propio * k; } else if (this.reloj > 15) this.reloj -= C.propio * k * 0.3; this.ev('cohete-salto', { p }); } if (dio) this.congelar(N.peso.golpe * 0.6);
   }
-  parry(perfecto: boolean, p: V3): void { this.parrys++; this.curar(perfecto ? N.desvio.cura : N.desvio.cura * 0.4); this.estilo.sumar(this, 'parry', perfecto ? 110 : 50); if (perfecto) this.sumarReloj(N.reloj.parry); this.congelar(perfecto ? N.peso.parry : N.peso.golpe); this.ev('parry', { perfecto, p }); }
+  /** Jugar bien cierra las heridas: rematar a uno rendido o un desvío justo. */
+  cerrar(n: number = N.vida.heridas): void { if (!this.heridas) return; this.heridas = Math.max(0, this.heridas - n); if (!this.heridas) this.herida = 0; this.ev('cierra', { p: copia(this.jugador.centro) }); }
+  parry(perfecto: boolean, p: V3): void { this.parrys++; this.cerrar(perfecto ? undefined : 1); if (perfecto) this.estilo.carga = Math.min(1, this.estilo.carga + N.desvio.carga); this.curar(perfecto ? N.desvio.cura : N.desvio.cura * 0.4); this.estilo.sumar(this, 'parry', perfecto ? 110 : 50); if (perfecto) this.sumarReloj(N.reloj.parry); this.congelar(perfecto ? N.peso.parry : N.peso.golpe); this.ev('parry', { perfecto, p }); }
 
   // ── Enemigos y proyectiles ──
   nacer(k: Clave, p: V3, tramo = this.tramo, elite: Elite = 0, vida = this.vidaEnemigo): Enemigo { const e = new Enemigo(++this.ids, k, p, tramo, vida, elite); if (NEUTRO.has(k)) { e.neutro = true; e.estado = 'sigue'; e.t = 99; this.enemigos.push(e); return e; } e.rojo = e.ardiente = elite === 1 || (this.castillo.tramos[tramo]?.region === 'temple' && !VOLADOR.has(k)); this.enemigos.push(e); if (this.entrando) { e.cae = this.entrando.alto(p); e.t = -this.entrando.t; this.entrando.t += N.acto.entra; } this.ev('aparece', { p: copia(p), k, elite, cae: e.cae, t: -e.t }); return e; }
@@ -225,11 +239,11 @@ export class Partida {
   private separar(dt: number): void {
     const es = this.enemigos, j = this.jugador, D = N.director; for (let a = 0; a < es.length; a++) {
       const e = es[a]; if (e.estado === 'nace' || e.lanzado > 0) continue; if (!e.neutro) for (let b = a + 1; b < es.length; b++) { const o = es[b]; if (o.neutro || o.lanzado > 0) continue; const x = e.pos.x - o.pos.x, z = e.pos.z - o.pos.z, l = Math.hypot(x, z), s = e.radio + o.radio + D.codos - l; if (s <= 0 || Math.abs(e.pos.y - o.pos.y) > 2.2) continue; const q = Math.min(s, 4 * dt) * 0.5, ux = l > 0.01 ? x / l : 1, uz = l > 0.01 ? z / l : 0, m = e.radio + o.radio, ke = e.jefe ? 0 : (2 * o.radio) / m, ko = o.jefe ? 0 : (2 * e.radio) / m; e.pos.x += ux * q * ke; e.pos.z += uz * q * ke; o.pos.x -= ux * q * ko; o.pos.z -= uz * q * ko; }
-      if (this.clase.ocupa || e.k === 'tinaja') continue; const fijo = e.jefe || e.k === 'gong', x = e.pos.x - j.pos.x, z = e.pos.z - j.pos.z, l = Math.hypot(x, z), s = e.radio + j.radio + (e.jefe ? 0.6 : fijo ? 0 : D.aire) - l, y = e.pos.y - j.pos.y; if (s > 0 && y < j.alto + 1 && y > -e.alto - 0.6) { const q = Math.min(s, 9 * dt) * (fijo ? -1 : 1), ux = l > 0.05 ? x / l : Math.sin(j.yaw), uz = l > 0.05 ? z / l : Math.cos(j.yaw), c = fijo ? j.pos : e.pos; c.x += ux * q; c.z += uz * q; }
+      if (this.clase.ocupa || e.k === 'tinaja' || e.k === 'caldero') continue; const fijo = e.jefe || e.k === 'gong', x = e.pos.x - j.pos.x, z = e.pos.z - j.pos.z, l = Math.hypot(x, z), s = e.radio + j.radio + (e.jefe ? 0.6 : fijo ? 0 : D.aire) - l, y = e.pos.y - j.pos.y; if (s > 0 && y < j.alto + 1 && y > -e.alto - 0.6) { const q = Math.min(s, 9 * dt) * (fijo ? -1 : 1), ux = l > 0.05 ? x / l : Math.sin(j.yaw), uz = l > 0.05 ? z / l : Math.cos(j.yaw), c = fijo ? j.pos : e.pos; c.x += ux * q; c.z += uz * q; }
     }
   }
   /** Reparte los turnos para que no disparen todos a la vez. */
-  turnoDeTiro(): boolean { if (this.turno > 0) return false; this.turno = 0.38; return true; }
+  turnoDeTiro(): boolean { if (this.turno > 0) return false; this.turno = 0.3; return true; }
   /** Otro lugar alto desde donde el tirador vea al jugador. */
   percha(e: Enemigo): V3 | null { const j = this.jugador; const l = this.lev.puestos[e.tramo].filter((p) => firme(p) && dist(p.p, e.pos) > 4 && dist(p.p, e.pos) < 28 && dist(p.p, j.pos) > 9 && this.mundo.libre(v3(p.p.x, p.p.y + 1.5, p.p.z), j.centro)); return l.sort((a, b) => b.p.y - a.p.y + (a.k === b.k ? 0 : a.k === 'percha' ? -6 : 6))[0]?.p ?? null; }
   /** El enemigo mejor apuntado y a la vista dentro de un cono. */
@@ -245,7 +259,7 @@ export class Partida {
   /** Normal: el estilo. Infinito: estilo por altura, como manda el plan. */
   get puntaje(): number { return Math.round((this.infinito ? (this.estilo.total * Math.max(1, this.alturaMax)) / 100 : this.estilo.total * this.dif.premio) * premioDe([...this.jura])); }
   resumen() {
-    return { fin: this.fin, clase: this.clase.id, arma: this.o.arma ?? 0, dificultad: this.o.dificultad ?? 1, infinito: this.infinito, juramentos: [...this.jura], diario: this.o.diario, semilla: this.semilla, t: this.t, altura: this.alturaMax, paso: this.paso, pasos: this.castillo.pasos.length, bajas: this.bajas, puntaje: this.puntaje, rango: this.estilo.mejor, nivel: this.nivel, mejoras: [...this.mejoras.tiene], jefes: this.jefes, parrys: this.parrys, caidas: this.caidas, velMax: this.velMax, muestras: this.muestras, causa: this.causa };
+    return { fin: this.fin, clase: this.clase.id, arma: this.o.arma ?? 0, dificultad: this.o.dificultad ?? 1, infinito: this.infinito, presagio: !!this.pres, despertares: this.pres?.total ?? 0, juramentos: [...this.jura], diario: this.o.diario, semilla: this.semilla, t: this.t, altura: this.alturaMax, paso: this.paso, pasos: this.castillo.pasos.length, bajas: this.bajas, puntaje: this.puntaje, rango: this.estilo.mejor, nivel: this.nivel, mejoras: [...this.mejoras.tiene], jefes: this.jefes, parrys: this.parrys, caidas: this.caidas, velMax: this.velMax, muestras: this.muestras, causa: this.causa };
   }
 }
 export type Resumen = ReturnType<Partida['resumen']>;

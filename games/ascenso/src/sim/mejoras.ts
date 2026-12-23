@@ -4,8 +4,9 @@ import type { ClaseId } from './clases.ts';
 import { modsBase, type Mods } from './jugador.ts';
 
 export type Rareza = 0 | 1 | 2 | 3; // común, rara, épica, obra maestra
-export interface Mejora { id: string; r: Rareza; max: number; texto: string; clase?: ClaseId; /** Hay que ganársela: ver progreso. */ candado?: boolean; /** Solo las obras maestras: su nombre y las dos mejoras que junta. */ nombre?: string; de?: [string, string]; pon: (m: Mods, n: number) => void }
+export interface Mejora { id: string; r: Rareza; max: number; texto: string; clase?: ClaseId; /** Hay que ganársela: ver progreso. */ candado?: boolean; /** Un trato: lo que cuesta llevarla. */ contra?: string; /** Solo las obras maestras: su nombre y las dos mejoras que junta. */ nombre?: string; de?: [string, string]; pon: (m: Mods, n: number) => void }
 const m = (id: string, r: Rareza, max: number, texto: string, pon: Mejora['pon'], clase?: ClaseId, candado = false): Mejora => ({ id, r, max, texto, pon, clase, candado });
+const trato = (id: string, max: number, texto: string, contra: string, pon: Mejora['pon']): Mejora => ({ id, r: 1, max, texto, contra, pon });
 
 export const MEJORAS: Mejora[] = [
   // ── Comunes a todas las clases ──
@@ -14,7 +15,7 @@ export const MEJORAS: Mejora[] = [
   m('zancada', 0, 5, '+8 % velocidad', (q, n) => { q.velocidad += 0.08 * n; }),
   m('resorte', 0, 4, '+10 % salto', (q, n) => { q.salto += 0.1 * n; }),
   m('pluma', 0, 3, '−12 % gravedad', (q, n) => { q.gravedad *= 0.88 ** n; }),
-  m('temple', 0, 9, '+25 vida', (q, n) => { q.vidaMax += 25 * n; }),
+  m('temple', 0, 9, 'Los golpes te quitan menos tiempo', (q, n) => { q.vidaMax += 25 * n; }),
   m('sangria', 0, 4, 'Cada baja cura +3', (q, n) => { q.curaBaja += 3 * n; }),
   m('arena', 0, 4, '+15 % tiempo ganado', (q, n) => { q.reloj += 0.15 * n; }),
   m('floritura', 0, 4, '+20 % estilo y experiencia', (q, n) => { q.estilo += 0.2 * n; }),
@@ -37,7 +38,7 @@ export const MEJORAS: Mejora[] = [
   m('ladron', 1, 3, 'Élites, jefes y discos dan más tiempo', (q, n) => { q.ladron += n; }, undefined, true),
   m('detona', 2, 2, 'Lo que arde explota al morir', (q, n) => { q.detona += n; }),
   m('alba', 2, 1, 'Volvés una vez', (q, n) => { q.vidas += n; }),
-  m('eclipse', 2, 1, 'Mucho daño, poca vida', (q) => { q.dano += 0.8; q.vidaMax -= 45; }, undefined, true),
+  m('eclipse', 2, 1, '+80 % daño; los golpes duelen el doble', (q) => { q.dano += 0.8; q.vidaMax -= 45; }, undefined, true),
   // ── Patada y pisotón ──
   m('puntera', 0, 4, 'Patada: más fuerte y más lejos', (q, n) => { q.patada += n; }),
   m('alfarero', 0, 2, 'Tinajas: más tiempo y te curan', (q, n) => { q.alfarero += n; }),
@@ -87,6 +88,19 @@ export const MEJORAS: Mejora[] = [
   m('nudo-ciego', 1, 3, 'Donde chocan los cosidos, revienta', (q, n) => { q.nudo += n; }, 'hilandera'),
   m('telar', 1, 2, 'Un hilo más tendido a la vez', (q, n) => { q.telar += n; }, 'hilandera'),
   m('puntada', 2, 2, 'La aguja salta y cose a otro', (q, n) => { q.puntada += n; }, 'hilandera'),
+  // ── Tratos: dan mucho y cobran siempre. Uno de los tres lugares casi siempre es para ellos ──
+  trato('vidrio', 2, '+40 % daño', 'Los golpes te quitan 30 % más', (q, n) => { q.dano += 0.4 * n; q.fragil *= 1.3 ** n; }),
+  trato('plomo', 2, 'Los golpes te quitan 30 % menos', '−12 % velocidad y salto', (q, n) => { q.fragil *= 0.7 ** n; q.velocidad -= 0.12 * n; q.salto -= 0.08 * n; }),
+  trato('usura', 2, '+50 % tiempo ganado', 'El reloj corre 20 % más rápido', (q, n) => { q.reloj += 0.5 * n; q.gasto += 0.2 * n; }),
+  trato('apuesta', 1, '+70 % daño con menos de 30 s', '−20 % daño con más de 80 s', (q) => { q.apuesta = 1; }),
+  trato('hambre', 2, 'Cada baja suma 8 % de daño por 5 s', '−15 % daño si dejás de matar', (q, n) => { q.hambre += n; }),
+  trato('reliquia', 1, '+5 % daño por cada sala vencida', 'Empieza en −15 % daño', (q) => { q.reliquia = 1; }),
+  trato('coleccion', 1, '+2,5 % daño por cada mejora que llevés', 'Los golpes te quitan 20 % más', (q) => { q.coleccion = 1; q.fragil *= 1.2; }),
+  trato('mazo', 2, '+45 % daño', '−20 % cadencia', (q, n) => { q.dano += 0.45 * n; q.cadencia -= 0.2 * n; }),
+  trato('aguijon', 2, '+35 % cadencia', '−18 % daño', (q, n) => { q.cadencia += 0.35 * n; q.dano -= 0.18 * n; }),
+  trato('una-carga', 1, 'El impulso corta hondo lo que cruza', '−1 carga de impulso', (q) => { q.estela += 3; q.cargas -= 1; }),
+  trato('sonambulo', 1, '−25 % gravedad y +1 salto en el aire', '−25 % daño con los pies en el piso', (q) => { q.gravedad *= 0.75; q.saltosAereos += 1; q.sonambulo = 1; }),
+  trato('sanguijuela', 1, 'Cada baja cura +10', 'Las salas ya no dan tiempo', (q) => { q.curaBaja += 10; q.sinSala = 1; }),
 ];
 /** Obras maestras: aparecen al tener las dos mejoras que juntan, y cambian la forma de jugar. */
 const obra = (id: string, nombre: string, de: [string, string], texto: string, pon: (m: Mods) => void, clase?: ClaseId): Mejora => ({ id, r: 3, max: 1, texto, pon, clase, nombre, de });
@@ -120,11 +134,12 @@ export class Mejoras {
   get obras(): Mejora[] { return OBRAS.filter((o) => (!o.clase || o.clase === this.clase) && !this.n(o.id) && o.de!.every((id) => this.n(id) > 0)); }
   /** Tres mejoras distintas que todavía entran. Las de tu clase salen el doble. */
   ofrecer(az: Azar, motivo: Motivo): Oferta {
-    const pool = MEJORAS.filter((x) => (!x.clase || x.clase === this.clase) && (!x.candado || this.abiertas.has(x.id)) && this.n(x.id) < x.max), ops: Oferta['ops'] = [], P = PESO[motivo];
+    const pool = MEJORAS.filter((x) => !x.contra && (!x.clase || x.clase === this.clase) && (!x.candado || this.abiertas.has(x.id)) && this.n(x.id) < x.max), ops: Oferta['ops'] = [], P = PESO[motivo];
     while (ops.length < 3 && pool.length) {
       const hay = ([0, 1, 2] as const).map((r) => (pool.some((x) => x.r === r) ? P[r] + 0.01 : 0)); let t = az.sig() * (hay[0] + hay[1] + hay[2]), r = 0; while (r < 2 && (t -= hay[r]) > 0) r++; while (!hay[r]) r = (r + 1) % 3;
       const l = pool.filter((x) => x.r === r).flatMap((x) => (x.clase ? [x, x] : [x])), e = az.de(l); pool.splice(pool.indexOf(e), 1); ops.push({ id: e.id, costo: motivo === 'altar' ? PRECIO[e.r] : 0 });
     }
+    const tr = MEJORAS.filter((x) => x.contra && this.n(x.id) < x.max); if (tr.length && ops.length === 3 && motivo !== 'sello' && az.sig() < (motivo === 'nivel' ? 0.7 : 0.45)) ops[2] = { id: az.de(tr).id, costo: motivo === 'altar' ? PRECIO[1] : 0 };
     const o = this.obras; if (o.length) ops[Math.min(1, ops.length)] = { id: az.de(o).id, costo: motivo === 'altar' ? PRECIO[3] : 0 }; // una obra lista siempre ocupa el centro
     return { motivo, ops };
   }

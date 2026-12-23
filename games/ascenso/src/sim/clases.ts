@@ -89,7 +89,7 @@ export class Cazador implements Clase {
     }
     if (c.t >= dura) { this.corte = null; if (fin) this.recupera = K.recupera / j.cadencia; }
   }
-  para(g: Partida, e: Enemigo): boolean { return this.parar(g, e.centro, () => { e.aturdir(); }); }
+  para(g: Partida, e: Enemigo): boolean { return this.parar(g, e.centro, () => { e.aturdir(); e.abierto = Math.max(e.abierto, N.desvio.abre); }); }
   desvia(g: Partida, pos: V3): boolean { return this.parar(g, pos, () => {}); }
   private parar(g: Partida, pos: V3, si: () => void): boolean {
     const D = N.desvio, j = g.jugador; const amplia = 1 + j.mods.desvio; if (this.tDesvio > D.ventana * amplia) return false; const u = resta(pos, j.ojo); if (largo(u) > D.alcance || Math.acos(lim(punto(unidad(u), mirada(j.yaw, j.pitch)), -1, 1)) > D.arco) return false;

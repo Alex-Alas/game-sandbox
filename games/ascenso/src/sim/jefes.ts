@@ -9,7 +9,7 @@ import { aSegmento } from './peligros.ts';
 import { copia, dist, largo, lim, mas, por, resta, suma, unidad, v3, type V3 } from './vec.ts';
 
 interface Cita { t: number; f: () => void }
-export interface Jefe { en: Enemigo; tramo: number; fase: number; ataque: string; t: number; dura: number; previo: string[]; agenda: Cita[]; tajadas: number; n: number; /** Segundos que le quedan cambiando de fase: nada lo hiere. */ muda: number }
+export interface Jefe { en: Enemigo; tramo: number; fase: number; ataque: string; t: number; dura: number; previo: string[]; agenda: Cita[]; tajadas: number; n: number; /** Respira entre un ataque y otro, y cuánto lo vienen acosando de cerca. */ pausa: boolean; acoso: number; /** Segundos que le quedan cambiando de fase: nada lo hiere. */ muda: number }
 export const NOMBRES: Record<Jefazo, string> = { fraguador: 'EL FRAGUADOR', veleta: 'LA VELETA', campana: 'LA CAMPANA', astro: 'EL SOL PARTIDO' };
 const DE_ARENA: Record<string, Jefazo> = { arenaFragua: 'fraguador', arenaViento: 'veleta', arenaTemple: 'campana', arenaFilo: 'astro' };
 /** Dónde aparece cada uno, en coordenadas de su arena. */
@@ -19,15 +19,17 @@ const lugar = (g: Partida, tramo: number, x: number, y: number, z: number): V3 =
 /** Pone al jefe de una arena y lo deja al mando de `g.jefe`. */
 export function llamarJefe(g: Partida, tramo: number): void {
   const k = DE_ARENA[g.castillo.tramos[tramo].id]; if (!k) return; const p = lugar(g, tramo, ...CUNA[k]);
-  const en = g.nacer(k, p, tramo, 0, g.vidaJefe); en.jefe = true; g.jefe = { en, tramo, fase: 0, ataque: '', t: 0, dura: 1.4, previo: [], agenda: [], tajadas: N.jefe.tajadas, n: 0, muda: 0 }; g.ev('jefe', { k, nombre: NOMBRES[k] });
+  const en = g.nacer(k, p, tramo, 0, g.vidaJefe); en.jefe = true; g.jefe = { en, tramo, fase: 0, ataque: '', t: 0, dura: 1.4, previo: [], agenda: [], tajadas: N.jefe.tajadas, n: 0, muda: 0, pausa: true, acoso: 0 }; if (g.pres && g.pres.jefe > 0) { const f = g.pres.jefe; g.jefe.fase = f; en.vida = en.vidaMax * N.jefe.fases[f - 1] - 1; g.jefe.tajadas = Math.ceil((en.vida / en.vidaMax) * N.jefe.tajadas); } g.ev('jefe', { k, nombre: NOMBRES[k], otra: !!g.pres && g.pres.jefe >= 0 });
 }
 /** Elige el próximo ataque sin repetir los dos últimos y corre su agenda. */
 function pensar(g: Partida, e: Enemigo, dt: number, ataques: Record<string, () => { dura: number; citas: [number, () => void][] }>, puede: (a: string) => boolean): void {
   const J = g.jefe; if (!J || J.en !== e) return; J.t += dt; J.muda = Math.max(0, J.muda - dt); J.agenda = J.agenda.filter((c) => { if (J.t < c.t) return true; c.f(); return false; });
   const f = N.jefe.fases.filter((x) => e.vida / e.vidaMax < x).length; if (f > J.fase) { J.fase = f; J.muda = N.jefe.muda; e.abierto = e.quiebre = 0; g.ev('fase', { f, p: e.centro }); g.sumarReloj(12); g.refuerzos(J.tramo, 2 + f); }
-  if (J.t < J.dura) return; const l = Object.keys(ataques).filter((a) => !J.previo.includes(a) && puede(a)), a = l.length ? g.az.de(l) : Object.keys(ataques)[0]; J.previo = [a, ...J.previo].slice(0, 2); const q = ataques[a](); J.ataque = a; J.t = 0; J.n++;
+  J.acoso = Math.max(0, J.acoso - dt * 0.9); if (J.acoso > N.jefe.acoso && J.muda <= 0) { J.acoso = 0; e.abierto = 0; const y = g.jugador.pos.y - 1; g.zona({ c: v3(e.pos.x, y, e.pos.z), r: e.radio + 6.5, alto: 3.4, aviso: 0.6, dura: 0.2, dano: 22, causa: 'pisoton' }); g.ev('sacude', { p: e.centro }); } // quien se queda pegándole sin mirar, sale volando
+  if (J.t < J.dura) return; if (!J.pausa) { J.pausa = true; const s = N.jefe.descanso * (1 - 0.15 * F0(J)); J.dura += s; e.abierto = Math.max(e.abierto, s); g.ev('jadea', { p: e.centro }); return; } J.pausa = false; const l = Object.keys(ataques).filter((a) => !J.previo.includes(a) && puede(a)), a = l.length ? g.az.de(l) : Object.keys(ataques)[0]; J.previo = [a, ...J.previo].slice(0, 2); const q = ataques[a](); J.ataque = a; J.t = 0; J.n++;
   J.dura = q.dura; J.agenda = q.citas.map(([t, h]) => ({ t, f: h })); g.ev('ataque', { a, p: e.centro });
 }
+const F0 = (J: Jefe): number => J.fase;
 const abanico = (g: Partida, e: Enemigo, n: number, abre: number, vel = 25, dano = 13): void => { const o = e.centro, u = unidad(resta(mas(g.jugador.centro, g.jugador.vel, 0.2), o)), a0 = Math.atan2(u.x, u.z), h = Math.hypot(u.x, u.z); for (let i = 0; i < n; i++) { const a = a0 + (i - (n - 1) / 2) * abre, d = v3(Math.sin(a) * h, u.y, Math.cos(a) * h); g.disparar({ pos: mas(o, d, e.radio), vel: por(d, vel), de: 'enemigo', dano }); } g.ev('salva-jefe', { p: o }); };
 const columna = (g: Partida, y0: number, adelanto: number, r = 3, aviso = 1.05): void => { const j = g.jugador, p = mas(j.pos, j.vel, adelanto); g.zona({ c: v3(p.x, y0, p.z), r, alto: 50, aviso, dura: 0.4, dano: 17, causa: 'columna' }); };
 const cada = (n: number, ini: number, paso: number, f: (i: number) => void): [number, () => void][] => Array.from({ length: n }, (_, i) => [ini + i * paso, () => { f(i); }]);
@@ -68,7 +70,7 @@ const campana: Mente = (e, g, dt) => {
   else if (vuela) { // péndulo desde el techo, hacia donde estabas
     const f = J.t - 0.9, a = Math.sin((f / 2.9) * Math.PI * 2) * C.vaiven, u = unidad(v3(e.blanco.x - medio.x, 0, e.blanco.z - medio.z)), o = copia(e.centro); if (Math.abs(Math.sin((f / 2.9) * Math.PI * 2)) < 0.08) { e.blanco = copia(j.pos); e.tiros = 0; }
     e.pos = v3(medio.x + u.x * Math.sin(a) * C.cadena, alto + C.cadena * (1 - Math.cos(a)) - 6.5 * Math.cos(a) ** 6, medio.z + u.z * Math.sin(a) * C.cadena); if (!e.tiros && aSegmento(j.centro, o, e.centro).d < e.radio + 0.9) { e.tiros = 1; if (g.clase.para(g, e)) e.abierto = 2; else g.herir(C.dano, medio, 'campana'); }
-  } else { e.vel = v3(); e.pos = mas(e.pos, resta(v3(medio.x, alto + Math.sin(g.t * 1.3) * 0.4, medio.z), e.pos), Math.min(1, 1.8 * dt)); }
+  } else { e.vel = v3(); e.pos = mas(e.pos, resta(v3(medio.x, (e.abierto > 0 ? medio.y + 4.5 : alto) + Math.sin(g.t * 1.3) * 0.4, medio.z), e.pos), Math.min(1, (e.abierto > 0 ? 3.4 : 1.8) * dt)); }
   const toque = (): void => { for (const y of [Math.max(0, agua - medio.y), 6, 12]) g.ondas.push({ c: v3(medio.x, medio.y + y, medio.z), r: 2.5, dio: false, dano: 15, hasta: 50 }); g.ev('campana', { p: e.centro, r: 50 }); };
   pensar(g, e, dt, {
     toque: () => ({ dura: 3 + F * 0.7, citas: cada(2 + F, 1, 1 - F * 0.1, toque) }),

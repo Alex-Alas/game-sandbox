@@ -6,9 +6,9 @@ const altar = (o: Obra, y: number, z: number): Obra => { for (const s of [-1, 1]
 export function selloAire(): Obra {
   const o = new Obra('selloAire', 'sala');
   o.cascaron(26, -2, 24, 66, [], 'reja').fundido(0, 0.4, 33, 24, 64).losa(0, 6, 4.6, 14, 7.2, 1.2);
-  for (const [x, y, z] of [[-4.5, 6.6, 14], [4, 7.4, 21.5], [-4, 8.2, 29], [3.5, 9, 36.5], [-3, 9.6, 44]]) o.fragil(x, y, z, 4.4, 4.4);
+  for (const [x, y, z] of [[-3.4, 6.6, 13.6], [3, 7.2, 20.8], [-3, 7.9, 28.2], [2.8, 8.6, 35.8], [-2.4, 9.3, 43.4]]) o.fragil(x, y, z, 4.4, 4.4);
   o.correr(11.6, 5.5, 22, 22, 6).correr(-11.6, 7, 40, 18, 6).riel('cadena', [[8, 8.4, 33], [9.4, 9, 39], [7, 9.6, 46], [3, 10.4, 51]]).losa(0, 10, 56, 16, 14, 1.4).adorno('ventana', 0, 17, 64.6, 8, 6, 0.3);
-  return altar(o, 10, 58).disco('tiempo', [-9.5, 11, 40]).ruta([0, 6, 4], [0, 6, 7.6], [-4.5, 6.6, 14], [4, 7.4, 21.5], [-4, 8.2, 29], [3.5, 9, 36.5], [-3, 9.6, 44], [0, 10, 51], [0, 10, 58]);
+  return altar(o, 10, 58).disco('tiempo', [-9.5, 11, 40]).ruta([0, 6, 4], [0, 6, 7.6], [-3.4, 6.6, 13.6], [3, 7.2, 20.8], [-3, 7.9, 28.2], [2.8, 8.6, 35.8], [-2.4, 9.3, 43.4], [0, 10, 51], [0, 10, 58]);
 }
 /** Tres rieles con dos descansos. La hoja no espera. */
 export function selloRiel(): Obra {

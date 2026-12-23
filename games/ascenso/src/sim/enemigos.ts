@@ -3,6 +3,7 @@
 import { despenetrar, mover, type Contacto, type Solido } from './colision.ts';
 import { MENTES } from './mentes.ts';
 import { N } from './numeros.ts';
+import { arriesga, instinto } from './instinto.ts';
 import type { Partida } from './partida.ts';
 import { aguardar, rodar } from './patada.ts';
 import { aSegmento } from './peligros.ts';
@@ -31,6 +32,7 @@ export class Enemigo {
   aviso = 0; golpeado = 9; lado = 1; tSalto = 0; sinVer = 0; tiros = 0; arriba = 0; blanco = v3();
   elite: Elite = 0; jefe = false; /** Segundos que queda abierto: recibe más daño. */ abierto = 0; /** Fuego encima (mejora brasa). */ arde = 0; ardeDano = 0; tArde = 0;
   rayo: { hasta: V3; quema: boolean; dentro: number } | null = null;
+  /** Instinto: por dónde huye, si ve al jugador, cuánto hace que no lo ve ni logra pegarle, su último recurso y cuánto le queda plantado. */ huye: V3 | null = null; ve = true; ciego = 0; harto = 0; ultimo = 0; planta = 0; tPlanta = 0; tOlfato = 0;
   meta: V3 | null = null; /** Al rojo: tocar el agua lo quiebra, y pasado el quiebre se vuelve a calentar. */ rojo = false; ardiente = false; /** Segundos que queda frágil. */ quiebre = 0; /** El riel por el que anda (rondana). */ via: { r: Riel; s: number; dir: 1 | -1 } | null = null;
   /** No pelea ni cuenta como enemigo: un caldero, una tinaja, un gong. */ neutro = false; /** Segundos que defiende su andamio antes de bajarse a buscar pelea. */ guarda = 0; /** Desde qué altura entra en escena; solo se ve, el cuerpo ya está en su lugar. */ cae = 0; /** Segundos que lo sigue cubriendo el hilo de una devanadera. */ hilado = 0; /** A quiénes tiene atados (devanadera). */ atados: number[] = []; /** Vuelo que le queda después de una patada, cuánto lleva y cuántos choques tiene la cadena. */ lanzado = 0; vuela = 0; vez = 0; /** Segundos que queda de rodillas, y si ya le pasó. */ rendido = 0; rindio = false; /** Cuánto falta para que se deje abrir otra vez. */ firme = 0; /** El Día: 0..1, cuántas pesas le sostienen todavía los párpados. */ traba = 1;
   constructor(id: number, k: Clave, pos: V3, tramo: number, vida = 1, elite: Elite = 0) { this.elite = elite; if (elite) vida *= elite === 3 ? 3.2 : 1.9; this.id = id; this.k = k; this.pos = copia(pos); this.tramo = tramo; const T = TALLA[k]; this.radio = T.radio; this.alto = T.alto; this.vida = this.vidaMax = N[k].vida * vida; this.lado = id % 2 ? 1 : -1; }
@@ -50,6 +52,7 @@ export class Enemigo {
     const j = g.jugador, d = resta(j.pos, this.pos), dh = largoH(d);
     if (this.estado === 'nace') { this.yaw = Math.atan2(d.x, d.z); const T = N.director.aviso * 0.72; if (this.cae && this.t >= T && this.t - dt < T) g.ev('planta', { p: copia(this.pos), k: this.k, vuela: VOLADOR.has(this.k) }); if (this.t > N.director.aviso) { this.cae = 0; this.pasa('sigue'); } return; }
     if (this.estado === 'aturdido' && this.t > 1.1) this.pasa('sigue');
+    if (instinto(this, g, dt, d, dh)) return;
     if (this.k === 'vigia') { this.vigia(g, dt, d, dh); return; }
     const mente = MENTES[this.k]; if (mente) { mente(this, g, dt, d, dh); return; }
     if (this.estado !== 'aturdido') { if (this.k === 'enjambre') this.enjambre(g, dt, d, dh); else if (this.k === 'tirador') this.tirador(g, dt, d, dh); else this.guardian(g, dt, d, dh); }
@@ -78,7 +81,7 @@ export class Enemigo {
   rumbo(g: Partida, d: V3): V3 | null {
     const o = v3(this.pos.x, this.pos.y + 0.7, this.pos.z), a = Math.atan2(d.x, d.z);
     for (const k of [0, 0.7 * this.lado, -0.7 * this.lado, 1.5 * this.lado, -1.5 * this.lado]) {
-      const u = v3(Math.sin(a + k), 0, Math.cos(a + k)); if (g.mundo.rayo(o, u, 1.4 + this.radio, 0.1)?.n.y! < 0.5) continue;
+      const u = v3(Math.sin(a + k), 0, Math.cos(a + k)); if (g.mundo.rayo(o, u, 1.4 + this.radio, 0.1)?.n.y! < 0.5 || arriesga(g, this.tramo, mas(this.pos, u, 1.5), this.radio)) continue;
       if (!g.mundo.rayo(mas(o, u, 1.3), v3(0, -1, 0), 3.2)) continue; if (k) this.lado = Math.sign(k); return u;
     }
     return null;
@@ -97,7 +100,7 @@ export class Enemigo {
       if (dh < E.alcance && Math.abs(d.y) < 1.7 && g.turnoDeCuerpo()) { this.pasa('prepara'); return; }
       if (dh < E.ronda && Math.abs(d.y) < 2.5 && !g.turnoDeCuerpo()) { const u = unidadH(d), k = (dh - E.ronda * 0.85) * 0.6; this.caminar(g, v3(u.x * k - u.z * this.lado, 0, u.z * k + u.x * this.lado), E.velocidad * 0.5, dt, 7); return; } // sin turno, ronda
       const camina = this.caminar(g, d, E.velocidad * lim(dh / 3, 0.5, 1) * g.ritmo, dt, 9);
-      if (this.enSuelo && this.tSalto <= 0 && (d.y > 1.6 || !camina || (d.y < -3 && dh < 12)) && dh < 17 && Math.abs(d.y) < 11) { this.tSalto = 0.5; if (!g.mundo.rayo(v3(this.pos.x, this.pos.y + 1.6, this.pos.z), v3(0, 1, 0), 2.5)) this.saltarA(mas(j.pos, unidadH(d), -2.6), E.saltoMax); }
+      if (this.enSuelo && this.tSalto <= 0 && (d.y > 1.6 || !camina || (d.y < -3 && dh < 12)) && dh < 17 && Math.abs(d.y) < 11) { this.tSalto = 0.5; if (!g.mundo.rayo(v3(this.pos.x, this.pos.y + 1.6, this.pos.z), v3(0, 1, 0), 2.5)) { const q = mas(j.pos, unidadH(d), -2.6); if (!arriesga(g, this.tramo, q)) this.saltarA(q, E.saltoMax); } }
     } else if (this.estado === 'salta') { if (dh < 2.9 && Math.abs(d.y) < 1.6 && this.t > 0.25) this.pasa('prepara'); }
     else if (this.estado === 'prepara') { this.frena(dt, 10); this.girar(d, 6, dt); this.aviso = Math.min(1, this.t / E.prepara); if (this.t >= E.prepara) { const f = this.frente; this.vel.x = f.x * E.embestida; this.vel.z = f.z * E.embestida; this.pasa('golpe'); this.tiros = 0; g.ev('tajo-enemigo', { p: this.centro }); } }
     else if (this.estado === 'golpe') { if (!this.tiros && dh < E.alcance + 0.25 && Math.abs(d.y) < 1.7) { this.tiros = 1; if (g.clase.para(g, this)) { this.vel = por(this.frente, -8); this.aturdir(); return; } g.herir(E.dano, this.centro, 'enjambre'); } if (this.t > 0.16) { this.aviso = 0; this.pasa('recupera'); } }
@@ -113,7 +116,7 @@ export class Enemigo {
       if (ve && this.t > E.espera && largo(d) < E.alcance && g.turnoDeTiro()) this.pasa('prepara');
     } else if (this.estado === 'prepara') {
       this.aviso = Math.min(1, this.t / E.carga); if (!ve && this.t < E.carga * 0.6) { this.pasa('sigue'); return; }
-      if (this.t >= E.carga) { const o = mas(this.centro, this.frente, 0.6), T = dist(o, j.centro) / E.bola, a = mas(j.centro, j.vel, Math.min(T, 1) * 0.35); g.disparar({ pos: o, vel: por(unidad(resta(a, o)), E.bola), de: 'enemigo', dano: E.dano }); this.tiros++; this.aviso = 0; this.vel = mas(this.vel, this.frente, -3); this.pasa('sigue'); }
+      if (this.t >= E.carga) { const o = mas(this.centro, this.frente, 0.6), T = dist(o, j.centro) / E.bola, a = mas(j.centro, j.vel, Math.min(T, 1) * E.adelanta); g.disparar({ pos: o, vel: por(unidad(resta(a, o)), E.bola), de: 'enemigo', dano: E.dano }); this.tiros++; this.aviso = 0; this.vel = mas(this.vel, this.frente, -3); this.pasa('sigue'); }
     }
   }
 
@@ -123,7 +126,7 @@ export class Enemigo {
     if (this.estado === 'sigue') {
       this.aviso = 0; this.girar(d, E.giro, dt); const mira = Math.abs(difAng(Math.atan2(d.x, d.z), this.yaw)) < 0.5;
       if (mira && dh > 4) this.caminar(g, d, E.velocidad * g.ritmo, dt, 5); else this.frena(dt, 6);
-      if (this.arriba > 2.2 && this.enSuelo && dh < 24 && Math.abs(d.y) < 11) { this.blanco = copia(j.pos); if (this.saltarA(this.blanco, 13)) { this.arriba = 0; g.ev('yunque', { p: copia(this.pos) }); return; } this.arriba = 1; }
+      if (this.arriba > 2.2 && this.enSuelo && dh < 24 && Math.abs(d.y) < 11) { this.blanco = copia(j.pos); if (!arriesga(g, this.tramo, this.blanco) && this.saltarA(this.blanco, 13)) { this.arriba = 0; g.ev('yunque', { p: copia(this.pos) }); return; } this.arriba = 1; }
       if (dh < E.rango && Math.abs(d.y) < 3 && mira) this.pasa('prepara');
     } else if (this.estado === 'prepara') { this.frena(dt, 9); this.aviso = Math.min(1, this.t / E.prepara); if (this.t >= E.prepara) this.impacto(g); }
     else if (this.estado === 'recupera') { this.frena(dt, 9); this.aviso = 0; if (this.t > E.recupera) this.pasa('sigue'); }

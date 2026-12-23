@@ -14,7 +14,7 @@ const cercano = (e: Enemigo, y: number): V3 => v3(e.pos.x, lim(y, e.pos.y, e.pos
 
 export class Patada {
   t = 9; private dio = new Set<number>(); private brinco = false;
-  /** 0..1: cuánto falta para poder patear otra vez. */ get lista(): number { return Math.min(1, this.t / N.patada.espera); }
+  /** 0..1: cuánto falta para poder patear otra vez. */ get lista(): number { return lim(this.t / N.patada.espera, 0, 1); }
   tick(g: Partida, dt: number): void {
     const j = g.jugador, K = N.patada, dir = mirada(j.yaw, j.pitch); this.t += dt;
     if (j.pulso.patada && this.t >= K.espera && !g.clase.ocupa) {
@@ -29,7 +29,7 @@ export class Patada {
     }
   }
   /** Un proyectil que llega justo cuando el pie está afuera vuelve. */
-  devuelve(g: Partida, p: V3): boolean { const j = g.jugador, u = resta(p, j.ojo); if (this.t > N.patada.hasta || largo(u) > 3.4 || punto(unidad(u), mirada(j.yaw, j.pitch)) < 0.3) return false; g.parry(this.t < 0.09, copia(p)); return true; }
+  devuelve(g: Partida, p: V3): boolean { if (g.clase.id === 'cazador') return false; const j = g.jugador, u = resta(p, j.ojo); if (this.t > N.patada.hasta || largo(u) > 3.4 || punto(unidad(u), mirada(j.yaw, j.pitch)) < 0.3) return false; g.parry(this.t < 0.09, copia(p)); return true; }
   /** El cuerpo mejor alineado, sin importar si pelea: también sirve para calderos. */
   private blanco(g: Partida, o: V3, dir: V3, alcance: number, cono: number, sin: Enemigo | null): Enemigo | null {
     let m: Enemigo | null = null, a = cono; for (const e of g.enemigos) { if (e === sin || e.vida <= 0 || e.estado === 'nace') continue; const u = resta(e.centro, o), l = largo(u); if (l > alcance + e.radio) continue; const q = Math.acos(lim(punto(u, dir) / Math.max(l, 0.01), -1, 1)) - Math.atan2(e.radio, l); if (q < a && g.mundo.libre(o, e.centro)) { a = q; m = e; } } return m;
@@ -37,7 +37,9 @@ export class Patada {
   private dar(g: Partida, en: Enemigo, dir: V3): void {
     const j = g.jugador, K = N.patada, fuerza = 1 + 0.25 * j.mods.patada, p = en.centro, atras = (): void => { if (!j.riel) j.vel = mas(j.vel, unidadH(dir), -K.retro); }; g.congelar(N.peso.golpe);
     if (en.rendido > 0) { this.ejecutar(g, en, dir); return; }
-    const pegaba = !en.neutro && (en.estado === 'golpe' || (en.estado === 'prepara' && en.aviso > K.interrumpe)); if (pegaba) g.parry(en.estado === 'golpe' || en.aviso > 0.8, p);
+    if (!en.neutro) g.mania.patada += 1; if (en.planta > 0) { en.planta = 0; this.t = -N.instinto.descansa * 0.25; g.ev('agarra', { p, id: en.id }); j.gracia = Math.min(j.gracia, 0); g.herir(N.instinto.agarra, p, en.k); const h = unidadH(dir); j.lanzar(v3(-h.x * 11, 5, -h.z * 11)); en.pasa('sigue'); return; } // te estaba esperando el pie
+    // el Afilador tiene con qué desviar: su patada empuja y nada más. A los demás les sirve también de escudo
+    const solo = g.clase.id === 'cazador', pegaba = !en.neutro && (en.estado === 'golpe' || (en.estado === 'prepara' && en.aviso > K.interrumpe)); if (pegaba && !solo) g.parry(en.estado === 'golpe' || en.aviso > 0.8, p);
     g.ev('patada', { p, k: en.k, dir });
     if (clavado(en)) { g.golpear(en, K.dano * 3 * fuerza, 'patada', dir); atras(); return; }
     if (en.k === 'guardian' && en.estado !== 'aturdido') { // el portón no vuela: se abre

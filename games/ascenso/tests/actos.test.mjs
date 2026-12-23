@@ -25,7 +25,7 @@ test('la columna de un andamio te deja encima de él', () => {
   for (const id of SALAS) for (const p of con(id).g.lev.porTramo[con(id).i].filter((q) => q.t === 'andamio').map((q) => q.c)) {
     const { g, i } = con(id), l = g.lev.porTramo[i], q = l.find((q) => q.t === 'andamio' && Math.hypot(q.c.x - p.x, q.c.y - p.y, q.c.z - p.z) < 0.1), v = l[l.indexOf(q) + 1], j = g.jugador;
     g.conReloj = false; g.director.vistos.add(i); g.director.encuentro = null; g.director.montar(g, i, 3); g.entrando = null; q.k = 1; j.pos = v3(v.caja.min.x + 1.6, v.caja.min.y + 0.1, v.caja.min.z + 1.6); j.vel = v3(); g.tramo = i; g.cerca(); let llega = false;
-    for (let t = 0; t < 120 * 7 && !llega; t++) { const d = Math.hypot(p.x - j.pos.x, p.z - j.pos.z); g.tick({ mx: 0, mz: j.pos.y > p.y + 0.9 && d > 1.5 ? 1 : 0, yaw: Math.atan2(p.x - j.pos.x, p.z - j.pos.z), pitch: 0, salto: false, slide: false, fuego: false, alt: false, especial: false, impulso: false, patada: false, final: false }); llega = j.enSuelo && j.pisado === q.solido; } if (!llega) mal.push(`${id} ${q.acto}: quedó en ${j.pos.y.toFixed(1)}, andamio en ${p.y.toFixed(1)}, pie en ${v.caja.min.y.toFixed(1)}`);
+    for (let t = 0; t < 120 * 7 && !llega; t++) { const d = Math.hypot(p.x - j.pos.x, p.z - j.pos.z); g.tick({ mx: 0, mz: j.pos.y > p.y + 0.9 && d > 0.6 ? 1 : 0, yaw: Math.atan2(p.x - j.pos.x, p.z - j.pos.z), pitch: 0, salto: false, slide: false, fuego: false, alt: false, especial: false, impulso: false, patada: false, final: false }); llega = j.enSuelo && j.pisado === q.solido; } if (!llega) mal.push(`${id} ${q.acto}: quedó en ${j.pos.y.toFixed(1)}, andamio en ${p.y.toFixed(1)}, pie en ${v.caja.min.y.toFixed(1)}`);
   }
   assert.deepEqual(mal, []);
 });

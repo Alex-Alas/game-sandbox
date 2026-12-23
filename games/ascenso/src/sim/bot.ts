@@ -76,7 +76,7 @@ export class Bot {
       const cara = g.mundo.rayo(v3(p.x, p.y + 0.9, p.z), u, 0.9); if (cara && Math.abs(cara.n.y) < 0.4 && T.y > p.y) w = u; // empujar contra el borde para trepar
     }
     if (!refugio) { const a = this.apartarse(g); if (a) w = a; } if (this.brinca(g)) salta = true; if (!j.enSuelo && this.atascado > 5) { w = v3(-u.x, 0, -u.z); salta = false; }
-    if (this.asalto && j.enSuelo) salta = true; if (this.atajo && D < 2.6) { const t = enRiel(this.atajo.r, 1).t; e.yaw = Math.atan2(t.x, t.z); if (j.enSuelo) salta = true; }
+    if (this.asalto && j.enSuelo) salta = true; if (this.atajo && D < 5) { const t = enRiel(this.atajo.r, 1).t; e.yaw = Math.atan2(t.x, t.z); if (j.enSuelo) salta = true; }
     this.pelear(g, e, cerrado >= 0 || !!g.final?.fase); if (this.asalto && J && !j.impulso) { const q = resta(J.centro, j.ojo), l = largoH(q); e.yaw = Math.atan2(q.x, q.z); e.pitch = Math.atan2(q.y, l); e.impulso = l > 4 && this.reloj % 24 < 3; }
     const f = adelante(e.yaw), r = derecha(e.yaw); e.mz = lim(punto(w, f), -1, 1); e.mx = lim(punto(w, r), -1, 1);
     e.salto = salta && !this.previo.salto; this.previo.salto = e.salto; return e;
