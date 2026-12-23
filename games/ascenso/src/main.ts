@@ -19,6 +19,7 @@ import { copia, type V3 } from './sim/vec.ts';
 import { TODOS } from './sim/tramos.ts';
 import { Hud } from './ui/hud.ts';
 import { Menus } from './ui/menus.ts';
+import { abrir as abrirTelon, apagar, cargar, tapado } from './ui/telon.ts';
 import { Panel } from './ui/panel.ts';
 
 type Pantalla = 'titulo' | 'clase' | 'juego' | 'oferta' | 'pausa' | 'fin';
@@ -37,8 +38,10 @@ const saltar = (): void => { if (vista.presentando && performance.now() - desde 
 const semillaNueva = (): number => Number(parametros.get('semilla')) || 1 + Math.floor(Math.random() * 99999);
 
 function poner(p: Partida): void { partida = p; antes = copia(p.jugador.pos); acumulado = 0; mando.yaw = p.jugador.yaw; mando.pitch = 0; bot = null; vista.empezar(p); hud.empezar(p); lecciones.empezar(p); menus.cerrar(); apuntes = []; pantalla = 'juego'; }
-function jugarDia(): void { const f = hoy(), d = diario(f); delDia = true; poner(new Partida({ semilla: d.semilla, clase: d.clase, arma: 0, dificultad: d.dificultad, juramentos: d.juramentos, diario: f, abiertas: progreso.mejoras })); mando.tomar(); }
-function jugar(): void { delDia = false; const u = progreso.ultima; guardar(); poner(new Partida({ semilla: menus.semilla, clase: u.clase, arma: u.arma, kit: progreso.kits[u.clase], dificultad: u.dificultad, infinito: u.infinito, presagio: u.presagio, juramentos: u.juramentos, abiertas: progreso.mejoras, record: u.infinito ? progreso.infinito[u.clase].altura : 0 })); mando.tomar(); }
+function jugarDia(): void { mando.tomar(); void cargar(subirDia); }
+function jugar(): void { mando.tomar(); void cargar(subir); }
+function subirDia(): void { const f = hoy(), d = diario(f); delDia = true; poner(new Partida({ semilla: d.semilla, clase: d.clase, arma: 0, dificultad: d.dificultad, juramentos: d.juramentos, diario: f, abiertas: progreso.mejoras })); }
+function subir(): void { delDia = false; const u = progreso.ultima; guardar(); poner(new Partida({ semilla: menus.semilla, clase: u.clase, arma: u.arma, kit: progreso.kits[u.clase], dificultad: u.dificultad, infinito: u.infinito, presagio: u.presagio, juramentos: u.juramentos, abiertas: progreso.mejoras, record: u.infinito ? progreso.infinito[u.clase].altura : 0 })); }
 /** Lleva las opciones a la imagen, el sonido y los controles, y las guarda. */
 const calma = matchMedia('(prefers-reduced-motion: reduce)'); calma.addEventListener('change', () => { aplicar(); });
 function aplicar(): void { const o = progreso.opciones; vista.calma = calma.matches; vista.ajustar({ fov: o.fov, sacudida: o.sacudida, destellos: o.destellos, calidad: o.calidad, retro: o.retro }); CONTORNO.on = o.contorno > 0; sonido.volumen(o); mando.sensibilidad = o.sensibilidad; mando.invertir = o.invertir === 1; mando.poner(progreso.teclas); hud.teclas = progreso.teclas; quieta = 0; guardar(); }
@@ -75,7 +78,7 @@ function repartir(): void {
   for (const s of partida.vaciar()) {
     cuida(() => { vista.suceso(s); }); cuida(() => { hud.suceso(s, partida); }); cuida(() => { sonido.suceso(s, partida); }); cuida(() => { lecciones.suceso(s); });
     if (s.t === 'muerte') apuntar(s.d.k); else if (s.t === 'sello-abre') { const h = hojaNueva(progreso.cuaderno); if (apuntar(h)) hud.suelta(); }
-    if (s.t === 'presagio' || s.t.startsWith('sello-') && 'yaw' in s.d) { mando.yaw = s.d.yaw; mando.pitch = 0; } if (s.t === 'jefe' || s.t === 'dia') presentar(partida); if (s.t === 'fin') setTimeout(terminar, s.d.f === 'gano' ? 3600 : 1300, partida);
+    if (s.t === 'presagio' || s.t.startsWith('sello-') && 'yaw' in s.d) { mando.yaw = s.d.yaw; mando.pitch = 0; } if (s.t === 'jefe' || s.t === 'dia') presentar(partida); if (s.t === 'fin') { const p = partida; if (s.d.f === 'gano') setTimeout(terminar, 3600, p); else setTimeout(() => { if (partida === p) void apagar(() => { terminar(p); }); }, 450); }
   }
 }
 /** El último cuadro, guardado aparte mientras hay un menú encima. */
@@ -84,10 +87,10 @@ function cuadro(ahora: number): void {
   requestAnimationFrame(cuadro); const dt = Math.min(0.1, (ahora - ultimo) / 1000); vista.adaptar(ahora - ultimo); ultimo = ahora;
   if (pantalla === 'titulo' || pantalla === 'clase') { vista.orbitar(fondo, dt); return; }
   if (pantalla === 'oferta' || pantalla === 'pausa' || pantalla === 'fin') { if (++quieta > 3) return; } else quieta = 0; foto.hidden = true; // con un menú encima el castillo no se mueve: el último cuadro alcanza
-  const cine = pantalla === 'juego' && vista.presentando, corre = pantalla === 'juego' && !congelada && !cine; if (cine) cuida(() => { sonido.actualizar(partida, 0); }); if (corre) { acumulado += dt; while (acumulado >= DT) { acumulado -= DT; if (!partida.oferta) paso(); } repartir(); cuida(() => { sonido.actualizar(partida, dt); }); cuida(() => { lecciones.actualizar(partida, dt); }); if (partida.oferta && pantalla === 'juego') { if (bot && !muestra) partida.elegir(bot.elige(partida)); else ofrecer(); } }
+  const cine = pantalla === 'juego' && vista.presentando, corre = pantalla === 'juego' && !congelada && !cine && !tapado(); vista.prisa = tapado(); if (cine) cuida(() => { sonido.actualizar(partida, 0); }); if (corre) { acumulado += dt; while (acumulado >= DT) { acumulado -= DT; if (!partida.oferta) paso(); } repartir(); cuida(() => { sonido.actualizar(partida, dt); }); cuida(() => { lecciones.actualizar(partida, dt); }); if (partida.oferta && pantalla === 'juego') { if (bot && !muestra) partida.elegir(bot.elige(partida)); else ofrecer(); } }
   vista.dibujar(partida, corre || cine ? dt : 0, corre ? acumulado / DT : 1, antes, mando.yaw, mando.pitch); if (quieta === 3) { foto.width = lienzo.width; foto.height = lienzo.height; foto.getContext('2d')!.drawImage(lienzo, 0, 0); foto.hidden = false; } if (cine && !vista.presentando) hud.cine(false); if (pantalla === 'juego' || pantalla === 'oferta') hud.actualizar(partida, dt, mando.yaw);
 }
-aplicar(); vista.empezar(fondo, false); menus.verTitulo(); hud.mostrar(false); requestAnimationFrame(cuadro);
+aplicar(); vista.empezar(fondo, false); menus.verTitulo(); hud.mostrar(false); requestAnimationFrame((t) => { cuadro(t); requestAnimationFrame(() => { void abrirTelon(); }); });
 
 /** Depuración desde la consola. Todo pasa por la misma Partida que se juega. */
 const depurar = {

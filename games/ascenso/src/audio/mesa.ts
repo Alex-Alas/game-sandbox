@@ -11,7 +11,7 @@ export interface Lugar { v: number; pan: number; lp: number; eco: number }
 export const AQUI: Lugar = { v: 1, pan: 0, lp: 20000, eco: 0.2 };
 export interface Lecho { g: GainNode; f: BiquadFilterNode; s: AudioBufferSourceNode | null; k: string; i: number }
 /** Primero lo que se oye en los primeros segundos. */
-const PRIMERO = ['toca', 'acepta', 'lecho-fragua', 'm-bordon', 'paso-piedra', 'tela', 'tajo', 'golpe-chapa', 'muerte-chapa', 'impulso', 'aterriza', 'patada', 'lecho-aire', 'm-cuero', 'm-cuerda', 'm-cuerito', 'm-hierro', 'm-caja', 'm-coro'];
+const PRIMERO = ['toca', 'acepta', 'lecho-fragua', 'm-bordon', 'paso-piedra', 'tela', 'tajo', 'golpe-chapa', 'muerte-chapa', 'impulso', 'aterriza', 'patada', 'lecho-aire', 'm-cuero', 'm-cuerda', 'm-cuerito', 'm-hierro', 'm-caja', 'm-coro', 'm-arco', 'm-roza', 'm-grito'];
 const TECHO = 76;
 export class Mesa {
   c: AudioContext; maestro: GainNode; tapon: BiquadFilterNode; efectos: GainNode; ambiente: GainNode; musica: GainNode; brillo: BiquadFilterNode; private agacha: GainNode; private eco: GainNode; private grave: BiquadFilterNode; private salas = new Map<string, { n: ConvolverNode; g: GainNode }>(); private sala = ''; private pedidas = new Set<string>();

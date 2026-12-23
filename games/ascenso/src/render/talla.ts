@@ -42,7 +42,7 @@ export class Talla {
     };
     for (let i = 0; i + 1 < N; i++) for (let j = 0; j < J; j++) {
       const h = hay || o.suave === false ? total[i] : 0, w = o.suave === false ? Math.max(largo(resta(at(i, j + 1), at(i, j))), largo(resta(at(i + 1, j + 1), at(i + 1, j)))) : h * 2, m = o.suave === false ? 0 : h, v0 = alto[i], v1 = i + 2 < N && !vivo(i + 1) ? alto[i + 1] : total[i];
-      const V = (a: number, b: number): void => { const s = o.sombra?.[a] ?? 1; this.color = s === 1 ? tono : tono.clone().multiplyScalar(s); this.vert(at(a, b), nor(a, b, i, j), o.suave === false ? (b === j ? 0 : w) : m, h ? (a === i ? v0 : v1) : 0, h ? w : 0, h); };
+      const nn: (V3 | null)[] = [null, null, null, null], V = (a: number, b: number): void => { const c = (a - i) * 2 + b - j; /* cada quad repite dos esquinas: su normal se calcula una vez */ const s = o.sombra?.[a] ?? 1; this.color = s === 1 ? tono : tono.clone().multiplyScalar(s); this.vert(at(a, b), (nn[c] ??= nor(a, b, i, j)), o.suave === false ? (b === j ? 0 : w) : m, h ? (a === i ? v0 : v1) : 0, h ? w : 0, h); };
       if (!nula(resta(at(i, j), at(i, j + 1)))) { V(i, j); V(i, j + 1); V(i + 1, j + 1); } if (!nula(resta(at(i + 1, j), at(i + 1, j + 1)))) { V(i, j); V(i + 1, j + 1); V(i + 1, j); }
     }
     this.color = tono; if (o.tapas !== false && !o.abierto) for (const [k, s] of [[0, -1], [N - 1, 1]] as const) { let c = v3(); for (const p of r[k]) c = mas(c, p, 1 / M); if (largo(resta(r[k][0], c)) > 1e-4) for (let j = 0; j < M; j++) if (s > 0) this.tri(c, at(k, j), at(k, j + 1)); else this.tri(c, at(k, j + 1), at(k, j)); }
@@ -77,7 +77,7 @@ export class Talla {
   remache(p: V3, n: V3, r: number): this { const s = unidad(cruz(Math.abs(n.y) > 0.9 ? v3(1) : v3(0, 1), n)), u = cruz(n, s), an = (k: number, h: number): V3[] => Array.from({ length: 5 }, (_, j) => { const g = (j / 5) * Math.PI * 2; return mas(mas(mas(p, n, h), s, Math.cos(g) * k), u, Math.sin(g) * k); }); return this.anillos([an(r, 0), an(r * 0.74, r * 0.5), an(0, r * 0.64)], { tapas: false }); }
   private vert(p: V3, n: V3, u: number, v: number, w: number, h: number): void {
     this.v.set(p.x, p.y, p.z); this.n.set(n.x, n.y, n.z); if (this.m) { this.v.applyMatrix4(this.m); this.n.transformDirection(this.m); }
-    this.pos.push(this.v.x, this.v.y, this.v.z); this.nor.push(this.n.x, this.n.y, this.n.z); this.col.push(this.color.r, this.color.g, this.color.b); this.cara.push(u, v, w, h); this.dato.push(...this.extra);
+    this.pos.push(this.v.x, this.v.y, this.v.z); this.nor.push(this.n.x, this.n.y, this.n.z); this.col.push(this.color.r, this.color.g, this.color.b); this.cara.push(u, v, w, h); const e = this.extra; this.dato.push(e[0], e[1], e[2]);
   }
   /** Caja orientada. */
   caja(c: V3, ejes: V3[], h: V3): this {
@@ -121,13 +121,15 @@ export class Talla {
     const p = (i: number, s: number): V3 => { const a = (i / n) * Math.PI * 2, q = r + (dientes && i % 2 ? dientes : 0); return v3(x + Math.sin(a) * q, y + (s * alto) / 2, z + Math.cos(a) * q); };
     for (let i = 0; i < n; i++) { this.cuad(p(i, -1), p(i + 1, -1), p(i + 1, 1), p(i, 1)); this.tri(v3(x, y + alto / 2, z), p(i, 1), p(i + 1, 1)); this.tri(v3(x, y - alto / 2, z), p(i + 1, -1), p(i, -1)); } return this;
   }
+  /** Entrega lo tallado hasta acá y queda en blanco para seguir. */
+  suelta(): BufferGeometry { const g = this.geometria(); this.pos = []; this.nor = []; this.col = []; this.cara = []; this.dato = []; return g; }
   get vacia(): boolean { return !this.pos.length; }
   geometria(): BufferGeometry {
     // cada cuad llega como dos triángulos con dos vértices repetidos: se comparan con los últimos y se comparte el índice
     const L = [[this.pos, 3], [this.nor, 3], [this.col, 3], [this.cara, 4], [this.dato, 3]] as [number[], number][], n = this.pos.length / 3, idx = new Uint32Array(n), de: number[] = [];
-    const igual = (a: number, b: number): boolean => { for (const [v, k] of L) for (let i = 0; i < k; i++) if (v[a * k + i] !== v[b * k + i]) return false; return true; };
+    const { pos: p, nor: r, col: c, cara: f, dato: e } = this, igual = (a: number, b: number): boolean => { const x = a * 3, y = b * 3, s = a * 4, t = b * 4; return p[x] === p[y] && p[x + 1] === p[y + 1] && p[x + 2] === p[y + 2] && r[x] === r[y] && r[x + 1] === r[y + 1] && r[x + 2] === r[y + 2] && f[s] === f[t] && f[s + 1] === f[t + 1] && f[s + 2] === f[t + 2] && f[s + 3] === f[t + 3] && c[x] === c[y] && c[x + 1] === c[y + 1] && c[x + 2] === c[y + 2] && e[x] === e[y] && e[x + 1] === e[y + 1] && e[x + 2] === e[y + 2]; };
     for (let i = 0; i < n; i++) { let j = de.length - 1; const tope = Math.max(0, de.length - 5); while (j >= tope && !igual(de[j], i)) j--; if (j < tope) { j = de.length; de.push(i); } idx[i] = j; }
-    const saca = ([v, k]: [number[], number]): BufferAttribute => { const o = new Float32Array(de.length * k); de.forEach((d, i) => { for (let q = 0; q < k; q++) o[i * k + q] = v[d * k + q]; }); return new BufferAttribute(o, k); }, g = new BufferGeometry(); ['position', 'normal', 'color', 'cara', 'dato'].forEach((a, i) => { g.setAttribute(a, saca(L[i])); });
+    const saca = ([v, k]: [number[], number]): BufferAttribute => { const o = new Float32Array(de.length * k); for (let i = 0, w = 0; i < de.length; i++) for (let q = 0, d = de[i] * k; q < k; q++) o[w++] = v[d + q]; return new BufferAttribute(o, k); }, g = new BufferGeometry(); ['position', 'normal', 'color', 'cara', 'dato'].forEach((a, i) => { g.setAttribute(a, saca(L[i])); });
     g.setIndex(new BufferAttribute(de.length < 65536 ? new Uint16Array(idx) : idx, 1)); g.computeBoundingSphere(); return g;
   }
 }

@@ -43,6 +43,12 @@ export class Hud {
   /** Las mejoras juntadas, con el número de copias. */
   /** Solo las que mandan: las seis más raras, y a igual rareza las últimas. La lista entera está en la pausa. */
   private pintarMejoras(g: Partida): void { const l = [...g.mejoras.tiene].map(([id, n], i) => ({ id, n, i, r: mejora(id).r })), q = [...l].sort((a, b) => b.r - a.r || b.i - a.i).slice(0, 6), mas = l.length - q.length; this.mejoras.innerHTML = q.map(({ id, n, r }) => `<span class="r${r}">${icono(id)}${n > 1 ? `<b>${n}</b>` : ''}</span>`).join('') + (mas > 0 ? `<small>+${mas}</small>` : ''); }
+  /** La noche se cierra desde los bordes y algo abre los ojos: queda poco. */
+  private agonia = $('#agonia'); private ojos = (() => { const l = [[4, 20], [93, 28], [9, 72], [88, 78], [12, 9], [87, 11], [3, 47], [95, 54], [14, 89], [84, 91], [17, 38], [81, 62]]; this.agonia.innerHTML = l.map(([x, y], i) => `<i style="left:${x}%;top:${y}%;--s:${(0.75 + ((i * 7) % 5) * 0.17).toFixed(2)};animation-delay:-${i * 0.7}s"><b></b><b></b></i>`).join('') + '<u></u>'; return [...this.agonia.querySelectorAll('i')]; })(); private grande = this.agonia.querySelector('u')!; private seg = 0;
+  private agonizar(g: Partida): void {
+    const q = g.fin ? 0 : g.conReloj ? 1 - g.reloj / 22 : 1 - g.jugador.vida / 32, a = Math.max(0, Math.min(1, q)); this.agonia.style.setProperty('--a', a.toFixed(3)); this.agonia.classList.toggle('va', a > 0); this.ojos.forEach((o, i) => { o.classList.toggle('abre', a > 0.12 + i * 0.065); });
+    const s = g.conReloj && !g.fin && g.reloj < 10 ? Math.ceil(g.reloj) : 0; if (s !== this.seg) { this.seg = s; this.grande.textContent = s ? String(s) : ''; if (s) this.repite(this.grande, 'late'); }
+  }
   mostrar(si: boolean): void { this.raiz.hidden = !si; if (!si) this.mapaVer(false); }
   mapaVer(si: boolean): void { this.verMapa = si; this.mapa.hidden = !si; }
   private flota(donde: HTMLElement, html: string, cls: string, ms: number): void { const e = document.createElement('div'); e.className = cls; e.innerHTML = html; donde.append(e); setTimeout(() => { e.remove(); }, ms); while (donde.children.length > 5) donde.firstElementChild!.remove(); }
@@ -111,7 +117,7 @@ export class Hud {
     else if (cl instanceof Veladora) listo = [1, Math.min(1, cl.tVela / N.vela.espera), ag, cl.velas.length ? Math.min(1, cl.tTrueque / N.vela.trueque) : 0.3, c];
     else if (cl instanceof Hilandera) listo = [1, Math.min(1, cl.tHilo / N.hilo.espera), ag, cl.cosidos.size ? Math.min(1, cl.tJala / N.hebra.espera) : 0.3, c];
     else { const k = (cl as Pendulo).disco.modo; listo = [k === 'mano' ? 1 : 0.4, k === 'mano' ? 0.3 : 1, ag, k === 'va' || k === 'vuelve' ? 1 : 0.3, c]; }
-    listo.splice(3, 0, g.patada.lista); [...this.habs.children].forEach((e, i) => { (e as HTMLElement).style.setProperty('--k', String(listo[i])); e.classList.toggle('no', listo[i] < 0.999); }); this.dibujarMira(g, dt, yaw); this.acechar(g, dt, yaw); if (this.verMapa) dibujarCerca(this.mapa, g, yaw, this.huella);
+    listo.splice(3, 0, g.patada.lista); [...this.habs.children].forEach((e, i) => { (e as HTMLElement).style.setProperty('--k', String(listo[i])); e.classList.toggle('no', listo[i] < 0.999); }); this.dibujarMira(g, dt, yaw); this.acechar(g, dt, yaw); this.agonizar(g); if (this.verMapa) dibujarCerca(this.mapa, g, yaw, this.huella);
   }
   /** El reloj es una hoja con su hamon: la parte de noche avanza desde el mango hacia la punta. */
   private dibujarHoja(r: number): void {

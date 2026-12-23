@@ -41,6 +41,7 @@ export class Sonido {
 
   suceso(s: Sucedido, g: Partida): void {
     const m = this.m; if (!m) return; const d = s.d, l = LEJOS.has(s.t) && d.p ? this.lugar(g, d.p) : AQUI, t = (k: string, v: number, o: Toque = {}): void => { m.toca(k, { v, ...o }, l); }, de = (id: number): Clave | undefined => g.enemigos.find((e) => e.id === id)?.k;
+    const R = s.t === 'muerte' ? 'baja' : s.t === 'oleada' ? 'ola' : s.t === 'sala-limpia' ? 'limpia' : s.t === 'parry' && d.perfecto ? 'parry' : s.t === 'rango' && d.sube ? 'rango' : null; if (R) this.musica.responde(R);
     switch (s.t) {
       case 'corte': t(d.n === 3 ? 'tajo-gordo' : 'tajo', d.n === 3 ? 0.62 : 0.46); break; case 'tajo': case 'salva': case 'caza': t('tajo-gordo', 0.7, { r: 0.7 }); t('gong', 0.4, { r: 1.2 }); m.aparta(0.5, 0.6); break; case 'tajo-paso': t('tajo', 0.55, { r: 1 + (d.i ?? 0) * 0.05 }); t('choque', 0.3); break; case 'tajo-fin': t('estampa', 0.8); t('parry', 0.4, { r: 0.6 }); m.aparta(0.6, 0.7); break;
       case 'golpe': if (!this.cada('golpe', 0.03)) break; if (d.tipo === 'brasa') { t('quema', 0.16); break; } t(SEBO.has(de(d.id)!) ? 'golpe-sebo' : 'golpe-chapa', Math.min(0.75, 0.42 + (d.d ?? 20) / 300)); break;
@@ -81,7 +82,7 @@ export class Sonido {
        for (const id of this.estados.keys()) if (!vivos.has(id)) this.estados.delete(id);
     if (j.enSuelo && !j.slide && v > 2.5) { this.corre += v * dt; if (this.corre > 3) { this.corre = 0; this.pisa(g, 0.2 + Math.min(0.16, v * 0.01)); } } else if (j.pared) { this.corre += v * dt; if (this.corre > 2.4) { this.corre = 0; this.pisa(g, 0.36); } } else this.corre = Math.min(this.corre, 2);
     this.continuo(g, t); this.ambiente.actualizar(g, dt, (p) => this.lugar(g, p));
-    const n = g.rivales.filter((e) => e.estado !== 'nace' && e.vida > 0).length; this.musica.actualizar({ pelea: n ? Math.min(1, 0.45 + n * 0.09) : 0, rango: g.estilo.rango, jefe: g.jefe || g.final?.fase ? 1 : 0, apuro: g.conReloj ? lim(1 - g.reloj / 25, 0, 1) : 0, region: c.region }, dt);
+    const n = g.rivales.filter((e) => e.estado !== 'nace' && e.vida > 0).length; this.musica.actualizar({ pelea: n ? Math.min(1, 0.45 + n * 0.09) : 0, rango: g.estilo.rango, jefe: g.jefe || g.final?.fase ? 1 : 0, apuro: g.fin ? 0 : g.conReloj ? lim((40 - g.reloj) / 32, 0, 1) : lim(1 - j.vida / 35, 0, 1), region: c.region }, dt);
   }
   /** Lo que suena mientras dura: acero bajo los pies, agua cerca, hilo que se tensa y oídos tapados al bucear. */
   private continuo(g: Partida, t: number): void {

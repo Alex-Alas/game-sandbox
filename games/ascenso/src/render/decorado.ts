@@ -25,7 +25,9 @@ interface Cara { n: V3; r: V3; c: V3; l: number; y0: number; y1: number }
 const Y = v3(0, 1), caja = (p: V3, x: number, y: number, z: number): Caja3 => ({ min: v3(p.x - x, p.y - y, p.z - z), max: v3(p.x + x, p.y + y, p.z + z) });
 
 /** Suma la estructura de un tramo a su talla y deja lo suelto en `gr`. */
-export function decorar(g: Partida, c: Colocado, t: Talla, yy: [number, number], gr: Group, mat: Material): V3[] { const d = new Decorado(g, c, t, yy, gr, mat); d.hacer(); return d.luces; }
+export function decorar(g: Partida, c: Colocado, t: Talla, yy: [number, number], gr: Group, mat: Material): V3[] { const f = decorarPor(g, c, t, yy, gr, mat); for (;;) { const r = f.next(); if (r.done) return r.value; } }
+/** Lo mismo, cediendo el paso entre pieza y pieza. */
+export function* decorarPor(g: Partida, c: Colocado, t: Talla, yy: [number, number], gr: Group, mat: Material): Generator<void, V3[]> { const d = new Decorado(g, c, t, yy, gr, mat); yield; yield* d.hacer(); return d.luces; }
 
 class Decorado {
   private ss: { mat: string; h: V3; c: V3; llano: boolean; b: Caja3 }[]; /** Donde no va nada. */ private veda: Caja3[] = []; /** De esas, las que tampoco dejan pasar una pilastra. */ private fijas = 0; /** Por dónde pasa el jugador. */ private paso: V3[] = [];
@@ -62,9 +64,9 @@ class Decorado {
     const b = this.bulto(k, x, y - h, w, h, 0.5); if (this.choca(b, 1.7)) return false; const p = this.en(k, x, y, 0.32); this.telaM.push(this.marco(v3(k.r.x * w, 0, k.r.z * w), v3(0, h, 0), k.n, p)); this.metal(0x2c2e42).caja(p, [k.r, Y, k.n], v3(w / 2 + 0.3, 0.09, 0.09)); this.veda.push(b); return true;
   }
 
-  hacer(): void {
-    if (this.c.dato.exterior) this.afuera(); else { const alta = Math.max(...this.c.vols.map((v) => v.max.y)); let gigante = false, vuelta = this.az.entero(7); const cs = this.caras(); if (this.of) this.principal(cs, this.of); for (const k of cs) { this.estructura(k, alta); if (this.total <= 34) gigante = this.vestir(k, vuelta, gigante); vuelta++; } this.techo(vuelta); this.bajos(); this.camino(); }
-    for (const [p, ms] of this.puestas) { const o = new InstancedMesh(geo(p, this.R), this.mat, ms.length); ms.forEach((m, i) => { o.setMatrixAt(i, m); }); o.castShadow = p.s !== 'muro'; o.receiveShadow = true; o.computeBoundingSphere(); this.gr.add(o); }
+  *hacer(): Generator<void, void> {
+    if (this.c.dato.exterior) this.afuera(); else { const alta = Math.max(...this.c.vols.map((v) => v.max.y)); let gigante = false, vuelta = this.az.entero(7); const cs = this.caras(); yield; if (this.of) this.principal(cs, this.of); for (const k of cs) { yield; this.estructura(k, alta); yield; if (this.total <= 34) gigante = this.vestir(k, vuelta, gigante); vuelta++; } yield; this.techo(vuelta); yield; this.bajos(); yield; this.camino(); }
+    for (const [p, ms] of this.puestas) { yield; const o = new InstancedMesh(geo(p, this.R), this.mat, ms.length); ms.forEach((m, i) => { o.setMatrixAt(i, m); }); o.castShadow = p.s !== 'muro'; o.receiveShadow = true; o.computeBoundingSphere(); this.gr.add(o); }
     if (this.telaM.length) { let m = telas.get(this.R); if (!m) telas.set(this.R, (m = matTela(this.R))); const o = new InstancedMesh((tela ??= comparte(geoTela())), m, this.telaM.length); this.telaM.forEach((x, i) => { o.setMatrixAt(i, x); }); o.computeBoundingSphere(); o.boundingSphere!.radius += 2; this.gr.add(o); }
   }
   /** Las paredes de la sala, de la más grande a la más chica. */
