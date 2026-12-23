@@ -149,7 +149,7 @@ export class Menus {
     this.en('[data-a]', (b) => { this.espera = b.dataset.a as Accion; this.verOpciones(); }); this.en('[data-fabrica]', () => { Object.assign(this.p.teclas, TECLAS); this.alCambiar(); this.verOpciones(); }); this.en('[data-volver]', () => { this.volver(); });
   }
   /** Pone una tecla a la acción que espera. Si ya era de otra, se intercambian. */
-  private asignar(c: string): void { const a = this.espera!, t = this.p.teclas, otra = (Object.keys(t) as Accion[]).find((k) => t[k] === c); this.espera = null; if (!['Tab', 'F1', 'MetaLeft', 'ControlLeft', 'ControlRight'].includes(c)) { if (otra) t[otra] = t[a]; t[a] = c; this.alCambiar(); } setTimeout(() => { this.verOpciones(); }, 0); }
+  private asignar(c: string): void { const a = this.espera!, t = this.p.teclas, otra = (Object.keys(t) as Accion[]).find((k) => t[k] === c); this.espera = null; if (!['Tab', 'F1', 'MetaLeft'].includes(c)) { if (otra) t[otra] = t[a]; t[a] = c; this.alCambiar(); } setTimeout(() => { this.verOpciones(); }, 0); }
   verRecords(): void {
     this.volver = () => { this.verTitulo(); }; const f = (modo: 'normal' | 'infinito' | 'presagio'): string => CLASES.map((c) => { const m = this.p[modo][c]; return `<tr><th>${NOMBRE[c]}</th><td>${modo !== 'infinito' ? m.victorias : `${Math.round(m.altura)} m`}</td><td>${modo !== 'infinito' ? (m.tiempo ? reloj(m.tiempo) : '—') : ''}</td><td>${m.puntos ? m.puntos.toLocaleString('es') : '—'}</td></tr>`; }).join('');
     const c = (si: boolean, i: string, ya: string, falta: string): string => `<span class="${si ? 'si' : ''}">${icono(si ? i : 'candado')}<small>${si ? ya : falta}</small></span>`, q = this.p;

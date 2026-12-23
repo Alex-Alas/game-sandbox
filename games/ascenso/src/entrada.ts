@@ -4,8 +4,8 @@ import { N } from './sim/numeros.ts';
 import { quieto, type Entrada } from './sim/jugador.ts';
 
 /** Segundas teclas que siempre valen, mientras nadie las haya usado para otra cosa. */
-const TAMBIEN: Record<string, Accion> = { ArrowUp: 'adelante', ArrowDown: 'atras', ArrowLeft: 'izquierda', ArrowRight: 'derecha', KeyC: 'slide', Mouse1: 'patada', Mouse3: 'impulso', Mouse4: 'patada' };
-const NOMBRES: Record<string, string> = { Space: '⎵', ShiftLeft: '⇧', ShiftRight: '⇧', Mouse0: 'M1', Mouse2: 'M2', Mouse1: 'M3', Mouse3: 'M4', Mouse4: 'M5', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', AltLeft: 'Alt', CapsLock: '⇪', Enter: '⏎' };
+const TAMBIEN: Record<string, Accion> = { ArrowUp: 'adelante', ArrowDown: 'atras', ArrowLeft: 'izquierda', ArrowRight: 'derecha', KeyC: 'slide', ShiftLeft: 'slide', ControlRight: 'slide', Mouse1: 'patada', Mouse3: 'impulso', Mouse4: 'patada' };
+const NOMBRES: Record<string, string> = { Space: '⎵', ShiftLeft: '⇧', ShiftRight: '⇧', ControlLeft: 'Ctrl', ControlRight: 'Ctrl', Mouse0: 'M1', Mouse2: 'M2', Mouse1: 'M3', Mouse3: 'M4', Mouse4: 'M5', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', AltLeft: 'Alt', CapsLock: '⇪', Enter: '⏎' };
 export const nombreTecla = (c: string): string => NOMBRES[c] ?? c.replace(/^Key|^Digit/, '').replace(/^Numpad/, 'N');
 export class Mando {
   yaw = 0; pitch = 0; activo = false; sensibilidad = 1; invertir = false; teclas: Record<Accion, string> = { ...TECLAS }; private mapa = new Map<string, Accion>(); private abajo = new Set<Accion>(); private tocado = new Set<Accion>(); private el: HTMLElement; alSoltar: () => void = () => {};
@@ -20,7 +20,9 @@ export class Mando {
   poner(t: Record<Accion, string>): void { this.teclas = t; this.mapa = new Map(Object.entries(TAMBIEN)); for (const [a, c] of Object.entries(t)) this.mapa.set(c, a as Accion); }
   get tomado(): boolean { return document.pointerLockElement === this.el; }
   limpiar(): void { this.abajo.clear(); this.tocado.clear(); }
-  tomar(): void { this.activo = true; this.alMover = null; this.limpiar(); if (!this.tomado) this.pedir(); }
+  tomar(): void { this.activo = true; this.alMover = null; this.limpiar(); this.cuidar(); if (!this.tomado) this.pedir(); }
+  /** Ctrl+W cierra la pestaña y la página no puede impedirlo, salvo en pantalla completa y con el teclado capturado. */
+  private cuidar(): void { if (!Object.values(this.teclas).some((c) => c.startsWith('Control'))) return; const k = (navigator as { keyboard?: { lock?: (c: string[]) => Promise<void> } }).keyboard; if (!k?.lock) return; const traba = (): void => { void k.lock!(Object.values(this.teclas).filter((c) => !c.startsWith('Mouse'))).catch(() => {}); }; if (document.fullscreenElement) traba(); else void document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(traba, () => {}); }
   /** Sin la aceleración del sistema el ratón no pega saltos; si el navegador no sabe, se pide como siempre. */
   private pedir(): void { const comun = (): void => { void Promise.resolve(this.el.requestPointerLock()).catch(() => {}); }; try { const r = this.el.requestPointerLock({ unadjustedMovement: true }) as Promise<void> | undefined; if (r) r.catch((e: DOMException) => { if (e.name === 'NotSupportedError') comun(); }); } catch { comun(); } }
   /** Cuánto viene moviéndose el ratón por suceso: un salto suelto, muy por encima, es del navegador y no de la mano. */ private ritmo = 0; private brinco = false;

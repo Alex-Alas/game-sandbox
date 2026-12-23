@@ -103,6 +103,8 @@ addEventListener('keydown', (e) => {
   if (e.code === 'F1') { e.preventDefault(); panel.alternar(); if (pantalla === 'juego') { if (panel.abierto) mando.soltar(); else mando.tomar(); } }
   else if (e.code === 'Tab' && pantalla === 'juego') { e.preventDefault(); if (!e.repeat) hud.mapaVer(true); } else if (e.code === 'Escape' && (pantalla === 'juego' || pantalla === 'oferta') && !document.pointerLockElement) pausar();
 });
+/** Último resguardo contra un Ctrl+W: con una subida en curso, el navegador pregunta. */
+addEventListener('beforeunload', (e) => { if (pantalla === 'juego' && !bot && !partida.fin) e.preventDefault(); });
 addEventListener('keyup', (e) => { if (e.code === 'Tab') hud.mapaVer(false); });
 
 function paso(): void { antes = copia(partida.jugador.pos); const e = bot ? bot.piensa(partida) : mando.leer(); if (bot) { mando.yaw = e.yaw; mando.pitch = e.pitch; } partida.tick(e); }

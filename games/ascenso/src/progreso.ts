@@ -6,12 +6,12 @@ import { JURAMENTOS, jurar, type JuramentoId } from './sim/juramentos.ts';
 import { APUNTES } from './historia.ts';
 import type { Resumen } from './sim/partida.ts';
 
-export const VERSION = 3, LLAVE = 'ascenso';
+export const VERSION = 4, LLAVE = 'ascenso';
 /** Número de la última actualización con novedades que contar en el título. */
 export const NOVEDADES = 15;
 export type Accion = 'adelante' | 'atras' | 'izquierda' | 'derecha' | 'salto' | 'slide' | 'fuego' | 'alt' | 'impulso' | 'patada' | 'especial' | 'final';
 /** Se evita Ctrl a propósito: Ctrl+W cierra la pestaña. */
-export const TECLAS: Record<Accion, string> = { adelante: 'KeyW', atras: 'KeyS', izquierda: 'KeyA', derecha: 'KeyD', salto: 'Space', slide: 'ShiftLeft', fuego: 'Mouse0', alt: 'Mouse2', impulso: 'KeyQ', patada: 'KeyV', especial: 'KeyE', final: 'KeyF' };
+export const TECLAS: Record<Accion, string> = { adelante: 'KeyW', atras: 'KeyS', izquierda: 'KeyA', derecha: 'KeyD', salto: 'Space', slide: 'ControlLeft', fuego: 'Mouse0', alt: 'Mouse2', impulso: 'KeyQ', patada: 'KeyV', especial: 'KeyE', final: 'KeyF' };
 export interface Opciones { sensibilidad: number; fov: number; volumen: number; musica: number; efectos: number; calidad: number; retro: number; contorno: number; sacudida: number; destellos: number; invertir: number }
 /** Rango permitido y valor de fábrica: [mínimo, máximo, paso, inicial]. */
 export const RANGOS: Record<keyof Opciones, [number, number, number, number]> = { sensibilidad: [0.2, 3, 0.05, 1], fov: [80, 120, 1, 100], volumen: [0, 1, 0.05, 0.8], musica: [0, 1, 0.05, 0.7], efectos: [0, 1, 0.05, 0.9], calidad: [0, 3, 1, 3], retro: [0, 3, 1, 1], contorno: [0, 1, 1, 1], sacudida: [0, 1, 0.05, 1], destellos: [0, 1, 0.05, 1], invertir: [0, 1, 1, 0] };
@@ -31,6 +31,7 @@ const lista = (x: unknown, vale: (s: string) => boolean): string[] => (Array.isA
 const MIGRA: Record<number, (d: Record<string, any>) => Record<string, any>> = {
   1: (d) => ({ ...d, opciones: { ...obj(d.opciones), sensibilidad: d.sensibilidad ?? obj(d.opciones).sensibilidad }, infinito: porClase((c) => ({ ...vacia(), altura: obj(d.record)[c] })) }),
   2: (d) => ({ ...d }), // la 3 suma la Hilandera, los juramentos y el castillo del día: todo lo de antes sigue en su lugar
+  3: (d) => (obj(d.teclas).slide === 'ShiftLeft' ? { ...d, teclas: { ...d.teclas, slide: 'ControlLeft' } } : { ...d }), // el deslizamiento pasó a Ctrl; quien había elegido otra tecla la conserva
 };
 /** Interpreta un guardado de cualquier versión. Nunca falla: con basura devuelve un progreso nuevo. */
 export function leer(texto: string | null): Progreso {
