@@ -13,7 +13,7 @@ Completo de punta a punta: título → clase, arma, modo, dificultad y juramento
 - `juramentos.ts`: las siete reglas y `diario(fecha)`. `sellos.ts`: puertas selladas y sus pruebas.
 - `mejoras.ts`: 64 mejoras en tres rarezas, ocho obras maestras (`OBRAS`: aparecen al tener las dos que juntan), ofertas y modificadores. `estilo.ts`: rango, pureza, flujo (sube con `MOVIMIENTOS` distintos; da daño, velocidad y sostiene el rango) y combos (baja justo después de un movimiento). `bot.ts`: el que juega solo.
 
-`src/progreso.ts`: guardado versionado (v3), desbloqueos y racha del día. `src/entrada.ts`: teclado y ratón remapeables. `src/sonido.ts`: efectos y música por capas. `src/render/`: `moldes.ts` y `figuras.ts` (enemigos), `castillo3d.ts`, `efectos.ts`, `armas.ts` y `arsenal.ts`, `muestra.ts`, `materiales.ts`, `escena.ts`, `revelado.ts`, `decorado.ts`, `piezas.ts` y `aire.ts`. `src/ui/`: HUD, menús, mapa, iconos, lecciones y panel. `src/main.ts`: flujo y `window.__ascenso`.
+`src/progreso.ts`: guardado versionado (v3), desbloqueos y racha del día. `src/entrada.ts`: teclado y ratón remapeables. `src/sonido.ts`: director del sonido; los sonidos se fabrican en `src/audio/`. `src/render/`: `moldes.ts` y `figuras.ts` (enemigos), `castillo3d.ts`, `efectos.ts`, `armas.ts` y `arsenal.ts`, `muestra.ts`, `materiales.ts`, `escena.ts`, `revelado.ts`, `decorado.ts`, `piezas.ts` y `aire.ts`. `src/ui/`: HUD, menús, mapa, iconos, lecciones y panel. `src/main.ts`: flujo y `window.__ascenso`.
 
 Convenciones: metros, Y arriba, yaw 0 mira a +Z y la derecha es −X. En el infinito los arreglos del castillo quedan con huecos: recorrerlos con `forEach`/`filter`. Un tramo nuevo se escribe con `Obra` y se agrega a `TRAMOS`; las pruebas exigen que un bot lo recorra solo con correr, saltar y trepar. Una mejora nueva necesita su icono en `iconos.ts`. Al levantar una sala, `despejar` y `subida` recortan cuchillas y prensas a lo que la piedra deja libre; `recorridos.test.mjs` lo comprueba en todas las salas.
 
@@ -29,7 +29,7 @@ Convenciones: metros, Y arriba, yaw 0 mira a +Z y la derecha es −X. En el infi
 - `render/psx.ts`, en Opciones → Imagen retro → PSX. Resolución completa: lo pixelado es la textura, no la imagen. Los vértices caen en una cuadrícula de 400 líneas y la textura se tuerce sin corregir la perspectiva.
 - Se compila como variante aparte (`customProgramCacheKey`); con el modo apagado los sombreadores no cambian.
 
-## Tres actos (última actualización)
+## Tres actos
 
 - `sim/actos.ts`. Toda sala cerrada que no sea arena se pelea en tres actos con el 27, 33 y 40 % del presupuesto. `andamiar` cuelga hasta dos andamios por altura (43 y 66 % del alto) al levantar la sala: busca lugar libre por rayos y descarta rieles, cadenas, cuchillas, viento y la ruta. No usa azar.
 - `montar` abre el acto: baja los andamios, prende sus columnas de aire y hace entrar a todos desde arriba (`Enemigo.cae`, solo visual). El último acto espera a que la sala quede vacía y lo encabeza una pieza grande sobre el andamio alto.
@@ -109,3 +109,22 @@ Con 16 castillos, dos o tres victorias de diferencia son ruido. En el infinito c
 `jugar(clase, semilla, { dificultad, infinito, arma, juramentos })`, `probar(tramo, clase, conEnemigos)`, `tramos`, `ir(índice o nombre)`, `mirar(x, y, z, yaw, pitch)`, `avanzar(segundos)`, `congelar(sí)`, `bot(sí)`, `estado()`, `partida`, `progreso`, `vista`, `N`.
 
 Pruebas: `node --test "games/ascenso/tests/*.test.mjs"`.
+
+## La Vigilia (última actualización)
+
+- Historia: para que el Día cupiera, la Veladora enterró la noche debajo del castillo. Los sueños que nadie durmió se pudrieron: son los monstruos.
+- `sim/veladora.ts`: polillas que buscan (`farol`, `incensario`), hasta tres velas; con tres se cierra el círculo y daña adentro. `trocar` cambia de lugar con la vela que se mira. La misa pega más por vela encendida y no se carga a sí misma (`N.vela.carga`).
+- Monstruos en `mentes.ts`: Desvelado (avanza solo si no lo miran), Coro (canta anillos que se saltan) y Nodriza (pare desvelados chicos, con tope).
+- `render/vigilia.ts`: farol, velas, polillas y `ritos` (círculos de tiza con velas en los pisos).
+- Balance en ACERO con el bot: Veladora 27 de 36, Cazador 16 de 20, Péndulo 9 de 20.
+
+## Sonido
+
+- Nada de archivos: todo se sintetiza. `materia.ts` (cuerpos que vibran, aire, gargantas, cuerdas), `banco.ts` (98 recetas con variantes), `salas.ts` (respuesta de cada sala por región, tamaño y si es al aire libre), `taller.ts` (hilo aparte donde se fabrica), `mesa.ts` (mezcla, distancia, paredes, eco), `ambiente.ts` y `musica.ts`.
+- Un sonido nuevo es una receta en `RECETAS` y un `case` en `Sonido.suceso`. `tests/sonido.test.mjs` revisa que suene, no sature y exista.
+- Los convolvers se preparan en el menú (`Mesa.prepara`): cargarlos durante el juego traba unos 30 ms.
+- Lo que pasa en un lugar del mundo va en `LEJOS`; sin eso suena encima del jugador.
+
+## Demostración
+
+- `__ascenso.bot(true, true)`: el bot juega, pero las cartas y la presentación de los jefes se muestran. `__ascenso.carta()` dice cuál tomaría.

@@ -11,7 +11,7 @@ export const bajada = (k: number): number => { const x = Math.min(1, k); return 
 /** Lo que pesa cada acto en el presupuesto de la sala. */
 export const PARTE = [0.27, 0.33, 0.4];
 /** Las piezas que pueden encabezar el último acto, de más a menos vistosa. */
-export const PIEZA: Clave[] = ['guardian', 'mortero', 'muela', 'plomada', 'devana', 'vigia', 'zarza'];
+export const PIEZA: Clave[] = ['guardian', 'mortero', 'muela', 'plomada', 'devana', 'vigia', 'zarza', 'coro', 'nodriza'];
 
 const Y = v3(0, 1), ABAJO = v3(0, -1), LADOS = [v3(1), v3(-1), v3(0, 0, 1), v3(0, 0, -1)];
 const alTramo = (p: V3, a: V3, b: V3): number => { const x = b.x - a.x, z = b.z - a.z, t = Math.max(0, Math.min(1, ((p.x - a.x) * x + (p.z - a.z) * z) / Math.max(1e-6, x * x + z * z))); return Math.hypot(p.x - a.x - x * t, p.z - a.z - z * t); };

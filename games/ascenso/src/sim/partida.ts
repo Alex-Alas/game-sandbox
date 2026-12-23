@@ -31,7 +31,7 @@ export const DIFICULTADES: Dificultad[] = [
   { id: 'NOCHE', dano: 1.35, vida: 1.3, ritmo: 1.12, gasto: 1.12, creditos: 1.25, premio: 1.4 }, { id: 'ECLIPSE', dano: 1.8, vida: 1.65, ritmo: 1.22, gasto: 1.25, creditos: 1.5, premio: 2 },
 ];
 export interface Opciones { semilla: number; clase: ClaseId; arma?: number; dificultad?: number; infinito?: boolean; /** Reglas que se impuso: ver juramentos.ts. */ juramentos?: readonly string[]; /** Fecha, si es el castillo del día. */ diario?: string; /** Mejoras con candado que ya se ganaron. */ abiertas?: string[]; /** Altura a batir en el infinito. */ record?: number; castillo?: Castillo; conEnemigos?: boolean }
-const VALOR: Record<Clave, number> = { enjambre: 60, tirador: 100, vigia: 130, guardian: 200, plomada: 130, zarza: 110, arpia: 110, mortero: 130, anguila: 110, rondana: 140, muela: 130, devana: 140, caldero: 0, tinaja: 0, gong: 0, fraguador: 900, veleta: 1100, campana: 1250, astro: 1400, nucleo: 200, dia: 2000 };
+const VALOR: Record<Clave, number> = { enjambre: 60, tirador: 100, vigia: 130, guardian: 200, plomada: 130, zarza: 110, arpia: 110, mortero: 130, anguila: 110, rondana: 140, muela: 130, devana: 140, desvelado: 120, coro: 150, nodriza: 220, caldero: 0, tinaja: 0, gong: 0, fraguador: 900, veleta: 1100, campana: 1250, astro: 1400, nucleo: 200, dia: 2000 };
 
 export class Partida {
   semilla: number; castillo: Castillo; lev: Levantado; mundo: Mundo; jugador: Jugador; clase: Clase; dif: Dificultad; infinito: boolean; record: number; private o: Opciones;

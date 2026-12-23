@@ -7,7 +7,7 @@ import type { Resumen } from './sim/partida.ts';
 
 export const VERSION = 3, LLAVE = 'ascenso';
 /** Número de la última actualización con novedades que contar en el título. */
-export const NOVEDADES = 9;
+export const NOVEDADES = 10;
 export type Accion = 'adelante' | 'atras' | 'izquierda' | 'derecha' | 'salto' | 'slide' | 'fuego' | 'alt' | 'impulso' | 'patada' | 'especial' | 'final';
 /** Se evita Ctrl a propósito: Ctrl+W cierra la pestaña. */
 export const TECLAS: Record<Accion, string> = { adelante: 'KeyW', atras: 'KeyS', izquierda: 'KeyA', derecha: 'KeyD', salto: 'Space', slide: 'ShiftLeft', fuego: 'Mouse0', alt: 'Mouse2', impulso: 'KeyQ', patada: 'KeyV', especial: 'KeyE', final: 'KeyF' };
@@ -19,8 +19,8 @@ export interface Marca { altura: number; puntos: number; victorias: number; tiem
 export interface MarcaDia { fecha: string; puntos: number; altura: number; gano: boolean; veces: number; racha: number; mejor: number }
 export interface Progreso { v: number; opciones: Opciones; teclas: Record<Accion, string>; normal: Record<ClaseId, Marca>; infinito: Record<ClaseId, Marca>; armas: ClaseId[]; mejoras: string[]; /** Cuántas dificultades hay abiertas. */ dificultades: number; aprendido: string[]; ultima: { clase: ClaseId; arma: number; dificultad: number; infinito: boolean; juramentos: JuramentoId[] }; partidas: number; diario: MarcaDia; /** Juramentos con los que ya se mató el día. */ jurados: JuramentoId[]; /** Última actualización que el título ya contó. */ novedad: number; /** Lo anotado en el cuaderno: ver APUNTES en historia.ts. */ cuaderno: string[] }
 
-const IDS: ClaseId[] = ['cazador', 'artillera', 'pendulo', 'hilandera'], CANDADOS = ['ladron', 'eclipse'];
-const vacia = (): Marca => ({ altura: 0, puntos: 0, victorias: 0, tiempo: 0 }), porClase = <T>(f: (c: ClaseId) => T): Record<ClaseId, T> => ({ cazador: f('cazador'), artillera: f('artillera'), pendulo: f('pendulo'), hilandera: f('hilandera') });
+const IDS: ClaseId[] = ['cazador', 'artillera', 'pendulo', 'hilandera', 'veladora'], CANDADOS = ['ladron', 'eclipse'];
+const vacia = (): Marca => ({ altura: 0, puntos: 0, victorias: 0, tiempo: 0 }), porClase = <T>(f: (c: ClaseId) => T): Record<ClaseId, T> => ({ cazador: f('cazador'), artillera: f('artillera'), pendulo: f('pendulo'), hilandera: f('hilandera'), veladora: f('veladora') });
 export const nuevo = (): Progreso => ({ v: VERSION, opciones: Object.fromEntries(Object.entries(RANGOS).map(([k, r]) => [k, r[3]])) as unknown as Opciones, teclas: { ...TECLAS }, normal: porClase(vacia), infinito: porClase(vacia), armas: [], mejoras: [], dificultades: 2, aprendido: [], ultima: { clase: 'cazador', arma: 0, dificultad: 0, infinito: false, juramentos: [] }, partidas: 0, diario: { fecha: '', puntos: 0, altura: 0, gano: false, veces: 0, racha: 0, mejor: 0 }, jurados: [], novedad: NOVEDADES, cuaderno: [] });
 
 const obj = (x: unknown): Record<string, any> => (x && typeof x === 'object' && !Array.isArray(x) ? (x as Record<string, any>) : {});

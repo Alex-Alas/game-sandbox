@@ -2,19 +2,20 @@
 import { cabe } from './colision.ts';
 import type { Enemigo } from './enemigos.ts';
 import { Hilandera } from './hilandera.ts';
+import { Veladora } from './veladora.ts';
 import type { Entrada } from './jugador.ts';
 import { N } from './numeros.ts';
 import type { Partida } from './partida.ts';
 import { aSegmento } from './peligros.ts';
 import { adelante, copia, derecha, dist, largo, largoH, lim, mas, mirada, por, punto, resta, suma, unidad, unidadH, v3, type V3 } from './vec.ts';
 
-export type ClaseId = 'cazador' | 'artillera' | 'pendulo' | 'hilandera';
-export const CLASES: ClaseId[] = ['cazador', 'artillera', 'pendulo', 'hilandera'];
+export type ClaseId = 'cazador' | 'artillera' | 'pendulo' | 'hilandera' | 'veladora';
+export const CLASES: ClaseId[] = ['cazador', 'artillera', 'pendulo', 'hilandera', 'veladora'];
 /** Las dos armas de cada clase: la 0 viene de entrada, la 1 se desbloquea. Todo multiplica sobre `numeros.ts`. */
 export interface Hierro { id: string; dano: number; ritmo: number; alcance: number; radio: number; vel: number; cae: number }
 const hierro = (id: string, dano = 1, ritmo = 1, alcance = 1, radio = 1, vel = 1, cae = 0): Hierro => ({ id, dano, ritmo, alcance, radio, vel, cae });
 export const HIERROS: Record<ClaseId, [Hierro, Hierro]> = {
-  cazador: [hierro('katana'), hierro('nodachi', 1.75, 0.62, 1.4)], artillera: [hierro('cohete'), hierro('mortero', 1.45, 0.72, 1, 1.35, 0.72, 13)], pendulo: [hierro('disco'), hierro('sierra', 0.55, 1, 0.75, 1.35, 0.6)], hilandera: [hierro('aguja'), hierro('punzon', 3.4, 0.3, 1, 1.5, 1.25)],
+  cazador: [hierro('katana'), hierro('nodachi', 1.75, 0.62, 1.4)], artillera: [hierro('cohete'), hierro('mortero', 1.45, 0.72, 1, 1.35, 0.72, 13)], pendulo: [hierro('disco'), hierro('sierra', 0.55, 1, 0.75, 1.35, 0.6)], veladora: [hierro('farol'), hierro('incensario', 2.1, 0.5, 1, 1.6, 0.75)], hilandera: [hierro('aguja'), hierro('punzon', 3.4, 0.3, 1, 1.5, 1.25)],
 };
 export interface Clase {
   id: ClaseId; ocupa: boolean; arma: Hierro;
@@ -24,7 +25,7 @@ export interface Clase {
   /** Algo viene hacia vos: true si se devuelve. */
   desvia(g: Partida, pos: V3): boolean;
 }
-export const nuevaClase = (id: ClaseId, arma = 0): Clase => { const c = id === 'cazador' ? new Cazador() : id === 'artillera' ? new Artillera() : id === 'hilandera' ? new Hilandera() : new Pendulo(); c.arma = HIERROS[id][arma] ?? HIERROS[id][0]; return c; };
+export const nuevaClase = (id: ClaseId, arma = 0): Clase => { const c = id === 'cazador' ? new Cazador() : id === 'artillera' ? new Artillera() : id === 'hilandera' ? new Hilandera() : id === 'veladora' ? new Veladora() : new Pendulo(); c.arma = HIERROS[id][arma] ?? HIERROS[id][0]; return c; };
 
 export class Cazador implements Clase {
   id: ClaseId = 'cazador'; arma = HIERROS.cazador[0];

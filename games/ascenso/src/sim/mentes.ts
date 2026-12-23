@@ -7,7 +7,7 @@ import { N } from './numeros.ts';
 import type { Partida } from './partida.ts';
 import { aSegmento } from './peligros.ts';
 import { cercaDe, enRiel } from './rieles.ts';
-import { copia, dist, distH, largo, lim, mas, por, resta, unidad, v3, type V3 } from './vec.ts';
+import { copia, dist, distH, largo, lim, mas, mirada, por, resta, unidad, v3, type V3 } from './vec.ts';
 
 export type Mente = (e: Enemigo, g: Partida, dt: number, d: V3, dh: number) => void;
 /** El piso debajo de un punto, si lo hay cerca. */
@@ -109,4 +109,29 @@ const devana: Mente = (e, g, dt, d) => {
   if (e.estado === 'sigue') { e.aviso = 0; if (e.t > E.espera && (libres.length || (!e.atados.length && largo(d) < 40 && g.mundo.libre(e.centro, j.centro) && g.turnoDeTiro()))) e.pasa('prepara'); }
   else { e.aviso = Math.min(1, e.t / E.carga); if (e.t > E.carga) { e.pasa('sigue'); const l = libres.sort((a, b) => dist(a.centro, e.centro) - dist(b.centro, e.centro)).slice(0, E.ata - e.atados.length); if (l.length) { for (const o of l) { e.atados.push(o.id); o.hilado = 0.12; } g.ev('ata', { p: e.centro }); } else if (!e.atados.length) { const u = unidad(resta(j.centro, e.centro)); g.disparar({ pos: mas(e.centro, u, 0.9), vel: por(u, E.bola), de: 'enemigo', dano: E.dano }); } } }
 };
-export const MENTES: Partial<Record<Clave, Mente>> = { plomada, zarza, arpia, mortero, anguila, rondana, muela, devana, ...JEFES };
+// ── Los sueños que nadie durmió ──
+/** Mientras lo mirás se queda quieto. Si lo mirás demasiado, se cansa de esperar. */
+const desvelado: Mente = (e, g, dt, d, dh) => {
+  const E = N.desvelado, j = g.jugador, m = mirada(j.yaw, j.pitch), u = unidad(d), visto = -(m.x * u.x + m.y * u.y + m.z * u.z) > E.cono && dh < 45 && g.mundo.libre(e.centro, j.ojo);
+  if (e.estado === 'aturdido') { e.aviso = 0; e.frena(dt, 6); e.cuerpo(g, dt); return; }
+  if (e.estado === 'sigue') { e.girar(d, visto ? 1.5 : 9, dt); if (visto) { e.frena(dt, 14); } else { e.t = Math.max(0, e.t - dt * 2.5); if (dh > 1.2) e.caminar(g, d, E.velocidad * g.ritmo, dt, 9); } e.aviso = visto ? Math.min(1, e.t / E.aguanta) : 0; if (dh < 20 && Math.abs(d.y) < 5 && (dh < 3.2 || e.t > E.aguanta)) { e.pasa('golpe'); e.arriba = 0; e.yaw = Math.atan2(d.x, d.z); const f = e.frente, v = Math.min(E.salta, dh * 2.2 + 4); e.vel.x = f.x * v; e.vel.z = f.z * v; if (e.enSuelo) e.vel.y = 4.5; g.ev('desvelo', { p: e.centro }); } }
+  else if (e.estado === 'golpe') { e.aviso = 0.6; if (!e.arriba && dist(e.centro, j.centro) < E.alcance + 0.3) { e.arriba = 1; if (g.clase.para(g, e)) { e.aturdir(); return; } g.herir(E.dano, e.centro, 'desvelado'); } if (e.t > E.dura) e.pasa('recupera'); }
+  else { e.aviso = 0; e.frena(dt, 7); e.abierto = Math.max(e.abierto, 0.05); if (e.t > E.cansa) e.pasa('sigue'); }
+  e.cuerpo(g, dt);
+};
+/** Muchas caras dormidas en un solo cuerpo. Cantan anillos a ras del piso: se saltan. */
+const coro: Mente = (e, g, dt, d, dh) => {
+  const E = N.coro, j = g.jugador; if (e.estado === 'aturdido') { e.aviso = 0; e.frena(dt, 6); e.cuerpo(g, dt); return; }
+  if (e.estado === 'sigue') { e.aviso = 0; e.girar(d, 1.4, dt); if (dh > 9) e.caminar(g, d, E.velocidad * g.ritmo, dt, 4); else e.frena(dt, 5); if (e.enSuelo && e.t > E.espera && dh < E.hasta && Math.abs(d.y) < 5 && g.mundo.libre(e.centro, j.centro)) { e.pasa('prepara'); e.tiros = 0; g.ev('coro-toma', { p: e.centro }); } }
+  else if (e.estado === 'prepara') { e.frena(dt, 9); e.aviso = Math.min(1, e.t / E.carga); if (e.t > E.carga) e.pasa('golpe'); }
+  else if (e.estado === 'golpe') { e.frena(dt, 9); e.aviso = 1; if (e.t > e.tiros * E.cada) { e.tiros++; g.ondas.push({ c: v3(e.pos.x, e.pos.y, e.pos.z), r: 1.2, dio: false, dano: E.dano, hasta: E.hasta }); g.ev('coro', { p: e.centro, n: e.tiros }); } if (e.tiros >= E.ondas) e.pasa('recupera'); }
+  else { e.aviso = 0; e.frena(dt, 5); e.abierto = Math.max(e.abierto, 0.05); if (e.t > E.cansa) e.pasa('sigue'); } e.cuerpo(g, dt);
+};
+/** Una cuna con patas. Mece, y de la cuna baja otro desvelado. Se aleja: hay que ir a buscarla. */
+const nodriza: Mente = (e, g, dt, d, dh) => {
+  const E = N.nodriza; if (e.estado === 'aturdido') { e.aviso = 0; e.frena(dt, 6); e.cuerpo(g, dt); return; } e.atados = e.atados.filter((id) => g.enemigos.some((o) => o.id === id && o.vida > 0));
+  if (e.estado === 'sigue') { e.aviso = 0; e.girar(d, 2.5, dt); if (dh < E.lejos * 0.7) e.caminar(g, por(d, -1), E.velocidad * g.ritmo, dt, 4); else if (dh > E.lejos * 1.5) e.caminar(g, d, E.velocidad * g.ritmo, dt, 4); else e.frena(dt, 4); if (e.enSuelo && e.t > E.espera && dh < 40 && e.atados.length < E.crias) e.pasa('prepara'); }
+  else if (e.estado === 'prepara') { e.frena(dt, 8); e.aviso = Math.min(1, e.t / E.carga); if (e.t > E.carga) { const f = e.frente, p = mas(e.pos, f, 1.7), q = pisoBajo(g, p, 3) && g.mundo.libre(e.centro, v3(p.x, p.y + 1, p.z)) ? p : copia(e.pos), o = g.nacer('desvelado', q, e.tramo, 0, g.vidaEnemigo * E.cria); e.atados.push(o.id); g.ev('nana', { p: e.centro }); e.pasa('recupera'); } }
+  else { e.aviso = 0; e.frena(dt, 5); e.abierto = Math.max(e.abierto, 0.05); if (e.t > E.cansa) e.pasa('sigue'); } e.cuerpo(g, dt);
+};
+export const MENTES: Partial<Record<Clave, Mente>> = { plomada, zarza, arpia, mortero, anguila, rondana, muela, devana, desvelado, coro, nodriza, ...JEFES };

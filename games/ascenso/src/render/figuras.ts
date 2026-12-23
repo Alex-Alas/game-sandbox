@@ -49,7 +49,7 @@ const moldes = (): Record<Clave, Partes> => (molde ??= {
     ojo: t((x) => en(x, mt(0, 0.6, 0.06, Math.PI / 2), () => { x.torno([[0.2, 0], [0.23, 0.08], [0.23, 0.2], [0.17, 0.24], [0.17, 0.4], [0.2, 0.44], [0.2, 0.5], [0.12, 0.44], [0.01, 0.48]], 16, { cantos: [1, 2, 3, 5, 6], tapas: false }); }), 2),
   },
 });
-export const ALTO: Record<Clave, number> = { enjambre: 1.85, tirador: 2.2, guardian: 2.75, vigia: 1.5, plomada: 1.8, zarza: 2, arpia: 1.1, mortero: 2, anguila: 1, rondana: 1.7, muela: 1.7, devana: 1.8, tinaja: 0.85, gong: 2.3, caldero: 1.2, campana: 6, fraguador: 7.4, veleta: 3.8, astro: 5.2, nucleo: 2.3, dia: 9 };
+export const ALTO: Record<Clave, number> = { enjambre: 1.85, tirador: 2.2, guardian: 2.75, vigia: 1.5, plomada: 1.8, zarza: 2, arpia: 1.1, mortero: 2, anguila: 1, rondana: 1.7, muela: 1.7, devana: 1.8, desvelado: 2, coro: 1.9, nodriza: 3.8, tinaja: 0.85, gong: 2.3, caldero: 1.2, campana: 6, fraguador: 7.4, veleta: 3.8, astro: 5.2, nucleo: 2.3, dia: 9 };
 /** Color del canto de cada élite: ígneo, veloz, acorazado. */
 const ELITE = [P.canto, P.peligro, P.correr, P.tiempo];
 const CLASICOS = new Set<Clave>(['enjambre', 'tirador', 'guardian', 'vigia']);

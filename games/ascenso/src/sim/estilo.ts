@@ -23,7 +23,7 @@ export class Estilo {
     const E = N.estilo, j = g.jugador, f = this.fresco.get(tipo) ?? 1; let k = f;
     if (j.riel) k *= E.riel; else if (j.pared || j.surca) k *= E.pared; else if (!j.enSuelo) k *= E.aire; if (tipo === 'peligro') k *= E.peligro;
     if (!tipo.startsWith('combo-')) this.cadena = this.tCadena < E.ventanaCadena ? this.cadena + 1 : 1; this.tCadena = 0; const p = (base * k + (this.cadena > 1 && !tipo.startsWith('combo-') ? E.cadena + E.cadenaSube * Math.min(5, this.cadena - 2) : 0)) * j.mods.estilo;
-    this.puntos = Math.min(E.max, this.puntos + p); this.total += p * (g.infinito ? this.pureza : 1); g.ganarXp(p); this.carga = Math.min(1, this.carga + p * E.cargaTajo); this.fresco.set(tipo, Math.max(E.frescoMin, f - E.fresco)); g.ev('estilo', { tipo, p: Math.round(p) });
+    this.puntos = Math.min(E.max, this.puntos + p); this.total += p * (g.infinito ? this.pureza : 1); g.ganarXp(p); if (!tipo.endsWith('misa')) this.carga = Math.min(1, this.carga + p * E.cargaTajo * (g.clase.id === 'veladora' ? N.vela.carga : 1)); this.fresco.set(tipo, Math.max(E.frescoMin, f - E.fresco)); g.ev('estilo', { tipo, p: Math.round(p) });
   }
   /** Una baja más sin que te toquen. */
   limpia(): void { this.pureza = Math.min(N.infinito.multMax, this.pureza + N.infinito.sube); }

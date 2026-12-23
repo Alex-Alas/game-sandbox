@@ -3,6 +3,8 @@
 import { AdditiveBlending, BoxGeometry, type BufferGeometry, CircleGeometry, Color, CylinderGeometry, DoubleSide, DynamicDrawUsage, Group, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, PointLight, Quaternion, RingGeometry, ShaderMaterial, Vector3, type Object3D } from 'three';
 import { Artillera, Cazador, Pendulo } from '../sim/clases.ts';
 import { Hilandera } from '../sim/hilandera.ts';
+import { Veladora } from '../sim/veladora.ts';
+import { Vigilia } from './vigilia.ts';
 import { N } from '../sim/numeros.ts';
 import type { Riel } from '../sim/rieles.ts';
 import type { Partida, Sucedido } from '../sim/partida.ts';
@@ -23,7 +25,7 @@ const MAX = 520, uno = new Vector3(0, 0, 1);
 const GEO = new Map<string, BufferGeometry>();
 /** Los efectos nacen y mueren todo el tiempo: cada forma se crea una sola vez y se comparte. */
 const unica = (k: string, f: () => BufferGeometry): BufferGeometry => { let g = GEO.get(k); if (!g) GEO.set(k, (g = f())); return g; };
-export class Efectos {
+export class Efectos { private vigilia: Vigilia;
   raiz = new Group(); figuras = new Map<number, Figura>(); private ast: Astilla[] = []; private inst: InstancedMesh; private fug: Fugaz[] = []; private bolas = new Map<number, Group>(); private cohetes = new Map<number, Group>(); private rayos = new Map<number, Group>(); private ondas: Mesh[] = []; private zonas = new Map<number, Group>(); private hojas: Object3D[] = [];
   private luces: PointLight[] = []; private il = 0; private piso = -1e9; private tPiso = 0; private io = 0; private tOnda = 0; /** Avisa al sonido: una mitad al rojo tocó el agua, o un cuerpo el suelo. */ alCaer: (p: V3, agua: boolean) => void = () => {}; private m = new Matrix4(); private v = new Vector3(); private q = new Quaternion(); disco: Group; private cuerda: Mesh; private marcas: Mesh[] = [];
   private hilos = new Map<number, { o: Mesh; m: ShaderMaterial; r: Riel }>(); private agujas = new Map<number, Group>(); private hebras = new Map<number, Group>(); private guia: Mesh; private marca: Mesh; private gAguja: Group; private gHebra: Group; private tirantes = new Map<number, Group>(); private atadas = new Map<number, Group>(); private tenso = 0; private larga = false;
@@ -32,7 +34,7 @@ export class Efectos {
     this.inst = new InstancedMesh(unica('Box0.05,0.02,1', () => new BoxGeometry(0.05, 0.02, 1)), new MeshBasicMaterial({ color: 0xffffff }), MAX); this.inst.instanceMatrix.setUsage(DynamicDrawUsage); this.inst.frustumCulled = false; for (let i = 0; i < MAX; i++) { this.inst.setMatrixAt(i, new Matrix4().makeScale(0, 0, 0)); this.inst.setColorAt(i, new Color()); } this.raiz.add(this.inst);
     for (let i = 0; i < 2; i++) { const l = new PointLight(0xffffff, 0, 26, 1.7); this.luces.push(l); this.raiz.add(l); }
     const negro = new MeshBasicMaterial({ color: P.hierro }); this.gBola = new Group(); const a = new Mesh(new Talla().disco(0, 0, 0, 0.42, 0.1, 20, 0.16).geometria(), matLuz(P.peligro, 2.4)), b = new Mesh(new Talla().disco(0, 0, 0, 0.32, 0.18, 16).geometria(), negro); this.gBola.add(a, b);
-    const metal = matEnemigo(1), de = (f: (t: Talla) => void): Talla => { const t = new Talla(); t.extra = [0, 0, 0]; f(t); for (let i = 0; i < t.dato.length; i += 3) if (t.dato[i] > 1.5) t.dato[i] = 1; return t; }; // el arsenal, visto desde afuera
+    this.vigilia = new Vigilia(matEnemigo(1)); this.raiz.add(this.vigilia.raiz); const metal = matEnemigo(1), de = (f: (t: Talla) => void): Talla => { const t = new Talla(); t.extra = [0, 0, 0]; f(t); for (let i = 0; i < t.dato.length; i += 3) if (t.dato[i] > 1.5) t.dato[i] = 1; return t; }; // el arsenal, visto desde afuera
     this.gCohete = new Group(); this.gCohete.add(new Mesh(de((t) => petardo(t, 0, 0, 0, 0.5, 0.12, 0x9a4a35)).geometria().rotateX(Math.PI / 2), metal), new Mesh(new Talla().prisma(0, -0.7, 0, 0.02, 0.02, 0.2, 0.2, 0.7).geometria().rotateX(Math.PI / 2), matLuz(P.peligro, 3)));
     this.disco = new Group(); this.disco.add(new Mesh(new Talla().rosca(v3(), v3(1), v3(0, 0, 1), 0.5, 0.035, 30, 5).geometria(), matLuz(P.impulsoF, 1.3)), new Mesh(de(rueda).geometria().scale(4.5, 4.5, 4.5), metal), new Mesh(de(ruedaMayor).geometria().scale(5.2, 5.2, 5.2), metal)); this.disco.children[2].visible = false; this.disco.visible = false; this.raiz.add(this.disco);
     this.cuerda = new Mesh(unica('Box1,1,1', () => new BoxGeometry(1, 1, 1)), matLuz(P.gancho, 1.6)); this.cuerda.visible = false; this.cuerda.frustumCulled = false; this.raiz.add(this.cuerda);
@@ -117,6 +119,10 @@ export class Efectos {
       case 'campana-arde': this.aro(d.p, 7, 2.6, P.peligro, 0.7); this.destello(d.p, P.peligro, 900); break;
       case 'aguja-clava': { const m = (this.larga ? this.gAgujon : this.gAguja).children[0].clone(); m.position.set(d.p.x, d.p.y, d.p.z); m.quaternion.setFromUnitVectors(uno, this.v.set(d.dir.x, d.dir.y, d.dir.z)); this.fugaz(m, 1.6, (k) => { m.scale.setScalar(k > 0.8 ? (1 - k) * 5 : 1); }); this.chispas(d.p, d.n, 3, P.hilo, 6, 0.8, 0.25); break; }
       case 'hilo': this.chispas(d.b, v3(0, 0.3, 0), 8, P.hilo, 8, 1, 0.4, 2); this.hilo(d.a, d.b, 0.14, P.hilo, 2.4, 0.22); break;
+      case 'polilla-muerde': this.chispas(d.p, v3(0, 0.3, 0), 6, 0xb9a98c, 5, 1.4, 0.5, 1.6); break; case 'polilla-fin': this.chispas(d.p, v3(0, 0.2, 0), 3, 0xb9a98c, 3, 1.2, 0.4, 1.4); break;
+      case 'vela': this.chispas(mas(d.p, d.n, 0.6), v3(0, 0.6, 0), 10, P.solCima, 5, 1.2, 0.6, 1.8); break; case 'vela-fin': this.chispas(d.p, v3(0, 1, 0), 7, 0x8d86a8, 3, 0.9, 0.9, 1.8); break;
+      case 'circulo': for (const p of d.ps as V3[]) this.chispas(p, v3(0, 1, 0), 16, P.solInicio, 9, 1, 0.7, 2.2); break; case 'circulo-quema': this.chispas(d.p, v3(0, 0.8, 0), 5, P.solInicio, 5, 1, 0.5, 1.8); break;
+      case 'trueque': for (const p of [d.a, d.b] as V3[]) this.chispas(mas(p, v3(0, 1, 0), 1), v3(0, 0.4, 0), 20, 0xb9a98c, 9, 1.6, 0.7, 2.2); break; case 'misa-fin': this.chispas(d.p, v3(0, 0.3, 0), 40, 0x8d86a8, 22, 1.5, 1.1, 2.6); break;
       case 'hilo-corta': this.chispas(d.p, v3(0, 0.2, 0), 9, P.hilo, 12, 1.2, 0.6, 2.2); break;
       case 'hilo-fin': { const h = this.hilos.get(d.id); if (h) for (let i = 1; i < h.r.ps.length; i++) this.chispas(h.r.ps[i], v3(0, -0.4, 0), 1, P.hilo, 2.5, 1, 0.5, 1.4, 8, 0.6); break; }
       case 'jala': for (const o of d.de as V3[]) this.hilo(o, d.p, 0.07, P.cobre, 2.6, 0.3); this.aro(d.p, 2.6, 0.3, P.cobre, 0.28); break;
@@ -182,7 +188,7 @@ export class Efectos {
     // hilos, agujas y hebras de la Hilandera
     for (const r of g.tejido) if (!this.hilos.has(r.id)) { const m = matRiel(P.hilo), o = new Mesh(tallarRiel(r), m); this.raiz.add(o); this.hilos.set(r.id, { o, m, r }); }
     for (const [id, h] of this.hilos) if (g.tejido.includes(h.r)) { const f = h.r.vence! - g.t; h.m.uniforms.uVibra.value.set(h.r.vibra.s, h.r.vibra.v, g.t - h.r.vibra.t, f < 1.5 ? 0.6 + 0.5 * Math.sin(g.t * 26) : 0.95); } else { this.raiz.remove(h.o); h.o.geometry.dispose(); h.m.dispose(); this.hilos.delete(id); }
-    const hi = cl instanceof Hilandera ? cl : null; this.larga = hi?.arma.id === 'punzon'; this.sincro(this.agujas, hi?.agujas ?? [], () => (this.larga ? this.gAgujon : this.gAguja).clone(), (o, a) => { o.position.set(a.pos.x, a.pos.y - 0.12 * Math.max(0, 1 - a.t * 8), a.pos.z); o.quaternion.setFromUnitVectors(uno, this.v.set(a.vel.x, a.vel.y, a.vel.z).normalize()); });
+    this.vigilia.actualizar(cl instanceof Veladora ? cl : null, g.t); const hi = cl instanceof Hilandera ? cl : null; this.larga = hi?.arma.id === 'punzon'; this.sincro(this.agujas, hi?.agujas ?? [], () => (this.larga ? this.gAgujon : this.gAguja).clone(), (o, a) => { o.position.set(a.pos.x, a.pos.y - 0.12 * Math.max(0, 1 - a.t * 8), a.pos.z); o.quaternion.setFromUnitVectors(uno, this.v.set(a.vel.x, a.vel.y, a.vel.z).normalize()); });
     this.sincro(this.hebras, hi ? [...hi.cosidos.values()].map((c) => ({ id: c.en.id, c })) : [], () => { const o = new Group(); o.add(this.gHebra.children[0].clone()); for (let i = 0; i < N.hebra.max; i++) o.add(this.gHebra.children[1].clone()); return o; }, (o, { c }) => { const p = c.en.centro, R = c.en.radio * 0.9; this.entre(o.children[0], mano, p, 0.008 + 0.003 * c.n); for (let i = 0; i < N.hebra.max; i++) { const k = o.children[i + 1], a = i * 2.4 + c.en.yaw; k.visible = i < c.n; k.position.set(p.x + Math.sin(a) * R, p.y + 0.25 * Math.sin(i * 1.7), p.z + Math.cos(a) * R); k.rotation.set(1.2 * Math.cos(a), 0, -1.2 * Math.sin(a)); } });
     this.marca.visible = this.guia.visible = !!hi?.marca; if (hi?.marca) { const m = hi.marca; this.marca.position.set(m.p.x, m.p.y, m.p.z); this.marca.quaternion.copy(cam.quaternion); const f = m.t > N.hilo.sostiene ? hi.apunta(g, v3(Math.sin(j.yaw) * Math.cos(j.pitch), Math.sin(j.pitch), Math.cos(j.yaw) * Math.cos(j.pitch))) : j.pos; if (f) this.entre(this.guia, f, m.p, 0.03); else this.guia.visible = false; }
     // disco del Péndulo y cuerda del Cazador

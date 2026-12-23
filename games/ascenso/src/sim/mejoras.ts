@@ -73,6 +73,12 @@ export const MEJORAS: Mejora[] = [
   m('eslabon', 1, 3, 'Cada lance sin tocar suelo suma daño', (q, n) => { q.eslabon += 0.12 * n; }, 'pendulo'),
   m('remolino', 1, 2, 'La rueda quieta atrae y dura más', (q, n) => { q.remolino += n; }, 'pendulo'),
   m('orbita', 2, 3, 'Una hoja gira a tu alrededor', (q, n) => { q.orbita += n; }, 'pendulo'),
+  // ── Veladora ──
+  m('cera', 0, 3, 'Las velas duran más', (q, n) => { q.cera += n; }, 'veladora'),
+  m('tiza', 0, 3, 'El círculo quema más hondo', (q, n) => { q.circulo += n; }, 'veladora'),
+  m('despedida', 1, 3, 'El trueque revienta más fuerte', (q, n) => { q.trueque += n; }, 'veladora'),
+  m('responso', 1, 3, 'En la misa cada vela pesa más', (q, n) => { q.responso += n; }, 'veladora'),
+  m('nube', 2, 2, 'Una polilla más por vez', (q, n) => { q.nube += n; }, 'veladora'),
   // ── Hilandera ──
   m('ojal', 0, 3, 'Jalar las hebras pega más', (q, n) => { q.hebra += n; }, 'hilandera'),
   m('bobina', 0, 3, 'Hilos más largos y duraderos', (q, n) => { q.hilo += n; }, 'hilandera'),
@@ -92,6 +98,7 @@ export const OBRAS: Mejora[] = [
   obra('guadana', 'GUADAÑA', ['media-luna', 'pulso'], 'Todos los cortes vuelan, no solo el tercero', (q) => { q.guadana = 1; }, 'cazador'),
   obra('avispero', 'AVISPERO', ['racimo', 'guia'], 'Las explosiones que siembra cada cohete buscan enemigos', (q) => { q.avispero = 1; }, 'artillera'),
   obra('planetario', 'PLANETARIO', ['orbita', 'nudillo'], 'Dos hojas más, más lejos y con casi el doble de filo', (q) => { q.planetario = 1; }, 'pendulo'),
+  obra('velorio', 'VELORIO', ['tiza', 'nube'], 'Dos polillas más y el círculo quema el doble', (q) => { q.nube += 2; q.circulo = q.circulo * 2 + 1; }, 'veladora'),
   obra('mortaja', 'MORTAJA', ['puntada', 'nudo-ciego'], 'La aguja cose a dos más y el nudo revienta el doble', (q) => { q.puntada += 2; q.nudo *= 2; }, 'hilandera'),
 ];
 const TODAS = [...MEJORAS, ...OBRAS];

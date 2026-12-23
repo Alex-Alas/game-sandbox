@@ -24,11 +24,11 @@ const { p: progreso, guardar } = abrir(() => localStorage), sonido = new Sonido(
 const lienzo = document.querySelector<HTMLCanvasElement>('#juego')!, vista = new Vista(lienzo), mando = new Mando(lienzo), hud = new Hud(), menus = new Menus(document.querySelector('#menu')!, document.querySelector('#cursor')!, progreso), panel = new Panel(document.querySelector('#panel')!);
 const lecciones = new Lecciones(document.querySelector('#leccion')!, progreso.aprendido, (l) => `${icono(l.icono)}<span>${l.icono === 'mapa' ? '<kbd>Tab</kbd>' : l.teclas.map((t) => `<kbd>${nombreTecla(progreso.teclas[t])}</kbd>`).join('')}</span>`); lecciones.alAprender = guardar;
 const fondo = new Partida({ semilla: 7, clase: 'cazador', conEnemigos: false }), parametros = new URLSearchParams(location.search);
-let pantalla: Pantalla = 'titulo', partida = fondo, acumulado = 0, antes: V3 = copia(partida.jugador.pos), bot: Bot | null = null, ultimo = performance.now(), congelada = false;
+let pantalla: Pantalla = 'titulo', partida = fondo, acumulado = 0, antes: V3 = copia(partida.jugador.pos), bot: Bot | null = null, /** El bot juega, pero las cartas y los jefes se muestran como a cualquiera. */ muestra = false, ultimo = performance.now(), congelada = false;
 /** La fecha del jugador, en su huso: lo único que la simulación recibe del calendario. */
 const hoy = (): string => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }; let delDia = false;
 /** Jefes ya presentados en esta visita: la primera vez el castillo se detiene a mostrarlos. */ const vistos = new Set<string>(); let desde = 0;
-const presentar = (p: Partida): void => { const e = p.jefe?.en; if (!e || bot || vista.calma || vistos.has(e.k)) return; vistos.add(e.k); desde = performance.now(); vista.presentar(e); hud.cine(true); };
+const presentar = (p: Partida): void => { const e = p.jefe?.en; if (!e || (bot && !muestra) || vista.calma || vistos.has(e.k)) return; vistos.add(e.k); desde = performance.now(); vista.presentar(e); hud.cine(true); };
 const saltar = (): void => { if (vista.presentando && performance.now() - desde > 500) vista.presentar(null); };
 const semillaNueva = (): number => Number(parametros.get('semilla')) || 1 + Math.floor(Math.random() * 99999);
 
@@ -75,7 +75,7 @@ function repartir(): void {
 function cuadro(ahora: number): void {
   requestAnimationFrame(cuadro); const dt = Math.min(0.1, (ahora - ultimo) / 1000); vista.adaptar(ahora - ultimo); ultimo = ahora;
   if (pantalla === 'titulo' || pantalla === 'clase') { vista.orbitar(fondo, dt); return; }
-  const cine = pantalla === 'juego' && vista.presentando, corre = pantalla === 'juego' && !congelada && !cine; if (cine) sonido.actualizar(partida, 0); if (corre) { acumulado += dt; while (acumulado >= DT) { acumulado -= DT; if (!partida.oferta) paso(); } repartir(); sonido.actualizar(partida, dt); lecciones.actualizar(partida, dt); if (partida.oferta && pantalla === 'juego') { if (bot) partida.elegir(bot.elige(partida)); else ofrecer(); } }
+  const cine = pantalla === 'juego' && vista.presentando, corre = pantalla === 'juego' && !congelada && !cine; if (cine) sonido.actualizar(partida, 0); if (corre) { acumulado += dt; while (acumulado >= DT) { acumulado -= DT; if (!partida.oferta) paso(); } repartir(); sonido.actualizar(partida, dt); lecciones.actualizar(partida, dt); if (partida.oferta && pantalla === 'juego') { if (bot && !muestra) partida.elegir(bot.elige(partida)); else ofrecer(); } }
   vista.dibujar(partida, corre || cine ? dt : 0, corre ? acumulado / DT : 1, antes, mando.yaw, mando.pitch); if (cine && !vista.presentando) hud.cine(false); if (pantalla === 'juego' || pantalla === 'oferta') hud.actualizar(partida, dt, mando.yaw);
 }
 aplicar(); vista.empezar(fondo, false); menus.verTitulo(); hud.mostrar(false); requestAnimationFrame(cuadro);
@@ -93,7 +93,9 @@ const depurar = {
   mirar(x: number, y: number, z: number, yaw: number, pitch = 0): void { partida.jugador.lanzar({ x: 0, y: 0, z: 0 }); partida.jugador.pos = { x, y, z }; antes = { x, y, z }; mando.yaw = yaw; mando.pitch = pitch; },
   /** Avanza la simulación sin esperar cuadros. */
   avanzar(s: number): void { for (let i = 0; i < s / DT && !partida.fin; i++) { if (partida.oferta) partida.elegir(0); paso(); } repartir(); },
-  congelar(si = true): void { congelada = si; }, bot(si = true): void { bot = si ? new Bot(partida) : null; },
+  congelar(si = true): void { congelada = si; }, bot(si = true, lento = false): void { bot = si ? new Bot(partida) : null; muestra = lento; },
+  /** La carta que tomaría el bot. */
+  carta(): number { return partida.oferta ? (bot ?? new Bot(partida)).elige(partida) : -1; },
   estado(): Record<string, unknown> { const j = partida.jugador, i = vista.r.info.render; return { pantalla, tramo: partida.castillo.tramos[partida.tramo].id, paso: partida.paso, pos: j.pos, vel: j.vel, suelo: j.enSuelo, vida: j.vida, reloj: partida.reloj, enemigos: partida.enemigos.map((e) => `${e.k}:${e.estado}`), fin: partida.fin, ms: vista.ms, escala: vista.escalaPix, dibujos: i.calls, triangulos: i.triangles }; },
 };
 declare global { interface Window { __ascenso: typeof depurar } }

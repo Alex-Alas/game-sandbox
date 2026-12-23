@@ -3,6 +3,8 @@ import { AdditiveBlending, Color, DoubleSide, Group, Mesh, PerspectiveCamera, Ri
 import { Artillera, Cazador, Pendulo } from '../sim/clases.ts';
 import type { ClaseId } from '../sim/clases.ts';
 import { Hilandera } from '../sim/hilandera.ts';
+import { Veladora } from '../sim/veladora.ts';
+import { farol, incensario, vela } from './vigilia.ts';
 import { N } from '../sim/numeros.ts';
 import type { Partida, Sucedido } from '../sim/partida.ts';
 import { v3, type V3 } from '../sim/vec.ts';
@@ -116,6 +118,8 @@ export class Arma {
       (cual ? crisol : tobera)(d);
       const g = new Mesh(d.geometria().rotateX(-Math.PI / 2), this.mat), h = new Talla(); mano(h, 0, -0.125, 0.02, 1); mango(h, 0, 0.02 + HUECO, -0.2, -0.055); this.brazo.add(g, new Mesh(h.geometria(), this.mat));
       dosCanos(i); mano(i, 0, -0.068, 0.045, -1);
+    } else if (id === 'veladora') { // en una mano la luz que suelta, en la otra la que planta
+      const f = new Talla(), v = new Talla(); mano(d, 0, 0, 0, 1); (cual ? incensario : farol)(f); this.brazo.add(new Mesh(d.geometria(), this.mat), new Mesh(f.geometria(), this.mat)); mano(i, 0, 0, 0, -1); vela(v, 0, 0.02, HUECO, 0.022, 0.13, 1); this.izq.add(new Mesh(v.geometria(), this.mat));
     } else if (id === 'hilandera') { // hiló la luz del día: cose con la puntadora y tiende caminos con la lanzadera
       const v = new Talla(), n = new Talla(), k = new Talla(), pieza = (t: Talla, x: number, y: number, z: number): Mesh => { const m = new Mesh(t.geometria(), this.mat); m.position.set(x, y, z); return m; };
       mano(d, 0, 0, 0, 1); (cual ? bastidor : puntadora)(d); volante(v); (cual ? agujon : barra)(n); this.brazo.add(pieza(d, 0, 0, 0), pieza(v, -0.058, 0.122, 0.026), pieza(n, 0, 0.122, 0));
@@ -129,8 +133,8 @@ export class Arma {
   /** En el menú: el arma sostenida en el aire, girando apenas para que se vea entera. */
   exhibir(dt: number, sol: Vector3, quieta: boolean): void {
     this.muestra += dt; const t = quieta ? 0 : this.muestra, e = quieta ? 1 : sale(this.muestra / 0.55), a = Math.sin(t * 0.7) * 0.22, b = Math.sin(t * 1.1) * 0.008 - (1 - e) * 0.5, u = this.mat.uniforms; u.uSol.value.copy(sol); u.uFrac.value = 0.3 + 0.12 * Math.sin(t * 0.5); u.uBrillo.value = quieta ? 0 : Math.max(0, 0.8 - this.muestra * 1.2);
-    const P1: Record<ClaseId, Pose> = { cazador: [0.33, -0.3, -1.06, -0.1, 0.4, 0.9], artillera: [0.2, -0.27, -1, 0.3, 0.5, 0], pendulo: [0.05, -0.12, -0.72, 1, 0.1, 0], hilandera: [0.2, -0.27, -0.72, 0.12, 0.95, 0] }, P2: Pose = this.id === 'artillera' ? [-0.21, -0.27, -0.94, 0.3, -0.4, 0] : [-0.17, -0.3, -0.84, 0.1, 0.3, 0.12];
-    for (const [o, p, s] of [[this.brazo, P1[this.id], 1], [this.izq, P2, -1]] as const) { o.position.set(p[0], p[1] + b, p[2]); o.rotation.set(p[3], p[4] + a * s, p[5] + a * 0.2); } this.izq.visible = this.id === 'artillera' || this.id === 'hilandera'; if (this.id === 'pendulo') this.brazo.children[1].rotation.y = t * 1.4; if (this.id === 'hilandera') { this.izq.children[0].rotation.y = t * 0.8; this.brazo.children[1].rotation.x = -t * 1.2; } this.asir(false);
+    const P1: Record<ClaseId, Pose> = { cazador: [0.33, -0.3, -1.06, -0.1, 0.4, 0.9], artillera: [0.2, -0.27, -1, 0.3, 0.5, 0], pendulo: [0.05, -0.12, -0.72, 1, 0.1, 0], hilandera: [0.2, -0.27, -0.72, 0.12, 0.95, 0], veladora: [0.2, -0.27, -0.72, 0.12, 0.7, 0] }, P2: Pose = this.id === 'artillera' ? [-0.21, -0.27, -0.94, 0.3, -0.4, 0] : [-0.17, -0.3, -0.84, 0.1, 0.3, 0.12];
+    for (const [o, p, s] of [[this.brazo, P1[this.id], 1], [this.izq, P2, -1]] as const) { o.position.set(p[0], p[1] + b, p[2]); o.rotation.set(p[3], p[4] + a * s, p[5] + a * 0.2); } this.izq.visible = this.id === 'artillera' || this.id === 'hilandera' || this.id === 'veladora'; if (this.id === 'pendulo') this.brazo.children[1].rotation.y = t * 1.4; if (this.id === 'hilandera') { this.izq.children[0].rotation.y = t * 0.8; this.brazo.children[1].rotation.x = -t * 1.2; } this.asir(false);
   }
   private muestra = 0;
   /** Orienta cada antebrazo desde su muñeca hacia el hombro. */
@@ -139,7 +143,7 @@ export class Arma {
   suceso(s: Sucedido): void {
     if (s.t === 'corte') { this.arcoT = 0; const n = s.d.n as number; const a = n === 1 ? -0.7 : n === 2 ? -1.4 : 0.06; this.arco.rotation.z = a; this.arco.scale.y = n === 2 ? 1 : -1; this.arco.position.set(-Math.cos(a) * 0.95, -Math.sin(a) * 0.95 - 0.06, -0.95); }
     else if (s.t === 'patea') this.tPie = 0; else if (s.t === 'pisoton') { this.sacudon = 1; this.empuje.y -= 14; }
-    else if (s.t === 'cohete') this.retro = 1; else if (s.t === 'escopeta') this.retro2 = 1; else if (s.t === 'atrapa') this.atrapa = 1; else if (s.t === 'disco' || s.t === 'aguja') this.golpe = 1; else if (s.t === 'hilo' || s.t === 'jala' || s.t === 'cierre' || s.t === 'honda') this.retro2 = 1; else if (s.t === 'aterriza') { this.sacudon = Math.min(1, s.d.v / 24); this.empuje.y -= Math.min(14, s.d.v * 0.45); } else if (s.t === 'parry' && s.d.perfecto) this.mat.uniforms.uBrillo.value = 1;
+    else if (s.t === 'cohete') this.retro = 1; else if (s.t === 'escopeta') this.retro2 = 1; else if (s.t === 'atrapa') this.atrapa = 1; else if (s.t === 'disco' || s.t === 'aguja' || s.t === 'polilla') this.golpe = 1; else if (s.t === 'hilo' || s.t === 'jala' || s.t === 'cierre' || s.t === 'honda' || s.t === 'vela' || s.t === 'trueque') this.retro2 = 1; else if (s.t === 'aterriza') { this.sacudon = Math.min(1, s.d.v / 24); this.empuje.y -= Math.min(14, s.d.v * 0.45); } else if (s.t === 'parry' && s.d.perfecto) this.mat.uniforms.uBrillo.value = 1;
   }
   /** Punto del mundo que en pantalla cae justo sobre la mano izquierda: de ahí sale la cuerda. */
   mano(cam: PerspectiveCamera): { x: number; y: number; z: number } { const p = this.izq.position.clone().project(this.camara); p.z = 0.5; p.unproject(cam).sub(cam.position).normalize().add(cam.position); return v3(p.x, p.y, p.z); }
@@ -152,6 +156,7 @@ export class Arma {
       if (cl.corte) { const k = cl.corte.t / N.katana.corte, a = sale(k / 0.42); rap = 90; const D: [Pose, Pose][] = [[[0.34, 0.02, -0.5, -0.2, -0.2, -0.5], [-0.26, -0.3, -0.5, -1.35, 0.7, 1.35]], [[-0.24, -0.2, -0.5, -0.8, 0.6, 1.5], [0.38, -0.02, -0.48, -1.0, -0.5, -0.9]], [[0.12, 0.12, -0.42, 0.55, -0.1, 0.05], [0.08, -0.42, -0.55, -2.1, 0, 0.05]]]; const [x, y] = D[cl.corte.n - 1]; p = entre(x, y, a); }
       else if (cl.tDesvio < N.desvio.ventana) { p = [0.2, -0.14, -0.5, -0.12, 0.25, 1.35]; rap = 50; }
     } else if (cl instanceof Artillera) { p = [0.4, -0.37 - this.retro * 0.03, -0.62 + this.retro * 0.16, this.retro * 0.35, 0.1, 0]; q = [-0.4, -0.38, -0.6 + this.retro2 * 0.17, this.retro2 * 0.55, -0.1, 0]; if (cl.planea) { p = [0.46, -0.32, -0.62, 0.25, -0.2, -0.35]; q = [-0.46, -0.32, -0.62, 0.25, 0.2, 0.35]; } if (j.slide) p[5] = 0.35; }
+    else if (cl instanceof Veladora) { const r = this.golpe, t = this.retro2; p = [0.27, -0.3 + 0.012 * r, -0.52 - 0.05 * r, 0.05 - 0.12 * r, 0.2, 0.04]; q = [-0.3, -0.32 + 0.1 * t, -0.56 - 0.2 * t, -0.1 - 0.5 * t, 0.15, -0.1]; rap = r > 0 ? 40 : 14; if (cl.misa) { p = [0.12, -0.16, -0.5, 0.25, 0.3, 0.1]; q = [-0.12, -0.16, -0.5, 0.25, -0.3, -0.1]; rap = 30; } this.brazo.children[1].rotation.z = 0.09 * Math.sin(performance.now() / 420) + 0.12 * r; this.izq.children[this.izq.children.length - 1].visible = cl.tVela > 0.25; }
     else if (cl instanceof Hilandera) { const r = this.golpe, t = this.retro2; p = [0.24, -0.29 + 0.008 * r, -0.5 + 0.035 * r, 0.07 + 0.09 * r, 0.27, 0.05]; q = [-0.31, -0.33, -0.55, -0.16, 0.22, -0.16]; rap = r > 0 ? 45 : 16; if (cl.marca) q = [-0.2, -0.17, -0.66, 0.9, 0.1, 0.1]; if (t > 0) { q = [-0.38 + 0.12 * t, -0.3 + 0.12 * t, -0.42 - 0.2 * t, 0.2 + 0.9 * t, 0.3, 0.5 * t]; rap = 40; } if (cl.cierre) { p = [0.13, -0.24, -0.5, 0.45, 0.45, 0.3]; q = [-0.12, -0.22, -0.55, -0.35, -0.2, -0.5]; rap = 40; } if (cl.tension > 0) p = [0.3, -0.2 - 0.05 * cl.tension, -0.42, 0.2, 0.15, 0.4]; this.izq.children[0].rotation.y += dt * (t * 30 + 0.4); this.brazo.children[1].rotation.x -= dt * (r * 34 + 0.3); this.brazo.children[2].position.z = 0.055 * Math.sin(Math.min(1, r) * Math.PI); }
     else { const pd = cl as Pendulo, m = pd.disco.modo === 'mano'; p = m ? [0.29, -0.27, -0.52, -0.72, -0.25, 0.3] : [0.27, -0.24, -0.52, -0.5, -0.1, 0.15]; if (this.golpe > 0) { const k = 1 - this.golpe; p = entre([0.42, -0.12, -0.38, -0.3, -0.7, 0.2], [0.08, -0.2, -0.66, -1.3, 0.4, 0.2], sale(k * 1.6)); rap = 60; } if (this.atrapa > 0) p = [0.29, -0.24, -0.52 + this.atrapa * 0.1, -0.5, -0.25, 0.3]; if (pd.lance) p = [0.15, -0.16, -0.6, -0.9, 0, 0.1]; this.brazo.children[1].visible = m; this.brazo.children[1].rotation.y += dt * (m ? 2 : 0); }
     this.pose = entre(this.pose, p, Math.min(1, dt * rap)); const s = this.vaiven, pon = (o: Group, a: Pose, k: number): void => { o.position.set(a[0] + bx * k + s.x * 0.03, a[1] + by + s.y * 0.025, a[2] - 0.1); o.rotation.set(a[3] + s.y * 0.1, a[4] + s.x * 0.14, a[5] + roll * 0.7 + s.x * 0.08); };

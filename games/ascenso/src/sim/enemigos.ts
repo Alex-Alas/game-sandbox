@@ -9,7 +9,7 @@ import { aSegmento } from './peligros.ts';
 import type { Riel } from './rieles.ts';
 import { copia, difAng, dist, distH, largo, largoH, lim, mas, mezcla, por, punto, resta, suma, unidad, unidadH, v3, type V3 } from './vec.ts';
 
-export type Clave = 'enjambre' | 'tirador' | 'guardian' | 'vigia' | 'plomada' | 'zarza' | 'arpia' | 'mortero' | 'anguila' | 'rondana' | 'muela' | 'devana' | 'caldero' | 'tinaja' | 'gong' | Jefazo | 'nucleo' | 'dia';
+export type Clave = 'enjambre' | 'tirador' | 'guardian' | 'vigia' | 'plomada' | 'zarza' | 'arpia' | 'mortero' | 'anguila' | 'rondana' | 'muela' | 'devana' | 'desvelado' | 'coro' | 'nodriza' | 'caldero' | 'tinaja' | 'gong' | Jefazo | 'nucleo' | 'dia';
 export type Jefazo = 'fraguador' | 'veleta' | 'campana' | 'astro';
 export const VOLADOR = new Set<Clave>(['vigia', 'plomada', 'arpia', 'anguila', 'rondana', 'devana', 'veleta', 'campana', 'astro', 'nucleo', 'dia']);
 /** Marca de élite: 1 ígneo (deja fuego), 2 veloz, 3 acorazado. */
@@ -21,7 +21,7 @@ export interface Onda { c: V3; r: number; dio: boolean; dano?: number; hasta?: n
 const TALLA: Record<Clave, { radio: number; alto: number; mira: number }> = { enjambre: { radio: 0.42, alto: 1.8, mira: 1 }, tirador: { radio: 0.5, alto: 2.1, mira: 1.45 }, guardian: { radio: 0.8, alto: 2.7, mira: 1.5 }, vigia: { radio: 0.6, alto: 1.2, mira: 0.6 },
   plomada: { radio: 0.7, alto: 1.4, mira: 0.7 }, zarza: { radio: 0.6, alto: 1.7, mira: 0.9 }, arpia: { radio: 0.6, alto: 1, mira: 0.5 }, mortero: { radio: 0.75, alto: 1.7, mira: 0.9 },
   anguila: { radio: 0.55, alto: 1, mira: 0.5 }, rondana: { radio: 0.7, alto: 1.5, mira: 0.8 },
-  muela: { radio: 0.7, alto: 1.6, mira: 0.8 }, devana: { radio: 0.65, alto: 1.7, mira: 0.8 }, tinaja: { radio: 0.35, alto: 0.85, mira: 0.45 }, gong: { radio: 0.8, alto: 2.3, mira: 1.25 },
+  muela: { radio: 0.7, alto: 1.6, mira: 0.8 }, devana: { radio: 0.65, alto: 1.7, mira: 0.8 }, desvelado: { radio: 0.6, alto: 1.9, mira: 1.2 }, coro: { radio: 0.85, alto: 2, mira: 1 }, nodriza: { radio: 0.9, alto: 3.5, mira: 2.7 }, tinaja: { radio: 0.35, alto: 0.85, mira: 0.45 }, gong: { radio: 0.8, alto: 2.3, mira: 1.25 },
   caldero: { radio: 0.62, alto: 1.15, mira: 0.6 }, campana: { radio: 2.6, alto: 5.6, mira: 2.6 }, fraguador: { radio: 2.3, alto: 7, mira: 3.4 }, veleta: { radio: 1.9, alto: 3, mira: 1.5 }, astro: { radio: 2.1, alto: 4.2, mira: 2.1 }, nucleo: { radio: 1.1, alto: 2.2, mira: 1.1 }, dia: { radio: 3.2, alto: 6.4, mira: 3.2 } };
 
 export class Enemigo {

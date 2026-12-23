@@ -1,6 +1,7 @@
 // HUD: la hoja vista de canto. Trazos finos, casi sin palabras. Solo lee la partida y sus sucesos.
 import { Artillera, Cazador, Pendulo, type ClaseId } from '../sim/clases.ts';
 import { Hilandera } from '../sim/hilandera.ts';
+import { Veladora } from '../sim/veladora.ts';
 import { LETRAS } from '../sim/estilo.ts';
 import { N } from '../sim/numeros.ts';
 import type { Partida, Sucedido } from '../sim/partida.ts';
@@ -17,6 +18,7 @@ import { dibujarMapa, nombreRegion } from './mapa.ts';
 /** Icono de cada habilidad y la acción que la dispara. */
 export const HABILIDADES: Record<ClaseId, [string, Accion][]> = {
   cazador: [['katana', 'fuego'], ['desvio', 'alt'], ['dash', 'impulso'], ['patada', 'patada'], ['gancho', 'especial'], ['tajo', 'final']], artillera: [['cohete', 'fuego'], ['escopeta', 'alt'], ['impulso', 'impulso'], ['patada', 'patada'], ['planeo', 'salto'], ['salva', 'final']], pendulo: [['disco', 'fuego'], ['lance', 'alt'], ['impulso', 'impulso'], ['patada', 'patada'], ['clava', 'especial'], ['caza', 'final']],
+  veladora: [['farol', 'fuego'], ['vela', 'alt'], ['impulso', 'impulso'], ['patada', 'patada'], ['trueque', 'especial'], ['misa', 'final']],
   hilandera: [['aguja', 'fuego'], ['hilo', 'alt'], ['impulso', 'impulso'], ['patada', 'patada'], ['jala', 'especial'], ['cierre', 'final']],
 };
 const DE_MOV: Record<string, string> = { 'salto-aire': 'salto', pared: 'pared', 'salto-pared': 'trepamuros', slide: 'slide', impulso: 'impulso', riel: 'riel', trepa: 'trepamuros', surca: 'marea', 'corriente-lanza': 'aliento', gancho: 'gancho', embiste: 'dash', lance: 'lance', bota: 'suela' };
@@ -78,6 +80,7 @@ export class Hud {
     const cl = g.clase, ag = Math.min(1, j.aguante); let listo: number[];
     if (cl instanceof Cazador) listo = [1, Math.min(1, cl.tDesvio / N.desvio.espera), cl.mira.en ? 1 : ag, cl.mira.gancho ? 1 : 0.35, c];
     else if (cl instanceof Artillera) listo = [Math.min(1, cl.tCohete / N.cohete.espera), Math.min(1, cl.tEscopeta / N.escopeta.espera), ag, cl.combustible / N.planeo.combustible, c];
+    else if (cl instanceof Veladora) listo = [1, Math.min(1, cl.tVela / N.vela.espera), ag, cl.velas.length ? Math.min(1, cl.tTrueque / N.vela.trueque) : 0.3, c];
     else if (cl instanceof Hilandera) listo = [1, Math.min(1, cl.tHilo / N.hilo.espera), ag, cl.cosidos.size ? Math.min(1, cl.tJala / N.hebra.espera) : 0.3, c];
     else { const k = (cl as Pendulo).disco.modo; listo = [k === 'mano' ? 1 : 0.4, k === 'mano' ? 0.3 : 1, ag, k === 'va' || k === 'vuelve' ? 1 : 0.3, c]; }
     listo.splice(3, 0, g.patada.lista); [...this.habs.children].forEach((e, i) => { (e as HTMLElement).style.setProperty('--k', String(listo[i])); e.classList.toggle('no', listo[i] < 0.999); }); this.dibujarMira(g, dt, yaw); if (this.verMapa) dibujarMapa(this.mapa, g.castillo, g.visitados, g.tramo, j.pos.y, g.infinito ? g.record : 0);
@@ -108,6 +111,8 @@ export class Hud {
     const aspa = (a: number, r: number, l: number): void => { c.moveTo(Math.cos(a) * r, Math.sin(a) * r); c.lineTo(Math.cos(a) * (r + l), Math.sin(a) * (r + l)); };
     if (cl instanceof Cazador) { if (cl.mira.gancho && !cl.gancho) traza(css(P.gancho), 1.8, () => { c.arc(0, 0, 15, 2.4, 6.6); }); if (cl.mira.en) for (const k of [0, Math.PI]) traza(css(P.impulsoF), 2.4, () => { c.arc(Math.cos(k) * 4, 0, 22, k - 0.8, k + 0.8); }); }
     else if (cl instanceof Artillera) { for (let i = 0; i < 4; i++) traza(tx, 1.8, () => { aspa((i * Math.PI) / 2 + Math.PI / 4, 13 + 9 * Math.max(0, 1 - cl.tEscopeta * 3), 7); }); if (cl.planea) traza(css(P.gancho), 2.5, () => { c.arc(0, 0, 32, 0.6, 0.6 + (Math.PI - 1.2) * (cl.combustible / N.planeo.combustible)); }); }
+    else if (cl instanceof Veladora) { // tres velas alrededor de la mira; con las tres, el círculo se cierra
+      for (let i = 0; i < 3; i++) { const a = -Math.PI / 2 + i * 2.094, x = Math.cos(a) * 17, y = Math.sin(a) * 17, v = cl.velas[i]; traza(v ? css(P.paja) : tx, v ? 3 : 1.4, () => { c.moveTo(x, y - 3); c.lineTo(x, y + 3); }); } if (cl.cerrado) traza(css(P.paja), 1.4, () => { c.arc(0, 0, 17, 0, 6.284); }); }
     else if (cl instanceof Hilandera) { // dos agujas cruzadas; abajo, una puntada por hebra; en el hilo, el arco que se tensa
       const m = !!cl.marca; for (const s of [-1, 1]) traza(m ? css(P.gancho) : tx, 1.8, () => { c.moveTo(s * 9, -9); c.lineTo(s * 16, -16); c.moveTo(s * 9, 9); c.lineTo(s * 14, 14); }); let n = 0; for (const q of cl.cosidos.values()) n = Math.max(n, q.n); for (let i = 0; i < n; i++) traza(css(P.cobre), 2.2, () => { const x = (i - (n - 1) / 2) * 8; c.moveTo(x - 2.5, 27); c.lineTo(x + 2.5, 22); });
       if (cl.tension > 0) traza(css(cl.tension >= 1 ? P.aviso : P.gancho), 3, () => { c.arc(0, 0, 32, -Math.PI / 2 - 1.1 * cl.tension, -Math.PI / 2 + 1.1 * cl.tension); });

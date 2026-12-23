@@ -16,6 +16,7 @@ export const CARTAS: Carta[] = [
   { k: 'vigia', costo: 3.4, grupo: 1, desde: 4, peso: 2, lugar: 'aire' }, { k: 'guardian', costo: 5.5, grupo: 1, desde: 3, peso: 2, lugar: 'suelo' },
   { k: 'zarza', costo: 2.8, grupo: 1, desde: 5, peso: 2, lugar: 'suelo' }, { k: 'plomada', costo: 3.4, grupo: 1, desde: 7, peso: 2, lugar: 'aire' },
   { k: 'arpia', costo: 2.6, grupo: 2, desde: 9, peso: 2.4, lugar: 'aire' }, { k: 'mortero', costo: 3, grupo: 1, desde: 11, peso: 2, lugar: 'percha' },
+  { k: 'desvelado', costo: 2.4, grupo: 2, desde: 3, peso: 2.8, lugar: 'suelo' }, { k: 'coro', costo: 3.4, grupo: 1, desde: 7, peso: 2, lugar: 'suelo' }, { k: 'nodriza', costo: 5, grupo: 1, desde: 12, peso: 1.6, lugar: 'suelo' },
   { k: 'muela', costo: 3, grupo: 1, desde: 6, peso: 2.2, lugar: 'suelo' }, { k: 'devana', costo: 3.2, grupo: 1, desde: 8, peso: 1.8, lugar: 'aire' },
   { k: 'anguila', costo: 2.2, grupo: 2, desde: 0, peso: 4.5, lugar: 'agua', regiones: ['temple'] }, { k: 'rondana', costo: 2.8, grupo: 1, desde: 0, peso: 3, lugar: 'riel', regiones: ['temple', 'filo'] },
 ];

@@ -2,7 +2,8 @@
 //
 // El canon. El pueblo pidió un día más largo y el castillo, que era un taller, lo hizo. Quedó tan bien que no sabe acabarse: siempre es hoy.
 // Cada tarde el Día baja a la punta del castillo a que lo forjen de nuevo; el reloj es esa luz. Si se acaba, vuelve a salir el mismo y el castillo cambia los cuartos.
-// Los cuatro que lo hicieron suben a quitarle lo que le puso cada uno: filo, fuego, cuerda e hilo. Los enemigos son sus herramientas, que siguen trabajando solas.
+// Para que cupiera hubo que sacar la noche, y la Veladora la enterró bajo el castillo. Como nadie duerme, los sueños se quedaron sin dueño y se echaron a perder: esos son los monstruos.
+// Los cinco suben a quitarle lo que le puso cada uno: filo, fuego, cuerda, hilo y sombra. Los enemigos son sus herramientas, que siguen trabajando solas.
 // El Día es un ojo que nunca aprendió a cerrarse. El Sol Partido, el primer intento, sí dormía.
 import type { ClaseId } from './sim/clases.ts';
 import type { Clave } from './sim/enemigos.ts';
@@ -12,6 +13,7 @@ export const PROLOGO: string[] = [
   'El pueblo pidió un día más largo. Para terminar la cosecha, para la fiesta, para no despedirse todavía.',
   'El castillo era un taller. La fogonera fundió el Día, la hilandera le hiló la luz, el relojero le dio cuerda y el afilador le sacó filo.',
   'Quedó tan bien hecho que no supo acabarse. Desde entonces nadie duerme, nadie se despide y la fiesta sigue aunque ya nadie quiera bailar.',
+  'Para que cupiera hubo que sacar la noche. La veladora la enterró bajo el castillo, con tres velas encima, y los sueños que nadie durmió se echaron a perder ahí abajo. Ya empezaron a subir.',
   'Cada tarde el Día baja a la punta del castillo a que lo forjen de nuevo. Es el único rato en que se lo puede alcanzar.',
   'Las herramientas siguen trabajando solas y no te van a dejar pasar. Subí antes de que se vaya la luz y cerrale los ojos.',
 ];
@@ -29,12 +31,15 @@ export const OFICIO: Record<ClaseId, Oficio> = {
   hilandera: { nombre: 'HILANDERA', el: 'la hilandera', puso: 'EL HILO', frase: 'Hiló la luz del Día. Tiende su camino y cose enemigos.',
     historia: 'Hiló la luz de la mañana y, cuando se le acabó, usó de la misma para la tarde. Es la única que sabe dónde quedó la punta del hilo.',
     final: 'Encontró la punta del hilo y jaló. El Día se fue destejiendo, vuelta por vuelta, y con la hebra que sobró cosió el borde de la noche.' },
+  veladora: { nombre: 'VELADORA', el: 'la veladora', puso: 'LA SOMBRA', frase: 'Enterró la noche. Planta velas, cierra el círculo y cambia de lugar con ellas.',
+    historia: 'Velaba a los muertos y le pidieron velar a la noche. La enterró bajo el castillo, le puso tres velas y prometió no contarlo. Desde entonces la oye rascar. Sube con el farol, a desenterrarla.',
+    final: 'Apagó las velas con los dedos, una por una. En la última alguien sopló con ella. La oscuridad salió despacio, como quien estuvo mucho tiempo acostado, y le dio las gracias.' },
 };
-/** Se lee cuando los cuatro terminaron su parte. */
-export const FINAL = ['Sin filo, sin fuego, sin cuerda y sin hilo, el Día se acabó como se acaban los días: sin que nadie se diera cuenta.', 'A la mañana siguiente el pan estaba duro, los gallos desafinaron y alguien dijo «ayer». Hacía mucho que nadie usaba esa palabra.', 'El castillo no sabe hacer otra cosa y sigue probando días nuevos. Por si acaso, los cuatro siguen subiendo.'];
+/** Se lee cuando los cinco terminaron su parte. */
+export const FINAL = ['Sin filo, sin fuego, sin cuerda, sin hilo y con su sombra de vuelta, el Día se acabó como se acaban los días: sin que nadie se diera cuenta.', 'A la mañana siguiente el pan estaba duro, los gallos desafinaron y alguien dijo «ayer». Hacía mucho que nadie usaba esa palabra.', 'El castillo no sabe hacer otra cosa y sigue probando días nuevos. Por si acaso, los cinco siguen subiendo.'];
 
 
-/** Cada enemigo es una herramienta del taller: qué era y qué hace desde que nadie la guarda. */
+/** Casi todos son herramientas del taller. Los últimos tres antes de los jefes no los hizo nadie: son sueños sin dueño. */
 export const HERRAMIENTAS: { k: Clave; nombre: string; texto: string; jefe?: boolean }[] = [
   { k: 'enjambre', nombre: 'TIJERA', texto: 'Recortaba las horas que sobraban. Ahora no sobra ninguna y recorta lo que encuentra.' },
   { k: 'tirador', nombre: 'FUELLE', texto: 'Soplaba la fragua. Se quedó sin fogonera que le dijera basta.' },
@@ -48,6 +53,9 @@ export const HERRAMIENTAS: { k: Clave; nombre: string; texto: string; jefe?: boo
   { k: 'rondana', nombre: 'POLEA', texto: 'Subía el Día por los rieles, parte por parte. Todavía hace el recorrido.' },
   { k: 'muela', nombre: 'MUELA', texto: 'La piedra del afilador. Se soltó del eje buscando algo que no tuviera filo.' },
   { k: 'devana', nombre: 'DEVANADERA', texto: 'Ovillaba la tarde para la hilandera. Ahora ata a los demás para que nadie se le vuelva a ir.' },
+  { k: 'desvelado', nombre: 'DESVELADO', texto: 'El sueño de alguien que nunca se acostó. No soporta que lo miren y tampoco que dejen de mirarlo.' },
+  { k: 'coro', nombre: 'EL CORO', texto: 'Siestas de un mismo domingo, derretidas en un solo cuerpo. Respiran juntas. A veces cantan.' },
+  { k: 'nodriza', nombre: 'NODRIZA', texto: 'La cuna donde iban a dormir a todos. Se cansó de esperar y salió a buscarlos.' },
   { k: 'fraguador', nombre: 'EL FRAGUADOR', jefe: true, texto: 'La primera hoja del Día. La dejaron clavada en el yunque y aprendió a forjarse sola.' },
   { k: 'veleta', nombre: 'LA VELETA', jefe: true, texto: 'Señalaba por dónde se iba el sol. Desde que no se va, gira buscándolo.' },
   { k: 'campana', nombre: 'LA CAMPANA', jefe: true, texto: 'Tocaba la hora de irse a casa. La hundieron en la cisterna para no oírla.' },
@@ -55,7 +63,7 @@ export const HERRAMIENTAS: { k: Clave; nombre: string; texto: string; jefe?: boo
   { k: 'nucleo', nombre: 'LAS PESAS', jefe: true, texto: 'Las tres pesas que mantienen al Día arriba y andando. Las colgó el relojero.' },
   { k: 'dia', nombre: 'EL DÍA', jefe: true, texto: 'Fuego, filo, cuerda e hilo. Le enseñaron todo menos a cerrar los ojos.' },
 ];
-/** Hojas que los cuatro dejaron en las salas selladas. Se encuentran en orden, una por prueba. */
+/** Hojas que los cinco dejaron en las salas selladas. Se encuentran en orden, una por prueba. */
 export const HOJAS: { de: string; texto: string }[] = [
   { de: 'El encargo', texto: '«Un (1) día. Largo. Que alcance para la cosecha y para la fiesta.» Abajo, con otra letra: «¿Qué tan largo?» Y más abajo: «Que sobre.»' },
   { de: 'La fogonera', texto: 'La primera colada se rajó al enfriar. La tapamos con una manta y la subimos por la escalera de atrás. Duerme. No le digan a nadie que funcionaba.' },
