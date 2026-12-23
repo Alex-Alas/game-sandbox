@@ -1,5 +1,6 @@
 // La partida: junta castillo, jugador, clase, enemigos, director, mejoras, estilo y reloj. Avanza en pasos fijos de 1/120 s.
 // Todo lo que pasa sale como suceso en `sucesos`; render, sonido y menús solo leen, nunca escriben.
+import type { Socio } from './pareja.ts';
 import { mareaEn, type Agua } from './agua.ts';
 import { Azar } from './azar.ts';
 import { alzar, brotar, generar, infinito, levantar, podar, tramoEn, type Castillo, type Levantado, type Peligro } from './castillo.ts';
@@ -50,6 +51,7 @@ export class Partida {
   /** La noche lo devuelve: de dónde a dónde lo trae después de una caída. */ rescate: { t: number; dura: number; a: V3; b: V3; /** Camino que desanda, si está soñando. */ pista?: V3[] } | null = null;
   /** El sueño de la sala en curso; null en los otros modos. */ pres: Presagio | null = null;
   /** Mejoras con reloj propio: frenesí restante, escudo (1 = listo) y vueltas a la vida usadas. */ frenesi = 0; canto = 0; vueltas = 0;
+  /** El compañero, si suben de a dos, y a quién se le está pegando cuando no es el jugador de acá. */ socio: Socio | null = null; ajeno: Socio | null = null;
   patada = new Patada(); azCaldero: Azar; /** Hora dorada: segundos que quedan con el reloj quieto, y los que faltan para poder repetirla. */ dorada = 0; tDorada = 0; private tCaldero = 0;
   /** Los que pelean: los calderos no cuentan. */ get rivales(): Enemigo[] { return this.enemigos.filter((e) => !e.neutro); }
   /** Algo que pasa un instante después. */ trasUn(t: number, f: () => void): void { this.luego.push({ t, f }); }
@@ -74,7 +76,7 @@ export class Partida {
     if (P && !this.rescate) sonar(this, dt); if (this.rescate) this.traer(dt); else { if (this.clase.ocupa) { j.tBuffer += dt; j.tAire += dt; j.riel = null; } this.clase.tick(this, e, dt); if (this.fin) return; this.patada.tick(this, dt); this.alMoverse(); this.dorar(dt);
     sufrir(this, this.cercanos, dt); } if (this.luego.length) { const l = this.luego; this.luego = []; const q = l.filter((x) => { x.t -= dt; if (x.t > 0) return true; x.f(); return false; }); this.luego = q.concat(this.luego); } // lo que nace adentro espera su turno
    
-    const jauria = this.jura.has('veloces') ? N.juramento.jauria : 1; if (this.jura.has('suelo')) this.pisar(dt); for (const en of this.enemigos) { if (en.vida <= 0) continue; en.tick(this, dt * jauria); if (en.arde > 0) this.arder(en, dt); } this.separar(dt); atropellar(this); moverOndas(this, dt); moverZonas(this, dt); this.moverBolas(dt); this.director.tick(this, dt); this.reponer(dt); if (this.final) anochecer(this, dt); this.estilo.tick(this, dt); this.juntar(); if (this.prueba) probar(this, dt); else if (!this.rescate) { this.ubicar(dt); buscarSello(this); }
+    const jauria = this.jura.has('veloces') ? N.juramento.jauria : 1; if (this.jura.has('suelo')) this.pisar(dt); for (const en of this.enemigos) { if (en.vida <= 0) continue; if (this.socio?.persigue(this, en)) this.socio.delante(this, () => en.tick(this, dt * jauria)); else en.tick(this, dt * jauria); if (en.arde > 0) this.arder(en, dt); } this.separar(dt); atropellar(this); moverOndas(this, dt); moverZonas(this, dt); this.moverBolas(dt); this.director.tick(this, dt); this.reponer(dt); if (this.final) anochecer(this, dt); this.estilo.tick(this, dt); this.juntar(); if (this.prueba) probar(this, dt); else if (!this.rescate) { this.ubicar(dt); buscarSello(this); }
     this.enemigos = this.enemigos.filter((x) => { if (x.vida > 0 && x.pos.y > j.pos.y - 160) return true; if (x.jefe && x.vida > 0) { x.pos.y = j.pos.y + 6; return true; } return false; });
     this.velMax = Math.max(this.velMax, j.rapidez); this.alturaMax = Math.max(this.alturaMax, j.pos.y); if (this.record > 5 && !this.superado && this.alturaMax > this.record) { this.superado = true; this.ev('record', { p: copia(j.pos) }); }
     this.tMuestra -= dt; if (this.tMuestra <= 0) { this.tMuestra = this.cada; this.muestras.push(this.reloj); if (this.muestras.length > 1200) { this.muestras = this.muestras.filter((_, i) => i % 2); this.cada *= 2; } }
@@ -180,6 +182,7 @@ export class Partida {
   /** En BRASA la arena no se empieza a oscuras: siempre hay luz para aprender al jefe. */ get luzDeArena(): number { return (this.o.dificultad ?? 1) === 0 && !this.infinito && !this.pres && !this.jura.has('hoja-corta') ? 80 + 10 * (this.o.ayuda ?? 0) : 0; }
   get vidaJefe(): number { return ((this.o.dificultad ?? 1) === 0 ? 0.8 - 0.07 * (this.o.ayuda ?? 0) : 1) * this.dif.vida * (this.pres ? N.presagio.jefe : 1) * (this.infinito ? 0.45 + this.paso * 0.055 : 1); }
   herir(d: number, desde: V3 | null, causa: string, aunque = false): boolean {
+    if (this.ajeno) { this.ajeno.avisos.push({ d, desde: desde && copia(desde), causa, aunque }); return true; }
     const j = this.jugador; if (this.fin || (j.gracia > 0 && !aunque) || (aunque && j.gracia > 1)) return false; if (this.canto >= 1 && causa !== 'vacio') { this.canto = 0; j.gracia = Math.max(j.gracia, 0.7); this.ev('absorbe', { p: j.centro }); return true; }
     if (this.pres) { this.congelar(N.peso.remate); this.estilo.golpe(); despertar(this, causa); return true; }
     d *= this.dureza * j.mods.fragil * (this.jefe && causa !== 'vacio' ? N.jefe.dano : 1); this.danoRecibido += d; j.gracia = Math.max(j.gracia, N.vida.gracia); this.estilo.golpe(); this.congelar(N.peso.herido); this.causa = causa; if (this.conReloj) { const s = d * (this.infinito ? N.infinito.golpe : N.vida.golpe) * (100 / j.vidaMax); this.reloj -= s; this.heridas = Math.min(N.vida.heridas, this.heridas + 1); this.herida = N.vida.sangra; this.ev('tiempo', { s: -s }); } else j.vida -= d; this.ev('herido', { d, desde, causa, s: this.conReloj ? d * (this.infinito ? N.infinito.golpe : N.vida.golpe) * (100 / j.vidaMax) : 0 });
