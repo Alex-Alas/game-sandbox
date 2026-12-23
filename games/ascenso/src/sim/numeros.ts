@@ -23,6 +23,7 @@ export const N = {
   katana: { alcance: 3.4, arco: 0.96, dano: 38, remate: 70, corte: 0.28, golpeDesde: 0.02, golpeHasta: 0.14, encadena: 0.68, ventana: 0.45, alcanceRemate: 1.35, recupera: 0.27, iman: 6, imanVel: 14, imanArco: 0.62, cura: 0.6 },
   desvio: { alcance: 4, arco: 1.25, ventana: 0.26, perfecto: 0.12, espera: 0.6, devuelve: 1.7, dano: 130, cura: 12, abre: 2.2, carga: 0.07 },
   gancho: { alcance: 42, cono: 0.24, tira: 44, tiraMax: 23, control: 15, dura: 3.2, saltoFinal: 7.4, espera: 0.25, minimo: 2.4, topeVel: 34 },
+  /** Quien pega de lejos pega menos: su ventaja ya es la distancia. */ deLejos: { cazador: 1, pendulo: 1, artillera: 0.54, hilandera: 0.64, veladora: 0.62 } as Record<string, number>,
   patada: { alcance: 2.6, arco: 0.85, busca: 5, arrima: 13, espera: 0.8, desde: 0.03, hasta: 0.17, dano: 8, empuje: 19, alza: 3.6, brinco: 8.4, retro: 7, interrumpe: 0.45, firme: 4, bolos: 13, dura: 1.3, choca: 7.5, estampa: 38, bolo: 28, esquirla: 40, rinde: 2.6, umbral: 0.24, cura: 9, tiempo: 1.2 },
   pisoton: { velocidad: 40, minimo: 2.6, alcance: 60, radio: 3, radioMax: 7, dano: 14, porMetro: 3, levanta: 9.5, ventana: 0.22, rebote: 6 },
   caldero: { vida: 1, radio: 5.4, dano: 120, jefe: 260, cada: 14 }, dorada: { dura: 7, espera: 26, dano: 1.25 },
@@ -65,7 +66,7 @@ export const N = {
   infinito: { golpe: 0.26, cura: 0.12, gasto: 0.022, vuelta: 0.055, castigo: 0.35, sube: 0.035, multMax: 3 },
   director: { base: 6.6, porTramo: 0.5, porMinuto: 0.4, sala: 2.7, arena: 2, vivos: 15, aviso: 0.9, oleada: 1.1, atasco: 14, lejos: 13, aire: 1.55, codos: 1.4 },
   peligro: { fundido: 16, fundidoEnemigo: 45, fundidoCada: 0.45, rebote: 10.5, prensa: 38, prensaEnemigo: 400, cuchilla: 24, cuchillaEnemigo: 150, viento: 46, fragilDura: 0.55, fragilVuelve: 4.5 },
-  reloj: { inicio: 90, max: 150, holgado: 60, tope: 0.06, muerte: 1, porRango: 0.3, parry: 2, tramo: 7, sala: 15, caida: 5, disco: 4, region: 16 },
+  reloj: { inicio: 90, max: 150, holgado: 60, tope: 0.06, muerte: 1, porRango: 0.3, /** Una baja vale según cuán cerca estabas: [metros, veces] pegado y de lejos. */ pegado: [4.5, 1.7], lejos: [16, 0.2], parry: 2, tramo: 7, sala: 15, caida: 5, disco: 4, region: 16 },
   /** Flujo: sube al encadenar movimientos distintos. A tope da daño y velocidad, y el estilo cae a la mitad. `combo` paga una baja hecha justo después de un movimiento. */
   flujo: { nuevo: 0.17, visto: 0.05, memoria: 3, puntos: 14, corre: 11, baja: 0.05, frena: 0.3, golpe: 0.4, dano: 0.2, velocidad: 0.07, retiene: 0.5, ventana: 1.1, combo: 45, tiempo: 0.8 },
   estilo: { rangos: [0, 150, 380, 650, 950], max: 1250, baja: 30, bajaPorRango: 22, aire: 1.3, pared: 1.5, riel: 1.6, peligro: 1.8, cadena: 40, cadenaSube: 12, ventanaCadena: 2.5, fresco: 0.22, frescoVuelve: 0.08, frescoMin: 0.3, cargaTajo: 1 / 2000 },
