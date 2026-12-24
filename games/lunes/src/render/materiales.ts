@@ -51,14 +51,14 @@ export function matCastillo(): MeshLambertMaterial {
         if (mat > .5 && mat < 3.5 && mide > .35) { float orilla = vCara.y > vCara.w*.5 || arriba > .5 ? 1. : 0.; base = mix(base, mix(base,tin,.5), step(ep,.5)*cerca); base = mix(base, min(base*1.16+.02,1.), step(.5,ep)*step(ep,1.5)*orilla*cerca); } // línea de tinta y filo de luz, de un cuadro cada uno
         if (mat < .5 && muro > .5 && vCara.w > 4.5) { float dz = floor((alto0-2.)*16.), dc = floor((alto1-.5)*16.); if (reg < .5 || reg > 1.5) base = mix(base, dz < 1. ? base*1.25+.02 : base*.7, step(0.,dz)*step(dz,2.)*cerca); base = mix(base, base*.6, step(0.,dc)*step(dc,2.)*cerca); }
         if (mat > 3.5 && mat < 4.5) { float y = vCara.y/max(.1,vCara.w), pasa = step(.82, fract(vCara.x*.09 - uT*.35)); brillo += base*(.18+.5*pasa) + vec3(.5,.75,1.)*step(abs(y-.5),.5)*step(.965,max(y,1.-y))*.5; }
-        else if (mat > 5.5 && mat < 6.5) brillo += base*.45*uDia; else if (mat > 6.5 && mat < 7.5) { vec2 g = floor(vMundo.xy*8.+vec2(vMundo.z*8.,-uT*6.)); float n = ruido(g*.22); base = vec3(.05); brillo += n > .62 ? vec3(1.3,.85,.2) : n > .4 ? vec3(1.2,.34,.06) : vec3(.75,.1,.05); }
+        else if (mat > 5.5 && mat < 6.5) { base *= .6; brillo += base*.3*uDia; } else if (mat > 6.5 && mat < 7.5) { vec2 g = floor(vMundo.xy*8.+vec2(vMundo.z*8.,-uT*6.)); float n = ruido(g*.22); base = vec3(.05); brillo += n > .62 ? vec3(1.3,.85,.2) : n > .4 ? vec3(1.2,.34,.06) : vec3(.75,.1,.05); }
         else if (mat > 8.5) { base = vec3(.1); brillo += mix(vec3(1.4,.5,.08), vec3(1.7,1.3,.5), step(.5, fract(uT*5.+vMundo.x*3.)))*.9; }
         float pie = smoothstep(-1., 7., vMundo.y - (vDato.x - 5.)); if (mat < 3.5 && vDato.x > -999.) base *= mix(vec3(.66,.55,.86), vec3(1.), muro > .5 ? pie : 1.); // el color se enfría hacia el piso
         base *= .94+.12*ruido(floor(vMundo.xz*2.)*.11+floor(vMundo.y*2.)*.07);
         diffuseColor.rgb = base;`)
       .replace('#include <opaque_fragment>', /* glsl */ `
-        outgoingLight += brillo; float nk = smoothstep(uRango.x, uRango.y, lejos)*uRango.z; nk = max(nk, smoothstep(-30.,-95., vMundo.y - cameraPosition.y)*.7*smoothstep(20.,90.,lejos));
-        outgoingLight = mix(outgoingLight, mix(uNiebla, uCenit, .35*smoothstep(-20.,80.,vMundo.y-cameraPosition.y)), nk);
+        outgoingLight += brillo; float nk = smoothstep(uRango.x, uRango.y, lejos)*uRango.z; nk = max(nk, smoothstep(-30.,-95., vMundo.y - cameraPosition.y)*.7*smoothstep(20.,90.,lejos)); nk = max(nk, (1.-exp(-max(lejos-7.,0.)*.02))*.74); // el aire del lugar separa los planos
+        outgoingLight = mix(outgoingLight, mix(uNiebla, uCenit, .22+.4*smoothstep(-20.,60.,vMundo.y-cameraPosition.y)), nk);
         #include <opaque_fragment>`);
   };
   return m;
@@ -95,15 +95,15 @@ export function matEnemigo(alto: number): ShaderMaterial {
       if (!gl_FrontFacing && uPlano.w < 1e5) { float an = fract(dot(vMundo,vec3(1.3,2.1,1.7))*2.); gl_FragColor = vec4(uAlma*(an > .5 ? 1.2 : .6),1.); return; } // por dentro, pura magia
       float k = uAlto > 3.5 ? 10. : 26.; vec3 v = normalize(cameraPosition-vMundo), n = normalize(vNorm)*(gl_FrontFacing ? 1. : -1.), q = floor(vPos*k + vLocal*.02); float m = h3(floor(q*.5))*.55 + h3(q)*.25 + h3(floor(q*.2)+7.)*.4, nl = dot(n,uSol);
       vec3 st = floor(vec3(vPos.x*k, vPos.y*k*.34, vPos.z*k)); float br = h3(floor(st*.5))*.6 + h3(st+3.)*.4, sucio = h3(floor(q*.125)+11.); vec3 c = vCol*(m > .82 ? 1.14 : m > .45 ? 1. : .84)*(br > .7 ? 1.14 : br < .28 ? .72 : 1.)*(.74+.34*sucio); float fil = vCara.z > .001 ? min(min(vCara.x,vCara.z-vCara.x),min(vCara.y,vCara.w-vCara.y)) : 1.; { float gr = step(6.,min(vCara.z,vCara.w)*k), bo = fil*k; c = mix(c, min(c*1.5+.03,vec3(1.)), step(bo,1.)*step(-.2,n.y)*gr); c *= 1.-.3*gr*step(1.,bo)*step(bo,2.6)*step(h3(q+5.),.75); c *= 1.-.34*gr*step(bo,1.)*step(n.y,-.2); }
-      float luz = nl > .5 ? 1.12 : nl > .14 ? .74 : nl > -.25 ? .36 : .16; vec3 som = mix(vec3(.55,.40,.95), vec3(1.), min(luz,1.)), amb = mix(uNiebla,uCenit,.5+.5*n.y); c = c*som*(.22+.82*luz)*mix(vec3(1.),uSolColor,.3*luz) + c*amb*.16; c *= .42+.58*smoothstep(0.,.62,vAlto/uAlto);
+      float luz = nl > .5 ? 1.12 : nl > .14 ? .74 : nl > -.25 ? .36 : .16; vec3 som = mix(vec3(.55,.40,.95), vec3(1.), min(luz,1.)), amb = mix(uNiebla,uCenit,.5+.5*n.y); c = c*som*(.22+.82*luz)*mix(vec3(1.),uSolColor,.3*luz) + c*amb*.16; c *= uAlto > 0. ? .42+.58*smoothstep(0.,.62,vAlto/uAlto) : .92;
       float rim = pow(1.-clamp(dot(v,n),0.,1.),3.); c += mix(uCenit,vec3(1.),.5)*step(.42,rim)*.16*step(-.1,n.y);
-      if (vDato.x > .5 && vDato.x < 1.5) c = mix(c, vec3(1.25,.95,.3), .35+.25*sin(uT*7.)); if (vDato.x > 2.5) c = vCol*(1.25+.25*step(.5,fract(uT*4.)));
+      if (vDato.x > .5 && vDato.x < 1.5) { vec3 g = floor(vPos*k*.6); float s = h3(floor(vec3(g.x*.5+floor(uT*3.),g.y*.5,g.z*.5)))*.55+h3(g+floor(uT*5.))*.45, la = .5+.5*sin(uT*6.); vec3 b = s > .72 ? vec3(1.35,1.15,.62) : s > .34 ? vec3(1.22,.74,.12) : vec3(.92,.40,.05); c = mix(c*1.15, b*(nl > .1 ? 1. : .72), .68+.2*la); } if (vDato.x > 2.5) c = vCol*(nl > .3 ? 1.35 : nl > -.2 ? 1.12 : .86)*(m > .8 ? 1.1 : 1.); // el punto débil arde en oro; lo encendido guarda sus caras
       if (vDato.x > 3.5) { vec3 g = floor(vMundo*k*.6); float s = h3(floor(vec3(g.x*.5, g.y*.34-uT*5., g.z*.5)))*.6 + h3(vec3(g.x, g.y-floor(uT*9.), g.z))*.4 + max(dot(v,n),0.)*.5 - .2; vec3 b = mix(uAlma, vec3(1.,.96,.82), step(.86-.12*uAviso,s)); c = (s < .34 ? uAlma*vec3(.42,.2,.36) : s > .66 ? mix(b,vec3(1.,.96,.82),.14) : b)*(1.15+.5*uAviso)*(uTemple < -.02 ? .5 : 1.); gl_FragColor = vec4(mix(mix(c, vec3(1.4,1.3,1.1), uGolpe*.5), uNiebla, smoothstep(uRango.x,uRango.y,lejos)*uRango.z*.5),1.); return; }
-      if (vDato.x > 1.5 && vDato.x < 2.5) c = mix(c, vec3(.92,.02,.012), .94*smoothstep(.1,.5,uAviso)*(.7+.3*step(.5,fract(uT*9.))));
-      float sube = uAviso*uAlto*1.06 - vAlto; c = mix(c, c*vec3(1.3,.42,.32)+vec3(.13,.004,0.), step(0.,sube)*step(.01,uAviso)*(.45+.4*step(.85,uAviso)*step(.5,fract(uT*8.)))); c += vec3(1.,.75,.2)*step(abs(sube),uAlto*.028)*step(.01,uAviso)*step(uAviso,.97);
+      if (vDato.x > 1.5 && vDato.x < 2.5 && h3(floor(q*.5)+3.) < uAviso*2.4-.1) c = vec3(.80,.035,.012)*(.75+.5*luz)*(m > .82 ? 1.5 : 1.); // el filo se pone al rojo cuadro por cuadro: nunca pasa por el rosado
+      float sube = uAviso*uAlto*1.06 - vAlto; float hierro = dot(c,vec3(.35,.5,.15)), cuerpo = vDato.x < .5 || (vDato.x > 1.5 && vDato.x < 2.5) ? 1. : 0.; c = mix(c, vec3(1.05,.17,.035)*(.12+1.1*hierro), cuerpo*step(0.,sube)*step(.01,uAviso)*(.6+(uAlto > 3.5 ? 0. : .22)*step(.85,uAviso)*step(.5,fract(uT*8.)))); c = mix(c, vec3(1.15,.5,.09), .8*step(abs(sube),uAlto*.012)*step(.01,uAviso)*step(uAviso,.97));
       c = mix(c, vec3(.95,.30,.10)*(.8+.3*m), max(uTemple,0.)*.55); if (uTemple < -.02) c = mix(c, vec3(.45,.85,1.)*(.7+.4*m), -uTemple*.8);
       c = mix(c, vec3(1.25,1.2,1.1), uGolpe*(uAlto > 3.5 ? .28 : .7)); c = mix(c, c*1.4+.1, uCalor*.5);
-      c = mix(c, uNiebla, smoothstep(uRango.x,uRango.y,lejos)*uRango.z*.8); gl_FragColor = vec4(c,1.); }` });
+      c = mix(c, mix(uNiebla,uCenit,.25), max(smoothstep(uRango.x,uRango.y,lejos)*uRango.z*.8, (1.-exp(-max(lejos-12.,0.)*.012))*.6)); gl_FragColor = vec4(c,1.); }` });
 }
 /** Arma y manos en primera persona: lo mismo, con cuadros más chicos. `dato.x`: 1 filo (y a lo largo, z a lo ancho), 2 encendido. */
 export function matArma(): ShaderMaterial {
@@ -111,7 +111,9 @@ export function matArma(): ShaderMaterial {
     vertexShader: /* glsl */ `attribute vec4 cara; attribute vec3 dato; varying vec4 vCara; varying vec3 vDato, vPos, vNorm, vCol, vVista, vLocal; void main(){ vLocal = normal; vCara = cara; vDato = dato; vPos = position; vCol = color; vec4 w = modelViewMatrix*vec4(position,1.); vVista = -w.xyz; vNorm = normalize(normalMatrix*normal+1e-5); gl_Position = projectionMatrix*w; }`, vertexColors: true,
     fragmentShader: /* glsl */ `uniform vec3 uSol,uAmb; uniform float uFrac,uBrillo,uT,uGrano; uniform vec3 uCenit,uNiebla; varying vec4 vCara; varying vec3 vDato, vPos, vNorm, vCol, vVista, vLocal; float h3(vec3 p){ return fract(sin(dot(p,vec3(12.99,78.23,37.72)))*43758.55); }
     void main(){ vec3 n = normalize(vNorm)*(gl_FrontFacing?1.:-1.), v = normalize(vVista), q = floor(vPos*uGrano+vLocal*.02); float m = h3(floor(q*.5))*.55 + h3(q)*.25 + h3(floor(q*.2)+7.)*.4, nl = dot(n,normalize(uSol+vec3(.0,.35,.5)));
-      vec3 c = vCol*(m > .84 ? 1.12 : m > .45 ? 1. : .88); float luz = nl > .42 ? 1. : nl > .05 ? .76 : .52; c = c*mix(vec3(.64,.48,.94),vec3(1.),luz)*(.76+.44*luz) + c*mix(uNiebla,uCenit,.5+.5*n.y)*.22; float rim = pow(1.-clamp(dot(v,n),0.,1.),3.); c += step(.45,rim)*.14*step(-.1,n.y);
+      vec3 st = floor(vec3(vPos.x, vPos.y*.34, vPos.z)*uGrano*.6); float br = h3(floor(st*.5))*.6+h3(st+3.)*.4, fil = vCara.z > .0005 ? min(min(vCara.x,vCara.z-vCara.x),min(vCara.y,vCara.w-vCara.y)) : 1., gr = step(4.,min(vCara.z,vCara.w)*uGrano), bo = fil*uGrano;
+      vec3 c = vCol*(m > .84 ? 1.12 : m > .45 ? 1. : .86)*(br > .72 ? 1.12 : br < .28 ? .78 : 1.); c = mix(c, min(c*1.55+.03,vec3(1.)), step(bo,1.)*step(-.2,n.y)*gr); c *= 1.-.28*gr*step(1.,bo)*step(bo,2.6)*step(h3(q+5.),.75); // canto gastado y mugre al lado
+      float luz = nl > .5 ? 1.08 : nl > .16 ? .74 : nl > -.15 ? .42 : .2; c = c*mix(vec3(.55,.40,.95),vec3(1.),min(luz,1.))*(.24+.84*luz) + c*mix(uNiebla,uCenit,.5+.5*n.y)*.2; float rim = pow(1.-clamp(dot(v,n),0.,1.),3.); c += mix(uCenit,vec3(1.),.5)*step(.45,rim)*.13*step(-.1,n.y);
       if (vDato.x > .5 && vDato.x < 1.5) { float z = floor(vDato.z*14.)/14., y = floor(vDato.y*60.)/60., f = step(.62,z), cr = step(.5,fract(y*3.2+z*.55-.1)); c = mix(vec3(.56,.62,.80), vec3(.95,.98,1.), f)*mix(.86,1.,cr)*(.7+.4*luz); c = mix(c, vec3(1.4,.75,.2), uBrillo*.6*f); }
       if (vDato.x > 1.5) c = vCol*(1.15+uBrillo*1.1); gl_FragColor = vec4(c,1.); }` });
 }

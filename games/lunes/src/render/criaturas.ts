@@ -1,26 +1,16 @@
 // Criaturas del castillo: reliquias de piedra y metal con algo vivo adentro. Nada de rostros: la vida está en la silueta, el peso y lo que arde por las rendijas.
 // Cada una trae sus piezas, cuáles van en par, cuáles cuelgan de otra y cómo se mueve. Metros, frente hacia +Z.
 // Dato 1: punto débil. Dato 2: lo que daña. Dato 3: siempre encendido. Dato 4: alma (magia que sube; toma el color del lugar).
-import type { BufferGeometry, Mesh } from 'three';
-import type { Clave, Enemigo } from '../sim/enemigos.ts';
+import type { Clave } from '../sim/enemigos.ts';
 import { v3 } from '../sim/vec.ts';
 import { bloque, en, espejo, hoz, mt, viga, vuelta } from './forja.ts';
-import { Talla } from './talla.ts';
+import { ACERO, F, HIERRO, HUESO, LUZ, MADERA, MAL, MUSGO, ORO, PIEDRA, ROCA, SOMBRA, TELA, aZ, gema, oc, suave, t, type Criatura } from './oficio.ts';
+import { COLOSOS } from './colosos.ts';
+import { NOCTURNAS } from './nocturnas.ts';
+import { RELIQUIAS } from './reliquias.ts';
 
-export type Partes = Record<string, BufferGeometry>;
-export interface Criatura { partes: () => Partes; pares?: string[]; /** Pieza → de cuál cuelga. */ cuelga?: Record<string, string>; mueve: (p: Record<string, Mesh>, e: Enemigo, reloj: number, paso: number) => void }
-const t = (f: (x: Talla) => void, dato = 0): BufferGeometry => { const x = new Talla(); x.extra = [dato, 0, 0]; x.bisel = 0.04; x.tinte(HUESO); f(x); return x.geometria(); };
-/** Pocos materiales y siempre los mismos: piedra lila, hueso, oro, acero, madera roja y tela azul. */
-const HUESO = 0xe0c794, PIEDRA = 0x9a8f86, ROCA = 0x675f68, SOMBRA = 0x2a1f38, ORO = 0xe8a530, ACERO = 0xa3b2c4, HIERRO = 0x6e7596, MADERA = 0x9c4f2c, TELA = 0x2f6ab8, MUSGO = 0x66982f, LUZ = 0xffffff;
-const F = { suave: false } as const, MAL = (e: Enemigo): number => (e.estado === 'aturdido' || e.rendido > 0 ? 1 : 0);
-/** Torno de `n` lados con una cara plana al frente. */
-const oc = (x: Talla, p: [number, number][], n = 8, X = 0, Y = 0, Z = 0): Talla => en(x, mt(X, Y, Z, 0, Math.PI / n, 0), () => x.torno(p, n, F));
-const aZ = (x: Talla, X: number, Y: number, Z: number, f: () => void): Talla => en(x, mt(X, Y, Z, Math.PI / 2), f);
-/** Gema de ocho caras: la forma de todas las almas. */
-const gema = (x: Talla, r: number, h: number, X = 0, Y = 0, Z = 0, n = 6): Talla => oc(x, [[0.01, -h], [r, 0], [0.01, h]], n, X, Y, Z);
-const suave = (a: number): number => a * a * (3 - 2 * a);
-
-export const CRIATURAS: Partial<Record<Clave, Criatura>> = {
+export const CRIATURAS: Record<Clave, Criatura> = {
+  ...RELIQUIAS, ...NOCTURNAS, ...COLOSOS,
   enjambre: { // tijera que caza encorvada: cada mitad es una pierna y un hombro. Al cargar se abre, al pegar se cierra
     pares: ['media', 'brazo', 'filo'], cuelga: { ojo: 'cabeza', alma: 'torso', filo: 'brazo', filoS: 'brazoS' },
     partes: () => ({
@@ -77,29 +67,40 @@ export const CRIATURAS: Partial<Record<Clave, Criatura>> = {
     },
   },
   fraguador: { // la espada que nadie sacó del yunque. El castillo le rezó tanto tiempo que contestó
-    pares: ['maza', 'canto', 'estela'], cuelga: { canto: 'maza', cantoS: 'mazaS', estela: 'maza', estelaS: 'mazaS' },
+    pares: ['maza', 'canto', 'estela'], cuelga: { canto: 'maza', cantoS: 'mazaS', estela: 'maza', estelaS: 'mazaS', martillo: 'mazaS', aro: 'halo', humo: 'torso', capa: 'torso' },
     partes: () => ({
       base: t((x) => { bloque(x.tinte(HIERRO), [[0, 1.9, 1.45], [0.3, 1.9, 1.45], [0.52, 1.2, 0.98], [0.92, 1.02, 0.86]], 8, 6); bloque(x.tinte(HIERRO), [[0.92, 1.3, 0.98], [1.12, 1.9, 1.2], [1.58, 1.95, 1.24], [1.68, 1.82, 1.12]], 8, 6); viga(x.tinte(ACERO), [v3(1.7, 1.36, 0), v3(2.5, 1.44, 0), v3(3.4, 1.66, 0)], [[0.74, 0.28], [0.52, 0.22], [0.05, 0.04]], 6); bloque(x.tinte(HIERRO), [[1.22, 0.55, 0.84, -2.1], [1.64, 0.55, 0.84, -2.1]], 8, 6); x.bisel = 0.05; x.tinte(ORO); espejo((s) => { x.recta(0, 0.15, s * 1.46, 2.6, 0.14, 0.05); }); x.recta(0, 1.35, 1.24, 1.5, 0.36, 0.06); }),
       grietas: t((x) => { x.tinte(LUZ); for (const [a, b, l] of [[-0.5, 0.75, 0.9], [0.45, 0.8, 1.05], [0.05, -0.85, 0.8], [0.85, 0.1, 0.8], [-0.9, -0.1, 0.8]] as const) { const d = Math.hypot(a, b); viga(x, [v3((a / d) * 0.45, 1.69, (b / d) * 0.45), v3((a / d) * 0.8 + 0.08, 1.7, (b / d) * 0.72), v3((a / d) * (0.6 + l * 0.7), 1.68, (b / d) * (0.45 + l * 0.55))], [[0.09, 0.03], [0.06, 0.03], [0.01, 0.02]], 4); } espejo((s) => { viga(x, [v3(s * 0.5, 1.3, 1.28), v3(s * 0.62, 1, 1.0), v3(s * 0.44, 0.6, 1.02)], [[0.05, 0.03], [0.04, 0.03], [0.01, 0.02]], 4); }); }, 4),
-      torso: t((x) => { // la hoja, abierta al medio: adentro está el fuego
-        espejo((s) => { const c: [number, number][] = [[0.05, -0.3], [0.5, 0.35], [0.98, 1.3], [1.3, 2.25], [0.62, 2.25], [0.5, 1.4], [0.2, 0.6]], d = s > 0 ? c : [...c].reverse().map(([a, b]) => [-a, b] as [number, number]); x.tinte(ACERO).placa(d, 0.95, 0.24); });
-        x.tinte(HIERRO).placa([[0, -0.2], [0.6, 0.9], [0.8, 2.2], [-0.8, 2.2], [-0.6, 0.9]], 0.4, 0.05, -0.2);
-        espejo((s) => { const c: [number, number][] = [[0, 2.08], [1.5, 2.2], [2.5, 2.62], [3.3, 3.5], [2.2, 3.06], [1.2, 2.86], [0, 2.86]], d = s > 0 ? c : [...c].reverse().map(([a, b]) => [-a, b] as [number, number]); x.tinte(ORO).placa(d, 1.1, 0.2); const f: [number, number][] = [[0.5, 2.32], [1.5, 2.4], [2.3, 2.76], [1.4, 2.66], [0.5, 2.62]], q = s > 0 ? f : [...f].reverse().map(([a, b]) => [-a, b] as [number, number]); x.tinte(MADERA).placa(q, 1.2, 0.03); });
-        aZ(x, 0, 2.48, 0.5, () => { oc(x.tinte(ORO), [[0.5, 0], [0.5, 0.14], [0.34, 0.24]], 8); }); x.tinte(TELA); for (let i = 0; i < 5; i++) oc(x, [[0.24, 2.86 + i * 0.27], [0.31, 2.93 + i * 0.27], [0.31, 3.03 + i * 0.27], [0.24, 3.12 + i * 0.27]], 6); oc(x.tinte(ORO), [[0.24, 4.2], [0.4, 4.28], [0.4, 4.4], [0.2, 4.5]], 8); x.rosca(v3(0, 5.12, 0), v3(1), v3(0, 1), 0.62, 0.15, 10, 6);
+      torso: t((x) => { // la hoja, abierta al medio como un tórax: adentro está el fuego
+        espejo((s) => { bloque(x.tinte(ACERO), [[-0.42, 0.05, 0.1, s * 0.1], [0.3, 0.25, 0.5, s * 0.36, 0.02], [1.2, 0.37, 0.88, s * 0.76, 0.05], [2.05, 0.42, 1.06, s * 1.04, 0.05], [2.4, 0.3, 0.8, s * 1.0, 0]], 6, 2); viga(x.tinte(HUESO), [v3(s * 0.16, 0.0, 0.42), v3(s * 0.5, 0.95, 0.94), v3(s * 0.74, 1.95, 1.16)], [[0.05, 0.07], [0.09, 0.09], [0.07, 0.07]], 4); });
+        bloque(x.tinte(HIERRO), [[-0.1, 0.16, 0.2, 0, -0.35], [0.9, 0.55, 0.32, 0, -0.62], [2.2, 0.72, 0.36, 0, -0.72]], 6, 2.4); for (const y of [0.75, 1.3, 1.85]) x.prisma(0, y, -0.95 - y * 0.06, 0.34, 0.3, 0.1, 0.06, 0.3, 0, -0.28);
+        espejo((s) => { // la cruz: dos hombros con cuerpo, y las puntas se doblan hacia adelante
+          viga(x.tinte(ORO), [v3(s * 0.2, 2.5, 0), v3(s * 1.4, 2.56, 0.02), v3(s * 2.35, 2.86, 0.16)], [[0.62, 0.36], [0.6, 0.34], [0.4, 0.26]], 6); if (s > 0) viga(x, [v3(2.3, 2.84, 0.15), v3(2.95, 3.2, 0.5), v3(3.2, 3.9, 1.05)], [[0.4, 0.26], [0.26, 0.2], [0.02, 0.02]], 6); else x.tinte(HUESO).prisma(-2.5, 2.72, 0.2, 0.5, 0.6, 0.2, 0.3, 0.4, -0.2, 0.1);
+          bloque(x.tinte(HIERRO), [[2.3, 0.62, 0.92, s * 1.62], [2.74, 0.78, 1.12, s * 1.66], [3.1, 0.52, 0.8, s * 1.54], [3.24, 0.2, 0.4, s * 1.46]], 7, 2.5); x.bisel = 0.04; x.tinte(ORO); for (const z of [-0.62, 0, 0.62]) x.prisma(s * 1.62, 3.02, z, 0.24, 0.24, 0.06, 0.06, 0.44, s * 0.14); });
+        oc(x.tinte(HIERRO), [[0.44, 3.02], [0.36, 3.5], [0.4, 4.3], [0.52, 4.42], [0.52, 4.6], [0.36, 4.62]], 7, -1.62, 0, -0.62); oc(x.tinte(ORO), [[0.46, 3.62], [0.46, 3.76]], 7, -1.62, 0, -0.62); // la chimenea, de un solo lado
+        bloque(x.tinte(ORO), [[2.16, 0.4, 0.4, 0, 0.42], [2.5, 0.56, 0.46, 0, 0.5], [2.84, 0.4, 0.4, 0, 0.42]], 8, 2.2); x.tinte(TELA); for (let i = 0; i < 5; i++) oc(x, [[0.28, 2.86 + i * 0.27], [0.37, 2.93 + i * 0.27], [0.37, 3.03 + i * 0.27], [0.28, 3.12 + i * 0.27]], 6); oc(x.tinte(ORO), [[0.28, 4.2], [0.48, 4.28], [0.48, 4.42], [0.24, 4.52]], 8);
       }),
-      horno: t((x) => { x.tinte(LUZ).placa([[0, 0.02], [0.3, 0.75], [0.56, 1.5], [0.6, 2.1], [-0.6, 2.1], [-0.56, 1.5], [-0.3, 0.75]], 0.36, 0.1); aZ(x, 0, 2.48, 0.72, () => { oc(x, [[0.3, 0], [0.18, 0.12], [0.01, 0.15]], 8); }); }, 4),
-      sol: t((x) => gema(x.tinte(LUZ), 0.4, 0.46, 0, 0, 0, 8), 4),
-      halo: t((x) => { x.tinte(ORO).rosca(v3(), v3(1), v3(0, 1), 1.75, 0.075, 16, 5); vuelta(8, (a, i) => en(x, mt(Math.sin(a) * 1.75, Math.cos(a) * 1.75, 0, 0, 0, -a), () => { x.tinte(i % 2 ? HUESO : ORO).placa(i % 2 ? [[-0.13, 0.1], [0.13, 0.1], [0, 0.62]] : [[-0.2, 0.1], [0.2, 0.1], [0.1, 0.62], [0, 1.15], [-0.1, 0.62]], 0.14, 0.04); })); }),
-      lomo: t((x) => en(x, mt(0, 1.2, -0.55, 0, Math.PI, 0), () => { x.tinte(ORO).placa([[0, -0.7], [0.42, 0.1], [0.3, 0.8], [-0.3, 0.8], [-0.42, 0.1]], 0.24, 0.09); x.tinte(HUESO).placa([[0, -0.3], [0.18, 0.16], [0.12, 0.5], [-0.12, 0.5], [-0.18, 0.16]], 0.32, 0.03); }), 1),
+      humo: t((x) => { oc(x.tinte(LUZ), [[0.34, 4.6], [0.2, 4.74], [0.01, 4.78]], 7, -1.62, 0, -0.62); }, 4),
+      capa: t((x) => { x.bisel = 0.02; x.tinte(TELA); const f = [0, 0.34, 0.1, 0.42, 0.16]; for (let i = 0; i < 5; i++) { const px = -1.1 + i * 0.55, l = 2.5 + f[i]; viga(x.tinte(i % 2 ? TELA : TELA, i % 2 ? 0.78 : 1), [v3(px, 0, 0), v3(px * 1.12, -l * 0.35, -0.55), v3(px * 1.25, -l * 0.72, -0.86), v3(px * 1.3, -l, -1.34)], [[0.3, 0.08], [0.36, 0.07], [0.32, 0.06], [0.03, 0.04]], 4, v3(0, 0, 1)); } x.tinte(ORO).recta(0, 0.04, 0, 2.9, 0.2, 0.24); }),
+      horno: t((x) => { bloque(x.tinte(LUZ), [[-0.15, 0.03, 0.12, 0, 0.1], [0.7, 0.3, 0.42, 0, 0.12], [1.5, 0.52, 0.62, 0, 0.12], [2.15, 0.5, 0.6, 0, 0.08]], 6, 2); aZ(x, 0, 2.5, 0.92, () => { oc(x, [[0.3, 0], [0.18, 0.12], [0.01, 0.15]], 8); }); }, 4),
+      sol: t((x) => gema(x.tinte(LUZ), 0.46, 0.56, 0, 0, 0, 8), 4),
+      halo: t((x) => { x.tinte(ORO).rosca(v3(), v3(1), v3(0, 1), 1.5, 0.095, 16, 5); vuelta(8, (a, i) => en(x, mt(Math.sin(a) * 1.5, Math.cos(a) * 1.5, 0, 0, 0, -a), () => { x.tinte(i % 2 ? HUESO : ORO); x.prisma(0, 0.05, 0, i % 2 ? 0.24 : 0.34, 0.26, 0.02, 0.02, i % 2 ? 0.5 : 0.95); })); }),
+      aro: t((x) => { x.tinte(HIERRO).rosca(v3(), v3(0, 0, 1), v3(0, 1), 1.18, 0.08, 14, 5); gema(x.tinte(HUESO), 0.17, 0.2, 0, 0, 1.18, 6); x.tinte(ACERO).rosca(v3(), v3(1), v3(0, 0, 1), 0.92, 0.06, 14, 5); gema(x.tinte(TELA), 0.13, 0.16, -0.92, 0, 0, 6); }), // esfera armilar: se ve desde cualquier lado
+      lomo: t((x) => en(x, mt(0, 1.5, -1.12, 0, Math.PI, 0), () => { x.tinte(ORO).placa([[0, -0.75], [0.46, 0.1], [0.34, 0.8], [-0.34, 0.8], [-0.46, 0.1]], 0.34, 0.12); x.tinte(HUESO).placa([[0, -0.3], [0.2, 0.16], [0.14, 0.5], [-0.14, 0.5], [-0.2, 0.16]], 0.46, 0.05); }), 1),
       maza: t((x) => { // guantelete suelto: nada lo une al hombro
-        x.bisel = 0.12; x.tinte(HIERRO).recta(0, 0, 0, 1.5, 1.12, 0.96); x.tinte(ORO).recta(0, 0.5, -0.04, 1.22, 0.26, 0.86); x.bisel = 0.08; for (let i = 0; i < 4; i++) { const px = -0.57 + i * 0.38, k = i === 0 || i === 3 ? 0.92 : 1; x.tinte(ACERO).recta(px, 0.1, 0.68, 0.34, 0.66 * k, 0.5); x.tinte(HIERRO).recta(px, -0.44, 0.6, 0.31, 0.46, 0.6); } x.tinte(ACERO).recta(-0.86, -0.24, 0.3, 0.3, 0.5, 0.8); x.tinte(ORO); viga(x, [v3(0, 0, -0.48), v3(0, 0, -0.74)], [[0.66, 0.54], [0.78, 0.64]], 8); espejo((s) => en(x, mt(s * 0.72, 0.1, -0.6, 0, -Math.PI / 2, 0), () => x.tinte(ACERO).placa([[-0.3, -0.36], [0.2, -0.3], [0.2, 0.3], [-0.5, 0.95], [-0.9, 1.0], [-0.5, 0.3]], 0.16, 0.05))); }),
+        x.bisel = 0.12; x.tinte(HIERRO).recta(0, 0, 0, 1.5, 1.12, 0.96); x.tinte(ORO).recta(0, 0.5, -0.04, 1.22, 0.26, 0.86); x.bisel = 0.08; for (let i = 0; i < 4; i++) { const px = -0.57 + i * 0.38, k = i === 0 || i === 3 ? 0.92 : 1; x.tinte(ACERO).recta(px, 0.1, 0.68, 0.34, 0.66 * k, 0.5); x.tinte(HIERRO).recta(px, -0.44, 0.6, 0.31, 0.46, 0.6); } x.tinte(ACERO).recta(-0.86, -0.24, 0.3, 0.3, 0.5, 0.8);
+        x.tinte(ACERO); viga(x, [v3(0, 0.02, -0.44), v3(0, 0.06, -0.95), v3(0, 0.12, -1.7)], [[0.62, 0.54], [0.86, 0.76], [0.66, 0.6]], 7); x.tinte(ORO); viga(x, [v3(0, 0, -0.5), v3(0, 0, -0.72)], [[0.74, 0.64], [0.86, 0.74]], 8); viga(x, [v3(0, 0.12, -1.56), v3(0, 0.12, -1.76)], [[0.78, 0.7], [0.76, 0.68]], 8); for (const z of [-0.95, -1.35]) x.prisma(0, 0.66, z, 0.3, 0.34, 0.05, 0.05, 0.5, 0, -0.26); // brazal entero, con cresta
+      }),
+      martillo: t((x) => { x.tinte(MADERA).tubo([v3(-1.3, -0.16, 0.42), v3(1.7, -0.16, 0.42)], [[0.15, 0.15], [0.15, 0.15]], 6, { ...F, pasos: 1 }); x.bisel = 0.12; x.tinte(HIERRO).recta(2.05, -0.16, 0.42, 0.95, 1.1, 2.1); x.tinte(ORO).recta(2.05, -0.16, 0.42, 1.05, 0.34, 2.16).recta(-1.36, -0.16, 0.42, 0.24, 0.42, 0.42); x.tinte(ACERO).recta(2.05, -0.16, 1.5, 0.84, 0.96, 0.24).recta(2.05, -0.16, -0.66, 0.84, 0.96, 0.24); }),
       canto: t((x) => { x.bisel = 0.07; for (let i = 0; i < 4; i++) x.tinte(HUESO).prisma(-0.57 + i * 0.38, 0.1, 0.92, 0.28, 0.1, 0.05, 0.05, 0.01, 0, 0.2); for (let i = 0; i < 4; i++) en(x, mt(-0.57 + i * 0.38, 0.12, 0.92, Math.PI / 2), () => oc(x, [[0.16, 0], [0.13, 0.12], [0.02, 0.34]], 5)); }, 2),
-      estela: t((x) => { x.tinte(LUZ).tubo([v3(0, 0, -0.6), v3(0, 0.06, -1.1), v3(0, 0.02, -1.6), v3(0, 0.3, -2.3)], [[0.5, 0.42], [0.46, 0.4], [0.26, 0.24], [0.02, 0.02]], 7, { ...F, pasos: 2 }); }, 4),
+      estela: t((x) => { x.tinte(LUZ).tubo([v3(0, 0.1, -1.66), v3(0, 0.16, -2.1), v3(0, 0.1, -2.6), v3(0, 0.4, -3.2)], [[0.52, 0.46], [0.46, 0.4], [0.26, 0.24], [0.02, 0.02]], 7, { ...F, pasos: 2 }); }, 4),
     }),
     mueve(p, e, r) {
-      const a = suave(e.aviso), ab = e.abierto > 0 ? 1 : 0, resp = Math.sin(r * 1.7), y = 1.55 + 0.07 * resp - ab * 0.55 + a * 0.16, inc = ab * 0.3 - a * 0.1; for (const n of ['torso', 'horno', 'lomo']) { p[n].position.set(0, y, 0); p[n].rotation.set(inc, 0, 0.012 * Math.sin(r * 0.9)); }
-      const cy = Math.cos(inc), cz = Math.sin(inc); p.sol.position.set(0, y + 5.12 * cy, 5.12 * cz); p.sol.rotation.y = r * 1.5; p.sol.scale.setScalar(ab ? 0.45 : 0.9 + 0.08 * Math.sin(r * 8) + a * 0.6); const hy = 4.3 + 0.12 * Math.sin(r * 1.7 - 1) - ab * 1.3; p.halo.position.set(0, y + hy, -0.95 - ab * 0.3 + hy * cz); p.halo.rotation.set(inc * 1.6, 0, Math.floor(r * (1.5 + a * 9)) * 0.131); p.halo.scale.setScalar(1 + a * 0.3 - ab * 0.12);
-      for (const [n, s] of [['maza', 1], ['mazaS', -1]] as const) { const q = Math.sin(r * 1.7 - 1.4 + s * 0.5); p[n].position.set(s * (2.75 + a * 0.35), 2.5 + 0.16 * q + a * 3.1 - ab * 1.55, 1.15 - a * 0.9 + ab * 0.3); p[n].rotation.set(a > 0.93 ? 0.5 : -a * 1.1 + ab * 0.5 + 0.05 * q, s * -0.16, s * (-0.08 - ab * 0.3)); } for (const n of ['estela', 'estelaS']) { const f = ab ? 0.35 : 0.8 + a * 0.6 + 0.1 * Math.sin(r * 11); p[n].scale.set(0.8 + f * 0.2, 0.8 + f * 0.2, f); }
+      const a = suave(e.aviso), ab = e.abierto > 0 ? 1 : 0, resp = Math.sin(r * 1.7), y = 1.55 + 0.07 * resp - ab * 0.55 + a * 0.16, inc = 0.06 + ab * 0.3 - a * 0.16; for (const n of ['torso', 'horno', 'lomo']) { p[n].position.set(0, y, 0); p[n].rotation.set(inc, 0, 0.012 * Math.sin(r * 0.9)); }
+      p.capa.position.set(0, 2.62, -0.62); p.capa.rotation.set(0.12 + 0.07 * Math.sin(r * 1.9 - 0.8) + a * 0.35 - inc, 0, 0.03 * Math.sin(r * 1.3)); p.humo.scale.set(1, 1 + a * 0.05, 1);
+      const cy = Math.cos(inc), cz = Math.sin(inc), hy = 5.3 + 0.12 * Math.sin(r * 1.7 - 1) - ab * 1.6; p.sol.position.set(0, y + hy * cy, hy * cz); p.sol.rotation.y = r * 1.5; p.sol.scale.setScalar(ab ? 0.5 : 0.95 + 0.08 * Math.sin(r * 8) + a * 0.5);
+      p.halo.position.copy(p.sol.position); p.halo.rotation.set(inc * 1.6 + 0.18, 0.5 * Math.sin(r * 0.5), Math.floor(r * (1.5 + a * 9)) * 0.131); p.halo.scale.setScalar(1 + a * 0.3 - ab * 0.12); p.aro.rotation.set(r * (0.7 + a * 3), 0, r * 0.4);
+      for (const [n, s] of [['maza', 1], ['mazaS', -1]] as const) { const q = Math.sin(r * 1.7 - 1.4 + s * 0.5), z0 = s > 0 ? 1.9 : 0.35, y0 = s > 0 ? 2.15 : 3.0; p[n].position.set(s * (2.95 + a * 0.35), y0 + 0.16 * q + a * (5.4 - y0) - ab * (y0 - 0.75), z0 - a * (z0 - 0.3) + ab * 0.3); p[n].rotation.set(a > 0.93 ? 0.5 : (s > 0 ? 0.12 : -0.35) * (1 - a) - a * 1.1 + ab * 0.5 + 0.05 * q, s * (s > 0 ? -0.35 : -0.1), s * ((s > 0 ? -0.08 : 0.25) - ab * 0.3)); } for (const n of ['estela', 'estelaS']) { const f = ab ? 0.35 : 0.8 + a * 0.6 + 0.1 * Math.sin(r * 11); p[n].scale.set(0.8 + f * 0.2, 0.8 + f * 0.2, f); }
     },
   },
 };

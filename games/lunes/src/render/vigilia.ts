@@ -1,6 +1,6 @@
 // Lo que trae la Veladora: el farol, el incensario, la vela que lleva en la otra mano, las polillas y el círculo de tiza.
 import { AdditiveBlending, BufferAttribute, BufferGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, Color, type Material } from 'three';
-import { HUECO, mango, METAL, NEGRO } from './arsenal.ts';
+import { HUECO, LATON, mango, METAL, NEGRO } from './arsenal.ts';
 import { P } from './paleta.ts';
 import { matEnemigo } from './materiales.ts';
 import { Talla } from './talla.ts';
@@ -23,13 +23,13 @@ export function farol(t: Talla): void {
   t.tinte(NEGRO, 1.5).tubo([v3(0, 0.045, HUECO), v3(0, 0.066, -0.045), v3(0, Y0, Z)], [0.013, 0.012, 0.018], 10, { pasos: 4 });
   t.tinte(METAL, 1.5).torno([[R * 1.12, Y0], [R * 1.2, Y0 + 0.008], [R, Y0 + 0.018], [0.02, Y0 + 0.02]], 8, { suave: false }, 0, 0, Z).torno([[R * 1.2, Y0 + H], [R * 1.05, Y0 + H + 0.014], [R * 0.45, Y0 + H + 0.05], [R * 0.5, Y0 + H + 0.058], [0.004, Y0 + H + 0.072]], 8, { suave: false }, 0, 0, Z);
   t.tinte(CARDENILLO, 0.9); for (let i = 0; i < 8; i++) { const a = ((i + 0.5) / 8) * TAU, s = Math.sin(a) * R, c = Math.cos(a) * R; if (c < -R * 0.8) continue; t.tubo([v3(s, Y0 + 0.012, Z + c), v3(s * 1.13, Y0 + H * 0.5, Z + c * 1.13), v3(s, Y0 + H + 0.004, Z + c)], [0.0042, 0.0034, 0.0042], 6, { pasos: 4 }); }
-  t.tinte(P.paja, 0.85).rosca(v3(0, Y0 + H * 0.5, Z), v3(1), v3(0, 0, 1), R * 1.12, 0.0028, 26, 5).rosca(v3(0, Y0 + H + 0.086, Z), v3(1), v3(0, 1), 0.015, 0.0034, 16, 6);
+  t.tinte(LATON, 0.85).rosca(v3(0, Y0 + H * 0.5, Z), v3(1), v3(0, 0, 1), R * 1.12, 0.0028, 26, 5).rosca(v3(0, Y0 + H + 0.086, Z), v3(1), v3(0, 1), 0.015, 0.0034, 16, 6);
   vela(t, 0, Y0 + 0.018, Z, 0.021, 0.056, 0.9);
 }
 /** EL INCENSARIO: copa pesada colgada de tres cadenas. */
 export function incensario(t: Talla): void {
   const Z = -0.1, Y = 0.045; mango(t, 0, HUECO, -0.085, 0.06); t.extra = [0, 0, 0]; t.tinte(NEGRO, 1.5).tubo([v3(0, 0.06, HUECO), v3(0, 0.17, -0.05), v3(0, 0.205, Z)], [0.013, 0.01, 0.008], 9, { pasos: 5 });
-  t.tinte(P.paja, 0.8); for (let i = 0; i < 3; i++) { const a = (i / 3) * TAU + 0.5; for (let k = 0; k < 7; k++) { const q = k / 6, r = 0.004 + 0.056 * q; t.rosca(v3(Math.sin(a) * r, 0.2 - 0.09 * q, Z + Math.cos(a) * r), k % 2 ? v3(1) : v3(0, 0, 1), v3(0, 1), 0.0074, 0.0021, 9, 5); } }
+  t.tinte(LATON, 0.8); for (let i = 0; i < 3; i++) { const a = (i / 3) * TAU + 0.5; for (let k = 0; k < 7; k++) { const q = k / 6, r = 0.004 + 0.056 * q; t.rosca(v3(Math.sin(a) * r, 0.2 - 0.09 * q, Z + Math.cos(a) * r), k % 2 ? v3(1) : v3(0, 0, 1), v3(0, 1), 0.0074, 0.0021, 9, 5); } }
   t.tinte(CARDENILLO, 0.95).torno([[0.012, Y - 0.03], [0.03, Y - 0.026], [0.012, Y - 0.014], [0.05, Y + 0.012], [0.066, Y + 0.044], [0.062, Y + 0.056]], 14, {}, 0, 0, Z); t.tinte(METAL, 1.6).torno([[0.064, Y + 0.056], [0.052, Y + 0.08], [0.02, Y + 0.1], [0.004, Y + 0.116]], 14, {}, 0, 0, Z);
   t.extra = [2, 0, 0]; t.tinte(P.solCima, 1); for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU; t.recta(Math.sin(a) * 0.0605, Y + 0.066, Z + Math.cos(a) * 0.0605, 0.009, 0.012, 0.009); } t.extra = [0, 0, 0];
 }
