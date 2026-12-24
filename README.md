@@ -33,7 +33,7 @@ Versión alternativa de ASCENSO: el mismo juego de movimiento con otra historia 
 
 - **Historia**: el castillo rezó tanto que el sol bajó a escuchar y ya no lo dejaron irse. Siempre es mediodía, y todo
   lo que servía para rezar se despertó con alma propia. Cinco Daybreakers suben a ponerle la luna encima.
-- **Arte**: 24 criaturas y objetos hechos de reliquias, sin caras; texturas de cuadros con imagen nítida; un color por región. Guía en `ARTE.md`.
+- **Arte**: quince criaturas de mazmorra que se quedaron sin noche y seis jefes que son objetos con alma; piel pintada cuadro por cuadro e imagen nítida; un color por región. Guía en `ARTE.md`.
 - **Daybreakers**: Edgewise (sable), Firebrand (cohetes), Clockwise (rueda), Loominary (hilos) y Wicked (velas).
 - **Modos**: Nightfall, Omen, Endless, Castle of the Day y partida de a dos por enlace.
 

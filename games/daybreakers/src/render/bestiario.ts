@@ -2,33 +2,15 @@
 // Cada una ocupa el lugar de una reliquia y pelea igual que ella. `?elenco=viejo` en la dirección muestra las reliquias. Metros, frente hacia +Z.
 import type { Clave } from '../sim/enemigos.ts';
 import { v3, type V3 } from '../sim/vec.ts';
+import { BESTIAS } from './bestias.ts';
 import { CRIATURAS } from './criaturas.ts';
+import { DIFUNTOS } from './difuntos.ts';
 import { bloque, en, espejo, hoz, mt } from './forja.ts';
 import { F, LUZ, MAL, aZ, oc, suave, t, type Criatura } from './oficio.ts';
 import { de, mancha, ruedo, type Cuadro, type Mano, type Rampa } from './pintor.ts';
+import { DUENDE, CARNE, CAPA, VENDA, CUERO, GRANATE, OSEO, AZUL, TABLA, TOGA, HUECO, FIERRO, DORADO, DIENTE, CUEROGRO, PELO, SOL9, canilla, mod, pano, vendas, costillas } from './pellejos.ts';
 import type { Talla } from './talla.ts';
 
-/** Rampas: la sombra tira al violeta y la luz al amarillo. */
-const DUENDE: Rampa = { tonos: [0x152038, 0x1a3f50, 0x27644f, 0x44884a, 0x74aa48, 0xb4ca5a], mancha: 0.26 }, CARNE: Rampa = { tonos: [0x241a38, 0x463048, 0x6c4a54, 0x967060, 0xc4a07c] };
-const CAPA: Rampa = { tonos: [0x14131e, 0x23222f, 0x383743, 0x55525c, 0x7a7478, 0xa89c94], mancha: 0.2, corre: [0.8, 2.6, 0.8] };
-const VENDA: Rampa = { tonos: [0x4c3448, 0x86645a, 0xb8946c, 0xe0c690, 0xf8eabc], mancha: 0.25 }, CUERO: Rampa = { tonos: [0x23142a, 0x46222e, 0x743c2e, 0xa4623a, 0xd2965a], mancha: 0.5 };
-const GRANATE: Rampa = { tonos: [0x2c1030, 0x5a1a3c, 0x962846, 0xcc4450, 0xec8060], mancha: 0.2, corre: [0.8, 2.2, 0.8] };
-const OSEO: Rampa = { tonos: [0x3a2a4c, 0x6e5a72, 0xa8927e, 0xd8c49a, 0xf4e8c0, 0xfffbe8], mancha: 0.2 }, AZUL: Rampa = { tonos: [0x1a1a48, 0x24388a, 0x2f62c8, 0x4c98ec, 0x9cd4ff], mancha: 0.18 }, TABLA: Rampa = { tonos: [0x2c1630, 0x5a2a30, 0x8c4430, 0xb86a38, 0xe09a4e], mancha: 0.3, corre: [0.6, 5, 0.6] };
-const TOGA: Rampa = { tonos: [0x1c1038, 0x34185c, 0x562484, 0x7e3aac, 0xb062d0, 0xe0a0f0], mancha: 0.12, corre: [0.8, 3, 0.8], canto: 0.12 }, HUECO: Rampa = { tonos: [0x0c0818, 0x140c26, 0x221438, 0x34205a], mancha: 0.2 };
-const FIERRO: Rampa = { tonos: [0x232448, 0x3d4672, 0x6478a2, 0x98aecb, 0xd0e2ee, 0xffffff], mancha: 0.16, corre: [1, 0.7, 2.6] }, DORADO: Rampa = { tonos: [0x5a2426, 0x9a501e, 0xd48c22, 0xf8c444, 0xfff09a], mancha: 0.2 }, DIENTE: Rampa = { tonos: [0x6a4a58, 0xa88a78, 0xdcc498, 0xf8ecc4], mancha: 0.2 };
-
-/** Sol bordado, de nueve por nueve. */
-const SOL9 = ['....#....', '.#..#..#.', '..#####..', '..#ooo#..', '###ooo###', '..#ooo#..', '..#####..', '.#..#..#.', '....#....'];
-/** Hueso largo con sus dos nudos, de `a` a `b`. */
-const canilla = (x: Talla, a: V3, b: V3, r: number): void => { const q = (k: number): V3 => v3(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k, a.z + (b.z - a.z) * k); x.tubo([a, q(0.16), q(0.5), q(0.84), b], [r * 1.5, r * 1.15, r * 0.85, r * 1.15, r * 1.55], 6, { ...F, pasos: 1 }); };
-/** Resto que nunca es negativo. */
-const mod = (a: number, b: number): number => ((Math.floor(a) % b) + b) % b;
-/** Paño de una sola cara: `f` da el punto para u (ancho) y v (de arriba abajo), de 0 a 1. */
-const pano = (x: Talla, nu: number, nv: number, f: (u: number, v: number) => V3): void => { for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) x.cuad(f(i / nu, (j + 1) / nv), f((i + 1) / nu, (j + 1) / nv), f((i + 1) / nu, j / nv), f(i / nu, j / nv)); };
-/** Vendas: una vuelta clara y su sombra, cada `paso` cuadros. */
-const vendas = (q: Cuadro, paso = 4, tuerce = 0.5): void => { const f = Math.floor(q.y * q.k + (q.x + q.z) * q.k * tuerce); q.m = 'venda'; q.l += (((f % paso) + paso) % paso) === 0 ? -0.36 : (((f % paso) + paso) % paso) === paso - 1 ? 0.12 : 0; };
-
-const CUEROGRO: Rampa = { tonos: [0x2a1a3c, 0x5a2c48, 0x8e4844, 0xbc6e48, 0xdc9c5c, 0xf4cc88], mancha: 0.3, canto: 0.4 }, PELO: Rampa = { tonos: [0x17141f, 0x2b2836, 0x474250, 0x6c6670, 0x9a948e], mancha: 0.5, corre: [0.5, 2.4, 0.5], canto: 0 };
 /** Medidas de quien cuida la puerta: cadera, hombros, cabeza, largo del brazo y cuánto se encorva. */
 interface Porte { alto: number; cadera: number; hombro: [number, number, number]; cabeza: [number, number, number]; cab: number; brazo: number; puno: number; inc: number; puerta: number; llave: number; adelante: number }
 const portero = (M: Porte): Criatura['mueve'] => (p, e, r, paso) => {
@@ -56,7 +38,6 @@ const cerradura = (x: Talla, y: number, z: number, k: number): void => { en(x, m
 const manoLlave: Mano = (q) => { if (q.m === 'fierro' && mancha(q.x * 9 + 7, q.y * 9, q.z * 9) > 0.78) { q.m = 'cuero'; q.l = 0.6; } else if (q.m === 'cuero') q.l += mod(q.y * q.k, 3) === 0 ? -0.3 : 0.08; };
 const manoPuerta: Mano = (q) => { if (q.m === 'tabla') { const f = mod((q.x + 0.02) * q.k, 8); q.l += f === 0 ? -0.5 : f === 1 ? 0.16 : f === 7 ? -0.1 : 0; if (Math.abs(q.y - (mod((q.x + 0.02) * q.k / 8, 2) ? 0.2 : -0.24)) < 0.017) q.l -= 0.3; } };
 const manoFaldon: Mano = (q) => { if (q.y < -0.6 + ruedo(q.x + 2, 24, 0.24, 3)) { q.a = 0; return; } q.l += 0.12 * Math.sin(q.x * 24) - 0.04; if (Math.abs(Math.abs(q.x) - 0.23) < 0.024) { q.m = 'dorado'; q.l = 0.6; } const ch = SOL9[Math.floor((-0.24 - q.y) * q.k * 0.75 + 4.5)]?.[Math.floor(q.x * q.k * 0.75 + 4.5)]; if (ch === '#' || ch === 'o') { q.m = 'dorado'; q.l = ch === 'o' ? 0.9 : 0.7; } };
-const costillas: Mano = (q) => { if (Math.abs(q.ny) > 0.85) { q.a = 0; return; } q.l = 0.5 + (q.l - 0.5) * 0.5; const f = mod(q.y * q.k + Math.abs(q.x) * q.k * 0.3, 7), medio = Math.abs(q.x) < 0.06; if (q.nz < 0.05) { if (f < 2) { q.m = 'hueco'; q.l = 0.3; } else q.l -= 0.12; return; } if (!medio && f < 2) { q.a = 0; return; } q.l += f === 6 ? 0.24 : f === 2 ? -0.26 : 0.1; if (medio && f === 0) q.l -= 0.3; };
 
 export const BESTIARIO: Partial<Record<Clave, Criatura>> = {
   enjambre: { // un duende encapotado contra el sol, con media tijera de podar en cada puño: brazos colgando y los ganchos hacia adelante
@@ -227,4 +208,4 @@ const pide = typeof location === 'undefined' ? null : new URLSearchParams(locati
 BESTIARIO.guardian = pide === 'ogro' ? OGRO : CABALLERO;
 const viejo = typeof location !== 'undefined' && new URLSearchParams(location.search).get('elenco') === 'viejo';
 /** Quién sube a escena en esta partida. */
-export const ELENCO: Record<Clave, Criatura> = viejo ? CRIATURAS : { ...CRIATURAS, ...BESTIARIO };
+export const ELENCO: Record<Clave, Criatura> = viejo ? CRIATURAS : { ...CRIATURAS, ...BESTIARIO, ...BESTIAS, ...DIFUNTOS };

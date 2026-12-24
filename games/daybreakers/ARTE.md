@@ -13,7 +13,7 @@ El pueblo le pidió un día más al sol. El castillo rezó por todos, y rezó ta
 ## Reglas (cada una se revisa en una captura)
 
 1. **Criaturas de cuento, reconocibles al toque.** Duendes, esqueletos, trolls, hechiceros: cabeza, brazos, arma y pose claros. La cara es la de la criatura clásica (cuencas, ojos encendidos, colmillos), nunca una expresión de caricatura. Si algo se siente «casi familiar», se rehace.
-2. **Lo que vivía de noche se quedó sin noche.** Cada una trae un giro que sale de eso: el duende va tapado del sol, los huesos no pueden descansar, el hechicero junta mediodía con una lupa. En `src/render/bestiario.ts` están las nuevas; las reliquias que quedan se ven con `?elenco=viejo`.
+2. **Lo que vivía de noche se quedó sin noche.** Cada una trae un giro que sale de eso: el duende va tapado del sol, los huesos no pueden descansar, el hechicero junta mediodía con una lupa. Las quince de siempre están en `bestiario.ts`, `bestias.ts` y `difuntos.ts`; las reliquias que había antes se ven con `?elenco=viejo`. Los jefes siguen siendo objetos con alma.
 3. **Silueta primero.** En negro y a 48 px se sabe quién es y qué está por hacer. Pocas formas y gordas, de 5 a 8 lados.
 4. **Textura en cuadros, imagen nítida.** 16 cuadros por metro en el mundo, vecino más cercano. Las criaturas nuevas llevan la piel pintada cuadro por cuadro (`src/render/pintor.ts`): rampas de 5 o 6 tonos con sombra violeta, y cada venda, costilla o ruedo puesto a mano. Nunca se baja la resolución ni se cambia el formato de la pantalla.
 5. **La luz cuenta cosas:** el alma lleva el color de la región; el punto débil arde en oro; lo que va a pegar se pone al rojo de los pies a la cabeza, cuadro por cuadro.
@@ -32,7 +32,7 @@ Los nombres propios van en inglés y **solos, sin determinante en ningún idioma
 |---|---|
 | Regiones | fragua EMBERHOLD · viento WINDWARD · temple UNDERTOLL · filo LASTLIGHT |
 | Daybreakers | cazador EDGEWISE · artillera FIREBRAND · pendulo CLOCKWISE · hilandera LOOMINARY · veladora WICKED |
-| Reliquias | enjambre SHEARLING · tirador HOCUS FOCUS · guardian GATEKEEPER · vigia TIPPING POINT · plomada DEAD LEVEL · zarza THORNADO · arpia HARPOON · mortero MORTAR SIN · anguila EEL OMEN · rondana RAILBITER · muela DAILY GRIND · devana HIGHSTRUNG · desvelado STANDSTILL · coro UNSUNG · nodriza CRADLEGRAVE |
+| Criaturas | enjambre SHEARLING · tirador HOCUS FOCUS · guardian GATEKEEPER · vigia BLIND SPOT · plomada DEAD LEVEL · zarza THORNADO · arpia HARPOON · mortero TROLL TOLL · anguila EEL OMEN · rondana RAILBITER · muela BULL RUSH · devana HIGHSTRUNG · desvelado STANDSTILL · coro UNSUNG · nodriza CRADLEGRAVE |
 | Jefes | fraguador HILTBORN · veleta VANEGLORY · campana BELLADONNA · astro SUNDERED · nucleo PACEMAKERS · dia EVERDAY |
 
 Mandan `src/historia.ts` (historia y nombres) y `src/sim/jefes.ts`.
@@ -42,7 +42,9 @@ Mandan `src/historia.ts` (historia y nombres) y `src/sim/jefes.ts`.
 | Archivo | Qué tiene |
 |---|---|
 | `src/render/oficio.ts` | Paleta de criaturas y ayudantes de tallado (`t`, `oc`, `gema`, `musgo`…) |
-| `src/render/criaturas.ts`, `reliquias.ts`, `nocturnas.ts`, `colosos.ts` | Las 24 criaturas y objetos: `partes`, `pares`, `cuelga`, `mueve` |
+| `src/render/bestiario.ts`, `bestias.ts`, `difuntos.ts` | Las quince criaturas: `partes`, `pares`, `cuelga`, `piel`, `mueve` |
+| `src/render/pellejos.ts`, `pintor.ts` | Rampas de color, telas, costillas, miembros y el pintor de la piel |
+| `src/render/criaturas.ts`, `reliquias.ts`, `nocturnas.ts`, `colosos.ts` | Jefes, objetos y el elenco viejo |
 | `src/render/heroes.ts` | Los cinco Daybreakers de cuerpo entero (Logbook y partida de a dos) |
 | `src/render/ajuar.ts`, `piezas.ts`, `decorado.ts` | Muebles, objetos de región y las reglas con las que se reparten |
 | `src/render/aire.ts` | Estandartes, polvo y haces de luz |
@@ -56,10 +58,18 @@ Dato de cada pieza: 1 punto débil, 2 lo que daña, 3 siempre encendido, 4 alma.
 Con el servidor de desarrollo abierto:
 
 - `arte/hoja.html?k=guardian,enjambre&yaw=0.4&aviso=1` muestra criaturas; `k=todo` y `k=jefes`, los grupos.
+- `arte/hoja.html?revisa=1&k=…` dibuja cada criatura en 13 poses desde 8 lados y deja en `window.informe` lo que esté suelto o los ojos que no se vean de frente. Tiene que dar cero antes de mirar nada más.
 - `arte/muebles.html` muestra altares, nichos y murales.
 - `__daybreakers.probar('comedor', 'hilandera', true)` abre una sala suelta; `mirar(x, y, z, yaw, pitch)` pone la cámara.
 
 Cada cambio se mira en la vitrina y **dentro del juego**, de cerca y a 20 metros.
+
+Lo que más se nota cuando falla:
+
+- **Manos.** Lo que se agarra pasa por dentro del puño: `agarra` monta la mano sobre el asta y lleva el brazo hasta la muñeca. Los dedos tienen nudillos, largos y curvas distintas; cuatro aros iguales parecen una tuerca.
+- **Ojos.** Una luz chica dentro de una cuenca oscura. Si la llena, parecen anteojos.
+- **Garras.** Nudillo y uña que se curva (`garfio`), nunca un cono recto.
+- **Adornos.** Una argolla sale de las fosas; un collar rodea el cuello. Cada cosa nace de donde nacería de verdad.
 
 ## Referencias (qué se toma de cada una)
 

@@ -2,9 +2,9 @@
 // Nombres propios en inglés y sin artículo de ningún idioma («Gatekeeper»); lo que se explica, en español.
 //
 // El canon. El pueblo le pidió un día más al sol y el castillo rezó por todos: con el martillo, con el viento, con la campana y con la vela. Rezó tanto que el sol bajó a escuchar, y ya no lo dejaron irse.
-// Desde entonces siempre es mediodía. De tanto rezo a las cosas se les prendió un alma: son las reliquias, y lo único que saben hacer es cuidarlo.
+// Desde entonces siempre es mediodía. De tanto rezo a las cosas más grandes se les prendió un alma: son los jefes, y lo único que saben hacer es cuidarlo.
+// Las criaturas que vivían de noche se quedaron sin noche. No duermen, no descansan y el sol se les fue metiendo adentro: por eso, al caer, lo devuelven.
 // La luna quedó afuera, partida en dos. Cada tanto se va cerrando sobre el sol: ese eclipse es el reloj. Si se cierra sola, se vuelve a quebrar, sale el mediodía y el castillo cambia los cuartos de lugar.
-// Lo que soñaba la noche se metió por las grietas: esas son las criaturas de luna. No defienden a nadie; buscan dónde dormir.
 // Los cinco le habían dado algo al sol para que aguantara: filo, fuego, cuerda, hilo y sombra. Suben a quitárselo y a cerrarle la luna encima. En la punta está Everday: el sol, trabado entre las dos mitades.
 import type { ClaseId } from './sim/clases.ts';
 import type { Clave } from './sim/enemigos.ts';
@@ -14,7 +14,7 @@ export const PROLOGO: string[] = [
   'El pueblo le pidió un día más al sol. Para la cosecha, para la fiesta, para no despedirse todavía.',
   'El castillo rezó por todos: con el martillo, con el viento, con la campana y con la vela. Rezó tanto que el sol bajó a escuchar, y ya no lo dejaron irse.',
   'Desde entonces siempre es mediodía. Nadie duerme, nadie se despide y la fiesta sigue aunque ya nadie quiera bailar.',
-  'De tanto rezo se les prendió un alma a las cosas: a las puertas, a las campanas, a las tijeras. Lo único que saben hacer es cuidar al sol.',
+  'De tanto rezo se les prendió un alma a la espada, a la veleta y a la campana, y ahora cuidan al sol. Los que vivían de noche se quedaron sin noche: llevan tanto sin dormir que ya no se acuerdan de cómo se hace.',
   'La luna quedó afuera, partida en dos. Cada tanto junta fuerzas y se va cerrando, pero sola no aguanta: se vuelve a quebrar y otra vez es mediodía.',
   'Alguien tiene que estar arriba para trabarla. Subí antes de que termine el eclipse y, esta vez, cerrásela.',
 ];
@@ -40,23 +40,23 @@ export const OFICIO: Record<ClaseId, Oficio> = {
 export const FINAL = ['Sin filo, sin fuego, sin cuerda, sin hilo y con su sombra de vuelta, el sol se fue como se van los que se quedaron de más: pidiendo perdón y rápido.', 'Esa noche hubo grillos. A la mañana siguiente el pan estaba duro y alguien dijo «ayer». Hacía mucho que nadie usaba esa palabra.', 'El castillo no sabe hacer otra cosa que rezar, así que por si acaso los cinco siguen subiendo.'];
 
 
-/** Primero las reliquias, después lo que salió de la noche y al final los que guardan la subida. */
+/** Primero las criaturas de la noche y al final los que guardan la subida. */
 export const HERRAMIENTAS: { k: Clave; nombre: string; texto: string; jefe?: boolean }[] = [
   { k: 'enjambre', nombre: 'SHEARLING', texto: 'Un duende de los que salían de noche. Se quedó sin noche, así que anda tapado del sol y con media tijera de podar en cada mano.' },
   { k: 'tirador', nombre: 'HOCUS FOCUS', texto: 'Un hechicero que junta el mediodía con una lupa hasta que quema. Con el sol siempre arriba, nunca se queda sin hechizos.' },
   { k: 'guardian', nombre: 'GATEKEEPER', texto: 'El caballero que cuidaba la puerta. Sin noche no hay descanso, ni para los huesos: se la llevó puesta y pega con la llave. De espaldas se le ve la cerradura.' },
-  { k: 'vigia', nombre: 'TIPPING POINT', texto: 'La balanza donde el castillo pesaba las culpas. Mientras duda, se inclina. Cuando se nivela, ya decidió.' },
-  { k: 'plomada', nombre: 'DEAD LEVEL', texto: 'Un plomo de albañil con corona. Decía qué estaba derecho; lo que no, lo empareja a su altura.' },
-  { k: 'zarza', nombre: 'THORNADO', texto: 'El rosal del claustro. Con tanto sol no paró de crecer, y ahora las espinas le dan vueltas solas.' },
-  { k: 'arpia', nombre: 'HARPOON', texto: 'Un arpón de la armería que quiso ver el cielo. Vuela bien. Aterrizar, solo contra algo.' },
-  { k: 'mortero', nombre: 'MORTAR SIN', texto: 'La pila donde el pueblo dejaba sus pecados. Se llenó hace rato y los está devolviendo.' },
-  { k: 'anguila', nombre: 'EEL OMEN', texto: 'Nada por las cisternas con una luz colgada delante. Verla es de mala suerte: quiere decir que ya te vio.' },
-  { k: 'rondana', nombre: 'RAILBITER', texto: 'La garra que subía la leña por los rieles. Le quedó la costumbre de morder lo que encuentra en el camino.' },
-  { k: 'muela', nombre: 'DAILY GRIND', texto: 'La piedra de afilar, siempre igual, todos los días, que además son el mismo. Embiste para variar.' },
-  { k: 'devana', nombre: 'HIGHSTRUNG', texto: 'Una rueca hecha medusa. Ata a los demás con su hilo para que nadie se le vaya. Vive al borde.' },
-  { k: 'desvelado', nombre: 'STANDSTILL', texto: 'La estatua de un santo que perdió la cabeza y se puso una luna. Mientras la mirás, es piedra.' },
-  { k: 'coro', nombre: 'UNSUNG', texto: 'Siete capuchas y nadie adentro. Cantan lo que la noche no llegó a cantar. Su voz corre a ras del piso.' },
-  { k: 'nodriza', nombre: 'CRADLEGRAVE', texto: 'Una media luna en zancos que mece a los que no pueden dormir. Se despiertan todos.' },
+  { k: 'vigia', nombre: 'BLIND SPOT', texto: 'Un murciélago que se quedó ciego de tanto mediodía. Se vendó los ojos y busca a gritos. Cuando te encuentra, el grito quema.' },
+  { k: 'plomada', nombre: 'DEAD LEVEL', texto: 'Venía de noche a medirle la hora a cada quien. Como la noche no llega, mide alturas. La tuya ya la tiene.' },
+  { k: 'zarza', nombre: 'THORNADO', texto: 'Se acostó a descansar en el claustro y el rosal le creció encima. Ya no se sabe cuál de los dos camina.' },
+  { k: 'arpia', nombre: 'HARPOON', texto: 'Dormía en la torre más alta y cazaba al caer la tarde. La tarde no cae, así que cae ella, con las garras por delante.' },
+  { k: 'mortero', nombre: 'TROLL TOLL', texto: 'Cobraba el paso en el puente. El sol lo agarró a medio camino de ser piedra, y ahora cobra con lo que tiene a mano.' },
+  { k: 'anguila', nombre: 'EEL OMEN', texto: 'Nada por las cisternas, donde todavía queda algo de oscuro. Verla es de mala suerte: quiere decir que ya te vio.' },
+  { k: 'rondana', nombre: 'RAILBITER', texto: 'Con la luna entera volvía a ser persona. La luna está partida en dos. Mientras tanto corre por los rieles y muerde a quien se los pise.' },
+  { k: 'muela', nombre: 'BULL RUSH', texto: 'Vivía en un laberinto a oscuras y se sabía cada vuelta. Con tanta luz se le olvidó doblar.' },
+  { k: 'devana', nombre: 'HIGHSTRUNG', texto: 'Vive colgada de un hilo y con los nervios de punta. Cose a los demás para que nadie se los toque.' },
+  { k: 'desvelado', nombre: 'STANDSTILL', texto: 'De día era piedra y de noche volaba. Ahora siempre es de día. Mientras la mirás, es piedra; cuando no, se acuerda.' },
+  { k: 'coro', nombre: 'UNSUNG', texto: 'Tres fantasmas y un solo cancionero. Llevan una eternidad con la misma canción de cuna y nadie se duerme. Su voz corre a ras del piso.' },
+  { k: 'nodriza', nombre: 'CRADLEGRAVE', texto: 'Acostaba a los muertos y les apagaba la luz. Esta no la puede apagar, así que los está levantando a todos.' },
   { k: 'fraguador', nombre: 'HILTBORN', jefe: true, texto: 'La espada que nadie pudo sacar del yunque. Le rezaron tanto que se hizo dos puños y un martillo, y ahora es ella la que elige.' },
   { k: 'veleta', nombre: 'VANEGLORY', jefe: true, texto: 'La veleta de la torre alta. Como el sol no se mueve, no tiene a dónde mirar. Se mira a sí misma.' },
   { k: 'campana', nombre: 'BELLADONNA', jefe: true, texto: 'La campana que tocaba la hora de dormir. La hundieron para no oírla y abajo, a oscuras, floreció.' },
@@ -77,7 +77,7 @@ export const HOJAS: { de: string; texto: string }[] = [
 ];
 /** Por qué el juego funciona como funciona: [icono, nombre, explicación]. */
 export const REGLAS: [string, string, string][] = [
-  ['reloj', 'Countdown', 'Es la luz que la luna todavía no tapó. Cada reliquia guarda un poco de sol adentro: al romperla, lo recuperás.'],
+  ['reloj', 'Countdown', 'Es la luz que la luna todavía no tapó. A cada criatura se le metió un poco de sol adentro: al vencerla, lo recuperás.'],
   ['castillo', 'Shuffle', 'Cuando vuelve el mediodía, el castillo cambia los cuartos de lugar para que nadie se aprenda el camino.'],
   ['nivel', 'Level Ups', 'Cuanto mejor peleás, más se calienta tu arma. Al rojo, la volvés a templar: en bruto, templada o de luz.'],
   ['altar', 'Shrines', 'Altares que siguen prendidos aunque ya nadie les pida nada. Cobran en luz.'],
@@ -86,7 +86,7 @@ export const REGLAS: [string, string, string][] = [
   ['derrumbe', 'Masterpieces', 'Dos mejoras que encajan. Cada oficio exigía una antes de dar el título.'],
   ['caldero', 'Hotpot', 'Colada que nadie llegó a verter. Sigue hirviendo: no hay noche que la enfríe. Pateásela a otro.'],
   ['e-tinaja', 'Sunjar', 'Tinajas donde guardaban la luz que sobraba. Alguien pensaba usarla.'],
-  ['e-gong', 'Ceasefire', 'El gong del descanso. Las reliquias todavía obedecen, aunque sea un momento.'],
+  ['e-gong', 'Ceasefire', 'El gong del descanso. Es lo más parecido a dormir que les queda: se quedan quietas, aunque sea un momento.'],
   ['patada', 'Kickstart', 'Lo primero que se aprende en un taller: si algo se traba, una patada.'],
   ['riel', 'Railways', 'Por ahí subían la leña del sol. Aguantan tu peso.'],
   ['marea', 'High Tide', 'En Undertoll todo está al rojo hasta que sube el agua. Lo que arde y se moja, se quiebra.'],
