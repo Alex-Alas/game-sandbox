@@ -138,7 +138,7 @@ export const BESTIARIO: Partial<Record<Clave, Criatura>> = {
     },
   },
   tirador: { // un hechicero de cuento: toga, capucha en punta con dos ojos encendidos y un báculo con lupa para juntar el mediodía
-    cuelga: { cristal: 'baston', chispa: 'baston', baston: 'mangaD', capa: 'toga', ojos: 'capucha' },
+    cuelga: { cristal: 'baston', chispa: 'baston', baston: 'mangaD', capa: 'toga', esclavina: 'toga', ojos: 'capucha' },
     piel: { k: 36, rampas: { toga: TOGA, dorado: DORADO, hueco: HUECO, hueso: OSEO, tabla: TABLA, cuero: CUERO, granate: GRANATE }, mano: {
       toga: (q) => {
         const an = Math.atan2(q.x, q.z); if (q.m === 'cuero') { if (q.ny > 0.5) q.l += 0.1; return; } if (q.ny < -0.8) { q.a = 0; return; } if (q.y < 0.05 + ruedo(an + 9, 9, 0.12, 1.3)) { q.a = 0; return; }
@@ -146,21 +146,25 @@ export const BESTIARIO: Partial<Record<Clave, Criatura>> = {
         if (q.nz > 0.35 && Math.abs(q.x) < 0.125) { const X = Math.abs(q.x); q.m = 'granate'; q.l -= 0.02; if (X > 0.095) { q.m = 'dorado'; q.l += 0.16; } else { const ch = SOL9[mod((1.08 - q.y) * q.k, 12)]?.[Math.floor(q.x * q.k + 4.5)]; if ((ch === '#' || ch === 'o') && q.y > 0.36) { q.m = 'dorado'; q.l = ch === 'o' ? 0.9 : 0.62; } } }
         if (Math.abs(q.y - 0.78) < 0.035) { q.m = 'cuero'; q.l += 0.1; if (q.nz > 0.3 && Math.abs(q.x) < 0.05) { q.m = 'dorado'; q.l = 0.8; } }
       },
+      esclavina: (q) => { // el paño que va sobre los hombros: tapa de dónde salen las mangas
+        if (q.ny < -0.8) { q.a = 0; return; } const an = Math.atan2(q.x, q.z), baja = 0.05 * Math.cos(an * 2); if (q.y < -0.12 - baja + ruedo(an + 9, 10, 0.07, 1.4)) { q.a = 0; return; } const f = Math.sin(an * 9 + q.y * 3); q.l += f > 0.45 ? 0.16 : f < -0.5 ? -0.2 : 0; const h = q.y + 0.12 + baja; if (h > 0.065 && h < 0.115) { q.m = 'dorado'; q.l += 0.12; } if (q.y > 0.27) q.l -= 0.24;
+        if (q.nz > 0.3 && Math.hypot(q.x, q.y - 0.2) < 0.062) { q.m = 'dorado'; q.l = Math.hypot(q.x, q.y - 0.2) < 0.03 ? 0.98 : 0.6; } },
       capa: (q) => { if (q.y < -0.92 + ruedo(q.x + 1, 24, 0.3, 3)) { q.a = 0; return; } q.l += (Math.sin(q.x * 18 + q.y * 3) > 0.2 ? 0.08 : -0.12) - 0.1; if (q.y > -0.68 && q.y < -0.63) { q.m = 'dorado'; q.l += 0.1; } },
-      capucha: (q) => { if (q.m !== 'toga') return; if (q.nz > 0.1 && q.z > 0.08 && q.y < 0.3) { const S = Math.hypot(q.x / 0.19, (q.y - 0.03) / 0.185); if (S < 1) { q.m = 'hueco'; q.l = S > 0.8 ? 0.7 : 0.3 * S; return; } if (S < 1.2) { q.m = 'dorado'; q.l += 0.16; return; } } q.l += (Math.sin(q.y * 26 + q.x * 6) > 0.6 ? 0.12 : 0) + (q.y > 0.2 ? 0.06 : -0.06); },
+      capucha: (q) => { if (q.m !== 'toga') return; if (q.nz > 0.1 && q.z > 0.08 && q.y < 0.3) { const S = Math.hypot(q.x / 0.225, (q.y - 0.0) / 0.215); if (S < 1) { q.m = 'hueco'; q.l = S > 0.8 ? 0.7 : 0.3 * S; return; } if (S < 1.2) { q.m = 'dorado'; q.l += 0.16; return; } } const pl = Math.sin(Math.atan2(q.x, q.z + 0.1) * 5 + q.y * 16); q.l += (pl > 0.5 ? 0.14 : pl < -0.65 ? -0.16 : 0) + (q.y > 0.2 ? 0.05 : -0.05); },
       mangaD: (q) => { if (q.m !== 'toga') return; if (q.y < -0.35) { q.m = 'dorado'; q.l += 0.1; } else q.l += Math.sin(q.y * 40 + q.x * 10) > 0.4 ? 0.12 : -0.04; },
       mangaI: (q) => { if (q.m !== 'toga') return; if (q.y < -0.35) { q.m = 'dorado'; q.l += 0.1; } else q.l += Math.sin(q.y * 40 + q.x * 10) > 0.4 ? 0.12 : -0.04; },
       baston: (q) => { if (q.m === 'tabla') q.l += mod(q.y * q.k * 0.5 + q.x * 30, 4) === 0 ? -0.25 : 0; },
     } },
     partes: () => ({
-      toga: t((x) => { de(x, 'toga'); bloque(x, [[0.04, 0.48, 0.44], [0.34, 0.41, 0.37], [0.78, 0.28, 0.25], [1.06, 0.35, 0.26], [1.22, 0.27, 0.22], [1.32, 0.14, 0.14]], 10, 2.4); de(x, 'cuero'); espejo((s) => en(x, mt(s * 0.17, -0.05, 0.12, 0, s * 0.25, 0), () => bloque(x, [[0, 0.12, 0.2, 0, 0.04], [0.07, 0.12, 0.19, 0, 0.03], [0.2, 0.09, 0.11, 0, -0.04]], 7, 2.8))); }),
-      capa: t((x) => { de(x, 'toga'); pano(x, 5, 5, (u, v) => { const a = (u - 0.5) * 2; return v3(a * (0.24 + 0.18 * v), -1.0 * v, -0.04 - 0.22 * v + 0.14 * a * a); }); }),
+      toga: t((x) => { de(x, 'toga'); bloque(x, [[0.02, 0.6, 0.55], [0.2, 0.55, 0.5], [0.5, 0.44, 0.4], [0.78, 0.34, 0.3], [0.88, 0.38, 0.33], [1.1, 0.4, 0.31], [1.26, 0.3, 0.25], [1.36, 0.16, 0.16]], 12, 2.3); de(x, 'cuero'); espejo((s) => en(x, mt(s * 0.17, -0.05, 0.12, 0, s * 0.25, 0), () => bloque(x, [[0, 0.12, 0.2, 0, 0.04], [0.07, 0.12, 0.19, 0, 0.03], [0.2, 0.09, 0.11, 0, -0.04]], 7, 2.8))); }),
+      esclavina: t((x) => { de(x, 'toga'); bloque(x, [[-0.18, 0.6, 0.46, 0, 0], [0.0, 0.55, 0.42, 0, 0], [0.16, 0.42, 0.34, 0, 0.01], [0.28, 0.27, 0.25, 0, 0.03], [0.34, 0.22, 0.21, 0, 0.05]], 12, 2.3); }),
+      capa: t((x) => { de(x, 'toga'); pano(x, 5, 5, (u, v) => { const a = (u - 0.5) * 2; return v3(a * (0.3 + 0.24 * v), -1.0 * v, -0.04 - 0.22 * v + 0.14 * a * a); }); }),
       capucha: t((x) => {
-        de(x, 'toga'); bloque(x, [[-0.22, 0.22, 0.19, 0, 0.0], [-0.12, 0.3, 0.28, 0, 0.02], [0.06, 0.32, 0.32, 0, 0.02], [0.24, 0.27, 0.29, 0, -0.03], [0.36, 0.18, 0.2, 0, -0.1]], 9, 2.5); x.tubo([v3(0, 0.29, -0.1), v3(0, 0.5, -0.18), v3(0, 0.66, -0.36), v3(0, 0.56, -0.58)], [[0.19, 0.2], [0.14, 0.14], [0.08, 0.08], [0.025, 0.025]], 7, { ...F, pasos: 2 }); de(x, 'dorado'); oc(x, [[0.01, -0.08], [0.065, 0], [0.01, 0.08]], 4, 0, 0.5, -0.61);
+        de(x, 'toga'); bloque(x, [[-0.3, 0.3, 0.26, 0, 0.0], [-0.18, 0.39, 0.36, 0, 0.01], [-0.02, 0.41, 0.4, 0, 0.0], [0.16, 0.38, 0.39, 0, -0.03], [0.3, 0.29, 0.32, 0, -0.09], [0.4, 0.2, 0.24, 0, -0.16]], 10, 2.4); x.tubo([v3(0, 0.33, -0.14), v3(0.02, 0.52, -0.26), v3(0.05, 0.6, -0.46), v3(0.09, 0.46, -0.66), v3(0.11, 0.24, -0.72)], [[0.22, 0.24], [0.17, 0.18], [0.12, 0.12], [0.075, 0.075], [0.025, 0.025]], 8, { ...F, pasos: 2 }); de(x, 'dorado'); oc(x, [[0.01, -0.08], [0.065, 0], [0.01, 0.08]], 4, 0.11, 0.17, -0.72);
       }),
       ojos: t((x) => { x.bisel = 0; x.tinte(LUZ); espejo((s) => x.recta(s * 0.082, 0, 0, 0.062, 0.095, 0.03)); }, 4),
-      mangaD: t((x) => { de(x, 'toga'); x.tubo([v3(0, 0.05, 0), v3(0.03, -0.2, 0), v3(0.02, -0.42, 0)], [[0.12, 0.12], [0.12, 0.13], [0.17, 0.19]], 7, { ...F, pasos: 1 }); de(x, 'hueso'); x.bisel = 0.03; x.recta(0.02, -0.49, 0.02, 0.13, 0.15, 0.16); }),
-      mangaI: t((x) => { de(x, 'toga'); x.tubo([v3(0, 0.05, 0), v3(-0.03, -0.2, 0), v3(-0.02, -0.42, 0)], [[0.12, 0.12], [0.12, 0.13], [0.17, 0.19]], 7, { ...F, pasos: 1 }); de(x, 'hueso'); x.bisel = 0.02; x.recta(-0.02, -0.48, 0, 0.13, 0.11, 0.08); for (const s of [-1, 0, 1]) x.recta(-0.02 + s * 0.047, -0.58, 0.01 - Math.abs(s) * 0.01, 0.034, 0.13, 0.04); }),
+      mangaD: t((x) => { de(x, 'toga'); x.tubo([v3(0, 0.12, 0), v3(0.03, -0.12, 0), v3(0.02, -0.44, 0.02)], [[0.17, 0.17], [0.16, 0.17], [0.23, 0.27]], 8, { ...F, pasos: 1 }); de(x, 'hueso'); x.bisel = 0.03; x.recta(0.02, -0.49, 0.02, 0.13, 0.15, 0.16); }),
+      mangaI: t((x) => { de(x, 'toga'); x.tubo([v3(0, 0.12, 0), v3(-0.03, -0.12, 0), v3(-0.02, -0.44, 0.02)], [[0.17, 0.17], [0.16, 0.17], [0.23, 0.27]], 8, { ...F, pasos: 1 }); de(x, 'hueso'); x.bisel = 0.02; x.recta(-0.02, -0.48, 0, 0.13, 0.11, 0.08); for (const s of [-1, 0, 1]) x.recta(-0.02 + s * 0.047, -0.58, 0.01 - Math.abs(s) * 0.01, 0.034, 0.13, 0.04); }),
       baston: t((x) => { // y hacia arriba; el puño va en el origen
         de(x, 'tabla'); x.tubo([v3(0, -0.95, 0), v3(0.02, -0.4, 0), v3(-0.015, 0.2, 0), v3(0, 0.72, 0)], [0.034, 0.044, 0.04, 0.05], 6, { ...F, pasos: 1 }); de(x, 'dorado'); oc(x, [[0.05, 0.66], [0.08, 0.71], [0.05, 0.77]], 7); hoz(x, [[0.0, 0.74], [0.3, 0.84], [0.42, 1.12], [0.28, 1.4], [0.02, 1.48]], [0.1, 0.14, 0.14, 0.11, 0], 0.09, 0.03); hoz(x, [[0.02, 0.74], [-0.24, 0.84], [-0.36, 1.06]], [0.1, 0.12, 0], 0.08, 0.03);
       }),
@@ -169,9 +173,9 @@ export const BESTIARIO: Partial<Record<Clave, Criatura>> = {
     }),
     mueve(p, e, r) {
       const a = suave(e.aviso), mal = MAL(e), tira = e.estado === 'sigue' && e.t < 0.22 ? 1 - e.t / 0.22 : 0, resp = Math.sin(r * 1.7 + e.id), aire = e.enSuelo ? 0 : 1, H = 0.05 - mal * 0.04 + aire * 0.05, inc = 0.06 + 0.02 * resp - a * 0.16 + tira * 0.26 + mal * 0.35, alto = 1 + 0.015 * resp + aire * 0.12 - mal * 0.12;
-      p.toga.position.set(0, H, 0); p.toga.rotation.set(inc, 0.05 * Math.sin(r * 0.9), 0.02 * resp); p.toga.scale.set(1 - aire * 0.08, alto, 1 - aire * 0.08); p.capa.position.set(0, 1.18, -0.2); p.capa.rotation.set(0.12 + aire * 0.6 + tira * 0.4 + 0.06 * Math.sin(r * 2.3), 0, 0.04 * Math.sin(r * 1.6));
-      const y = 1.42 * alto, pon = (n: string, X: number, Y: number, Z: number): void => { p[n].position.set(X, H + Y * Math.cos(inc) - Z * Math.sin(inc), Y * Math.sin(inc) + Z * Math.cos(inc)); }; pon('capucha', 0, y, 0.1); p.capucha.rotation.set(0.1 + inc * 0.4 - a * 0.1 + mal * 0.4, (1 - a) * 0.2 * Math.sin(r * 0.8 + e.id), 0.04 * resp); p.ojos.position.set(0, 0.02, 0.325); p.ojos.scale.set(1, mal ? 0.25 : 1 + a * 0.35, 1);
-      pon('mangaD', 0.33, y - 0.32, 0.02); p.mangaD.rotation.set(-0.95 - a * 0.5 + tira * 0.35 + mal * 0.6, 0, 0.42 - a * 0.1); p.baston.position.set(0.02, -0.49, 0.04); p.baston.rotation.set(1.0 + a * 0.4 - tira * 0.1 - mal * 0.3 - inc, 0, -0.4 + a * 0.05); pon('mangaI', -0.33, y - 0.32, 0.02); p.mangaI.rotation.set(-0.35 - a * 1.5 + tira * 0.8 + 0.06 * resp + mal * 0.2, 0, -0.38 + a * 0.75);
+      p.toga.position.set(0, H, 0); p.toga.rotation.set(inc, 0.05 * Math.sin(r * 0.9), 0.02 * resp); p.toga.scale.set(1 - aire * 0.08, alto, 1 - aire * 0.08); p.esclavina.position.set(0, 1.08, 0); p.esclavina.scale.set(1 + 0.02 * resp, 1 + aire * 0.25, 1 + 0.02 * resp); p.capa.position.set(0, 1.18, -0.24); p.capa.rotation.set(0.12 + aire * 0.6 + tira * 0.4 + 0.06 * Math.sin(r * 2.3), 0, 0.04 * Math.sin(r * 1.6));
+      const y = 1.42 * alto, pon = (n: string, X: number, Y: number, Z: number): void => { p[n].position.set(X, H + Y * Math.cos(inc) - Z * Math.sin(inc), Y * Math.sin(inc) + Z * Math.cos(inc)); }; pon('capucha', 0, y + 0.07, 0.08); p.capucha.rotation.set(0.1 + inc * 0.4 - a * 0.1 + mal * 0.4, (1 - a) * 0.2 * Math.sin(r * 0.8 + e.id), 0.04 * resp); p.ojos.position.set(0, -0.01, 0.405); p.ojos.scale.set(1, mal ? 0.25 : 1 + a * 0.35, 1);
+      pon('mangaD', 0.36, y - 0.3, 0.02); p.mangaD.rotation.set(-0.95 - a * 0.5 + tira * 0.35 + mal * 0.6, 0, 0.42 - a * 0.1); p.baston.position.set(0.02, -0.49, 0.04); p.baston.rotation.set(1.0 + a * 0.4 - tira * 0.1 - mal * 0.3 - inc, 0, -0.4 + a * 0.05); pon('mangaI', -0.36, y - 0.3, 0.02); p.mangaI.rotation.set(-0.35 - a * 1.5 + tira * 0.8 + 0.06 * resp + mal * 0.2, 0, -0.38 + a * 0.75);
       p.chispa.position.set(0.03, 1.12, 0.1 + 0.32 * a); p.chispa.rotation.y = r * 4; p.chispa.scale.setScalar(mal ? 0.01 : 0.35 + a * 1.5 + 0.12 * Math.sin(r * 11));
     },
   },

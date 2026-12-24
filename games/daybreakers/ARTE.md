@@ -22,7 +22,7 @@ El pueblo le pidió un día más al sol. El castillo rezó por todos, y rezó ta
 8. **Motivos propios:** el sol con rayos, la luna quebrada, el eclipse y la estrella de cuatro puntas. Un estandarte por región. Nada de ojos, cuernos ni pentagramas.
 9. **Contorno:** crema en criaturas (`P.canto`), tinta en los Daybreakers (`P.tinta`, nunca negro puro), más grueso en jefes.
 10. **Las criaturas se mueven a 15 cuadros por segundo;** la cámara y los efectos, a todos. Todo apoya con su sombra de contacto.
-11. **Sin destellos a pantalla completa y sin carteles que digan qué hacer.** Durante la partida solo hay nombres propios y números.
+11. **Destellos medidos y sin carteles que digan qué hacer.** El único blanco a pantalla completa es el velo de un golpe fuerte: translúcido, nunca más de dos por segundo, y se apaga con «Destellos» o movimiento reducido. Durante la partida solo hay nombres propios y números.
 
 ## Nombres
 
