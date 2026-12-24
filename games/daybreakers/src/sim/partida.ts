@@ -30,8 +30,8 @@ export type Fin = 'gano' | 'murio' | 'tiempo';
 /** Cuánto pega, aguanta y apura el castillo. */
 export interface Dificultad { id: string; dano: number; vida: number; ritmo: number; gasto: number; creditos: number; premio: number; /** Cuánto más estilo pide cada mejora. */ forja: number }
 export const DIFICULTADES: Dificultad[] = [
-  { id: 'BRASA', dano: 0.55, vida: 0.8, ritmo: 0.55, gasto: 0.6, creditos: 0.8, premio: 0.8, forja: 0.85 }, { id: 'ACERO', dano: 1, vida: 1, ritmo: 1, gasto: 1, creditos: 1, premio: 1, forja: 1 },
-  { id: 'NOCHE', dano: 1.35, vida: 1.3, ritmo: 1.12, gasto: 1.12, creditos: 1.25, premio: 1.4, forja: 1.3 }, { id: 'ECLIPSE', dano: 1.8, vida: 1.65, ritmo: 1.22, gasto: 1.25, creditos: 1.5, premio: 2, forja: 1.6 },
+  { id: 'EMBER', dano: 0.55, vida: 0.8, ritmo: 0.55, gasto: 0.6, creditos: 0.8, premio: 0.8, forja: 0.85 }, { id: 'STEEL', dano: 1, vida: 1, ritmo: 1, gasto: 1, creditos: 1, premio: 1, forja: 1 },
+  { id: 'MIDNIGHT', dano: 1.35, vida: 1.3, ritmo: 1.12, gasto: 1.12, creditos: 1.25, premio: 1.4, forja: 1.3 }, { id: 'ECLIPSE', dano: 1.8, vida: 1.65, ritmo: 1.22, gasto: 1.25, creditos: 1.5, premio: 2, forja: 1.6 },
 ];
 export interface Opciones { semilla: number; clase: ClaseId; arma?: number; /** Qué lleva en el botón secundario y en el especial: ver KIT en clases.ts. */ kit?: readonly number[]; dificultad?: number; infinito?: boolean; /** Un golpe y se vuelve a la puerta: ver presagio.ts. */ presagio?: boolean; /** Reglas que se impuso: ver juramentos.ts. */ juramentos?: readonly string[]; /** Fecha, si es el castillo del día. */ diario?: string; /** Mejoras con candado que ya se ganaron. */ abiertas?: string[]; /** Altura a batir en el infinito. */ record?: number; castillo?: Castillo; conEnemigos?: boolean; /** Niveles comprados en la despensa y velas prestadas: ver casa.ts. */ casa?: readonly number[]; ayuda?: number }
 export const VALOR: Record<Clave, number> = { enjambre: 60, tirador: 100, vigia: 130, guardian: 200, plomada: 130, zarza: 110, arpia: 110, mortero: 130, anguila: 110, rondana: 140, muela: 130, devana: 140, desvelado: 120, coro: 150, nodriza: 220, caldero: 0, tinaja: 0, gong: 0, fraguador: 900, veleta: 1100, campana: 1250, astro: 1400, nucleo: 200, dia: 2000 };
@@ -189,7 +189,7 @@ export class Partida {
   /** Lo que duele un golpe acá: más arriba, más. */
   get dureza(): number { return this.dif.dano * (this.infinito ? 0.8 + this.paso * 0.03 : { fragua: 0.62, viento: 0.85, temple: 1, filo: 1.15 }[this.castillo.tramos[this.tramo].region]); }
   get vidaEnemigo(): number { return (this.socio ? 1.45 : 1) * this.dif.vida * (this.pres ? N.presagio.vida : 1) * (this.infinito ? 0.85 + this.paso * 0.055 : 0.9 + this.paso * 0.027); }
-  /** En BRASA la arena no se empieza a oscuras: siempre hay luz para aprender al jefe. */ get luzDeArena(): number { return (this.o.dificultad ?? 1) === 0 && !this.infinito && !this.pres && !this.jura.has('hoja-corta') ? 80 + 10 * (this.o.ayuda ?? 0) : 0; }
+  /** En EMBER la arena no se empieza a oscuras: siempre hay luz para aprender al jefe. */ get luzDeArena(): number { return (this.o.dificultad ?? 1) === 0 && !this.infinito && !this.pres && !this.jura.has('hoja-corta') ? 80 + 10 * (this.o.ayuda ?? 0) : 0; }
   get vidaJefe(): number { return (this.socio ? 1.7 : 1) * ((this.o.dificultad ?? 1) === 0 ? 0.8 - 0.07 * (this.o.ayuda ?? 0) : 1) * this.dif.vida * (this.pres ? N.presagio.jefe : 1) * (this.infinito ? 0.45 + this.paso * 0.055 : 1); }
   herir(d: number, desde: V3 | null, causa: string, aunque = false): boolean {
     if (this.ajeno) { this.ajeno.avisos.push({ d, desde: desde && copia(desde), causa, aunque }); return true; }

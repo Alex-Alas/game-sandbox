@@ -4,6 +4,7 @@ import type { Solido } from '../sim/colision.ts';
 import type { Region } from '../sim/obra.ts';
 import type { Partida } from '../sim/partida.ts';
 import type { V3 } from '../sim/vec.ts';
+import { NOMBRE_REGION } from '../historia.ts';
 import { AIRE, P, css } from '../render/paleta.ts';
 
 type P2 = [number, number];
@@ -49,4 +50,4 @@ export function dibujarMapa(cv: HTMLCanvasElement, k: Castillo, visitados: numbe
   });
   c.globalAlpha = 1; if (record > y0 && record < y1) { c.strokeStyle = css(P.tiempo); c.lineWidth = 2; c.setLineDash([6, 6]); c.beginPath(); c.moveTo(0, Y(record)); c.lineTo(w, Y(record)); c.stroke(); c.setLineDash([]); }
 }
-export const nombreRegion: Record<Region, string> = { fragua: 'LA FRAGUA', viento: 'EL VIENTO', temple: 'EL TEMPLE', filo: 'EL FILO' };
+export const nombreRegion: Record<Region, string> = NOMBRE_REGION;

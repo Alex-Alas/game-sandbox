@@ -148,5 +148,5 @@ const depurar = {
   carta(): number { return partida.oferta ? (bot ?? new Bot(partida)).elige(partida) : -1; },
   estado(): Record<string, unknown> { const j = partida.jugador, i = vista.r.info.render; return { pantalla, tramo: partida.castillo.tramos[partida.tramo].id, paso: partida.paso, pos: j.pos, vel: j.vel, suelo: j.enSuelo, vida: j.vida, reloj: partida.reloj, enemigos: partida.enemigos.map((e) => `${e.k}:${e.estado}`), fin: partida.fin, ms: vista.ms, escala: vista.escalaPix, dibujos: i.calls, triangulos: i.triangles }; },
 };
-declare global { interface Window { __lunes: typeof depurar } }
-window.__lunes = depurar;
+declare global { interface Window { __daybreakers: typeof depurar } }
+window.__daybreakers = depurar;

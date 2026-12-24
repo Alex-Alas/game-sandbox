@@ -10,7 +10,7 @@ import { copia, dist, largo, lim, mas, por, resta, suma, unidad, v3, type V3 } f
 
 interface Cita { t: number; f: () => void }
 export interface Jefe { en: Enemigo; tramo: number; fase: number; ataque: string; t: number; dura: number; previo: string[]; agenda: Cita[]; tajadas: number; n: number; /** Respira entre un ataque y otro, y cuánto lo vienen acosando de cerca. */ pausa: boolean; acoso: number; /** Segundos que le quedan cambiando de fase: nada lo hiere. */ muda: number }
-export const NOMBRES: Record<Jefazo, string> = { fraguador: 'EL ALARMAGEDDON', veleta: 'EL CONTROL FREAK', campana: 'EL ROYAL FLUSH', astro: 'LOS SUNDAY SCARIES' };
+export const NOMBRES: Record<Jefazo, string> = { fraguador: 'EL HILTBORN', veleta: 'LA VANEGLORY', campana: 'LA BELLADONNA', astro: 'EL SUNDERED' };
 const DE_ARENA: Record<string, Jefazo> = { arenaFragua: 'fraguador', arenaViento: 'veleta', arenaTemple: 'campana', arenaFilo: 'astro' };
 /** Dónde aparece cada uno, en coordenadas de su arena. */
 const CUNA: Record<Jefazo, [number, number, number]> = { fraguador: [0, 4.05, 36], veleta: [0, 16, 44], campana: [0, N.campana.altura, 36], astro: [0, 14, 48] };

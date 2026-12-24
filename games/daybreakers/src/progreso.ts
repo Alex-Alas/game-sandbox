@@ -6,7 +6,7 @@ import { JURAMENTOS, jurar, type JuramentoId } from './sim/juramentos.ts';
 import { APUNTES } from './historia.ts';
 import type { Resumen } from './sim/partida.ts';
 
-export const VERSION = 4, LLAVE = 'snooze-or-lose';
+export const VERSION = 4, LLAVE = 'daybreakers';
 /** Número de la última actualización con novedades que contar en el título. */
 export const NOVEDADES = 15;
 export type Accion = 'adelante' | 'atras' | 'izquierda' | 'derecha' | 'salto' | 'slide' | 'fuego' | 'alt' | 'impulso' | 'patada' | 'especial' | 'final';
@@ -57,7 +57,7 @@ export const ayer = (f: string): string => { const [a, m, d] = f.split('-').map(
 export const rachaDe = (p: Progreso, hoy: string): number => (p.diario.fecha === hoy || p.diario.fecha === ayer(hoy) ? p.diario.racha : 0);
 /** Compra un nivel de la despensa. Devuelve si alcanzó. */
 export function comprar(p: Progreso, i: number): boolean { const d = DESPENSA[i], c = d?.costos[p.casa[i]]; if (c === undefined || p.cera < c) return false; p.cera -= c; p.casa[i]++; return true; }
-/** Lo que la casa presta en la próxima subida: solo a quien juega en BRASA. */
+/** Lo que la casa presta en la próxima subida: solo a quien juega en EMBER. */
 export const prestadas = (p: Progreso): number => (p.ultima.dificultad === 0 && !p.ultima.infinito && !p.ultima.presagio ? p.tropiezos : 0);
 export interface Novedad { t: 'arma' | 'mejora' | 'dificultad' | 'record' | 'diario' | 'juramento'; id: string }
 /** Anota una partida terminada y devuelve lo que se ganó con ella. */

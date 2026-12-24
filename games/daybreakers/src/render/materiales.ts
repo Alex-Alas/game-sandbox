@@ -6,7 +6,7 @@ import { pinturas } from './pintura.ts';
 /** Uniformes compartidos por todo el mundo; la escena los escribe una vez por cuadro. */
 export const U = {
   uT: { value: 0 }, /** x fracción de reloj gastada */ uLinea: { value: new Vector4(0.22, 0.22, 0, 1) },
-  /** Color de la magia del lugar. */ uAlma: { value: new Color(P.peligro) }, uNiebla: { value: new Color(P.noche) }, uCenit: { value: new Color(P.paja) }, uRango: { value: new Vector3(30, 420, 0.86) }, uSol: { value: new Vector3(0, 1, 0) }, uSolColor: { value: new Color(P.solInicio) },
+  /** Color de la magia del lugar. */ uAlma: { value: new Color(P.peligro) }, uNiebla: { value: new Color(P.noche) }, uCenit: { value: new Color(P.paja) }, uRango: { value: new Vector3(30, 420, 0.86) }, /** Cuánto separa los planos el aire del lugar. */ uAire: { value: 1 }, uSol: { value: new Vector3(0, 1, 0) }, uSolColor: { value: new Color(P.solInicio) },
   /** 1 con reloj de sobra, 0 cuando la alarma está por sonar */ uDia: { value: 1 }, /** Rango de estilo, 0..1, y por dónde va el jugador. */ uEstilo: { value: 0 }, uRetro: { value: 0 }, uPaso: { value: new Vector4() },
   /** Últimas ondas del agua (x, z, cuándo, fuerza) y la estela de quien la surca (rumbo x, z y fuerza). */ uOndas: { value: Array.from({ length: 6 }, () => new Vector4(0, 0, -99, 0)) }, uEstela: { value: new Vector4(0, 1, 0, 0) },
 } satisfies Record<string, IUniform>;
@@ -23,7 +23,7 @@ export const DE_REGION = { fragua: 0, viento: 10, temple: 20, filo: 30 } as cons
 export function matCastillo(): MeshLambertMaterial {
   const m = new MeshLambertMaterial({ vertexColors: true });
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { uT: U.uT, uNiebla: U.uNiebla, uCenit: U.uCenit, uRango: U.uRango, uDia: U.uDia, uPint: { value: pinturas() } });
+    Object.assign(s.uniforms, { uT: U.uT, uNiebla: U.uNiebla, uCenit: U.uCenit, uRango: U.uRango, uAire: U.uAire, uDia: U.uDia, uPint: { value: pinturas() } });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 cara; attribute vec3 dato; varying vec3 vMundo; varying vec3 vNorm; varying vec4 vCara; varying vec3 vDato;')
       .replace('#include <begin_vertex>', /* glsl */ `#include <begin_vertex>
         mat4 mm = modelMatrix;
@@ -31,7 +31,7 @@ export function matCastillo(): MeshLambertMaterial {
           mm = modelMatrix*instanceMatrix;
         #endif
         vMundo = (mm*vec4(position,1.)).xyz; vNorm = normalize(mat3(mm)*normal+1e-5); vCara = cara; vDato = dato;`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nprecision highp sampler2DArray; uniform sampler2DArray uPint; uniform float uT,uDia; uniform vec3 uNiebla,uCenit,uRango; varying vec3 vMundo; varying vec3 vNorm; varying vec4 vCara; varying vec3 vDato;\n${RUIDO}`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nprecision highp sampler2DArray; uniform sampler2DArray uPint; uniform float uT,uDia,uAire; uniform vec3 uNiebla,uCenit,uRango; varying vec3 vMundo; varying vec3 vNorm; varying vec4 vCara; varying vec3 vDato;\n${RUIDO}`)
       .replace('#include <color_fragment>', /* glsl */ `#include <color_fragment>
         vec3 brillo = vec3(0.); float lejos = distance(cameraPosition, vMundo), reg = floor((vDato.z+.01)*.1), mat = floor(vDato.z - reg*10. + .5); vec3 aN = abs(vNorm); float arriba = step(.7, vNorm.y), abajo = step(vNorm.y, -.7), muro = 1.-arriba-abajo;
         float u = aN.x > aN.z ? vMundo.z : vMundo.x; vec2 sT = muro > .5 ? vec2(u, vMundo.y) : vMundo.xz, dX = dFdx(sT)*.25, dY = dFdy(sT)*.25; float R6 = reg*6., capa = 27., liso = 0.;
@@ -57,7 +57,7 @@ export function matCastillo(): MeshLambertMaterial {
         base *= .94+.12*ruido(floor(vMundo.xz*2.)*.11+floor(vMundo.y*2.)*.07);
         diffuseColor.rgb = base;`)
       .replace('#include <opaque_fragment>', /* glsl */ `
-        outgoingLight += brillo; float nk = smoothstep(uRango.x, uRango.y, lejos)*uRango.z; nk = max(nk, smoothstep(-30.,-95., vMundo.y - cameraPosition.y)*.7*smoothstep(20.,90.,lejos)); nk = max(nk, (1.-exp(-max(lejos-7.,0.)*.02))*.74); // el aire del lugar separa los planos
+        outgoingLight += brillo; float nk = smoothstep(uRango.x, uRango.y, lejos)*uRango.z; nk = max(nk, smoothstep(-30.,-95., vMundo.y - cameraPosition.y)*.7*smoothstep(20.,90.,lejos)); nk = max(nk, (1.-exp(-max(lejos-7.,0.)*.02))*.74*uAire); // el aire del lugar separa los planos
         outgoingLight = mix(outgoingLight, mix(uNiebla, uCenit, .22+.4*smoothstep(-20.,60.,vMundo.y-cameraPosition.y)), nk);
         #include <opaque_fragment>`);
   };
@@ -101,7 +101,7 @@ export function matEnemigo(alto: number): ShaderMaterial {
       if (vDato.x > 3.5) { vec3 g = floor(vMundo*k*.6); float s = h3(floor(vec3(g.x*.5, g.y*.34-uT*5., g.z*.5)))*.6 + h3(vec3(g.x, g.y-floor(uT*9.), g.z))*.4 + max(dot(v,n),0.)*.5 - .2; vec3 b = mix(uAlma, vec3(1.,.96,.82), step(.86-.12*uAviso,s)); c = (s < .34 ? uAlma*vec3(.42,.2,.36) : s > .66 ? mix(b,vec3(1.,.96,.82),.14) : b)*(1.15+.5*uAviso)*(uTemple < -.02 ? .5 : 1.); gl_FragColor = vec4(mix(mix(c, vec3(1.4,1.3,1.1), uGolpe*.5), uNiebla, smoothstep(uRango.x,uRango.y,lejos)*uRango.z*.5),1.); return; }
       if (vDato.x > 1.5 && vDato.x < 2.5 && h3(floor(q*.5)+3.) < uAviso*2.4-.1) c = vec3(.80,.035,.012)*(.75+.5*luz)*(m > .82 ? 1.5 : 1.); // el filo se pone al rojo cuadro por cuadro: nunca pasa por el rosado
       float sube = uAviso*uAlto*1.06 - vAlto; float hierro = dot(c,vec3(.35,.5,.15)), cuerpo = vDato.x < .5 || (vDato.x > 1.5 && vDato.x < 2.5) ? 1. : 0.; c = mix(c, vec3(1.05,.17,.035)*(.12+1.1*hierro), cuerpo*step(0.,sube)*step(.01,uAviso)*(.6+(uAlto > 3.5 ? 0. : .22)*step(.85,uAviso)*step(.5,fract(uT*8.)))); c = mix(c, vec3(1.15,.5,.09), .8*step(abs(sube),uAlto*.012)*step(.01,uAviso)*step(uAviso,.97));
-      c = mix(c, vec3(.95,.30,.10)*(.8+.3*m), max(uTemple,0.)*.55); if (uTemple < -.02) c = mix(c, vec3(.45,.85,1.)*(.7+.4*m), -uTemple*.8);
+      if (uTemple > .02) { float br2 = h3(floor(q*.5)+floor(uT*2.5)), bajo = 1.-smoothstep(.1,.9,vAlto/abs(uAlto)); vec3 al = vec3(1.1,.20,.03)*(.12+1.25*dot(c,vec3(.35,.5,.15))); al = mix(al, vec3(1.3,.62,.10), .8*step(1.28-.42*bajo, br2+.25)); c = mix(c, al, uTemple*(vDato.x < .5 ? .66 : .25)); } // al rojo: brasas que se encienden cuadro por cuadro, más abajo que arriba if (uTemple < -.02) c = mix(c, vec3(.45,.85,1.)*(.7+.4*m), -uTemple*.8);
       c = mix(c, vec3(1.25,1.2,1.1), uGolpe*(uAlto > 3.5 ? .28 : .7)); c = mix(c, c*1.4+.1, uCalor*.5);
       c = mix(c, mix(uNiebla,uCenit,.25), max(smoothstep(uRango.x,uRango.y,lejos)*uRango.z*.8, (1.-exp(-max(lejos-12.,0.)*.012))*.6)); gl_FragColor = vec4(c,1.); }` });
 }
