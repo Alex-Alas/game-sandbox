@@ -29,7 +29,7 @@ const revuelto = (g: Partida, tramo: number, p: V3): boolean => g.lev.porTramo[t
   switch (q.t) {
     case 'agua': case 'viento': case 'fundido': case 'vacio': return dentro(q.caja, p, 1);
     case 'cuchilla': return dist(q.c, p) < q.largo + 1.4;
-    case 'vapor': return Math.hypot(q.c.x - p.x, q.c.z - p.z) < q.r + 1.2;
+    case 'vapor': case 'tambor': return Math.hypot(q.c.x - p.x, q.c.z - p.z) < q.r + 1.2;
     default: return Math.abs(q.c.x - p.x) < q.h.x + 1 && Math.abs(q.c.z - p.z) < q.h.z + 1;
   }
 });

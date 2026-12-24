@@ -4,7 +4,7 @@ import { cruz, dist, largo, lim, mas, punto, resta, unidad, v3, type V3 } from '
 
 export type ClaseRiel = 'cadena' | 'canaleta' | 'filo' | 'hilo';
 /** Como se dibuja un riel en un tramo. `de` y `a`: hitos de la ruta que une, para quien quiera tomarlo de atajo. */
-export interface RielDato { ps: V3[]; k: ClaseRiel; cerrado: boolean; de?: number; a?: number }
+export interface RielDato { ps: V3[]; k: ClaseRiel; cerrado: boolean; /** Corre por fuera del muro: ahí no se crían rondanas. */ fuera?: boolean; de?: number; a?: number }
 export interface Riel {
   id: number; tramo: number; k: ClaseRiel; ps: V3[]; /** Largo acumulado hasta cada punto. */ l: number[]; largo: number; cerrado: boolean; de?: number; a?: number; min: V3; max: V3;
   /** Quién lo hace vibrar: dónde (metros), a qué velocidad y a qué hora. */ vibra: { s: number; v: number; t: number };

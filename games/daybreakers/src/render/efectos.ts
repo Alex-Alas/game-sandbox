@@ -109,7 +109,7 @@ export class Efectos { private vigilia: Vigilia; private sombras = new Sombras()
       case 'agarra': this.chispas(d.p, v3(0, 0.4, 0), 24, P.peligro, 12, 1, 0.6, 2.2); this.destello(d.p, P.peligro, 160); break; case 'sacude': this.anillo(d.p, 7, P.peligro, 0.4); break; case 'cierra': if (d.p) this.aro(d.p, 0.3, 2.2, P.hilo, 0.3); break;
       case 'cruza-fin': for (const k of [-0.35, 0, 0.35]) this.hilo(mas(d.a, v3(0, 1, 0), k), mas(d.b, v3(0, 1, 0), k), k ? 0.06 : 0.16, P.hilo, 3, 0.4); break;
       case 'tajo-paso': this.hilo(mas(d.p, v3(-2.6, 0.1 + (d.i % 3), -1.6), 1), mas(d.p, v3(2.6, 1.9 - (d.i % 3) * 0.7, 1.6), 1), 0.13, P.hilo, 3, 0.5); break;
-      case 'disco-tomado': this.aro(d.p, 0.4, 2.2, d.t === 'tiempo' ? P.tiempo : P.vida, 0.3); this.chispas(d.p, v3(0, 0.5, 0), 10, d.t === 'tiempo' ? P.tiempo : P.vida, 6, 1, 0.4); break;
+      case 'disco-tomado': this.aro(d.p, 0.4, 2.2, d.t === 'vida' ? P.vida : P.tiempo, 0.3); this.chispas(d.p, v3(0, 0.5, 0), 10, d.t === 'tiempo' ? P.tiempo : P.vida, 6, 1, 0.4); break;
       case 'rebote': case 'clava': this.aro(d.p, 0.3, 1.8, P.impulsoF, 0.25); this.chispas(d.p, v3(0, 0, 0), 8, P.canto, 8, 1, 0.4); break;
       case 'salta': this.hilo(d.a, d.b, 0.16, P.gancho, 3, 0.25); this.chispas(d.b, v3(0, 0.3, 0), 8, P.gancho, 9, 1, 0.4, 2); break;
       case 'revienta': { const h = d.tipo === 'alba' ? P.hilo : d.tipo === 'detona' || d.tipo === 'brasa' ? P.peligro : P.impulsoF; this.anillo(d.p, d.r, h, 0.35); this.aro(mas(d.p, v3(0, 0.5, 0), 1), 0.4, d.r, h, 0.25); this.chispas(d.p, v3(0, 0.6, 0), 18, h, 13, 1.3, 0.6, 2); this.destello(d.p, h, 260); break; }
@@ -121,7 +121,7 @@ export class Efectos { private vigilia: Vigilia; private sombras = new Sombras()
       case 'jefe-muere': this.aro(d.p, 1, 26, P.hilo, 1.1); this.chispas(d.p, v3(0, 0.5, 0), 90, P.paja, 26, 1.6, 1.6, 2.4, 9, 1.1); this.destello(d.p, P.solCima, 1600); break;
       case 'salpica': { const k = Math.min(1.6, d.v / 12); this.onda(d.p, 0.5 + 0.5 * k); if (k > 0.7) this.bocanada(mas(d.p, v3(0, 0.3, 0), 1), 0.7 + k, P.vapor, 0.5, 1.4); this.chispas(d.p, v3(0, 1, 0), 6 + Math.round(k * 14), P.vapor, 5 + k * 6, 0.7, 0.5, 1.1, 16, 0.5); break; }
       case 'surca': this.onda(d.p, 0.9); this.chispas(d.p, v3(0, 0.8, 0), 12, P.vapor, 7, 1, 0.5, 1, 14, 0.4); break;
-      case 'corriente-lanza': case 'vapor-lanza': this.anillo(d.p, 2.6, P.vapor, 0.35); this.chispas(d.p, v3(0, 1, 0), 18, P.vapor, 12, 0.5, 0.7, 1.2, 6, 0.6); break;
+      case 'tambor': this.anillo(d.p, 3, P.tiempo, 0.3); this.chispas(d.p, v3(0, 1, 0), 12, P.tiempo, 9, 0.6, 0.4); break; case 'se-va': this.chispas(d.p, v3(0, 1, 0), 14, P.vapor, 5, 1, 0.5); break; case 'corriente-lanza': case 'vapor-lanza': this.anillo(d.p, 2.6, P.vapor, 0.35); this.chispas(d.p, v3(0, 1, 0), 18, P.vapor, 12, 0.5, 0.7, 1.2, 6, 0.6); break;
       case 'quiebre': this.bocanada(d.p, d.k === 'campana' ? 9 : 2.1, P.vapor, d.k === 'campana' ? 1.5 : 0.85, d.k === 'campana' ? 5 : 1.8); this.onda(d.p, 1.4); this.aro(d.p, 0.4, d.k === 'campana' ? 12 : 2.6, P.cobre, 0.35); this.chispas(d.p, v3(0, 0.9, 0), d.k === 'campana' ? 70 : 20, P.vapor, d.k === 'campana' ? 18 : 9, 1.1, 0.8, 1.2, -3, 0.7); this.chispas(d.p, v3(0, 0.3, 0), 10, P.hilo, 13, 1.3, 0.6, 2.2); this.destello(d.p, P.cobre, 200); break;
       case 'campana': this.onda(d.p, 1.6); this.aro(d.p, 2, 16, P.hilo, 0.6); this.destello(d.p, P.peligro, 500); break;
       case 'campana-arde': this.aro(d.p, 7, 2.6, P.peligro, 0.7); this.destello(d.p, P.peligro, 900); break;

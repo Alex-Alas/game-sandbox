@@ -10,7 +10,7 @@ kbd { font: 700 11px/1 var(--cond); opacity: .75; }
 
 #hud { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 2px 0 var(--hierro), 0 0 6px rgba(10, 12, 11, .5); }
 #reloj { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); width: min(460px, 44vw); text-align: center; }
-#hoja { width: 100%; height: 72px; display: block; } #cifra { font: 700 34px/1 var(--cond); font-variant-numeric: tabular-nums; margin-top: -2px; } #cifra.poco { font-size: 46px; color: #fbfd8d; }
+#hoja { width: 100%; height: 72px; display: block; } #cifra { font: 700 34px/1 var(--cond); font-variant-numeric: tabular-nums; margin-top: -2px; } #cifra.poco { font-size: 46px; color: #fbfd8d; } #cifra.lento { color: #8fe4ff; animation: afuera 2s ease-in-out infinite; } @keyframes afuera { 50% { transform: scale(1.14); } }
 #deltas { position: absolute; left: calc(50% + 62px); top: 74px; } .mas, .menos { font: 700 21px/1.1 var(--cond); color: #f9d545; animation: sube .9s ease-out forwards; } .menos { color: var(--texto); text-decoration: line-through; }
 #olas { display: flex; gap: 6px; justify-content: center; margin-top: 8px; height: 16px; } #olas b { width: 5px; height: 16px; background: rgba(215, 31, 55, .35); } #olas b.va { background: var(--encierro); box-shadow: 0 0 8px var(--encierro); }
 @keyframes sube { from { opacity: 1; transform: translateY(6px); } to { opacity: 0; transform: translateY(-16px); } }

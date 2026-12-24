@@ -1,5 +1,6 @@
 // La partida: junta castillo, jugador, clase, enemigos, director, mejoras, estilo y reloj. Avanza en pasos fijos de 1/120 s.
 // Todo lo que pasa sale como suceso en `sucesos`; render, sonido y menús solo leen, nunca escriben.
+import { asomarse } from './intemperie.ts';
 import type { Socio } from './pareja.ts';
 import { mareaEn, type Agua } from './agua.ts';
 import { Azar } from './azar.ts';
@@ -34,7 +35,7 @@ export const DIFICULTADES: Dificultad[] = [
   { id: 'MEDIANOCHE', dano: 1.35, vida: 1.3, ritmo: 1.12, gasto: 1.12, creditos: 1.25, premio: 1.4, forja: 1.3 }, { id: 'ECLIPSE', dano: 1.8, vida: 1.65, ritmo: 1.22, gasto: 1.25, creditos: 1.5, premio: 2, forja: 1.6 },
 ];
 export interface Opciones { /** De paseo por el museo: nada se gana, se vende ni se sella. */ paseo?: boolean; semilla: number; clase: ClaseId; arma?: number; /** Qué lleva en el botón secundario y en el especial: ver KIT en clases.ts. */ kit?: readonly number[]; dificultad?: number; infinito?: boolean; /** Un golpe y se vuelve a la puerta: ver presagio.ts. */ presagio?: boolean; /** Reglas que se impuso: ver juramentos.ts. */ juramentos?: readonly string[]; /** Fecha, si es el castillo del día. */ diario?: string; /** Mejoras con candado que ya se ganaron. */ abiertas?: string[]; /** Altura a batir en el infinito. */ record?: number; castillo?: Castillo; conEnemigos?: boolean; /** Niveles comprados en la despensa y velas prestadas: ver casa.ts. */ casa?: readonly number[]; ayuda?: number }
-export const VALOR: Record<Clave, number> = { enjambre: 60, tirador: 100, vigia: 130, guardian: 200, plomada: 130, zarza: 110, arpia: 110, mortero: 130, anguila: 110, rondana: 140, muela: 130, devana: 140, desvelado: 120, coro: 150, nodriza: 220, caldero: 0, tinaja: 0, gong: 0, fraguador: 900, veleta: 1100, campana: 1250, astro: 1400, nucleo: 200, dia: 2000 };
+export const VALOR: Record<Clave, number> = { enjambre: 60, tirador: 100, vigia: 130, guardian: 200, plomada: 130, zarza: 110, arpia: 110, mortero: 130, anguila: 110, rondana: 140, guiverno: 160, muela: 130, devana: 140, desvelado: 120, coro: 150, nodriza: 220, caldero: 0, tinaja: 0, gong: 0, fraguador: 900, veleta: 1100, campana: 1250, astro: 1400, nucleo: 200, dia: 2000 };
 
 export class Partida {
   semilla: number; castillo: Castillo; lev: Levantado; mundo: Mundo; jugador: Jugador; clase: Clase; dif: Dificultad; infinito: boolean; record: number; readonly o: Opciones;
@@ -81,7 +82,7 @@ export class Partida {
     this.velMax = Math.max(this.velMax, j.rapidez); this.alturaMax = Math.max(this.alturaMax, j.pos.y); if (this.record > 5 && !this.superado && this.alturaMax > this.record) { this.superado = true; this.ev('record', { p: copia(j.pos) }); }
     this.tMuestra -= dt; if (this.tMuestra <= 0) { this.tMuestra = this.cada; this.muestras.push(this.reloj); if (this.muestras.length > 1200) { this.muestras = this.muestras.filter((_, i) => i % 2); this.cada *= 2; } }
     this.calma = Math.max(0, this.calma - dt); this.tParry += dt; if (this.quieto !== this.paro) { this.paro = !this.paro; this.ev(this.paro ? 'reloj-para' : 'reloj-sigue', { jefe: !!this.jefe }); }
-    if (this.conReloj) { this.reloj -= dt * this.gasto; if (this.reloj <= 0) this.agotar('tiempo'); }
+    if (this.conReloj) { this.reloj -= dt * this.gasto * (this.intemperie.si ? N.intemperie.reloj : 1); if (this.reloj <= 0) this.agotar('tiempo'); }
   }
   /** Al cambiar de fase o recién quebrado, el reloj no corre. En OMEN tampoco mientras el jefe está abierto: ahí no hay otra forma de respirar. */
   get quieto(): boolean { const J = this.jefe; return this.conReloj && !this.fin && (this.dorada > 0 || this.calma > 0 || (!!J && (J.muda > 0 || (!!this.pres && J.en.abierto > 0)))); }
@@ -134,7 +135,8 @@ export class Partida {
   /** Hilos que tendió la Hilandera; son rieles como los otros. */ tejido: Riel[] = []; private fijos: Riel[] = [];
   /** Lo que el jugador puede pisar corriendo: los rieles de acá más los hilos. */
   aMano(): void { this.jugador.rieles = this.tejido.length ? this.fijos.concat(this.tejido) : this.fijos; }
-  private ubicar(dt: number): void {
+  /** Si se está del otro lado del muro, desde cuándo, y en qué salas ya salieron a recibir. */ intemperie = { si: false, t: 0, cambia: 0, vistos: new Set<number>() };
+  private ubicar(dt: number): void { asomarse(this, dt);
     const j = this.jugador, k = this.castillo, i = tramoEn(k, v3(j.pos.x, j.pos.y + 0.9, j.pos.z), this.tramo), q0 = this.director.encuentro, perdido = i < 0 || (q0?.cierre ? i !== q0.tramo : k.tramos[i].paso < this.paso - 1); this.fuera = perdido ? this.fuera + dt : 0; if (this.fuera > (i < 0 ? 3 : 2.5)) { this.caer(); return; } // fuera del camino no se queda nadie
     if (!perdido && i !== this.tramo) {
       const deRama = k.tramos[this.tramo].dato.premio; this.tramo = i; this.cerca(); const c = k.tramos[i], nuevo = !this.visitados.includes(i); if (nuevo) this.visitados.push(i);
@@ -184,7 +186,7 @@ export class Partida {
     const R = N.reloj, a = this.reloj, lleno = lim((a - R.holgado) / (R.max - R.holgado), 0, 1); const tope = this.jura.has('hoja-corta') ? N.juramento.hoja : R.max; this.reloj = Math.min(tope, a + s * this.jugador.mods.reloj * Math.max(R.tope, (1 - lleno) ** 2)); this.ev('tiempo', { s: this.reloj - a, de }); // cuanto más lleno, menos entra
   }
   private juntar(): void {
-    const j = this.jugador, c = j.centro; for (const d of this.lev.discos) if (!d.tomado && Math.abs(d.p.x - c.x) < 2 && dist(d.p, c) < 1.9) { d.tomado = true; if (d.sol) this.pagar(N.jefe.luz.vale + 2 * j.mods.ladron, 'sol'); else if (d.t === 'tiempo') this.sumarReloj(N.reloj.disco + 2 * j.mods.ladron); else this.curar(25); this.ev('disco-tomado', { id: d.id, t: d.t, p: d.p }); }
+    const j = this.jugador, c = j.centro; for (const d of this.lev.discos) if (!d.tomado && Math.abs(d.p.x - c.x) < 2 && dist(d.p, c) < 1.9) { d.tomado = true; if (d.sol) this.pagar(N.jefe.luz.vale + 2 * j.mods.ladron, 'sol'); else if (d.t === 'carta') this.porOfrecer.push('rama'); else if (d.t === 'tiempo') this.sumarReloj(N.reloj.disco + 2 * j.mods.ladron); else this.curar(25); this.ev('disco-tomado', { id: d.id, t: d.t, p: d.p }); }
     if (!this.rivales.length) for (const a of this.lev.altares) if (!a.usado && dist(a.p, j.pos) < 2.1) { a.usado = true; this.porOfrecer.push('altar'); this.ev('altar', { p: a.p }); }
   }
 

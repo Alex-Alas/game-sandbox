@@ -64,7 +64,7 @@ Con el servidor de desarrollo abierto:
 
 Cada cambio se mira en la vitrina y **dentro del juego**, de cerca y a 20 metros.
 
-**Forma de las salas.** Ninguna es una caja: `src/sim/perfil.ts` corta esquinas y asoma salientes donde no estorban, y las torres (`src/sim/alturas.ts`) se suben desde el fondo y salen por el techo. Las plantas dibujadas a mano (trébol, estrella, caracol, quebrada, medialuna, panal) están en `src/sim/formas.ts`. **Las ventanas se usan:** `src/sim/fuera.ts` cuelga cornisas y corrientes por fuera del muro, de una ventana a otra; cada desvío lo recorre el bot en `tests/fuera.test.mjs`. **Portada:** todo en rojo, eclipse imponente, nada de nubes redondas ni de bruma sobre el castillo.
+**Forma de las salas.** Ninguna es una caja: `src/sim/perfil.ts` corta esquinas y asoma salientes donde no estorban, y las torres (`src/sim/alturas.ts`) se suben desde el fondo y salen por el techo. Las plantas dibujadas a mano (trébol, estrella, caracol, quebrada, medialuna, panal) están en `src/sim/formas.ts`. **Las ventanas se usan:** `src/sim/fuera.ts` cuelga cornisas y corrientes por fuera del muro, de una ventana a otra; cada desvío lo recorre el bot en `tests/fuera.test.mjs`. Afuera tiene que valer la pena: el reloj corre a la mitad, ahí están las cartas de mejora y hay atajos; el riesgo es la caída y el guiverno (`src/sim/intemperie.ts`). Los tambores dorados atajan al que falla. Donde el castillo no deja lugar, la sala se arma sin exterior (sufijo `/i`). **Portada:** todo en rojo, eclipse imponente, nada de nubes redondas ni de bruma sobre el castillo.
 
 Lo que más se nota cuando falla:
 

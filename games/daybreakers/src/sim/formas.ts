@@ -1,6 +1,6 @@
 // Salas sobre plantas dibujadas a mano: trébol, estrella, caracol y quebrada. `recinto` levanta los muros siguiendo cualquier polígono; pisos y techos se arman con cuñas.
 import { Obra, PUERTA } from './obra.ts';
-import { borde, cornisa, rodeo, tiro } from './fuera.ts';
+import { azul, borde, cornisa, rebote, rodeo, tiro, via } from './fuera.ts';
 import { v3 } from './vec.ts';
 
 type P2 = [number, number]; type P3 = [number, number, number];
@@ -42,6 +42,7 @@ export function trebol(): Obra {
   o.puesto('suelo', [0, 1, 9], [9, 1, 28], [-9, 1, 33], [-26, 5, 32], [0, 10, 58], [25, 15, 27], [3, 1, 41]).puesto('percha', [-25, 5, 38], [6, 10, 56]).puesto('aire', [0, 12, 32], [-9, 17, 22], [9, 20, 44]);
   o.disco('tiempo', [0, 18.8, 42.6], [0, 6, 7]).disco('vida', [-28, 6.2, 27]);
   rodeo(o, ps, 4, 7, [[9, 0.7, 5.8], [10, 0.6, 6.6], [11, 0.5, 7.5], [12, 0.4, 8.4], [13, 0.6, 9.2], [14, 0.5, 9.9], [15, 0.5, 10.5], [16, 0.3, 10.8]], [[-26, 5, 33]], [[-1, 10, 60]]); rodeo(o, ps, 7, 10, [[16, 0.7, 10.8], [17, 0.6, 11.7], [18, 0.5, 12.6], [19, 0.4, 13.5], [20, 0.6, 14.3], [21, 0.5, 15.1, 3.2], [22, 0.45, 15.8, 3.2]], [[2, 10, 60]], [[27, 15, 38]]);
+  azul(o, ps, 11, 9.6); azul(o, ps, 18, 14.4); rebote(o, ps, 11, 0.5, 1.6, 'carta'); rebote(o, ps, 18, 0.5, 6.4, 'tiempo'); { const q = (i: number, f: number, y: number, s: number): P3 => { const b = borde(ps, i, f); return [b.x + b.n[0] * s, y, b.z + b.n[1] * s]; }; via(o, 'canaleta', [q(9, 0.9, 7.4, 3), q(10, 0.8, 9, 5), q(12, 0.2, 10.4, 4.5), q(13, 0.8, 11.4, 4.5), q(15, 0.4, 12.4, 5), q(16, 0.1, 12.4, 3)]); }
   return o.cierra().ruta([0, 1, 2], [-3, 1, 21], [-6, 1, 25.4], [-20, 5, 30.6], [-20, 5, 35], [-16.4, 5.2, 36.2], [-4, 10, 52], [3.6, 10, 52], [5, 10.2, 50], [18.6, 15, 34.4], [30, 15, 32]);
 }
 
@@ -62,6 +63,7 @@ export function estrella(): Obra {
   o.puesto('suelo', [4, 1, 10], P(82, 24, 1), P(-82, 24, 1), P(75, 14, 6.2), P(-95, 14, 8), [0, 14, 60]).puesto('percha', P(150, 14, 11.4), P(-41, 14, 4.4), [0, 16, 31]).puesto('aire', P(20, 9, 12), P(200, 9, 22), P(290, 10, 14));
   o.disco('tiempo', [0, 17.4, 34], P(-122, 16, 13)).disco('vida', P(45, 26, 8.4));
   rodeo(o, ps, 2, 5, [[2, 0.5, 7.4], [2, 1, 8.2, 4.6], [3, 0.4, 9], [3, 0.8, 9.8], [4, 0.6, 10.6], [5, 0.35, 11.1], [5, 1, 11.6, 4.4], [6, 0.45, 12.2], [6, 0.85, 12.7], [7, 0.5, 13]], [P(45, 26, 7)], [P(135, 26, 13)]);
+  azul(o, ps, 3, 12, 0.6); azul(o, ps, 6, 14.6, 0.6); rebote(o, ps, 4, 0.2, 4, 'carta'); rebote(o, ps, 6, 0.6, 6);
   return o.cierra().ruta([0, 1, 2], P(8, 19, 1), P(36, 14.5, 3.6), P(76, 14.5, 6.2), P(114, 14.5, 8.8), P(150, 14.5, 11.4), P(178, 21, 14), [0, 14, 66.6]);
 }
 
@@ -75,7 +77,7 @@ export function caracol(): Obra {
   for (let u = ini + 214; u < fin - 190; u += 37) arco(u, u + 21, alt(u) + 9.4, alt(u) + 9.4, 9.6, r1);
   for (const [u, f] of [[270, 0], [450, 0.5], [630, 0.2]] as const) { const [x, , z] = P(u, 12); o.cuchilla(x, alt(u) + 7.4, z, 'z', 5.8, 1.6, f, 0.8); }
   // por la ventana del oeste sale un tiro que ahorra una vuelta entera, y por la del este, el siguiente
-  for (const [k, u] of [[4, 90], [12, 270 + 360]] as const) { const b = borde(ps, k, 0.5), y = alt(u) + 0.7, s = b.n; cornisa(o, b.x, y, b.z, s, 4.2, 1.6); cornisa(o, b.x, y + 19, b.z, s, 4.2, 1.6); tiro(o, b.x + s[0] * 4, b.z + s[1] * 4, y - 1, y + 20.6); o.disco('tiempo', [b.x + s[0] * 4, y + 11, b.z + s[1] * 4]); }
+  for (const [k, u] of [[4, 90], [12, 270 + 360]] as const) { const b = borde(ps, k, 0.5), y = alt(u) + 0.7, s = b.n; cornisa(o, b.x, y, b.z, s, 4.2, 1.6); cornisa(o, b.x, y + 19, b.z, s, 4.2, 1.6); tiro(o, b.x + s[0] * 4, b.z + s[1] * 4, y - 1, y + 20.6); o.disco(k === 4 ? 'tiempo' : 'carta', [b.x + s[0] * 4, y + 11, b.z + s[1] * 4]); }
   // el techo tapa todo menos el último pedazo de rampa
   const boca = 62; arco(fin, fin + 360 - boca, H, H, 6.2, r1 + 0.3); const medio = fin - boca / 2; o.d.boca = { p: v3(...P(medio, 12, H)), s: 9 };
   o.volumen(-R, H, 0, R, H + 14, 2 * R); for (let k = 0; k < N; k++) { const u = k * 22.5, w = 2 * R * Math.tan(11.25 * G), pone = (c: number, l: number, y0: number, y1: number, g: number, mat: 'pieza' | 'invisible'): void => { const s = (180 - u) * G, [x, , z] = P(u, R - g / 2); o.girada(x + Math.cos(s) * c, (y0 + y1) / 2, z - Math.sin(s) * c, l, y1 - y0, g, s, 0, mat); }; if (k === 8) { pone(0, 6, H + 5.5, H + 14, 0.5, 'invisible'); for (const s of [-1, 1]) pone(s * (3 + (w - 6) / 4), (w - 6) / 2, H, H + 14, 0.5, 'invisible'); } else { pone(0, w, H, H + 1.1, 0.8, 'pieza'); pone(0, 2.4, H + 1.1, H + 2, 0.8, 'pieza'); pone(0, w, H + 1.1, H + 14, 0.5, 'invisible'); } }
@@ -114,6 +116,7 @@ export function medialuna(): Obra {
   o.riel('canaleta', [P(26, 27.4, 3.2), P(36, 28.6, 6.4), P(48, 29.6, 7.8), P(60, 30.6, 7.8), P(73, 32, 7)], 2, 8).ancla(P(33, 34, 15), P(60, 34, 16));
   o.puesto('suelo', P(8, 34, 1), P(26, 30, 2.4), P(43, 40, 3.6), P(80, 38, 6), P(80, 29, 6)).puesto('percha', P(58, 27, 4.8), P(40, 41, 3.6)).puesto('aire', P(30, 36, 12), P(64, 36, 13)); o.disco('tiempo', P(52.5, 40, 9.4)).disco('vida', P(45, 28, -6.7));
   rodeo(o, ps, 4, 8, [[10, 0.25, 4.2], [9, 0.8, 5], [9, 0.3, 5.8], [8, 0.75, 6.6]], [], [P(73, 40, 6)]);
+  azul(o, ps, 9, 7.6); rebote(o, ps, 9, 0.5, -1, 'carta');
   return o.ruta([0, 1, 2], P(10, 32, 1), P(25, 30, 2.4), P(30, 31.6, 2.4), P(38, 37, 3.6), P(45, 36.4, 3.6), P(55, 31, 4.8), P(62, 31.4, 4.8), P(73, 34, 6), P(88, 34, 6));
 }
 
@@ -128,5 +131,6 @@ export function panal(): Obra {
   o.cuchilla(24.9, 17.4, 20.8, 'x', 6.6, 1.5, 0.2, 0.7).viento(-1.6, 1, 24, 4, 4, 4, 17).ancla([3, 21, 14], [20, 22, 24], [2, 25, 36]); o.riel('cadena', [[20.4, 13.9, 28.4], [15, 16.6, 25.4], [9, 18.4, 30], [3, 17.6, 37]], 6, 8);
   o.puesto('suelo', [0, 1, 12], [20, 1, 24], [28, 1, 18], [0, 16, 44], [-5, 16, 40], [-2, 1, 32]).puesto('percha', [27.8, 10.8, 25], [21.4, 13, 31]).puesto('aire', [0, 12, 13], [17, 17, 25], [0, 22, 38]); o.disco('tiempo', [2, 9.2, 30.6], [18, 28.8, 24]).disco('vida', [17.5, 2.2, 24.5]);
   rodeo(o, ps, 5, 9, [[4, 0.5, 11.4], [5, 0.15, 12.7], [5, 0.65, 14.1], [6, 0.12, 15.3], [6, 0.5, 16.4]], [], [[7.4, 16, 41]]);
+  azul(o, ps, 5, 16); rebote(o, ps, 5, 0.4, 7.4, 'carta');
   return o.cierra().ruta([0, 1, 2], [3, 1, 8.6], [7, 3.5, 14], [14.4, 6, 18.4], [22, 8.4, 17.6], [27.8, 10.8, 24], [21.4, 13, 30], [13.6, 14.8, 29.6], [5, 16, 37.4], [0, 16, 46.6]);
 }

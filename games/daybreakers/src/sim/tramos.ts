@@ -7,7 +7,7 @@ import { ensanchar, Obra, type Region, type TramoDato } from './obra.ts';
 import { acequia, acueducto, cisterna, esclusas, rebosadero, sumidero, valvulas } from './temple.ts';
 import { crisol, noria, organo, telar } from './salas.ts';
 import { caracol, estrella, medialuna, panal, quebrada, trebol } from './formas.ts';
-import { asomar } from './fuera.ts';
+import { asomar, colgar, limpiar } from './fuera.ts';
 import { perfilar } from './perfil.ts';
 import { v3 } from './vec.ts';
 
@@ -391,8 +391,8 @@ const hechos = new Map<string, TramoDato>();
 /** Los datos de un tramo por su nombre, dibujados una sola vez. */
 export function tramo(id: string): TramoDato {
   const ya = hechos.get(id); if (ya) return ya;
-  const [base, lado] = id.split('/'), f = [...TRAMOS, ...RAMAS, ...FIJOS, ...SELLADAS].find((t) => t.id === base); if (!f || (lado && !f.gira)) throw new Error(`No existe el tramo ${id}`);
-  const o = f.hacer(!!lado), d = o.d; if (f.ancho) ensanchar(d, ...f.ancho); perfilar(d); asomar(o); hechos.set(id, d); return d;
+  const [base, lado] = id.split('/'), f = [...TRAMOS, ...RAMAS, ...FIJOS, ...SELLADAS].find((t) => t.id === base); if (!f || (lado === 'l' && !f.gira)) throw new Error(`No existe el tramo ${id}`);
+  const entera = !lado?.includes('i'); colgar(entera); const o = f.hacer(!!lado?.includes('l')), d = o.d; if (f.ancho) ensanchar(d, ...f.ancho); perfilar(d); asomar(o); colgar(true); if (!entera) limpiar(d); hechos.set(id, d); return d;
 }
 /** Las formas en que puede salir un tramo. */
 export const formas = (id: string): string[] => ([...TRAMOS, ...FIJOS].find((f) => f.id === id)?.gira ? [id, `${id}/l`] : [id]);

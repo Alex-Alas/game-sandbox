@@ -18,20 +18,21 @@ export type PeligroDato =
   | { t: 'fragil'; c: V3; h: V3 }
   /** Agua: el techo de la caja es la marea alta y `baja` la baja. Con `vel` empuja hacia `dir`. */
   | { t: 'agua'; caja: Caja3; baja: number; dir: V3; vel: number }
+  | /** Tambor tenso: el que cae encima sale para arriba. */ { t: 'tambor'; c: V3; r: number; vel: number }
   | { t: 'vapor'; c: V3; r: number; alto: number; periodo: number; fase: number; vel: number }
   /** Balsa: un sólido que sube `rec` con la marea. */
   | { t: 'flota'; c: V3; h: V3; rec: number };
 export interface Puesto { k: 'suelo' | 'percha' | 'aire' | 'agua' | 'riel'; p: V3; /** Desde qué acto existe: está sobre un andamio. */ acto?: number }
 export interface Hito { p: V3; a?: 'espera' }
 export interface Adorno { t: 'cadena' | 'aguja' | 'brasa' | 'ventana' | 'hoja' | 'marca' | 'altar'; p: V3; e: V3; yaw?: number; d?: string }
-export interface Disco { t: 'tiempo' | 'vida'; p: V3 }
+export interface Disco { t: 'tiempo' | 'vida' | /** Una mejora a elegir: solo afuera. */ 'carta'; p: V3 }
 export interface TramoDato {
   id: string; tipo: Tipo; exterior: boolean;
   volumenes: Caja3[]; entradas: Conector[]; salidas: Conector[];
   solidos: SolidoDato[]; peligros: PeligroDato[]; puestos: Puesto[]; adornos: Adorno[]; discos: Disco[]; anclas: V3[]; rieles: RielDato[];
   /** Un camino hecho con el kit común, por cada par entrada/salida (casi siempre uno). */
   rutas: Hito[][];
-  cierre: boolean; premio?: string; /** Por dónde se sale al techo: centro y lado del hueco. Por ahí entra la luz. */ boca?: { p: V3; s: number }; /** Torre redonda: por fuera se viste distinto. */ redondo?: boolean; /** Planta dibujada a mano: los muros siguen este polígono y miran hacia adentro. */ planta?: V3[]; /** Planta torcida, sin un centro desde donde se vea todo. */ quiebra?: boolean; /** Puertas y ventanas del cascarón, para no taparlas. */ huecos: { lado: Hueco['lado']; c: number; w: number; y: number; h: number }[]; /** Caminos por fuera del muro, de ventana a ventana. */ desvios: Desvio[];
+  cierre: boolean; premio?: string; /** Por dónde se sale al techo: centro y lado del hueco. Por ahí entra la luz. */ boca?: { p: V3; s: number }; /** Torre redonda: por fuera se viste distinto. */ redondo?: boolean; /** Planta dibujada a mano: los muros siguen este polígono y miran hacia adentro. */ planta?: V3[]; /** Planta torcida, sin un centro desde donde se vea todo. */ quiebra?: boolean; /** Puertas y ventanas del cascarón, para no taparlas. */ huecos: { lado: Hueco['lado']; c: number; w: number; y: number; h: number }[]; /** Caminos por fuera del muro, de ventana a ventana. */ desvios: Desvio[]; /** Se armó sin exterior: no había lugar. */ encerrada?: boolean;
 }
 export interface Hueco { lado: 'n' | 's' | 'e' | 'o'; c: number; y: number; w?: number; h?: number }
 
@@ -41,7 +42,7 @@ export function ensanchar(d: TramoDato, kx: number, kz: number): void {
   const p = (v: V3): V3 => v3(v.x * kx, v.y, v.z * kz), c = (b: Caja3): Caja3 => ({ min: p(b.min), max: p(b.max) }), m = Math.min(kx, kz), largo = (v: V3): number => Math.hypot(v.x, v.y, v.z);
   d.volumenes = d.volumenes.map(c); if (d.boca) { d.boca.p = p(d.boca.p); d.boca.s *= m; } for (const l of [d.entradas, d.salidas, d.puestos, d.adornos, d.discos, ...d.rutas] as { p: V3 }[][]) for (const q of l) q.p = p(q.p); for (const a of d.adornos) if (a.t !== 'cadena') a.e = p(a.e); d.anclas = d.anclas.map(p); for (const q of d.desvios) q.ps = q.ps.map(p); for (const h of d.huecos) { const k = h.lado === 'n' || h.lado === 's' ? kx : kz; h.c *= k; h.w *= k; } for (const r of d.rieles) r.ps = r.ps.map(p);
   for (const s of d.solidos) { const [x, y, z] = s.ejes; s.c = p(s.c); if (s.casco) { s.casco = s.casco.map(p); s.h = p(s.h); } else { const a = p(x), b = p(z), f = unidad(b), l = unidad(a), recto = y.y > 0.999; s.h = v3(s.h.x * largo(a), s.h.y, s.h.z * largo(b)); s.ejes = [l, recto ? y : unidad(cruz(f, l)), f]; } }
-  for (const q of d.peligros) { if ('caja' in q) q.caja = c(q.caja); else { q.c = p(q.c); if ('h' in q) q.h = p(q.h); else if (q.t === 'vapor') q.r *= m; else if (q.t === 'cuchilla' && q.eje === 'y') q.largo *= m; } }
+  for (const q of d.peligros) { if ('caja' in q) q.caja = c(q.caja); else { q.c = p(q.c); if ('h' in q) q.h = p(q.h); else if (q.t === 'vapor' || q.t === 'tambor') q.r *= m; else if (q.t === 'cuchilla' && q.eje === 'y') q.largo *= m; } }
 }
 export const PUERTA = { w: 6, h: 5.5 };
 export class Obra {
@@ -117,6 +118,8 @@ export class Obra {
   /** Agua desde el fondo y0, entre las alturas baja y alta. `vel` corre hacia +Z (`s` -1: hacia -Z). */
   agua(x: number, y0: number, z: number, sx: number, sz: number, baja: number, alta: number, vel = 0, s = 1): this { this.d.peligros.push({ t: 'agua', caja: { min: v3(x - sx / 2, y0, z - sz / 2), max: v3(x + sx / 2, alta, z + sz / 2) }, baja, dir: v3(0, 0, s), vel }); return this; }
   vapor(x: number, y: number, z: number, r: number, alto: number, periodo: number, fase: number, vel: number): this { this.d.peligros.push({ t: 'vapor', c: v3(x, y, z), r, alto, periodo, fase, vel }); return this; }
+  /** Tambor: y es el parche. */
+  tambor(x: number, y: number, z: number, r = 2.3, vel = 19): this { this.d.peligros.push({ t: 'tambor', c: v3(x, y, z), r, vel }); return this.casco([0, 1, 2, 3, 4, 5, 6, 7].flatMap((k): [number, number, number][] => { const a = ((k + 0.5) / 8) * Math.PI * 2; return [[x + Math.sin(a) * r, y - 0.06, z + Math.cos(a) * r], [x + Math.sin(a) * r * 0.8, y - 1.3, z + Math.cos(a) * r * 0.8]]; }), 'invisible'); }
   flota(x: number, y: number, z: number, sx: number, sz: number, rec: number): this { this.d.peligros.push({ t: 'flota', c: v3(x, y - 0.3, z), h: v3(sx / 2, 0.3, sz / 2), rec }); return this; }
   puesto(k: Puesto['k'], ...ps: [number, number, number][]): this { for (const p of ps) this.d.puestos.push({ k, p: v3(...p) }); return this; }
   ruta(...ps: ([number, number, number] | [number, number, number, 'espera'])[]): this { for (const p of ps) this.d.rutas[0].push({ p: v3(p[0], p[1], p[2]), a: p[3] }); return this; }

@@ -59,6 +59,12 @@ export function sufrir(g: Partida, ps: Peligro[], dt: number): void {
           if (h < 1 || VOLADOR.has(e.k) || e.jefe || e.estado === 'nace') continue; e.vel.y += (N.aire.gravedad + (h - 1) * 12 - e.vel.y * 5) * dt; if (p.vel) e.vel = mas(e.vel, p.dir, p.vel * dt); if (e.estado !== 'salta') e.enSuelo = true;
         }
         break;
+      case 'tambor': {
+        p.toca += dt; const cae = (c: Cuerpo): boolean => (c.pos.x - p.c.x) ** 2 + (c.pos.z - p.c.z) ** 2 < (p.r + c.radio * 0.5) ** 2 && c.pos.y > p.c.y - 0.5 && c.pos.y < p.c.y + 0.35 && c.vel.y < 2;
+        if (!g.clase.ocupa && !j.riel && cae(j)) { p.toca = 0; j.lanzar(v3(j.vel.x, p.vel, j.vel.z)); j.empujado = true; j.recargarAire(); g.ev('tambor', { p: { ...j.pos } }); }
+        for (const e of g.enemigos) if (!e.jefe && !VOLADOR.has(e.k) && e.estado !== 'nace' && cae(e)) { p.toca = 0; e.vel.y = p.vel * 0.8; e.enSuelo = false; }
+        break;
+      }
       case 'vapor': {
         if (!p.on) break; const cae = (c: Cuerpo): boolean => (c.pos.x - p.c.x) ** 2 + (c.pos.z - p.c.z) ** 2 < (p.r + c.radio) ** 2 && c.pos.y > p.c.y - 1 && c.pos.y < p.c.y + p.alto && c.vel.y < p.vel;
         if (!g.clase.ocupa && !j.riel && cae(j)) { if (j.vel.y < p.vel * 0.6) g.ev('vapor-lanza', { p: { ...j.pos } }); j.lanzar(v3(j.vel.x, p.vel, j.vel.z)); j.empujado = true; j.recargarAire(); }

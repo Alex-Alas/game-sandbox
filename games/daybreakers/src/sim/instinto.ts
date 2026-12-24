@@ -8,7 +8,7 @@ import { aSegmento, anguloDe } from './peligros.ts';
 import { copia, dist, largo, mas, por, resta, unidad, unidadH, v3, type V3 } from './vec.ts';
 
 /** Tienen su propio terreno: el agua, los rieles. */
-const APARTE = new Set<Clave>(['anguila', 'rondana', 'nucleo', 'dia']);
+const APARTE = new Set<Clave>(['anguila', 'rondana', 'guiverno', 'nucleo', 'dia']);
 const SALTAN = new Set<Clave>(['enjambre', 'tirador', 'desvelado']);
 
 /** ¿Pisar acá duele, o va a doler enseguida? `m` es el margen. */

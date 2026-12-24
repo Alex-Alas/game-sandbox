@@ -54,6 +54,7 @@ export const HERRAMIENTAS: { k: Clave; nombre: string; texto: string; jefe?: boo
   { k: 'rondana', nombre: 'RAILBITER', texto: 'Con la luna entera volvía a ser persona. La luna está partida en dos. Mientras tanto corre por los rieles y muerde a quien se los pise.' },
   { k: 'muela', nombre: 'BULL RUSH', texto: 'Vivía en un laberinto a oscuras y se sabía cada vuelta. Con tanta luz se le olvidó doblar.' },
   { k: 'devana', nombre: 'HIGHSTRUNG', texto: 'Vive colgada de un hilo y con los nervios de punta. Cose a los demás para que nadie se los toque.' },
+  { k: 'guiverno', nombre: 'WYRM WELCOME', texto: 'Dormía en la pared del norte, donde nunca daba el sol. Ahora da en todas. Duerme poco, y al que se asoma por la ventana lo recibe calentito.' },
   { k: 'desvelado', nombre: 'STANDSTILL', texto: 'De día era piedra y de noche volaba. Ahora siempre es de día. Mientras la mirás, es piedra; cuando no, se acuerda.' },
   { k: 'coro', nombre: 'UNSUNG', texto: 'Tres fantasmas y un solo cancionero. Llevan una eternidad con la misma canción de cuna y nadie se duerme. Su voz corre a ras del piso.' },
   { k: 'nodriza', nombre: 'CRADLEGRAVE', texto: 'Acostaba a los muertos y les apagaba la luz. Esta no la puede apagar, así que los está levantando a todos.' },

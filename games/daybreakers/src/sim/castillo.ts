@@ -64,7 +64,7 @@ function planear(az: Azar): Plan[] {
 }
 
 /** Coloca un plan a partir de un conector, sin pisar nada de lo que ya está. Devuelve la salida, o null si no cupo (y deja todo como estaba). */
-function crecer(az: Azar, plan: Plan[], tramos: Colocado[], pasos: number[][], desde: Conector, meta?: V3): Conector | null {
+function crecer(az: Azar, plan: Plan[], tramos: Colocado[], pasos: number[][], desde: Conector, meta?: V3, /** Sin exteriores: cuando el lugar no alcanza. */ encerrar = false): Conector | null {
   let gasto = 0, sal = desde;
   const cabe = (vs: Caja3[]): boolean => vs.every((v) => tramos.every((t) => t.vols.every((w) => !seTocan(v, w))));
   const armar = (id: string, k: Conector, espejo: boolean, region: Region, rama = -1): Colocado => { const c: Colocado = { i: 0, id: id.split('/')[0], dato: tramo(id), region, paso: 0, rama, o: v3(), q: k.q, espejo, vols: [] }; c.o = resta(k.p, aDir(c, c.dato.entradas[0].p)); c.vols = c.dato.volumenes.map((b) => aCaja(c, b)); return c; };
@@ -92,7 +92,7 @@ function crecer(az: Azar, plan: Plan[], tramos: Colocado[], pasos: number[][], d
       return false;
     }
     const ops: { c: Colocado; f: number; s: Conector }[] = [];
-    for (const id of (hueco.clase === 'fijo' ? [hueco.id] : hueco.op).flatMap(formas)) for (const espejo of [false, true]) { const c = armar(id, k, espejo, region); if (!cabe(c.vols)) continue; const s = aConector(c, c.dato.salidas[0]); ops.push({ c, s, f: nota(region, s) }); }
+    for (const id of (hueco.clase === 'fijo' ? [hueco.id] : hueco.op).flatMap(formas)) for (const espejo of [false, true]) { let c = armar(id, k, espejo, region); if (!cabe(c.vols) || (encerrar && (c.vols.length > 1 || c.dato.desvios.length))) { if (c.vols.length < 2 && !c.dato.desvios.length) continue; c = armar(id.includes('/') ? `${id}i` : `${id}/i`, k, espejo, region); if (!cabe(c.vols)) continue; } const s = aConector(c, c.dato.salidas[0]); ops.push({ c, s, f: nota(region, s) }); }
     ops.sort((a, b) => a.f - b.f);
     for (const { c, s } of ops) { poner([c]); if (seguir(n + 1, s)) return true; quitar(base); }
     return false;
@@ -132,7 +132,7 @@ const SUBE_MIN = 14;
 export function brotar(k: Castillo): Colocado[] {
   const B = k.brote!, ini = k.tramos.length, p0 = k.pasos.length;
   const giroDe = (n: number): V3 => v3(Math.sin(n * 0.42) * 190, 0, Math.cos(n * 0.42) * 190); // trepa en hélice: cuando vuelve a pasar por un lugar, lo de abajo ya se soltó
-  const probar = (b: typeof B, vuelta: number): typeof B | null => { const az = new Azar(k.semilla * 977 + b.n * 104729 + vuelta * 7919 + 77), plan = planBrote(az, b.region, b.n % 2 === 1), sal = crecer(az, plan, k.tramos, k.pasos, b.sal, giroDe(b.n + 1)); return sal && { sal, n: b.n + 1, region: plan[0].region }; };
+  const probar = (b: typeof B, vuelta: number): typeof B | null => { const az = new Azar(k.semilla * 977 + b.n * 104729 + vuelta * 7919 + 77), plan = planBrote(az, b.region, b.n % 2 === 1), sal = crecer(az, plan, k.tramos, k.pasos, b.sal, giroDe(b.n + 1), vuelta > 24); return sal && { sal, n: b.n + 1, region: plan[0].region }; };
   const volver = (tramos: number, pasos: number): void => { k.tramos.length = tramos; k.pasos.length = pasos; };
   for (let vuelta = 0; vuelta < 400; vuelta++) {
     const b = probar(B, vuelta); if (!b) continue; if (vuelta < 120 && b.sal.p.y < B.sal.p.y + SUBE_MIN) { volver(ini, p0); continue; } const t1 = k.tramos.length, p1 = k.pasos.length; let sigue = false; // solo vale si desde ahí se puede seguir creciendo
@@ -162,6 +162,7 @@ export type Peligro = { tramo: number; solido?: Solido } & (
   | { t: 'cuchilla'; c: V3; u: V3; w: V3; largo: number; vel: number; fase: number; vaiven: number; punta: V3 }
   | { t: 'fragil'; c: V3; h: V3; pisada: number; rota: number }
   | { t: 'agua'; caja: Caja3; baja: number; dir: V3; vel: number; y: number }
+  | { t: 'tambor'; c: V3; r: number; vel: number; /** Segundos desde el último golpe. */ toca: number }
   | { t: 'vapor'; c: V3; r: number; alto: number; periodo: number; fase: number; vel: number; on: boolean; avisa: number }
   | { t: 'flota'; c: V3; h: V3; rec: number; y: number });
 export interface Puerta { tramo: number; solido: Solido; p: V3; q: number }
@@ -195,6 +196,7 @@ export function alzar(L: Levantado, c: Colocado): void {
     else if (p.t === 'prensa') { const cc = M(p.c), h = hh(p.h), rec = subida(mundo, cc, h, p.recorrido); w = { t: 'prensa', tramo: c.i, c: cc, h, recorrido: rec, periodo: p.periodo, fase: p.fase, y: rec, baja: false, avisa: 0, solido: mundo.agregar({ c: cc, ejes: [X, Y, Z], h, mat: 'prensa', tramo: c.i, recorrido: v3(0, rec) }) }; }
     else if (p.t === 'fragil') { const cc = M(p.c), h = hh(p.h); w = { t: 'fragil', tramo: c.i, c: cc, h, pisada: 0, rota: 0, solido: mundo.agregar({ c: cc, ejes: [X, Y, Z], h, mat: 'fragil', tramo: c.i }) }; }
     else if (p.t === 'agua') w = { t: 'agua', tramo: c.i, caja: aCaja(c, p.caja), baja: p.baja + c.o.y, dir: D(p.dir), vel: p.vel, y: p.baja + c.o.y };
+    else if (p.t === 'tambor') w = { ...p, tramo: c.i, c: M(p.c), toca: 9 };
     else if (p.t === 'vapor') w = { ...p, tramo: c.i, c: M(p.c), on: false, avisa: 0 };
     else if (p.t === 'flota') { const cc = M(p.c), h = hh(p.h); w = { t: 'flota', tramo: c.i, c: cc, h, rec: p.rec, y: 0, solido: mundo.agregar({ c: cc, ejes: [X, Y, Z], h, mat: 'prensa', tramo: c.i, recorrido: v3(0, p.rec) }) }; }
     else w = { t: p.t, tramo: c.i, caja: aCaja(c, p.caja) };
@@ -204,9 +206,9 @@ export function alzar(L: Levantado, c: Colocado): void {
   L.puestos[c.i] = d.puestos.map((p) => ({ k: p.k, p: M(p.p) })); L.rutas[c.i] = d.rutas.map((r) => r.map((h) => ({ p: M(h.p), a: h.a })));
   if (c.id === 'nudo') { const lejos = (p: V3): number => Math.min(...L.rutas[c.i].flat().map((h) => largo(resta(h.p, p)))), l = L.puestos[c.i].filter((p) => p.k === 'suelo').sort((a, b) => lejos(b.p) - lejos(a.p)); if (l[0]) L.altares.push({ tramo: c.i, p: l[0].p, usado: false }); }
   if (c.id === 'horqueta') { const s = (c.i + REGIONES.indexOf(c.region)) % 2 ? 1 : -1, f = D(v3(-s)); L.sellos.push({ tramo: c.i, p: M(v3(s * 32.6, 0, 7.5)), yaw: Math.atan2(f.x, f.z), k: (['cadena', 'riel', 'aire'] as const)[(REGIONES.indexOf(c.region) + c.i) % 3], usado: false, vuelta: false }); } // la puerta sellada, contra el muro del costado
-  for (const p of d.discos) L.discos.push({ t: p.t, p: M(p.p), tramo: c.i, id: L.ids++, tomado: false });
+  for (const p of d.discos) L.discos.push({ t: p.t === 'carta' && c.i % 3 ? /* una de cada tres */ (c.i % 3 === 1 ? 'tiempo' : 'vida') : p.t, p: M(p.p), tramo: c.i, id: L.ids++, tomado: false });
   for (const p of d.anclas) L.anclas.push({ p: M(p), tramo: c.i });
-  for (const r of d.rieles) { const v = tender(L.ids++, c.i, { ...r, ps: r.ps.map(M) }); L.rieles.push(v); if (v.largo > 18) L.puestos[c.i].push({ k: 'riel', p: enRiel(v, v.largo * 0.7).p }); }
+  for (const r of d.rieles) { const v = tender(L.ids++, c.i, { ...r, ps: r.ps.map(M) }); L.rieles.push(v); if (v.largo > 18 && !r.fuera) L.puestos[c.i].push({ k: 'riel', p: enRiel(v, v.largo * 0.7).p }); }
   if (d.cierre && !c.id.startsWith('arena')) andamiar(L, c);
   for (const a of d.adornos) L.adornos.push({ tramo: c.i, a: { ...a, p: M(a.p), e: a.t === 'cadena' ? a.e : hh(a.e), yaw: (a.yaw ?? 0) + (c.q * Math.PI) / 2 } });
 }

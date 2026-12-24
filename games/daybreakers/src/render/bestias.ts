@@ -3,7 +3,7 @@
 import type { Clave } from '../sim/enemigos.ts';
 import { v3 } from '../sim/vec.ts';
 import { bloque, en, espejo, mt } from './forja.ts';
-import { F, LUZ, MAL, aZ, oc, rapidez, suave, t, type Criatura } from './oficio.ts';
+import { F, LUZ, MAL, aX, aZ, oc, rapidez, suave, t, type Criatura } from './oficio.ts';
 import { ARANA, CARNE, CUERO, DIENTE, DORADO, ESCAMA, FIERRO, HUECO, LAJA, LOBO, OSEO, PELO, PLUMA, TORO, TROL, VELLO, VENDA, VERDIN, grietas, hileras, mechas, miembro, mod, pano } from './pellejos.ts';
 import { de, mancha, ruedo, type Cuadro } from './pintor.ts';
 import type { Talla } from './talla.ts';
@@ -15,6 +15,12 @@ const mirada = (x: Talla, dx: number, y: number, z: number, w: number, h: number
 const cuenca = (q: Cuadro, dx: number, y: number, rx: number, ry: number): boolean => { const S = Math.hypot((Math.abs(q.x) - dx) / rx, (q.y - y) / ry); if (S < 1) { q.l = 0.03; return true; } if (S < 1.4) q.l -= 0.16; return false; };
 /** Los tramos de la serpiente: nombre, radio adelante y atrás, alto de la aleta adelante y atrás. */
 const ANILLOS: [string, number, number, number, number][] = [['anilloA', 0.165, 0.185, 0.05, 0.13], ['anilloB', 0.185, 0.18, 0.13, 0.18], ['anilloC', 0.18, 0.16, 0.18, 0.19], ['anilloD', 0.16, 0.13, 0.19, 0.17], ['anilloE', 0.13, 0.095, 0.17, 0.14], ['anilloF', 0.095, 0.05, 0.14, 0.11]];
+/** Verde ácido de dragón. */
+const SIERPE = { tonos: [0x122a40, 0x17504e, 0x2a8450, 0x6cb83e, 0xc4e04a, 0xf8f49a], mancha: 0.2, canto: 0.35 };
+/** Púa del lomo: base en el cuero y la punta hacia la cola. */
+const cresta = (x: Talla, y: number, z: number, l: number): void => { aX(x, 0, y, z, () => { x.placa([[-0.06, -0.12], [l * 1.5, 0.1], [-0.06, 0.12]], 0.06, 0.015); }); };
+/** El brazo del ala, de la axila a la punta. */
+const lomoAla = (u: number): [number, number] => [1.15 * u, -0.3 * Math.sin(Math.min(1, u * 1.5) * Math.PI * 0.6) + 0.42 * Math.max(0, u - 0.5)];
 /** Garra o colmillo: cuña de `a` hacia `b`. */
 const cuna = (x: Talla, a: P3, b: P3, r: number): void => { miembro(x, [a, b], [r, 0.006], 5); };
 /** Dedo con garra: nudillo y uña que sale, se curva y vuelve hacia adentro. `a`: hacia dónde apunta. */
@@ -98,6 +104,38 @@ export const BESTIAS: Partial<Record<Clave, Criatura>> = {
       const a = suave(e.aviso), mal = MAL(e), g = e.estado === 'golpe' ? 1 : 0, v = Math.min(1, rapidez(e) / 9), w = g ? r * 19 : paso * 0.75, prep = e.estado === 'prepara' ? a : 0, resp = Math.sin(r * 2 + e.id), salto = Math.sin(w) * 0.09 * v, H = 0.72 + salto - prep * 0.14 - mal * 0.16 + 0.01 * resp, lomo = Math.cos(w) * 0.12 * v + prep * 0.16 - g * 0.05;
       p.cuerpo.position.set(0, H, -0.05 - prep * 0.1); p.cuerpo.rotation.set(lomo, 0, mal * 0.15 * Math.sin(r * 5)); p.cola.position.set(0, 0.06, -0.58); p.cola.rotation.set(0.62 - v * 0.45 + prep * 0.25 - mal * 1.1, (1 - v) * 0.35 * Math.sin(r * 3.2), 0); p.cabeza.position.set(0, 0.18, 0.66); p.cabeza.rotation.set(0.12 - lomo * 0.8 + prep * 0.12 - g * 0.15 + mal * 0.5, (1 - a) * 0.22 * Math.sin(r * 0.9 + e.id) * (1 - v), 0); p.quijada.position.set(0, -0.08, 0.04); p.quijada.rotation.x = 0.08 + prep * 0.55 + g * (0.5 + 0.25 * Math.sin(r * 24)) + 0.03 * resp; p.ojos.scale.set(1, mal ? 0.3 : 1 + a * 0.5, 1);
       for (const s of [1, -1] as const) { const S = s > 0 ? '' : 'S', d = s > 0 ? 0 : 0.6; p[`oreja${S}`].position.set(s * 0.12, 0.17, -0.04); p[`oreja${S}`].rotation.set(-0.2 - (v + g) * 0.6 - prep * 0.5, s * 0.2, -s * 0.16); p[`delante${S}`].position.set(s * 0.2, H - 0.06 + Math.max(0, Math.sin(w + d)) * 0.06 * v, 0.38 - prep * 0.12); p[`delante${S}`].rotation.set(Math.sin(w + d) * 0.85 * v - prep * 0.35, 0, s * 0.05); p[`detras${S}`].position.set(s * 0.17, H - 0.05, -0.44); p[`detras${S}`].rotation.set(Math.sin(w + 2.5 + d) * 0.85 * v + prep * 0.3, 0, s * 0.05); }
+    },
+  },
+  guiverno: { // un dragón chico que repta cabeza abajo por el muro, con las alas plegadas; el muro le queda a la espalda del mundo (−Z) y mira hacia afuera
+    pares: ['ala', 'pata', 'cuerno'], cuelga: { cuello: 'cuerpo', cabeza: 'cuello', quijada: 'cabeza', ojos: 'cabeza', brasa: 'cabeza', cuerno: 'cabeza', cuernoS: 'cabeza', ala: 'cuerpo', alaS: 'cuerpo', pata: 'cuerpo', pataS: 'cuerpo', cola: 'cuerpo', punta: 'cola' },
+    piel: { k: 36, rampas: { sierpe: SIERPE, diente: DIENTE, cuero: CUERO, pluma: PLUMA, hueco: HUECO, carne: CARNE }, mano: {
+      cuerpo: (q) => { if (q.m !== 'sierpe') return; if (q.nz < -0.45) { q.m = 'diente'; q.l += mod(q.y * q.k, 4) === 0 ? -0.34 : 0.06; return; } hileras(q, Math.atan2(q.x, q.z) * 0.24, q.y + 2, 0.1, 0.085); if (q.nz > 0.75) q.l += 0.12; },
+      cuello: (q) => { if (q.m !== 'sierpe') return; if (q.ny < -0.35) { q.m = 'diente'; q.l += mod(q.z * q.k + q.y * q.k, 4) === 0 ? -0.3 : 0.05; return; } hileras(q, q.x + 1, q.y - q.z + 2, 0.08, 0.075); },
+      cabeza: (q) => { if (q.m !== 'sierpe') return; const X = Math.abs(q.x); if (Math.hypot((q.z - 0.1) / 0.075, (q.y - 0.07) / 0.055) < 1 && X > 0.05) { q.l = 0.03; return; } if (q.z > 0.36 && Math.hypot((X - 0.035) / 0.02, (q.y - 0.045) / 0.02) < 1) { q.l = 0.03; return; } if (q.ny < -0.6) { q.m = 'carne'; q.l = 0.3; return; } if (Math.abs(q.y + 0.045) < 0.013 && q.z > 0.02) { q.l = 0.05; return; } hileras(q, q.x + 1, q.z + 1, 0.07, 0.07, 0.7); if (q.y > 0.1) q.l += 0.14; },
+      quijada: (q) => { if (q.m === 'sierpe' && q.ny > 0.5) { q.m = 'carne'; q.l = 0.42; } else if (q.m === 'sierpe' && q.ny < -0.4) { q.m = 'diente'; q.l -= 0.1; } },
+      ala: (q) => { if (q.m !== 'pluma') { if (q.m === 'sierpe') q.l += mod((q.x + q.y + 3) * 22, 3) === 0 ? -0.16 : 0.06; return; } q.l = 0.44 + (mancha(q.x * 7 + 3, q.y * 7, 2) - 0.5) * 0.34; if (mod((q.x * 0.9 + q.y * 0.25 + 3) * q.k, 9) === 0) q.l -= 0.22; },
+      pata: (q) => { if (q.m === 'sierpe') hileras(q, q.x + 1, q.y + 1, 0.07, 0.06, 0.7); }, cola: (q) => { if (q.nz < -0.5) { q.m = 'diente'; q.l += mod(q.y * q.k, 4) === 0 ? -0.3 : 0; } else hileras(q, Math.atan2(q.x, q.z) * 0.14, q.y + 1, 0.07, 0.07); }, punta: (q) => { if (q.m === 'sierpe') hileras(q, Math.atan2(q.x, q.z) * 0.1, q.y + 1, 0.06, 0.06); },
+    } },
+    partes: () => ({
+      cuerpo: t((x) => { de(x, 'sierpe'); bloque(x, [[-0.44, 0.14, 0.13, 0, 0.05], [-0.28, 0.27, 0.23, 0, 0.03], [-0.06, 0.29, 0.25], [0.2, 0.22, 0.2], [0.42, 0.15, 0.14], [0.54, 0.1, 0.1]], 9, 2.4); de(x, 'pluma'); for (const [y, z, l] of [[-0.3, 0.24, 0.17], [-0.12, 0.23, 0.2], [0.06, 0.21, 0.18], [0.23, 0.17, 0.15], [0.39, 0.13, 0.12]]) cresta(x, y, z, l); }),
+      cuello: t((x) => { de(x, 'sierpe'); miembro(x, [[0, 0.06, -0.06], [0, -0.12, 0.08], [0, -0.24, 0.26], [0, -0.26, 0.4]], [0.17, 0.145, 0.12, 0.12], 8); de(x, 'pluma'); cresta(x, 0.02, 0.17, 0.13); cresta(x, -0.1, 0.32, 0.12); }),
+      cabeza: t((x) => { de(x, 'sierpe'); en(x, mt(0, 0, 0, Math.PI / 2), () => bloque(x, [[-0.13, 0.1, 0.09, 0, -0.02], [0.0, 0.17, 0.13, 0, -0.04], [0.13, 0.15, 0.115, 0, -0.04], [0.26, 0.1, 0.075, 0, -0.01], [0.42, 0.085, 0.06, 0, -0.005], [0.47, 0.055, 0.035]], 8, 2.6)); de(x, 'diente'); espejo((s) => { for (const [z, l] of [[0.43, 0.075], [0.35, 0.055], [0.27, 0.05]]) cuna(x, [s * (0.075 + (0.43 - z) * 0.12), -0.035, z], [s * (0.078 + (0.43 - z) * 0.12), -0.035 - l, z + 0.01], 0.018); }); }),
+      quijada: t((x) => { de(x, 'sierpe'); en(x, mt(0, 0, 0, Math.PI / 2), () => bloque(x, [[-0.04, 0.1, 0.045, 0, 0.02], [0.12, 0.095, 0.045, 0, 0.02], [0.3, 0.07, 0.035, 0, 0.015], [0.36, 0.04, 0.025, 0, 0.01]], 8, 2.6)); de(x, 'diente'); espejo((s) => { cuna(x, [s * 0.05, 0.0, 0.31], [s * 0.052, 0.065, 0.325], 0.015); }); }),
+      ojos: t((x) => { x.bisel = 0; x.tinte(LUZ); espejo((s) => en(x, mt(s * 0.152, 0.074, 0.1, 0, s * 1.2, s * 0.25), () => x.recta(0, 0, 0, 0.085, 0.04, 0.03))); }, 4),
+      brasa: t((x) => { x.bisel = 0; x.tinte(LUZ); bloque(x, [[-0.05, 0.02, 0.02], [0, 0.07, 0.07], [0.05, 0.02, 0.02]], 6, 2.2); }, 2),
+      cuerno: t((x) => { de(x, 'diente'); miembro(x, [[0, -0.02, 0.02], [0.03, 0.08, -0.1], [0.05, 0.12, -0.24], [0.04, 0.2, -0.36]], [0.05, 0.042, 0.028, 0.006], 6); }),
+      ala: t((x) => { de(x, 'pluma'); pano(x, 8, 4, (u, v) => { const [a, b] = lomoAla(u), l = (0.62 - 0.18 * u) * (1 - 0.24 * Math.abs(Math.sin(u * Math.PI * 3))); return v3(a - v * 0.1 * u, b + v * l, 0.012 + 0.05 * Math.sin(v * 2.6)); }); de(x, 'sierpe'); miembro(x, [0, 0.25, 0.5, 0.75, 1].map((u): P3 => [...lomoAla(u), 0.01] as P3), [0.06, 0.05, 0.048, 0.032, 0.012], 6); for (const u of [1 / 3, 2 / 3]) { const [a, b] = lomoAla(u); miembro(x, [[a, b, 0.016], [a - 0.05 * u, b + 0.3, 0.05], [a - 0.1 * u, b + 0.6 - 0.18 * u, 0.03]], [0.026, 0.018, 0.008], 5); } de(x, 'diente'); { const [a, b] = lomoAla(0.5); cuna(x, [a, b, 0.0], [a + 0.05, b - 0.17, -0.1], 0.035); } }),
+      pata: t((x) => { de(x, 'sierpe'); miembro(x, [[-0.04, 0, 0], [0.16, 0.08, 0.06], [0.24, -0.08, -0.12], [0.25, -0.12, -0.26]], [0.105, 0.09, 0.055, 0.06], 7); de(x, 'diente'); for (const a of [-0.75, 0, 0.75]) cuna(x, [0.25 + Math.sin(a) * 0.04, -0.13 - Math.cos(a) * 0.03, -0.27], [0.25 + Math.sin(a) * 0.13, -0.13 - Math.cos(a) * 0.15, -0.33], 0.03); }),
+      cola: t((x) => { de(x, 'sierpe'); miembro(x, [[0, -0.08, 0], [0, 0.12, 0.01], [0, 0.34, 0.02], [0, 0.52, 0.03]], [0.115, 0.1, 0.08, 0.062], 8); de(x, 'pluma'); cresta(x, 0.1, 0.09, 0.1); cresta(x, 0.28, 0.08, 0.09); }),
+      punta: t((x) => { de(x, 'sierpe'); miembro(x, [[0, -0.04, 0], [0, 0.2, 0.02], [0, 0.44, 0.05]], [0.062, 0.045, 0.028], 7); de(x, 'pluma'); en(x, mt(0, 0.4, 0.045), () => x.placa([[0, 0], [0.13, 0.12], [0.05, 0.13], [0, 0.32], [-0.05, 0.13], [-0.13, 0.12]], 0.035, 0.01)); }),
+    }),
+    mueve(p, e, r, paso) {
+      const mal = MAL(e), a = suave(e.aviso) * (1 - mal), v = Math.min(1, Math.hypot(e.vel.x, e.vel.y, e.vel.z) / 4), vuela = Math.max(mal, v > 0.95 ? 1 : 0), an = Math.sin(paso * 1.6 + r * 5 * v), resp = Math.sin(r * 2 + e.id) * 0.02;
+      const dx = e.blanco.x - e.pos.x, dy = e.blanco.y - e.pos.y - 0.4, dz = e.blanco.z - e.pos.z, c = Math.cos(e.yaw), s = Math.sin(e.yaw), lx = dx * c - dz * s, lz = dx * s + dz * c, gira = Math.max(-1.1, Math.min(1.1, Math.atan2(lx, Math.max(0.6, Math.abs(lz) + 1)))), baja = Math.max(-0.5, Math.min(1.15, Math.atan2(-dy, Math.hypot(lx, lz))));
+      p.cuerpo.position.set(0, 0.96, -0.62 + mal * 0.6); p.cuerpo.rotation.set(-a * 0.12 + mal * Math.sin(r * 5) * 0.5, 0, an * 0.09 * v + mal * r * 4); p.cuerpo.scale.set(1.45 * (1 + resp + a * 0.1), 1.45, 1.45 * (1 + resp + a * 0.14)); p.cuello.position.set(0, -0.36, 0.04); p.cuello.rotation.set(-0.25 - a * 0.4 + mal * 0.5, gira * 0.35, -an * 0.08 * v);
+      p.cabeza.position.set(0, -0.26, 0.44); p.cabeza.rotation.set(baja * 0.8 + 0.2 + a * 0.35, gira * 0.6, 0.08 * Math.sin(r * 1.3 + e.id)); p.quijada.position.set(0, -0.05, 0.03); p.quijada.rotation.set(0.06 + a * 0.62 + mal * 0.5 + 0.03 * Math.sin(r * 2.4), 0, 0); p.ojos.scale.set(1, mal ? 0.25 : 1 + a * 0.4, 1); p.brasa.position.set(0, -0.045, 0.2 + a * 0.08); p.brasa.scale.setScalar(0.02 + a * 1.25);
+      p.cola.position.set(0, 0.5, 0.0); p.cola.rotation.set(-0.06 + 0.05 * Math.sin(r * 1.7), 0, 0.28 * Math.sin(r * 1.5 + e.id) - an * 0.12 * v); p.punta.position.set(0, 0.5, 0.03); p.punta.rotation.set(0.12, 0, 0.45 * Math.sin(r * 1.5 + e.id - 0.9));
+      for (const k of [1, -1] as const) { const S = k > 0 ? '' : 'S', w = Math.sin(r * 13 + 0.3), pl = 1 - Math.max(vuela, a * 0.75); p[`ala${S}`].position.set(k * 0.2, -0.24, 0.06); p[`ala${S}`].rotation.set(-0.12 + vuela * w * 0.35, k * (-0.12 + pl * 0.1 + vuela * w * 0.7), k * (pl * 0.62 + k * an * 0.12 * v), 'ZYX'); p[`pata${S}`].position.set(k * 0.12, 0.34 + k * an * 0.07 * v, -0.02); p[`pata${S}`].rotation.set(mal * 0.6, 0, k * 0.1 + an * 0.22 * v); p[`cuerno${S}`].position.set(k * 0.085, 0.09, 0.0); p[`cuerno${S}`].rotation.set(0, 0, -k * 0.12); }
     },
   },
   arpia: { // una arpía: da vueltas arriba, grita y se deja caer con las garras por delante

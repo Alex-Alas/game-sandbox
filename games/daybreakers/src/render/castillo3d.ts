@@ -1,5 +1,6 @@
 // El castillo visible: una malla por tramo, la fachada que lo vuelve castillo-árbol desde afuera, y todo lo que se mueve
 // (prensas, cuchillas, losas, barras de encierro, corrientes, discos y anclas).
+import { solcito } from './oficio.ts';
 import { Group, type InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Object3D, PlaneGeometry, type ShaderMaterial, TorusGeometry, Vector3, type BufferGeometry, type Material, Vector2, Vector4 } from 'three';
 import { aMundo, aConector, seTocan, type Altar, type DiscoVivo, type Peligro, type Puerta } from '../sim/castillo.ts';
 import type { Caja3 } from '../sim/obra.ts';
@@ -19,6 +20,8 @@ const ID_MAT: Record<string, number> = { muro: 0, piso: 1, pieza: 2, viga: 3, co
 interface Movil { p: Peligro; o: Object3D; marca?: Mesh; tramo: number; cae: number }
 export interface Foco { p: V3; h: number; k: number; tramo: number }
 
+/** El premio de afuera: una carta con el sol del castillo de los dos lados. */
+let laCarta: BufferGeometry | null = null; const naipe = (): BufferGeometry => { if (!laCarta) { const t = new Talla(); t.placa([[-0.42, -0.62], [0.42, -0.62], [0.42, 0.62], [-0.42, 0.62]], 0.1, 0.05); for (const y of [0, Math.PI]) en(t, mt(0, 0, 0, 0, y), () => solcito(t, 0.17, 0, 0, 0.05)); laCarta = t.geometria(); } return laCarta; };
 export class Castillo3D {
   /** Con la pantalla tapada se talla sin cuidar los cuadros; jugando, un poco cada cuatro. */
   prisa = false; private turno = 0;
@@ -146,7 +149,10 @@ export class Castillo3D {
       yield; if (p.t === 'vacio') { const b = p.caja; for (const [dy, a, f] of [[0.35, 1, 0], [1.15, 0.8, 3.7]]) { const m = new Mesh(new PlaneGeometry(b.max.x - b.min.x, b.max.z - b.min.z).rotateX(-Math.PI / 2), matBruma()), u = (m.material as any).uniforms; u.uAlfa.value = a; u.uFase.value = f; m.position.set((b.min.x + b.max.x) / 2, b.max.y + dy, (b.min.z + b.max.z) / 2); m.renderOrder = f ? 2 : 1; gr.add(m); } }
       if (p.t === 'fundido') { const b = p.caja, g = new PlaneGeometry(b.max.x - b.min.x, b.max.z - b.min.z); g.rotateX(-Math.PI / 2); const m = new Mesh(g, this.fundido); m.position.set((b.min.x + b.max.x) / 2, b.max.y - 0.02, (b.min.z + b.max.z) / 2); gr.add(m); this.focos.push({ p: v3(m.position.x, b.max.y + 3.5, m.position.z), h: P.peligro, k: Math.min(900, 120 + (b.max.x - b.min.x) * (b.max.z - b.min.z) * 1.4), tramo: i }); }
       else if (p.t === 'agua') this.agua(p, gr);
-      else if (p.t === 'vapor') {
+      else if (p.t === 'tambor') { // parche tirante, aros de hierro y cuerdas en zigzag
+        const t = new Talla(), o = new Group(), R = p.r; t.extra = [0, 1, 3]; t.tinte(0x9c3a2c).torno([[R * 0.8, -1.3], [R * 0.93, -0.7], [R, -0.12]], 16, { suave: false, tapas: false }); t.tinte(0x2a2440).torno([[0.01, -1.32], [R * 0.8, -1.3]], 16, { suave: false, tapas: false }); for (const [y, r] of [[-0.12, R], [-1.26, R * 0.81]]) t.tinte(0xe8a530).torno([[r, y - 0.1], [r + 0.1, y - 0.07], [r + 0.1, y + 0.07], [r, y + 0.1]], 16, { suave: false, tapas: false }); t.tinte(0xf0dcae); for (let k = 0; k < 16; k++) { const a = (k / 16) * Math.PI * 2, b = ((k + (k % 2 ? 1 : -1) * 0.5) / 16) * Math.PI * 2, q = (g: number, r: number, y: number): V3 => v3(Math.sin(g) * r, y, Math.cos(g) * r); t.barra(q(a, R * 1.04, -0.2), q(b, R * 0.87, -1.2), 0.07); }
+        const caja = new Mesh(t.geometria(), this.mat), f = new Talla(); f.extra = [0, 1, 3]; f.tinte(0xf6e4b8).torno([[R * 0.98, 0], [R * 0.6, 0.03], [0.01, 0.05]], 16, { suave: false, tapas: false }); const sol = new Talla(); sol.extra = [0, 1, 3]; sol.tinte(0x8c2c4c); en(sol, mt(0, 0.05, 0, -Math.PI / 2), () => solcito(sol, R * 0.4)); sol.torno([[R * 0.98, 0.02], [R * 0.97, 0.08], [R * 0.84, 0.08], [R * 0.83, 0.02]], 16, { suave: false, tapas: false }); const parche = new Mesh(f.geometria(), this.luz(P.tiempo, 0.85)); parche.add(new Mesh(sol.geometria(), this.mat)); caja.castShadow = true; o.add(parche, caja); o.position.set(p.c.x, p.c.y, p.c.z); gr.add(o); this.moviles.push({ p, o, tramo: p.tramo, cae: 0 });
+      } else if (p.t === 'vapor') {
         const m = matVapor(), o = new Group(), t = new Talla(); m.uniforms.uTam.value.set(p.r * 2.4, p.alto, 1); for (let k = 0; k < 3; k++) { const q = new Mesh(new PlaneGeometry(p.r * 2.4, p.alto), m); q.position.y = p.alto / 2; q.rotation.y = (k * Math.PI) / 3; q.renderOrder = 4; o.add(q); } o.position.set(p.c.x, p.c.y, p.c.z);
         const marca = new Mesh(t.disco(0, 0.05, 0, p.r, 0.08, 20, 0.12).disco(0, 0.05, 0, p.r * 0.5, 0.08, 12, 0.1).geometria(), matLuz(P.vapor, 0.4)); marca.position.copy(o.position); gr.add(o, marca); this.moviles.push({ p, o, marca, tramo: p.tramo, cae: 0 });
       } else if (p.t === 'flota') {
@@ -197,7 +203,7 @@ export class Castillo3D {
       gr0.add(m, new Mesh(l.geometria(), this.luz(s.vuelta ? P.salida : P.impulsoF, 1.6))); this.sellos.push({ o: m, s, tramo: i }); this.focos.push({ p: en(0, 2.6, 2), h: s.vuelta ? P.salida : P.impulso, k: 90, tramo: i });
     }
     for (const r of L.rieles) if (r.tramo === i) { const m = matRiel(P.riel); gr0.add(new Mesh(tallarRiel(r), m)); this.rieles.push({ r, m, tramo: i }); }
-    for (const d of L.discos) { if (d.tramo !== i) continue; const m = new Mesh(d.t === 'tiempo' ? gd : gv, d.t === 'tiempo' ? this.oro : this.verde); m.position.set(d.p.x, d.p.y, d.p.z); gr0.add(m); this.discos.push({ o: m, d, tramo: i }); }
+    for (const d of L.discos) { if (d.tramo !== i) continue; const m = d.t === 'carta' ? new Mesh(naipe(), this.oro) : new Mesh(d.t === 'tiempo' ? gd : gv, d.t === 'tiempo' ? this.oro : this.verde); m.position.set(d.p.x, d.p.y, d.p.z); gr0.add(m); this.discos.push({ o: m, d, tramo: i }); }
     for (const a of L.anclas) { if (a.tramo !== i) continue; const m = new Mesh(ga, this.luz(P.gancho, 1.25)); m.position.set(a.p.x, a.p.y, a.p.z); gr0.add(m); this.anclas.push({ o: m, p: a.p, tramo: i }); }
     for (const { a, tramo } of L.adornos) {
       if (tramo !== i) continue; yield; const t = new Talla(); if (a.t === 'brasa') { t.recta(a.p.x, a.p.y, a.p.z, a.e.x, a.e.y, a.e.z); this.grupo(tramo).add(new Mesh(t.geometria(), this.fundido)); this.focos.push({ p: mas(a.p, v3(0, 1, 0), 1.5), h: P.peligro, k: 260, tramo }); }
@@ -217,6 +223,7 @@ export class Castillo3D {
       const p = m.p; if (Math.abs((g.castillo.tramos[m.tramo]?.paso ?? 1e9) - paso) > 1) continue;
       if (p.t === 'prensa') { m.o.position.y = p.c.y + p.y + (p.avisa > 0.4 && !p.baja ? Math.sin(g.t * 70) * 0.03 : 0); (m.marca!.material as any).uniforms.uC.value.set(P.peligro).multiplyScalar(0.25 + 2.2 * p.avisa); }
       else if (p.t === 'flota') m.o.position.y = p.c.y + p.y; else if (p.t === 'viento') m.o.visible = !p.quieto; else if (p.t === 'andamio') { m.o.position.y = p.c.y + p.y; const q = m.o.children[0]; q.scale.y = Math.max(0.4, q.userData.alto - p.y - 0.6); }
+      else if (p.t === 'tambor') m.o.children[0].position.y = -0.34 * Math.exp(-p.toca * 7) * Math.cos(p.toca * 34);
       else if (p.t === 'vapor') { const k = p.on ? 1 : p.avisa * 0.16, u = ((m.o.children[0] as Mesh).material as ShaderMaterial).uniforms.uK; u.value += (k - u.value) * Math.min(1, dt * (p.on ? 9 : 5)); (m.marca!.material as any).uniforms.uC.value.set(P.vapor).multiplyScalar(0.12 + 0.6 * p.avisa + (p.on ? 0.3 : 0)); }
       else if (p.t === 'cuchilla') { const z = por(resta(p.punta, p.c), 1 / p.largo), n = cruz(p.u, p.w), x = cruz(n, z); this.mt.makeBasis(new Vector3(x.x, x.y, x.z), new Vector3(n.x, n.y, n.z), new Vector3(z.x, z.y, z.z)); m.o.quaternion.setFromRotationMatrix(this.mt); }
       else if (p.t === 'fragil') { if (p.rota > 0) { m.cae += dt; m.o.position.y = p.c.y - 11 * m.cae * m.cae; m.o.rotation.z = m.cae * 0.5; m.o.visible = m.cae < 1.6; } else { m.cae = 0; m.o.visible = true; m.o.rotation.z = 0; const s = p.pisada > 0 ? 0.05 : 0; m.o.position.set(p.c.x + Math.sin(g.t * 90) * s, p.c.y - p.pisada * 0.2, p.c.z + Math.cos(g.t * 77) * s); } }

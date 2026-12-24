@@ -2,6 +2,7 @@
 // la arpía cae sobre quien cuelga del aire; el mortero saca a quien se acomoda en un lugar. La anguila manda en el agua y la rondana en los rieles.
 import { enAgua, type Agua } from './agua.ts';
 import type { Clave, Enemigo } from './enemigos.ts';
+import { guiverno } from './intemperie.ts';
 import { JEFES } from './jefes.ts';
 import { N } from './numeros.ts';
 import type { Partida } from './partida.ts';
@@ -134,4 +135,4 @@ const nodriza: Mente = (e, g, dt, d, dh) => {
   else if (e.estado === 'prepara') { e.frena(dt, 8); e.aviso = Math.min(1, e.t / E.carga); if (e.t > E.carga) { const f = e.frente, p = mas(e.pos, f, 1.7), q = pisoBajo(g, p, 3) && g.mundo.libre(e.centro, v3(p.x, p.y + 1, p.z)) ? p : copia(e.pos), o = g.nacer('desvelado', q, e.tramo, 0, g.vidaEnemigo * E.cria); e.atados.push(o.id); g.ev('nana', { p: e.centro }); e.pasa('recupera'); } }
   else { e.aviso = 0; e.frena(dt, 5); e.abierto = Math.max(e.abierto, 0.05); if (e.t > E.cansa) e.pasa('sigue'); } e.cuerpo(g, dt);
 };
-export const MENTES: Partial<Record<Clave, Mente>> = { plomada, zarza, arpia, mortero, anguila, rondana, muela, devana, desvelado, coro, nodriza, ...JEFES };
+export const MENTES: Partial<Record<Clave, Mente>> = { plomada, zarza, arpia, mortero, anguila, rondana, muela, devana, guiverno: (...a) => guiverno(...a), desvelado, coro, nodriza, ...JEFES };

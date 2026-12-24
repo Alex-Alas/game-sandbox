@@ -41,7 +41,7 @@ class Decorado {
     for (const s of this.ss) if (s.mat === 'correr') veda.push(caja(s.c, s.h.x + 0.6, s.h.y + 0.6, s.h.z + 0.6)); this.fijas = veda.length;
     for (const p of lev.porTramo[i]) {
       if (p.t === 'andamio') veda.push(caja(mas(p.c, Y, p.rec / 2), p.h.x + 0.5, p.h.y + p.rec / 2 + 1, p.h.z + 0.5)); else if (p.t === 'viento') veda.push(p.caja); else if (p.t === 'prensa') veda.push(caja(mas(p.c, Y, p.recorrido / 2), p.h.x + 0.4, p.h.y + p.recorrido / 2, p.h.z + 0.4)); else if (p.t === 'cuchilla') veda.push(caja(p.c, p.largo + 0.4, p.largo + 0.4, p.largo + 0.4));
-      else if (p.t === 'vapor') veda.push(caja(mas(p.c, Y, p.alto / 2), p.r + 0.6, p.alto / 2, p.r + 0.6)); else if (p.t === 'flota') veda.push(caja(mas(p.c, Y, p.rec / 2), p.h.x, p.h.y + p.rec / 2 + 2, p.h.z)); else if (p.t === 'fragil') veda.push(caja(mas(p.c, Y, 1.4), p.h.x, 1.6, p.h.z));
+      else if (p.t === 'tambor') continue; else if (p.t === 'vapor') veda.push(caja(mas(p.c, Y, p.alto / 2), p.r + 0.6, p.alto / 2, p.r + 0.6)); else if (p.t === 'flota') veda.push(caja(mas(p.c, Y, p.rec / 2), p.h.x, p.h.y + p.rec / 2 + 2, p.h.z)); else if (p.t === 'fragil') veda.push(caja(mas(p.c, Y, 1.4), p.h.x, 1.6, p.h.z));
     }
     for (const r of lev.rutas[i]) for (let q = 1; q < r.length; q++) { const n = Math.max(1, Math.ceil(dist(r[q - 1].p, r[q].p))); for (let k = 0; k <= n; k++) paso.push(mas(mezcla(r[q - 1].p, r[q].p, k / n), Y, 1.4)); }
     for (const r of lev.rieles) if (r.tramo === i) for (let s = 0; s <= r.largo; s++) paso.push(mas(enRiel(r, s).p, Y, 1.2)); for (const p of lev.puestos[i]) paso.push(mas(p.p, Y, 1.2)); for (const d of lev.discos) if (d.tramo === i) paso.push(d.p); for (const a of lev.anclas) if (a.tramo === i) paso.push(a.p);

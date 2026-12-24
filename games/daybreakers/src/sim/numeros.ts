@@ -56,6 +56,8 @@ export const N = {
   vigia: { vida: 55, alcance: 60, carga: 1.1, fuego: 2.2, espera: 2, sigue: 7, radio: 0.5, dano: 11, quema: 0.3, altura: 7, velocidad: 8 },
   plomada: { vida: 70, espera: 2.6, altura: 6, lejos: 13, velocidad: 9, radio: 10, grosor: 0.75, aviso: 1.2, dura: 0.4, dano: 15 },
   zarza: { vida: 60, espera: 2.2, velocidad: 4, radio: 2.3, alto: 2.4, aviso: 0.85, dura: 0.55, dano: 14, matas: 3, entre: 0.32 },
+  /** Del otro lado del muro: cuánto pesa el reloj, cuándo se nota y quién sale. */ intemperie: { reloj: 0.5, sale: 0.15, entra: 0.35, tarda: 1.1, olvida: 5, desde: 2, dos: 14 },
+  guiverno: { vida: 60, altura: 5.5, lejos: 5, velocidad: 9, espera: 2.1, carga: 0.65, vuela: 0.35, radio: 2.1, dano: 12, danoFuego: 5, fuego: 1.8, alcance: 30 },
   arpia: { vida: 45, espera: 2.4, altura: 8, velocidad: 12, carga: 0.65, picada: 32, dano: 14, alcance: 40 },
   mortero: { vida: 85, espera: 2.8, alcance: 48, radio: 3.6, aviso: 1.35, dano: 20, fuego: 2.6, danoFuego: 7 },
   anguila: { vida: 55, velocidad: 12, alcance: 17, espera: 2.1, carga: 0.6, dano: 14 },
