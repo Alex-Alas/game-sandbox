@@ -10,11 +10,11 @@ export const ALTO: Record<Clave, number> = { enjambre: 1.85, tirador: 2.2, guard
 /** Color del canto de cada élite: ígneo, veloz, acorazado. */
 /** Línea de contorno: la misma forma inflada unos píxeles y vista del revés. Se enciende cuando está por pegar y toma el color del élite. */
 export const CONTORNO = { on: true, uPx: { value: new Vector2(1 / 960, 1 / 540) } };
-const matContorno = (): ShaderMaterial => new ShaderMaterial({ side: BackSide, uniforms: { uPx: CONTORNO.uPx, uColor: { value: new Color(P.canto) }, uGrosor: { value: 1.6 }, uNiebla: U.uNiebla, uRango: U.uRango },
+export const matContorno = (): ShaderMaterial => new ShaderMaterial({ side: BackSide, uniforms: { uPx: CONTORNO.uPx, uColor: { value: new Color(P.canto) }, uGrosor: { value: 1.6 }, uNiebla: U.uNiebla, uRango: U.uRango },
   vertexShader: `attribute vec3 suave; uniform vec2 uPx; uniform float uGrosor; varying float vLejos; void main(){ vec4 w = modelMatrix*vec4(position,1.); vLejos = distance(w.xyz,cameraPosition); vec4 c = projectionMatrix*viewMatrix*w; vec2 d = (projectionMatrix*viewMatrix*vec4(normalize(mat3(modelMatrix)*suave+1e-6),0.)).xy/uPx; d *= 1./max(length(d),1e-4); c.xy += d*uPx*2.*min(uGrosor, 34./max(vLejos,1.))*c.w; vec4 f = projectionMatrix*viewMatrix*vec4(w.xyz + normalize(w.xyz-cameraPosition)*.55,1.); c.z = f.z/f.w*c.w; gl_Position = c; }`,
   fragmentShader: `uniform vec3 uColor,uNiebla,uRango; varying float vLejos; void main(){ if (vLejos < .8) discard; gl_FragColor = vec4(mix(uColor,uNiebla,smoothstep(uRango.x,uRango.y,vLejos)*uRango.z*.45),1.); }` });
 /** Normales promediadas por vértice: sin esto el contorno se abre en cada canto vivo. */
-function suavizar(g: BufferGeometry): BufferGeometry {
+export function suavizar(g: BufferGeometry): BufferGeometry {
   if (g.getAttribute('suave')) return g; const p = g.getAttribute('position'), n = g.getAttribute('normal'), m = new Map<string, [number, number, number]>(), ll = (i: number): string => `${Math.round(p.getX(i) * 500)},${Math.round(p.getY(i) * 500)},${Math.round(p.getZ(i) * 500)}`, a = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) { const k = ll(i), v = m.get(k) ?? [0, 0, 0]; v[0] += n.getX(i); v[1] += n.getY(i); v[2] += n.getZ(i); m.set(k, v); }
   for (let i = 0; i < p.count; i++) { const v = m.get(ll(i))!; let l = Math.hypot(...v); if (l < 1e-3) { v[0] = n.getX(i); v[1] = n.getY(i); v[2] = n.getZ(i); l = 1; } a[i * 3] = v[0] / l; a[i * 3 + 1] = v[1] / l; a[i * 3 + 2] = v[2] / l; } g.setAttribute('suave', new BufferAttribute(a, 3)); return g;

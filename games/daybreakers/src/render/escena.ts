@@ -55,7 +55,7 @@ export class Vista {
   /** `corre`: cuánto se aparta hacia la derecha, en anchos de pantalla. */
   vitrina(c: ClaseId | null, cual = 0, corre = 0): void { this.mostrar(null); this.arma?.liberar(); this.arma = c ? new Arma(c, cual) : null; if (this.arma) { this.arma.camara.aspect = innerWidth / innerHeight; if (corre) this.arma.camara.setViewOffset(innerWidth, innerHeight, -innerWidth * corre, 0, innerWidth, innerHeight); this.arma.camara.updateProjectionMatrix(); } }
   /** Lo que el cuaderno tiene abierto; null lo guarda. */ private pieza: Muestra | null = null;
-  mostrar(k: Clave | null): void { this.pieza?.liberar(); this.pieza = k ? new Muestra(k) : null; this.pieza?.medir(innerWidth, innerHeight); }
+  mostrar(k: Clave | `heroe:${ClaseId}` | null): void { this.pieza?.liberar(); this.pieza = k ? new Muestra(k) : null; this.pieza?.medir(innerWidth, innerHeight); }
   suceso(s: Sucedido): void {
     const g = this.partida!; this.efectos!.suceso(s, g); this.arma?.suceso(s); const d = s.d, S = (x: number): void => { this.temblor = Math.min(1.4, this.temblor + x * N.camara.sacude * (this.calma ? 0 : this.ajustes.sacudida)); };
     switch (s.t) {
