@@ -30,7 +30,7 @@ function pensar(g: Partida, e: Enemigo, dt: number, ataques: Record<string, () =
   J.dura = q.dura; J.agenda = q.citas.map(([t, h]) => ({ t, f: h })); g.ev('ataque', { a, p: e.centro });
 }
 const F0 = (J: Jefe): number => J.fase;
-const abanico = (g: Partida, e: Enemigo, n: number, abre: number, vel = 25, dano = 13): void => { const o = e.centro, u = unidad(resta(mas(g.jugador.centro, g.jugador.vel, 0.2), o)), a0 = Math.atan2(u.x, u.z), h = Math.hypot(u.x, u.z); for (let i = 0; i < n; i++) { const a = a0 + (i - (n - 1) / 2) * abre, d = v3(Math.sin(a) * h, u.y, Math.cos(a) * h); g.disparar({ pos: mas(o, d, e.radio), vel: por(d, vel), de: 'enemigo', dano }); } g.ev('salva-jefe', { p: o }); };
+const abanico = (g: Partida, e: Enemigo, n: number, abre: number, vel = 25, dano = 13): void => { const o = e.centro, u = unidad(resta(mas(g.jugador.centro, g.jugador.vel, 0.2), o)), a0 = Math.atan2(u.x, u.z), h = Math.hypot(u.x, u.z); for (let i = 0; i < n; i++) { const a = a0 + (i - (n - 1) / 2) * abre, d = v3(Math.sin(a) * h, u.y, Math.cos(a) * h); const eje = n > 2 && i * 2 === n - 1; g.disparar({ pos: mas(o, d, e.radio), vel: por(d, vel * (eje ? 0.82 : 1)), de: 'enemigo', dano, r: eje ? 1.9 : 0.9 }); } g.ev('salva-jefe', { p: o }); };
 const columna = (g: Partida, y0: number, adelanto: number, r = 3, aviso = 1.05): void => { const j = g.jugador, p = mas(j.pos, j.vel, adelanto); g.zona({ c: v3(p.x, y0, p.z), r, alto: 50, aviso, dura: 0.4, dano: 17, causa: 'columna' }); };
 const cada = (n: number, ini: number, paso: number, f: (i: number) => void): [number, () => void][] => Array.from({ length: n }, (_, i) => [ini + i * paso, () => { f(i); }]);
 
@@ -58,7 +58,7 @@ const veleta: Mente = (e, g, dt, d) => {
     guadana: () => ({ dura: 2.6 + F * 0.9, citas: cada(2 + F, 0.1, 0.95, disco) }),
     picada: () => ({ dura: 2.2 + F * 1.6 + 1.5, citas: [...cada(1 + F, 0.2, 1.7, () => { e.pasa('prepara'); }), [1.95 + F * 1.7, () => { e.abierto = N.jefe.abierto + 0.6; }]] }),
     remolinos: () => ({ dura: 4.4, citas: cada(2 + F, 0.2, 0.7, (i) => { const b = g.az.sig() * 6.28; g.zona({ c: v3(j.pos.x + Math.sin(b) * (9 + i * 2), medio.y - 8, j.pos.z + Math.cos(b) * (9 + i * 2)), r: 3, alto: 48, aviso: 1, dura: 5, dano: 12, causa: 'remolino', cada: 0.8, sigue: 5.4 + F * 0.6, siempre: true }); }) }),
-    plumas: () => ({ dura: 2.6, citas: cada(2 + F, 0.4, 0.65, (i) => { for (let k = 0; k < 10; k++) { const b = (k / 10) * 6.283 + i * 0.31, u = unidad(v3(Math.sin(b), lim(d.y / 16, -0.7, 0.7), Math.cos(b))); g.disparar({ pos: mas(e.centro, u, 2), vel: por(u, 17), de: 'enemigo', dano: 12 }); } abanico(g, e, 1, 0); }) }),
+    plumas: () => ({ dura: 2.6, citas: cada(2 + F, 0.4, 0.65, (i) => { for (let k = 0; k < 10; k++) { const b = (k / 10) * 6.283 + i * 0.31, u = unidad(v3(Math.sin(b), lim(d.y / 16, -0.7, 0.7), Math.cos(b))); g.disparar({ pos: mas(e.centro, u, 2), vel: por(u, 17), de: 'enemigo', dano: 12, r: k % 2 ? 0.65 : 1.2, gira: (i % 2 ? 1 : -1) * 0.35 }); } abanico(g, e, 1, 0); }) }),
   }, () => e.estado === 'sigue');
 };
 
@@ -90,7 +90,7 @@ const astro: Mente = (e, g, dt, d) => {
   pensar(g, e, dt, {
     manecilla: () => ({ dura: 5.6, citas: [[0.1, () => { g.zona({ c: v3(medio.x, j.pos.y + 0.2, medio.z), r: 54, alto: 0.8, aviso: 1.4, dura: 3.8, dano: 16, causa: 'manecilla', cada: 0.7, nivel: 0.2, barra: { a: Math.atan2(j.pos.x - medio.x, j.pos.z - medio.z) + 1.3, giro: (J.n % 2 ? 1 : -1) * (0.95 + F * 0.2), brazos: 2 + (F > 1 ? 1 : 0) } }); }], [2.4, () => { abanico(g, e, 3, 0.16); }]] }),
     capas: () => ({ dura: 2.8 * (2 + F) + 2, citas: [...cada(2 + F, 0.05, 2.8, capas), [2.8 * (2 + F) + 0.1, () => { e.abierto = N.jefe.abierto + 0.8; }]] }),
-    espiral: () => ({ dura: 3, citas: cada(14 + F * 5, 0.3, 0.12, (i) => { const b = i * 0.75, u0 = unidad(d), u = unidad(v3(u0.x + Math.sin(b) * 0.5, u0.y + Math.cos(b * 1.3) * 0.2, u0.z + Math.cos(b) * 0.5)); g.disparar({ pos: mas(e.centro, u, 2.2), vel: por(u, 21), de: 'enemigo', dano: 11 }); }) }),
+    espiral: () => ({ dura: 3, citas: cada(14 + F * 5, 0.3, 0.12, (i) => { const b = i * 0.75, u0 = unidad(d), u = unidad(v3(u0.x + Math.sin(b) * 0.5, u0.y + Math.cos(b * 1.3) * 0.2, u0.z + Math.cos(b) * 0.5)); g.disparar({ pos: mas(e.centro, u, 2.2), vel: por(u, 21), de: 'enemigo', dano: 11, r: 0.7 }); }) }),
     lluvia: () => ({ dura: 3.6, citas: cada(7 + F * 2, 0.2, 0.36, (i) => { columna(g, medio.y - 8, i % 3 ? 0.5 : 0, 2.8); }) }),
   }, (a) => a !== 'lluvia' || F > 0);
 };

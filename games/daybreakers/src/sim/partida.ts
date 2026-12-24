@@ -1,5 +1,6 @@
 // La partida: junta castillo, jugador, clase, enemigos, director, mejoras, estilo y reloj. Avanza en pasos fijos de 1/120 s.
 // Todo lo que pasa sale como suceso en `sucesos`; render, sonido y menús solo leen, nunca escriben.
+import { encaminar } from './disparos.ts';
 import { asomarse } from './intemperie.ts';
 import type { Socio } from './pareja.ts';
 import { mareaEn, type Agua } from './agua.ts';
@@ -56,7 +57,7 @@ export class Partida {
   patada = new Patada(); azCaldero: Azar; /** Hora dorada: segundos que quedan con el reloj quieto, y los que faltan para poder repetirla. */ dorada = 0; tDorada = 0; private tCaldero = 0; /** Segundos de reloj quieto que quedan por haberle quebrado algo al jefe. */ calma = 0; /** Parries perfectos seguidos y segundos desde el último: repetirlos rinde cada vez menos. */ private tanda = 0; private tParry = 99; private paro = false;
   /** Los que pelean: los calderos no cuentan. */ get rivales(): Enemigo[] { return this.enemigos.filter((e) => !e.neutro); }
   /** Algo que pasa un instante después. */ trasUn(t: number, f: () => void): void { this.luego.push({ t, f }); }
-  sucesos: Sucedido[] = []; private ids = 0; private seguro: { p: V3; yaw: number }; private tSeguro = 0; private fuera = 0; private turno = 0; private tMuestra = 0; private cada = 0.5; private cercanos: Peligro[] = []; private tCaida = 9; private luego: { t: number; f: () => void }[] = []; private cortados = new Set<number>(); private superado = false; private rielado = 0;
+  sucesos: Sucedido[] = []; private ids = 0; private seguro: { p: V3; yaw: number }; private tSeguro = 0; private fuera = 0; private turno = 0; private tMuestra = 0; private cada = 0.5; private cercanos: Peligro[] = []; private tCaida = 9; /** Lo que va a pasar en un rato. */ luego: { t: number; f: () => void }[] = []; private cortados = new Set<number>(); private superado = false; private rielado = 0;
 
   constructor(o: Opciones) {
     this.o = o; this.semilla = o.semilla; this.infinito = !!o.infinito; this.castillo = o.castillo ?? (o.infinito ? infinito(o.semilla) : generar(o.semilla)); this.lev = levantar(this.castillo); this.mundo = this.lev.mundo; this.conEnemigos = o.conEnemigos ?? true; const casa = efecto(o.casa ?? [], o.ayuda), D = DIFICULTADES[o.dificultad ?? 1]; this.dif = { ...D, dano: D.dano * casa.dano, gasto: D.gasto * casa.gasto, vida: D.vida * casa.vida }; this.reloj += casa.reloj; this.ritmo = this.dif.ritmo; this.record = o.record ?? 0; this.jura = new Set(jurar(o.juramentos ?? [])); if (this.jura.has('marea')) this.mareaRitmo = this.mareaBase = N.juramento.marea; if (this.jura.has('hoja-corta')) this.reloj = N.juramento.hoja; this.az = new Azar(o.semilla * 53 + 11); this.azCaldero = new Azar(o.semilla * 71 + 29);
@@ -119,7 +120,7 @@ export class Partida {
     const op = o.ops[i]; if (!op || (op.costo && this.reloj < op.costo + 5)) return false; this.reloj -= op.costo; this.oferta = null; this.dar(op.id); this.soltar(); return true;
   }
   dar(id: string): void { const j = this.jugador, antes = j.vidaMax; this.mejoras.sumar(id); j.mods = this.mejoras.mods(); j.vida = lim(j.vida + Math.max(0, j.vidaMax - antes), 1, j.vidaMax); j.aguante = j.cargas; this.ev('mejora', { id, n: this.mejoras.n(id) }); }
-  private soltar(): void { const j = this.jugador; for (const b of BOTONES) j.pulso[b] = false; j.gracia = Math.max(j.gracia, 0.5); }
+  private soltar(): void { const j = this.jugador; for (const b of BOTONES) j.pulso[b] = false; this.patada.olvidar(); j.gracia = Math.max(j.gracia, 0.5); }
   /** Lo que las mejoras hacen con el movimiento: caer fuerte y cruzar enemigos con el impulso. */
   private alMoverse(): void {
     const b = this.jugador.barra; if (b && b.t === 0) b.r.toca = { t: this.t, s: b.s, v: b.brio * Math.sign(b.w) }; const q = this.jugador.riel; if (q) { this.rielado = q.m; q.r.vibra = { s: q.s, v: q.v * q.dir, t: this.t }; } else if (this.rielado) { if (this.jugador.mods.descarrile && this.rielado > 4) this.reventar(this.jugador.centro, 5, 42 * this.jugador.mods.descarrile, 'descarrile'); if (this.rielado > 6) this.estilo.sumar(this, 'riel', 12 + Math.min(90, this.rielado * 1.6)); this.rielado = 0; }
@@ -135,7 +136,7 @@ export class Partida {
   /** Hilos que tendió la Hilandera; son rieles como los otros. */ tejido: Riel[] = []; private fijos: Riel[] = [];
   /** Lo que el jugador puede pisar corriendo: los rieles de acá más los hilos. */
   aMano(): void { this.jugador.rieles = this.tejido.length ? this.fijos.concat(this.tejido) : this.fijos; }
-  /** Si se está del otro lado del muro, desde cuándo, y en qué salas ya salieron a recibir. */ intemperie = { si: false, t: 0, cambia: 0, vistos: new Set<number>() };
+  /** Si se está del otro lado del muro, desde cuándo, y en qué salas ya salieron a recibir. */ intemperie = { si: false, t: 0, cambia: 0, vistos: new Set<number>() };
   private ubicar(dt: number): void { asomarse(this, dt);
     const j = this.jugador, k = this.castillo, i = tramoEn(k, v3(j.pos.x, j.pos.y + 0.9, j.pos.z), this.tramo), q0 = this.director.encuentro, perdido = i < 0 || (q0?.cierre ? i !== q0.tramo : k.tramos[i].paso < this.paso - 1); this.fuera = perdido ? this.fuera + dt : 0; if (this.fuera > (i < 0 ? 3 : 2.5)) { this.caer(); return; } // fuera del camino no se queda nadie
     if (!perdido && i !== this.tramo) {
@@ -287,10 +288,10 @@ export class Partida {
   objetivo(o: V3, dir: V3, alcance: number, cono: number): Enemigo | null { let m: Enemigo | null = null, a = cono; for (const e of this.enemigos) { if (e.estado === 'nace' || e.neutro) continue; const u = resta(e.centro, o), l = largo(u); if (l > alcance + e.radio) continue; const q = Math.acos(lim(punto(u, dir) / Math.max(l, 0.01), -1, 1)) - Math.atan2(e.radio, l); if (q < a && this.mundo.libre(o, e.centro)) { a = q; m = e; } } return m; }
   private moverBolas(dt: number): void {
     const j = this.jugador; for (const b of this.bolas) {
-      b.t += dt; const s = largo(b.vel), u = por(b.vel, 1 / s), h = this.mundo.rayo(b.pos, u, s * dt), hasta = mas(b.pos, u, h ? h.t : s * dt);
-      if (b.de === 'enemigo') { if (aSegmento(j.centro, b.pos, hasta).d < 1.7) { const mira = v3(Math.sin(j.yaw) * Math.cos(j.pitch), Math.sin(j.pitch), Math.cos(j.yaw) * Math.cos(j.pitch)), m = this.objetivo(j.ojo, mira, 60, 0.35); if (this.clase.desvia(this, b.pos) || this.patada.devuelve(this, b.pos)) { b.de = 'jugador'; b.t = 0; b.dano = N.desvio.dano; b.vel = por(m ? unidad(resta(m.centro, b.pos)) : mira, s * N.desvio.devuelve); this.ev('desvia', { p: copia(b.pos) }); continue; } if (aSegmento(j.centro, b.pos, hasta).d < 0.72) { this.herir(b.dano, b.pos, 'bola'); b.t = 99; } } else for (const en of this.enemigos) if (en.neutro && en.vida > 0 && aSegmento(en.centro, b.pos, hasta).d < en.radio + 0.3) { b.t = 99; this.golpear(en, 1, 'bola', u); break; } }
-      else for (const en of this.enemigos) if (en.estado !== 'nace' && !(b.filo && en.golpeado < 0.09) && aSegmento(v3(en.pos.x, lim(b.pos.y, en.pos.y + 0.3, en.pos.y + en.alto - 0.3), en.pos.z), b.pos, hasta).d < en.radio + (b.filo ? 1.2 : 0.6)) { this.golpear(en, b.dano, b.filo ? 'onda-filo' : 'devuelta', u, b.pos); if (!b.filo) { b.t = 99; break; } }
-      b.pos = hasta; if (h) { b.t = 99; this.ev('choca', { p: h.p, n: h.n }); }
+      b.t += dt; const R = b.r ?? 1; encaminar(b, j.centro, dt); const s = largo(b.vel), u = por(b.vel, 1 / s), h = this.mundo.rayo(b.pos, u, s * dt), hasta = mas(b.pos, u, h ? h.t : s * dt);
+      if (b.de === 'enemigo') { if (aSegmento(j.centro, b.pos, hasta).d < 1.3 + 0.4 * R) { const mira = v3(Math.sin(j.yaw) * Math.cos(j.pitch), Math.sin(j.pitch), Math.cos(j.yaw) * Math.cos(j.pitch)), m = this.objetivo(j.ojo, mira, 60, 0.35); if (this.clase.desvia(this, b.pos) || this.patada.devuelve(this, b.pos)) { b.de = 'jugador'; b.t = 0; b.sigue = b.gira = undefined; b.dano = N.desvio.dano; b.vel = por(m ? unidad(resta(m.centro, b.pos)) : mira, s * N.desvio.devuelve); this.ev('desvia', { p: copia(b.pos) }); continue; } if (aSegmento(j.centro, b.pos, hasta).d < 0.5 + 0.22 * R) { this.herir(b.dano, b.pos, 'bola'); b.t = 99; } } else for (const en of this.enemigos) if (en.neutro && en.vida > 0 && aSegmento(en.centro, b.pos, hasta).d < en.radio + 0.3) { b.t = 99; this.golpear(en, 1, 'bola', u); break; } }
+      else for (const en of this.enemigos) if (en.estado !== 'nace' && !(b.filo && en.golpeado < 0.09) && aSegmento(v3(en.pos.x, lim(b.pos.y, en.pos.y + 0.3, en.pos.y + en.alto - 0.3), en.pos.z), b.pos, hasta).d < en.radio + (b.filo ? 1.2 : 0.38 + 0.22 * R + (b.estalla ? 0.4 : 0))) { this.golpear(en, b.dano, b.filo ? 'onda-filo' : 'devuelta', u, b.pos); if (b.estalla) this.explotar(copia(b.pos), b.estalla.r, b.estalla.dano, false); if (!b.filo) { b.t = 99; break; } }
+      b.pos = hasta; if (h) { if (b.estalla && b.t < 90) this.explotar(mas(h.p, h.n, 0.4), b.estalla.r, b.estalla.dano, false); b.t = 99; this.ev('choca', { p: h.p, n: h.n }); }
     } this.bolas = this.bolas.filter((b) => b.t < (b.filo ? 1.4 : 5));
   }
   /** Normal: el estilo. Infinito: estilo por altura, como manda el plan. */

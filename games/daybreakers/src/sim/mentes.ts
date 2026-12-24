@@ -1,5 +1,6 @@
 // Los enemigos que piensan aparte. Cuatro que castigan quedarse en un solo plano. La plomada corta a tu altura; la zarza siembra el piso que pisás;
 // la arpía cae sobre quien cuelga del aire; el mortero saca a quien se acomoda en un lugar. La anguila manda en el agua y la rondana en los rieles.
+import { tijera } from './disparos.ts';
 import { enAgua, type Agua } from './agua.ts';
 import type { Clave, Enemigo } from './enemigos.ts';
 import { guiverno } from './intemperie.ts';
@@ -80,7 +81,7 @@ const rondana: Mente = (e, g, dt, d) => {
   const E = N.rondana, j = g.jugador; if (!e.via) { const l = g.lev.rieles.filter((r) => r.tramo === e.tramo).map((r) => ({ r, q: cercaDe(r, e.pos) })).sort((a, b) => a.q.d - b.q.d)[0]; if (!l) { e.vida = 0; return; } e.via = { r: l.r, s: l.q.s, dir: 1 }; }
   const v = e.via, L = v.r.largo, mio = cercaDe(v.r, j.pos), sobre = mio.d < 2.6; let ds = mio.s - v.s, vel = 0; if (v.r.cerrado) ds = (((ds + L / 2) % L) + L) % L - L / 2;
   if (e.estado === 'aturdido') e.aviso = 0;
-  else if (e.estado === 'prepara') { e.aviso = Math.min(1, e.t / E.carga); v.dir = ds < 0 ? -1 : 1; if (e.t > E.carga) { if (e.tiros) { e.pasa('golpe'); e.tiros = 0; } else { const o = e.centro, u = unidad(resta(mas(j.centro, j.vel, 0.22), o)); g.disparar({ pos: mas(o, u, 0.8), vel: por(u, E.bola), de: 'enemigo', dano: E.danoBola }); e.pasa('sigue'); } } }
+  else if (e.estado === 'prepara') { e.aviso = Math.min(1, e.t / E.carga); v.dir = ds < 0 ? -1 : 1; if (e.t > E.carga) { if (e.tiros) { e.pasa('golpe'); e.tiros = 0; } else { const o = e.centro, u = unidad(resta(mas(j.centro, j.vel, 0.22), o)); tijera(g, mas(o, u, 0.8), u, E.bola, E.danoBola); e.pasa('sigue'); } } }
   else if (e.estado === 'golpe') { e.aviso = 1; vel = E.embiste; if (!e.tiros && dist(j.centro, e.centro) < e.radio + 1) { e.tiros = 1; if (g.clase.para(g, e)) return; g.herir(E.dano, e.centro, 'rondana'); } if (e.t > E.dura) e.pasa('sigue'); }
   else { e.aviso = 0; if (Math.abs(ds) > 7) { v.dir = ds < 0 ? -1 : 1; vel = E.velocidad * g.ritmo; } if (e.t > E.espera && largo(d) < E.alcance && (sobre || g.mundo.libre(e.centro, j.centro)) && g.turnoDeTiro()) { e.pasa('prepara'); e.tiros = sobre && Math.abs(ds) < 22 ? 1 : 0; g.ev('rondana', { p: e.centro, embiste: !!e.tiros }); } }
   v.s += v.dir * vel * dt; if (v.r.cerrado) v.s = ((v.s % L) + L) % L; else if (v.s < 0.4 || v.s > L - 0.4) { v.s = lim(v.s, 0.4, L - 0.4); if (e.estado === 'golpe') e.pasa('sigue'); }
@@ -108,7 +109,7 @@ const devana: Mente = (e, g, dt, d) => {
   e.atados = e.atados.filter((id) => { const o = g.enemigos.find((q) => q.id === id); if (!o || !cerca(o)) return false; o.hilado = 0.12; return true; });
   const libres = e.atados.length < E.ata ? g.enemigos.filter((o) => cerca(o) && o.hilado <= 0) : [];
   if (e.estado === 'sigue') { e.aviso = 0; if (e.t > E.espera && (libres.length || (!e.atados.length && largo(d) < 40 && g.mundo.libre(e.centro, j.centro) && g.turnoDeTiro()))) e.pasa('prepara'); }
-  else { e.aviso = Math.min(1, e.t / E.carga); if (e.t > E.carga) { e.pasa('sigue'); const l = libres.sort((a, b) => dist(a.centro, e.centro) - dist(b.centro, e.centro)).slice(0, E.ata - e.atados.length); if (l.length) { for (const o of l) { e.atados.push(o.id); o.hilado = 0.12; } g.ev('ata', { p: e.centro }); } else if (!e.atados.length) { const u = unidad(resta(j.centro, e.centro)); g.disparar({ pos: mas(e.centro, u, 0.9), vel: por(u, E.bola), de: 'enemigo', dano: E.dano }); } } }
+  else { e.aviso = Math.min(1, e.t / E.carga); if (e.t > E.carga) { e.pasa('sigue'); const l = libres.sort((a, b) => dist(a.centro, e.centro) - dist(b.centro, e.centro)).slice(0, E.ata - e.atados.length); if (l.length) { for (const o of l) { e.atados.push(o.id); o.hilado = 0.12; } g.ev('ata', { p: e.centro }); } else if (!e.atados.length) { const u = unidad(resta(j.centro, e.centro)); g.disparar({ pos: mas(e.centro, u, 0.9), vel: por(u, E.bola * 0.75), de: 'enemigo', dano: E.dano, r: 1.5, sigue: 1.1 }); /* el ovillo: lento, gordo y te busca */ } } }
 };
 // ── Los sueños que nadie durmió ──
 /** Mientras lo mirás se queda quieto. Si lo mirás demasiado, se cansa de esperar. */

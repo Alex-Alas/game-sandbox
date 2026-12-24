@@ -65,6 +65,7 @@ export class Jugador {
     this.yaw = e.yaw; this.pitch = lim(e.pitch, -1.55, 1.55);
     if (this.pulso.salto) { this.tBuffer = 0; this.pulso.salto = false; }
   }
+  /** Si el botón sigue apretado. */ sostiene(b: Boton): boolean { return this.previo[b]; }
   toma(b: Boton): boolean { const x = this.pulso[b]; this.pulso[b] = false; return x; }
   /** Tope de velocidad al correr. */
   get tope(): number { return N.suelo.velocidad * this.mods.velocidad * this.prisa * (this.hondo > 0.35 && this.enSuelo ? N.agua.vadea : 1); }

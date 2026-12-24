@@ -41,7 +41,7 @@ export function instinto(e: Enemigo, g: Partida, dt: number, d: V3, dh: number):
   const quieto = (): void => { if (vuela) e.volar(g, e.pos, 2, dt, 5); else { e.frena(dt, 9); e.cuerpo(g, dt); } };
   if (e.ultimo > 0) { // último recurso: se arranca un pedazo y lo tira adonde vas a estar
     if (e.estado !== 'prepara') { e.ultimo = 0; return false; } e.ultimo += dt; e.aviso = Math.min(1, e.ultimo / I.carga); e.girar(d, 9, dt); quieto(); if (e.ultimo < I.carga) return true;
-    const o = e.centro, T = Math.min(1.2, dist(o, j.centro) / I.bola), u = unidad(resta(mas(j.centro, j.vel, T * I.adelanta), o)); g.disparar({ pos: mas(o, u, e.radio + 0.3), vel: por(u, I.bola), de: 'enemigo', dano: I.dano }); e.ultimo = e.harto = e.aviso = 0; e.pasa('sigue'); return true;
+    const o = e.centro, T = Math.min(1.2, dist(o, j.centro) / I.bola), u = unidad(resta(mas(j.centro, j.vel, T * I.adelanta), o)); g.disparar({ pos: mas(o, u, e.radio + 0.3), vel: por(u, I.bola), de: 'enemigo', dano: I.dano, r: 0.7 }); e.ultimo = e.harto = e.aviso = 0; e.pasa('sigue'); return true;
   }
   if (e.tOlfato <= 0) { e.tOlfato = 0.13; e.huye = !vuela && e.enSuelo && arriesga(g, e.tramo, e.pos, e.radio + 0.25) ? salida(g, e) : null; e.ve = g.mundo.libre(e.centro, j.centro); }
   if (e.huye && e.enSuelo) { e.aviso = 0; if (e.estado === 'prepara') e.pasa('sigue'); const k = Math.min(1, 9 * dt); e.vel.x += (e.huye.x * I.huye - e.vel.x) * k; e.vel.z += (e.huye.z * I.huye - e.vel.z) * k; e.cuerpo(g, dt); return true; }

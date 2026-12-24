@@ -1,5 +1,6 @@
 // El cuerpo común de los enemigos y los cuatro primeros. Todos usan la altura: el enjambre salta a donde estés, el tirador
 // cambia de percha, el guardián se lanza como un yunque y el vigía busca ponerse encima. Los demás piensan en mentes.ts y jefes.ts.
+import { conjurar } from './disparos.ts';
 import { despenetrar, mover, type Contacto, type Solido } from './colision.ts';
 import { MENTES } from './mentes.ts';
 import { N } from './numeros.ts';
@@ -16,7 +17,7 @@ export const VOLADOR = new Set<Clave>(['vigia', 'plomada', 'arpia', 'anguila', '
 /** Marca de élite: 1 ígneo (deja fuego), 2 veloz, 3 acorazado. */
 export type Elite = 0 | 1 | 2 | 3;
 export type Estado = 'nace' | 'sigue' | 'prepara' | 'golpe' | 'recupera' | 'salta' | 'aturdido';
-export interface Bola { id: number; pos: V3; vel: V3; de: 'enemigo' | 'jugador'; dano: number; t: number; /** Hoja: atraviesa y no se devuelve. */ filo?: boolean }
+export interface Bola { id: number; pos: V3; vel: V3; de: 'enemigo' | 'jugador'; dano: number; t: number; /** Hoja: atraviesa y no se devuelve. */ filo?: boolean; /** Tamaño; 1 si falta. */ r?: number; /** Radianes por segundo que se corrige hacia quien juega. */ sigue?: number; /** Radianes por segundo que dobla sola. */ gira?: number; /** Revienta donde pegue. */ estalla?: { r: number; dano: number } }
 export interface Onda { c: V3; r: number; dio: boolean; dano?: number; hasta?: number }
 
 export const TALLA: Record<Clave, { radio: number; alto: number; mira: number }> = { enjambre: { radio: 0.42, alto: 1.8, mira: 1 }, tirador: { radio: 0.5, alto: 2.1, mira: 1.45 }, guardian: { radio: 0.8, alto: 2.7, mira: 1.5 }, vigia: { radio: 0.6, alto: 1.2, mira: 0.6 },
@@ -118,7 +119,7 @@ export class Enemigo {
       if (ve && this.t > E.espera && largo(d) < E.alcance && g.turnoDeTiro()) this.pasa('prepara');
     } else if (this.estado === 'prepara') {
       this.aviso = Math.min(1, this.t / E.carga); if (!ve && this.t < E.carga * 0.6) { this.pasa('sigue'); return; }
-      if (this.t >= E.carga) { const o = mas(this.centro, this.frente, 0.6), T = dist(o, j.centro) / E.bola, a = mas(j.centro, j.vel, Math.min(T, 1) * E.adelanta); g.disparar({ pos: o, vel: por(unidad(resta(a, o)), E.bola), de: 'enemigo', dano: E.dano }); this.tiros++; this.aviso = 0; this.vel = mas(this.vel, this.frente, -3); this.pasa('sigue'); }
+      if (this.t >= E.carga) { conjurar(g, this); this.tiros++; this.aviso = 0; this.vel = mas(this.vel, this.frente, -3); this.pasa('sigue'); }
     }
   }
 

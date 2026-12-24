@@ -1,7 +1,7 @@
 // La patada, igual para los cuatro: empuja, interrumpe, devuelve y remata. Lo que sale volando sigue siendo un cuerpo:
 // se estampa contra la piedra, voltea a otros como bolos o termina en el metal fundido. Acá vive también el pisotón; lo que se golpea sin pelear está en `objetos.ts`.
 import { mover, type Contacto } from './colision.ts';
-import { VOLADOR, type Clave, type Enemigo } from './enemigos.ts';
+import { VOLADOR, type Bola, type Clave, type Enemigo } from './enemigos.ts';
 import { N } from './numeros.ts';
 import type { Partida } from './partida.ts';
 import { copia, dist, largo, largoH, lim, mas, mirada, por, punto, resta, unidad, unidadH, v3, type V3 } from './vec.ts';
@@ -13,12 +13,23 @@ export const clavado = (e: Enemigo): boolean => e.jefe || e.k === 'gong' || e.k 
 const cercano = (e: Enemigo, y: number): V3 => v3(e.pos.x, lim(y, e.pos.y, e.pos.y + e.alto), e.pos.z);
 
 export class Patada {
-  t = 9; private dio = new Set<number>(); private brinco = false;
-  /** 0..1: cuánto falta para poder patear otra vez. */ get lista(): number { return lim(this.t / N.patada.espera, 0, 1); }
+  t = 9; private dio = new Set<number>(); private brinco = false; /** Cuánto hay que esperar desde la última: depende de a qué le pegó. */ private pausa: number = N.patada.espera;
+  /** Segundos con el botón apretado, o -1 si no se está cargando. */ private aprieta = -1; private quiere = false; private avisada = false;
+  /** Los dos pies en el aire, buscando a qué pegarle. */ vuela: { t: number; k: number; hasta: number; en: Enemigo | null; antes: V3 } | null = null;
+  /** 0..1: cuánto falta para poder patear otra vez. */ get lista(): number { return lim(this.t / this.pausa, 0, 1); }
+  /** 0..1: cuánto lleva cargada la voladora. */ get carga(): number { return lim((this.aprieta - N.voladora.toque) / N.voladora.llena, 0, 1); }
   tick(g: Partida, dt: number): void {
     const j = g.jugador, K = N.patada, dir = mirada(j.yaw, j.pitch); this.t += dt;
-    if (j.pulso.patada && this.t >= K.espera && !g.clase.ocupa) {
-      j.pulso.patada = false; this.t = 0; this.dio.clear(); this.brinco = false; g.ev('patea');
+    if (this.vuela) { this.volar(g, dt, dir); return; }
+    if (j.toma('patada')) this.quiere = true; const sigue = j.sostiene('patada'), falta = this.pausa - this.t; if (!sigue && falta > 0.2) this.quiere = false; // un toque temprano se guarda apenas un instante
+    if (g.clase.ocupa) { this.aprieta = -1; this.quiere = this.quiere && sigue; }
+    else if (this.quiere && falta <= 0) { this.quiere = false; this.aprieta = 0; this.avisada = false; }
+    let toque = false; if (this.aprieta >= 0) {
+      if (sigue) { const antes = this.carga; this.aprieta += dt; if (antes === 0 && this.carga > 0) g.ev('carga-pie'); if (this.carga >= 1 && !this.avisada) { this.avisada = true; g.ev('carga-lista'); } }
+      else { const k = this.carga; this.aprieta = -1; if (k > 0) { this.soltar(g, k, dir); this.volar(g, dt, dir); return; } toque = true; }
+    }
+    if (toque) {
+      this.t = K.desde; this.pausa = K.espera; this.dio.clear(); this.brinco = false; g.ev('patea');
       const en = this.blanco(g, j.ojo, dir, K.busca, 0.6, null); if (en && !j.riel && !j.barra) { const u = resta(en.pos, j.pos), l = largoH(u) - en.radio; if (l > 1.5 && Math.abs(u.y) < 3) { const h = unidadH(u), s = Math.max(K.arrima, j.rapidez); j.vel.x = h.x * s; j.vel.z = h.z * s; } } // se arrima solo lo que falta
     }
     if (this.t < K.desde || this.t > K.hasta) return;
@@ -27,6 +38,47 @@ export class Patada {
       if (l > K.alcance * j.mods.radio || (l > 0.9 && Math.acos(lim(punto(unidad(u), dir), -1, 1)) > K.arco) || !g.mundo.libre(j.ojo, en.centro)) continue;
       this.dio.add(en.id); this.dar(g, en, dir); if (!j.enSuelo && !j.riel && !j.barra && !this.brinco) { this.brinco = true; j.pisoton = null; j.vel.y = Math.max(j.vel.y, K.brinco); j.recargarAire(); }
     }
+  }
+  /** Salen los dos pies. Si hay alguien a mano, va hacia él; si no, sigue con lo que traía. */
+  private soltar(g: Partida, k: number, dir: V3): void {
+    const j = g.jugador, V = N.voladora, en = this.blanco(g, j.ojo, dir, V.busca, 0.5, null), l = en ? Math.max(0, dist(en.centro, j.ojo) - en.radio - 1.6) : 0;
+    this.vuela = { t: 0, k: V.minimo + (1 - V.minimo) * k, hasta: V.hasta + l / V.arrima, en: j.riel || j.barra ? null : en, antes: copia(j.vel) }; j.pisoton = null; g.ev('suelta-pie', { k });
+  }
+  /** Corta la carga: al morir, al caer, al cambiar de sala. */ olvidar(): void { this.aprieta = -1; this.quiere = false; this.vuela = null; }
+  private acaba(pausa: number): void { this.vuela = null; this.t = 0; this.pausa = pausa; }
+  private volar(g: Partida, dt: number, dir: V3): void {
+    const j = g.jugador, V = N.voladora, q = this.vuela!, o = j.ojo; q.t += dt; if (q.en && (q.en.vida <= 0 || g.clase.ocupa)) q.en = null; this.t = 9; this.dio.clear();
+    let en: Enemigo | null = null, m = 1e9; for (const e of g.enemigos) { if (e.vida <= 0 || e.estado === 'nace') continue; const u = resta(cercano(e, o.y - 0.4), o), l = largo(u) - e.radio; if (l < m && l <= V.alcance * j.mods.radio && (l <= 0.9 || Math.acos(lim(punto(unidad(u), dir), -1, 1)) <= V.arco) && g.mundo.libre(o, e.centro)) { m = l; en = e; } }
+    if (en && (!q.en || en === q.en || m < 1.4)) { this.embestir(g, en, dir, q); return; }
+    const bs = g.bolas.filter((b) => b.de === 'enemigo' && !b.filo && b.t < 90 && dist(b.pos, o) < V.alcance + 0.9 && punto(unidad(resta(b.pos, o)), dir) > 0.35); if (bs.length) { this.rebatir(g, bs, dir, q.k); return; }
+    if (q.en) { const u = unidad(resta(q.en.centro, j.centro)), s = Math.max(V.arrima, largo(q.antes)); if (dist(q.en.centro, j.centro) > q.en.radio + 1.5) { j.pared = null; if (u.y > 0.12) j.enSuelo = false; j.vel = v3(u.x * s, j.enSuelo ? j.vel.y : u.y * s, u.z * s); } }
+    else if (!j.riel) { const h = g.mundo.rayo(o, dir, V.piso); if (h && h.s.mat !== 'invisible') { this.apoyar(g, h.p, h.n, dir, q.k); return; } }
+    if (q.t < q.hasta) return;
+    if (q.en) j.vel = v3(q.antes.x, j.vel.y, q.antes.z); if (!j.riel && !j.barra) { j.vel.x *= V.falla; j.vel.z *= V.falla; } g.ev('voladora', { que: 'nada', p: mas(o, dir, 1.5), dir, k: q.k }); this.acaba(V.trasFalla); // al aire: se pierde un poco de lo que se traía
+  }
+  /** Contra un cuerpo: sale disparado, la onda barre a los de alrededor y al que patea le vuelve la misma fuerza, sumada a lo que traía. */
+  private embestir(g: Partida, en: Enemigo, dir: V3, q: { k: number; antes: V3 }): void {
+    const j = g.jugador, V = N.voladora, fuerza = q.k * (1 + 0.25 * j.mods.patada), p = en.centro, solo = g.clase.id === 'cazador', neutro = en.neutro; this.acaba(neutro ? V.trasPiso : V.trasEnemigo);
+    if (!neutro) { g.mania.patada += 1; if (!solo && (en.estado === 'golpe' || (en.estado === 'prepara' && en.aviso > N.patada.interrumpe))) g.parry(en.estado === 'golpe' || en.aviso > 0.8, p); } en.planta = 0; // a esta no hay quien le agarre el pie
+    g.ev('voladora', { que: 'cuerpo', p, dir, k: q.k, r: V.onda * q.k * j.mods.radio }); g.congelar(N.peso.parry); g.estilo.sumar(g, 'voladora', 70);
+    const alla = (e: Enemigo, d: V3, s: number, alza: number, vez: number): void => { if (e.vida <= 0 || clavado(e)) return; if (e.k === 'guardian') { e.firme = N.patada.firme; e.aturdir(); e.t = -0.8; e.vel = mas(e.vel, unidadH(d), s * 0.35); } else { const w = s / ((PESO[e.k] ?? 1) * (e.elite ? 1.2 : 1)); despedir(e, v3(d.x * w, Math.max(d.y * w, 0) + alza, d.z * w), vez); } };
+    if (en.rendido > 0) this.ejecutar(g, en, dir); else { if (!neutro) g.golpear(en, V.dano * fuerza * (clavado(en) ? 1.6 : 1), 'patada', dir); const otro = this.blanco(g, p, dir, N.patada.bolos, 0.3, en); alla(en, otro ? unidad(resta(otro.centro, p)) : dir, V.empuje * fuerza + 0.4 * largoH(q.antes), V.alza, 0); }
+    for (const o of g.cercanosA(p, V.onda * q.k * j.mods.radio, 14)) { if (o === en) continue; const u = unidad(resta(o.centro, p)); if (o.neutro) { if (!clavado(o)) alla(o, u, V.ondaEmpuje * q.k, V.alza, 1); continue; } g.golpear(o, V.ondaDano * fuerza, 'bolos', u); alla(o, unidadH(u), V.ondaEmpuje * q.k, V.alza, 1); }
+    for (const b of g.bolas) if (b.de === 'enemigo' && dist(b.pos, p) < V.onda * q.k) b.t = 99;
+    if (j.riel || j.barra) return; const h = unidadH(dir), s0 = largoH(q.antes), v = mas(q.antes, h, -V.retro * q.k * Math.hypot(dir.x, dir.z)); v.y = Math.max(q.antes.y, 0) + V.sube * q.k + Math.max(0, -dir.y) * 5 + Math.min(4, 0.3 * Math.max(0, s0 - largoH(v))); // lo que se frena de frente sale para arriba
+    j.lanzar(v); j.recargarAire();
+  }
+  /** Contra la piedra: se le quita lo que iba hacia ella y se sale empujado al revés, sin perder lo que se traía de costado. */
+  private apoyar(g: Partida, p: V3, n: V3, dir: V3, k: number): void {
+    const j = g.jugador, V = N.voladora, hacia = punto(j.vel, n); let v = hacia < 0 ? mas(j.vel, n, -hacia) : copia(j.vel); this.acaba(V.trasPiso);
+    if (n.y > 0.6) { const h = largoH(j.vel) > 2 ? unidadH(j.vel) : unidadH(dir); v = mas(v, h, V.corre * k); v.y = Math.max(0, j.vel.y) + V.suelo * k; } else { v = mas(v, n, V.muro * k); if (n.y > -0.5) v.y = Math.max(0, j.vel.y) * 0.5 + V.trepa * k; }
+    g.ev('voladora', { que: 'piedra', p, n, dir, k }); g.congelar(N.peso.golpe); j.lanzar(v);
+  }
+  /** Contra un disparo: vuelve más rápido, más grande y revienta donde pegue. */
+  private rebatir(g: Partida, bs: Bola[], dir: V3, k: number): void {
+    const j = g.jugador, V = N.voladora, m = g.objetivo(j.ojo, dir, 70, 0.35); this.acaba(V.trasPiso);
+    for (const b of bs) { const s = Math.max(30, largo(b.vel) * V.bola * k); b.de = 'jugador'; b.t = 0; b.sigue = b.gira = undefined; b.r = Math.max(1.6, (b.r ?? 1) * 1.3); b.dano = V.bolaDano * k; b.vel = por(m ? unidad(resta(m.centro, b.pos)) : dir, s); b.estalla = { r: V.radio * (0.7 + 0.3 * k), dano: V.estalla * k }; g.ev('desvia', { p: copia(b.pos) }); }
+    g.parry(false, copia(bs[0].pos)); g.ev('voladora', { que: 'bola', p: copia(bs[0].pos), dir, k }); g.congelar(N.peso.parry); g.estilo.sumar(g, 'voladora', 60);
   }
   /** Un proyectil que llega justo cuando el pie está afuera vuelve. */
   devuelve(g: Partida, p: V3): boolean { if (g.clase.id === 'cazador') return false; const j = g.jugador, u = resta(p, j.ojo); if (this.t > N.patada.hasta || largo(u) > 3.4 || punto(unidad(u), mirada(j.yaw, j.pitch)) < 0.3) return false; g.parry(this.t < 0.09, copia(p)); return true; }

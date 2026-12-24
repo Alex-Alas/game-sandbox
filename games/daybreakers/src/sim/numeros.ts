@@ -25,6 +25,8 @@ export const N = {
   desvio: { alcance: 4, arco: 1.25, ventana: 0.26, perfecto: 0.12, espera: 0.6, devuelve: 1.7, dano: 130, cura: 12, abre: 2.2, carga: 0.07 },
   gancho: { alcance: 42, cono: 0.24, tira: 44, tiraMax: 23, control: 15, dura: 3.2, saltoFinal: 7.4, espera: 0.25, minimo: 2.4, topeVel: 34 },
   /** Quien pega de lejos pega menos: su ventaja ya es la distancia. */ deLejos: { cazador: 1, pendulo: 1, artillera: 0.54, hilandera: 0.64, veladora: 0.62 } as Record<string, number>,
+  /** La patada cargada, con los dos pies. `toque`: hasta cuánto se sostiene una patada común. `piso`: a qué distancia hay piedra donde apoyarse. */
+  voladora: { toque: 0.17, llena: 0.55, minimo: 0.55, alcance: 3.3, arco: 0.8, busca: 9, arrima: 24, hasta: 0.24, piso: 3, dano: 58, empuje: 34, alza: 5.5, onda: 6.5, ondaDano: 26, ondaEmpuje: 15, retro: 12, sube: 7.5, muro: 14, trepa: 7.5, suelo: 11.5, corre: 7, bola: 2.4, bolaDano: 70, estalla: 95, radio: 6, falla: 0.8, trasFalla: 2, trasPiso: 1.2, trasEnemigo: 5 },
   patada: { alcance: 2.6, arco: 0.85, busca: 5, arrima: 13, espera: 0.8, desde: 0.03, hasta: 0.17, dano: 8, empuje: 19, alza: 3.6, brinco: 8.4, retro: 7, interrumpe: 0.45, firme: 4, bolos: 13, dura: 1.3, choca: 7.5, estampa: 38, bolo: 28, esquirla: 40, rinde: 2.6, umbral: 0.24, cura: 9, tiempo: 1.2 },
   pisoton: { velocidad: 40, minimo: 2.6, alcance: 60, radio: 3, radioMax: 7, dano: 14, porMetro: 3, levanta: 9.5, ventana: 0.22, rebote: 6 },
   caldero: { vida: 1, radio: 5.4, dano: 120, jefe: 260, cada: 14 }, dorada: { dura: 7, espera: 26, dano: 1.25 },
