@@ -66,6 +66,12 @@ Cada cambio se mira en la vitrina y **dentro del juego**, de cerca y a 20 metros
 
 **Forma de las salas.** Ninguna es una caja: `src/sim/perfil.ts` corta esquinas y asoma salientes donde no estorban, y las torres (`src/sim/alturas.ts`) se suben desde el fondo y salen por el techo. Las plantas dibujadas a mano (trébol, estrella, caracol, quebrada, medialuna, panal) están en `src/sim/formas.ts`. **Las ventanas se usan:** `src/sim/fuera.ts` cuelga cornisas y corrientes por fuera del muro, de una ventana a otra; cada desvío lo recorre el bot en `tests/fuera.test.mjs`. Afuera tiene que valer la pena: el reloj corre a la mitad, ahí están las cartas de mejora y hay atajos; el riesgo es la caída y el guiverno (`src/sim/intemperie.ts`). Los tambores dorados atajan al que falla. Donde el castillo no deja lugar, la sala se arma sin exterior (sufijo `/i`). **Portada:** todo en rojo, eclipse imponente, nada de nubes redondas ni de bruma sobre el castillo.
 
+**Muros.** Cada pared se compone como una fachada (`vestir` en `src/render/decorado.ts`): vanos simétricos desde el eje, las mismas alturas en toda la sala, una sola clase de nicho. Lo que no entra de un lado no va del otro, y nada se cuelga detrás de una plataforma.
+
+**Lo que se agarra.** Barras rayadas en rojo y crema, siempre colgadas de cadenas o clavadas al muro con su puntal. Las manos (`src/render/manos.ts`) se clavan a un punto del mundo: al agarrar se mueve la cámara, no la mano.
+
+**Viento.** Hebras claras y una rejilla de latón en el piso: una corriente que empuja tiene que verse antes de pisarla.
+
 Lo que más se nota cuando falla:
 
 - **Manos.** Lo que se agarra pasa por dentro del puño: `agarra` monta la mano sobre el asta y lleva el brazo hasta la muñeca. Los dedos tienen nudillos, largos y curvas distintas; cuatro aros iguales parecen una tuerca.

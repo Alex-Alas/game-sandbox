@@ -256,12 +256,15 @@ function horqueta(): Obra {
   const o = new Obra('horqueta', 'sala');
   o.cascaron(70, -3, 38, 40, [{ lado: 's', c: 0, y: 0 }, { lado: 'n', c: -18, y: 3 }, { lado: 'n', c: 18, y: 3 }, { lado: 'n', c: 0, y: 8, w: 14, h: 12 }], 'reja', false);
   o.d.salidas = [{ p: v3(-18, 3, 40), q: 0 }, { p: v3(18, 3, 40), q: 0 }]; o.d.rutas = [[], []];
-  o.caja(0, -3, 20, 68, 3, 38, 'piso').prisma(0, 0, 30, 14, 14, 5, 5, 15).girada(-7, 13, 30, 4, 4, 22, -PI / 2 + 0.1, 0.5).girada(7, 13, 30, 4, 4, 22, PI / 2 - 0.1, 0.5); // el tronco que se parte
+  o.caja(0, -3, 20, 68, 3, 38, 'piso').prisma(0, 0, 30, 14, 14, 5, 5, 15); // el tronco que se parte: se sube por sus nudos y cada rama es una rampa que llega a su balcón
+  for (const [x, y, z] of [[-4.6, 3, 23.4], [0.4, 6, 23.6], [4.6, 9, 25], [0, 12, 25.6]]) o.losa(x, y, z, 4.6, 3.8, 0.9).prisma(x, y - 2.6, z + 1.2, 1.4, 1, 3.4, 2, 1.7);
   for (const s of [-1, 1]) {
     o.rampa(s * 18, 0, 20, s * 18, 3, 29, 10).losa(s * 18, 3, 34, 16, 10).caja(s * 18, 0, 34, 14, 2.2, 9).losa(s * 29, 8, 20, 9, 14, 1).losa(s * 29, 5.5, 31, 6, 5, 0.8);
+    o.rampa(s * 1.4, 15, 30, s * 14.6, 20, 31.6, 4.4, 1.6).losa(s * 18, 20, 32, 7.4, 7, 1.2).prisma(s * 18, 15.4, 33.6, 1.2, 1.2, 5, 4.6, 3.4).disco(s > 0 ? 'vida' : 'tiempo', [s * 18.6, 21.2, 32]).puesto('percha', [s * 17, 20, 31]);
     o.prisma(s * 13, 0, 9, 3, 3, 1.4, 1.4, 14).puesto('suelo', [s * 10, 0, 18], [s * 20, 0, 12], [s * 18, 3, 34]).puesto('percha', [s * 29, 8, 18]);
     const r = o.d.rutas[s < 0 ? 0 : 1]; for (const p of [[0, 0, 2], [s * 8, 0, 12], [s * 18, 0, 19], [s * 18, 3, 30], [s * 18, 3, 39]]) r.push({ p: v3(p[0], p[1], p[2]) });
   }
+  o.d.desvios.push({ de: 0, a: 1, ps: [[0, 0, 17], [-4.6, 3, 23], [0.4, 6, 23], [4.6, 9, 24.4], [0, 12, 25], [0, 15, 30], [-8, 17.5, 30.8], [-18, 20, 32]].map(([x, y, z]) => v3(x, y, z)) });
   return o.puesto('aire', [0, 12, 18]).disco('tiempo', [29, 9.2, 20]).disco('vida', [-29, 9.2, 20]).ancla([0, 20, 14]).cierra();
 }
 function ramaPuente(): Obra {

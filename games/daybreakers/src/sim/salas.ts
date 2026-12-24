@@ -15,6 +15,9 @@ export function crisol(): Obra {
     o.losa(s * 24.5, 18, 27, 5, 12, 0.8).viento(s * 15, 0.5, 47.5, 4.4, 17, 4.4, 14);
     o.puesto('suelo', [s * 9, 0, 14], [s * 16, 0, 37], [s * 22.5, 6, 33], [s * 7, 0, 47], [s * 12, 12, 53]).puesto('percha', [s * 24.5, 18, 27], [s * 12.5, 8.4, 27], [s * 22.5, 6, 38]);
   }
+  // debajo del balcón, donde se cuela: el horno contra el muro con su tiro, los moldes todavía al rojo y un tambor que llega a la cadena
+  o.prisma(0, 0, 55.2, 11, 3.6, 8, 3, 6.4).prisma(0, 6.4, 55.4, 5, 2.8, 3.4, 2.6, 4.7).adorno('brasa', 0, 2.1, 53.5, 4.6, 2.8, 0.7).tambor(0, 1.4, 42.4);
+  for (const s of [-1, 1]) o.prisma(s * 9.4, 0, 50.9, 2.8, 2.8, 2.1, 2.1, 10.1).prisma(s * 9.4, 10.1, 50.9, 2.1, 2.1, 3.8, 3.4, 0.9).caja(s * 3.4, 0, 48.4, 3.4, 0.9, 1.7, 'pieza').adorno('brasa', s * 3.4, 0.93, 48.4, 2.6, 0.1, 1);
   o.losa(0, 12, 53.2, 16, 7).anillo('cadena', Array.from({ length: 12 }, (_, i): [number, number, number] => { const a = (i / 12) * Math.PI * 2; return [Math.sin(a) * 9.4, 10.2 + Math.sin(a * 2) * 1.2, 27 - Math.cos(a) * 10.4]; }));
   return o.puesto('aire', [-12, 15, 18], [12, 15, 18], [0, 19, 42]).ancla([0, 26, 14], [0, 26, 42]).disco('tiempo', [24.5, 19.2, 27]).disco('vida', [-24.5, 19.2, 27]).cierra()
     .ruta([0, 0, 2], [10, 0, 6], [22.5, 0, 7], [22.5, 6, 26.5], [22.5, 6, 41], [22.5, 12, 53.4], [2, 12, 53.4], [0, 12, 57]);
