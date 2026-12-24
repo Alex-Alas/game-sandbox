@@ -83,8 +83,8 @@ export class Partida {
     this.calma = Math.max(0, this.calma - dt); this.tParry += dt; if (this.quieto !== this.paro) { this.paro = !this.paro; this.ev(this.paro ? 'reloj-para' : 'reloj-sigue', { jefe: !!this.jefe }); }
     if (this.conReloj) { this.reloj -= dt * this.gasto; if (this.reloj <= 0) this.agotar('tiempo'); }
   }
-  /** Con el jefe abierto, cambiando de fase o recién quebrado, el reloj no corre: es el momento de pegarle. */
-  get quieto(): boolean { const J = this.jefe; return this.conReloj && !this.fin && (this.dorada > 0 || this.calma > 0 || (!!J && (J.en.abierto > 0 || J.muda > 0))); }
+  /** Al cambiar de fase o recién quebrado, el reloj no corre. En OMEN tampoco mientras el jefe está abierto: ahí no hay otra forma de respirar. */
+  get quieto(): boolean { const J = this.jefe; return this.conReloj && !this.fin && (this.dorada > 0 || this.calma > 0 || (!!J && (J.muda > 0 || (!!this.pres && J.en.abierto > 0)))); }
   /** Llegar al rango más alto detiene el sol un momento. */
   private dorar(dt: number): void {
     const D = N.dorada, m = this.jugador.mods.dorada; this.tDorada -= dt; if (this.dorada > 0) { this.dorada -= dt; if (this.dorada <= 0) { this.dorada = 0; this.tDorada = D.espera; this.ev('dorada-fin'); } return; }
@@ -198,6 +198,7 @@ export class Partida {
   /** En EMBER la arena no se empieza a oscuras: siempre hay luz para aprender al jefe. */ get luzDeArena(): number { if (this.pres) return this.pres.jefe < 0 && !this.jura.has('hoja-corta') ? N.jefe.luz.piso : 0; /* una sola vez: despertar no la repone */ return (this.o.dificultad ?? 1) === 0 && !this.infinito && !this.pres && !this.jura.has('hoja-corta') ? 80 + 10 * (this.o.ayuda ?? 0) : 0; }
   get vidaJefe(): number { return (this.socio ? 1.7 : 1) * ((this.o.dificultad ?? 1) === 0 ? 0.8 - 0.07 * (this.o.ayuda ?? 0) : 1) * this.dif.vida * (this.pres ? N.presagio.jefe : 1) * (this.infinito ? 0.45 + this.paso * 0.055 : 1); }
   herir(d: number, desde: V3 | null, causa: string, aunque = false): boolean {
+    if (this.o.paseo) return false; // en el museo nada lastima
     if (this.ajeno) { this.ajeno.avisos.push({ d, desde: desde && copia(desde), causa, aunque }); return true; }
     const j = this.jugador; if (this.fin || (j.gracia > 0 && !aunque) || (aunque && j.gracia > 1)) return false; if (this.canto >= 1 && causa !== 'vacio') { this.canto = 0; j.gracia = Math.max(j.gracia, 0.7); this.ev('absorbe', { p: j.centro }); return true; }
     if (this.pres) { this.congelar(N.peso.remate); this.estilo.golpe(); despertar(this, causa); return true; }
@@ -251,7 +252,7 @@ export class Partida {
   }
   /** Jugar bien cierra las heridas: rematar a uno rendido o un desvío justo. */
   cerrar(n: number = N.vida.heridas): void { if (!this.heridas) return; this.heridas = Math.max(0, this.heridas - n); if (!this.heridas) this.herida = 0; this.ev('cierra', { p: copia(this.jugador.centro) }); }
-  parry(perfecto: boolean, p: V3): void { this.parrys++; this.cerrar(perfecto ? undefined : 1); if (perfecto) this.estilo.carga = Math.min(1, this.estilo.carga + N.desvio.carga); const rinde = this.tParry > N.reloj.olvida ? 1 : N.reloj.cansa ** (this.tanda + 1); if (perfecto) { this.tanda = this.tParry > N.reloj.olvida ? 0 : this.tanda + 1; this.tParry = 0; } this.curar((perfecto ? N.desvio.cura : N.desvio.cura * 0.4) * (this.conReloj ? rinde : 1)); this.estilo.sumar(this, 'parry', perfecto ? 110 : 50); if (perfecto) { if (this.jefe) this.pagar(N.reloj.parry * rinde, 'parry'); else this.sumarReloj(N.reloj.parry * rinde, 'parry'); } this.congelar(perfecto ? N.peso.parry : N.peso.golpe); this.ev('parry', { perfecto, p }); }
+  parry(perfecto: boolean, p: V3): void { this.parrys++; this.cerrar(perfecto ? undefined : 1); if (perfecto) this.estilo.carga = Math.min(1, this.estilo.carga + N.desvio.carga); const rinde = !this.jefe || this.tParry > N.reloj.olvida ? 1 : N.reloj.cansa ** (this.tanda + 1); if (perfecto) { this.tanda = this.tParry > N.reloj.olvida ? 0 : this.tanda + 1; this.tParry = 0; } this.curar((perfecto ? N.desvio.cura : N.desvio.cura * 0.4) * (this.conReloj ? rinde : 1)); this.estilo.sumar(this, 'parry', perfecto ? 110 : 50); if (perfecto) { if (this.jefe) this.pagar(N.reloj.parry * rinde, 'parry'); else this.sumarReloj(N.reloj.parry * rinde, 'parry'); } this.congelar(perfecto ? N.peso.parry : N.peso.golpe); this.ev('parry', { perfecto, p }); }
 
   // ── Enemigos y proyectiles ──
   nacer(k: Clave, p: V3, tramo = this.tramo, elite: Elite = 0, vida = this.vidaEnemigo): Enemigo { const e = new Enemigo(++this.ids, k, p, tramo, vida, elite); if (NEUTRO.has(k)) { e.neutro = true; e.estado = 'sigue'; e.t = 99; this.enemigos.push(e); return e; } e.rojo = e.ardiente = elite === 1 || (this.castillo.tramos[tramo]?.region === 'temple' && !VOLADOR.has(k)); this.enemigos.push(e); if (this.entrando) { e.cae = this.entrando.alto(p); e.t = -this.entrando.t; this.entrando.t += N.acto.entra; e.saluda = this.pres ? N.acto.saludaP : N.acto.saluda; } this.ev('aparece', { id: e.id, p: copia(p), k, elite, cae: e.cae, t: -e.t }); return e; }

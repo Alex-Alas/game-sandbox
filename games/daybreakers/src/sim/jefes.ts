@@ -102,7 +102,7 @@ export interface Final { fase: 0 | 1 | 2; tramo: number; t: number; n: number; d
 export function anochecer(g: Partida, dt: number): void {
   const F = g.final!, L = (x: number, y: number, z: number): V3 => lugar(g, F.tramo, x, y, z), j = g.jugador; F.t += dt;
   if (F.fase === 0) {
-    if (dist(j.pos, L(0, 13, 66)) > 24 || g.rivales.length > 2) return; F.fase = 1; F.t = 0; F.dia = g.nacer('dia', L(0, 32, 68), F.tramo, 0, g.dif.vida); F.dia.jefe = true; for (const [x, y, z] of [[-15, 17, 54], [15, 21, 54], [0, 25, 76]]) g.nacer('nucleo', L(x, y, z), F.tramo, 0, g.dif.vida); g.pagar(20, 'jefe'); g.ev('dia', {}); return;
+    if (dist(j.pos, L(0, 13, 66)) > 24 || g.rivales.length > 2) return; F.fase = 1; F.t = 0; F.dia = g.nacer('dia', L(0, 32, 68), F.tramo, 0, g.dif.vida); F.dia.jefe = true; for (const [x, y, z] of [[-15, 17, 54], [15, 21, 54], [0, 25, 76]]) g.nacer('nucleo', L(x, y, z), F.tramo, 0, g.dif.vida); { const w = g.pres; if (!w || w.tajada === N.jefe.tajadas) { if (w) w.tajada--; g.pagar(20, 'jefe'); } } /* en OMEN, una sola vez */ g.ev('dia', {}); return;
   }
   const nucleos = g.enemigos.filter((e) => e.k === 'nucleo').length; F.dia!.traba += (nucleos / 3 - F.dia!.traba) * Math.min(1, dt * 7); F.dia!.blanco = F.fase === 1 ? L(0, 32, 68) : L(0, 14.2, 60); if (F.fase === 1 && !nucleos) { F.fase = 2; F.t = 0; F.dia!.abierto = 999; g.ev('dia-cae', { p: F.dia!.centro }); }
   const ritmo = F.fase === 1 ? 1.5 + nucleos * 0.35 : 2.2; if (F.t > ritmo) { F.t = 0; F.n++; if (F.n % 3 === 0 && F.dia!.vida > 0) abanico(g, F.dia!, 5, 0.14, 24, 12); else columna(g, L(0, -20, 0).y, F.n % 2 ? 0.45 : 0, 2.8, 1.1); }

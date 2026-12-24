@@ -120,8 +120,8 @@ export const BESTIARIO: Partial<Record<Clave, Criatura>> = {
         if (q.nz > 0.3 && Math.hypot(q.x, q.y - 0.2) < 0.062) { q.m = 'dorado'; q.l = Math.hypot(q.x, q.y - 0.2) < 0.03 ? 0.98 : 0.6; } },
       capa: (q) => { if (q.y < -0.92 + ruedo(q.x + 1, 24, 0.3, 3)) { q.a = 0; return; } q.l += (Math.sin(q.x * 18 + q.y * 3) > 0.2 ? 0.08 : -0.12) - 0.1; if (q.y > -0.68 && q.y < -0.63) { q.m = 'dorado'; q.l += 0.1; } },
       capucha: (q) => { if (q.m !== 'toga') return; if (q.nz > 0.1 && q.z > 0.08 && q.y < 0.3) { const S = Math.hypot(q.x / 0.225, (q.y - 0.0) / 0.215); if (S < 1) { q.m = 'hueco'; q.l = S > 0.8 ? 0.7 : 0.3 * S; return; } if (S < 1.2) { q.m = 'dorado'; q.l += 0.16; return; } } const pl = Math.sin(Math.atan2(q.x, q.z + 0.1) * 5 + q.y * 16); q.l += (pl > 0.5 ? 0.14 : pl < -0.65 ? -0.16 : 0) + (q.y > 0.2 ? 0.05 : -0.05); },
-      mangaD: (q) => { if (q.m !== 'toga') return; if (q.y < -0.35) { q.m = 'dorado'; q.l += 0.1; } else q.l += Math.sin(q.y * 40 + q.x * 10) > 0.4 ? 0.12 : -0.04; },
-      mangaI: (q) => { if (q.m !== 'toga') return; if (q.y < -0.35) { q.m = 'dorado'; q.l += 0.1; } else q.l += Math.sin(q.y * 40 + q.x * 10) > 0.4 ? 0.12 : -0.04; },
+      mangaD: (q) => { if (q.m !== 'toga') return; if (q.ny < -0.7 && q.y < -0.4) { q.m = 'hueco'; q.l = 0.4; return; } if (q.y < -0.35) { q.m = 'dorado'; q.l += 0.1; } else q.l += Math.sin(q.y * 40 + q.x * 10) > 0.4 ? 0.12 : -0.04; },
+      mangaI: (q) => { if (q.m !== 'toga') return; if (q.ny < -0.7 && q.y < -0.4) { q.m = 'hueco'; q.l = 0.4; return; } if (q.y < -0.35) { q.m = 'dorado'; q.l += 0.1; } else q.l += Math.sin(q.y * 40 + q.x * 10) > 0.4 ? 0.12 : -0.04; },
       baston: (q) => { if (q.m === 'tabla') q.l += mod(q.y * q.k * 0.5 + q.x * 30, 4) === 0 ? -0.25 : 0; },
     } },
     partes: () => ({

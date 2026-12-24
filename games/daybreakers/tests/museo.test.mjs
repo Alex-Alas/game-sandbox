@@ -18,3 +18,4 @@ test('las alas no se pisan y hay una mesa libre para cada maqueta', () => {
 test('pasear por la cima no termina la partida', () => {
   const g = new Partida({ semilla: 1, clase: 'cazador', castillo: sola('cima'), conEnemigos: false, paseo: true }), a = g.lev.adornos.find((x) => x.a.t === 'altar').a.p; g.conReloj = false; g.jugador.pos = { ...a, y: a.y + 0.1 }; for (let i = 0; i < 120; i++) g.tick({ mx: 0, mz: 0, yaw: 0, pitch: 0, salto: false, slide: false, fuego: false, alt: false, especial: false, impulso: false, patada: false, final: false }); assert.equal(g.fin, null);
 });
+test('de paseo nada lastima', () => { const g = new Partida({ semilla: 1, clase: 'cazador', castillo: sola('cuba'), conEnemigos: false, paseo: true }); g.conReloj = false; g.jugador.gracia = 0; const v = g.jugador.vida; for (const causa of ['fundido', 'prensa', 'cuchilla']) assert.equal(g.herir(500, null, causa, true), false); assert.equal(g.jugador.vida, v); assert.equal(g.fin, null); });

@@ -19,8 +19,9 @@ test('en OMEN lo que se le arranca al jefe entra en el momento, una sola vez', (
 test('el piso de luz de OMEN se da al llegar y no al despertar', () => {
   const g = pelea(true, 10); assert.equal(g.reloj, N.jefe.luz.piso); g.pres.jefe = 0; g.reloj = 10; g.jefe = null; g.enemigos = []; llamarJefe(g, 0); assert.equal(g.reloj, 10);
 });
-test('con el jefe abierto, en cambio de fase o recién quebrado, el reloj no corre', () => {
-  for (const pon of [(g) => { g.jefe.en.abierto = 1; }, (g) => { g.jefe.muda = 1; }, (g) => { g.calma = 1; }]) { const g = pelea(false, 40); assert.ok(g.gasto > 0); pon(g); assert.ok(g.quieto); assert.equal(g.gasto, 0); }
+test('al cambiar de fase o recién quebrado el reloj no corre; con el jefe abierto, solo en OMEN', () => {
+  const libre = pelea(false, 40); libre.jefe.en.abierto = 1; assert.ok(libre.gasto > 0, 'fuera de OMEN no debía detenerse');
+  for (const [omen, pon] of [[true, (g) => { g.jefe.en.abierto = 1; }], [false, (g) => { g.jefe.muda = 1; }], [false, (g) => { g.calma = 1; }]]) { const g = pelea(omen, 40); assert.ok(g.gasto > 0); pon(g); assert.ok(g.quieto); assert.equal(g.gasto, 0); }
 });
 test('al quebrarle una fase caen pedazos de sol que valen en OMEN y no vuelven al despertar', () => {
   const g = pelea(true), e = g.jefe.en; e.estado = 'sigue'; e.t = 2; e.vida = e.vidaMax * 0.6; for (let i = 0; i < 6; i++) { g.jugador.gracia = 1; g.tick(nula()); } const sol = g.lev.discos.filter((d) => d.sol); assert.equal(sol.length, N.jefe.luz.pedazos); assert.ok(g.quieto); da(g);
@@ -28,4 +29,9 @@ test('al quebrarle una fase caen pedazos de sol que valen en OMEN y no vuelven a
 });
 test('repetir parries rinde cada vez menos, y descansar lo repone', () => {
   const g = pelea(false, 40), p = v3(), vale = () => { g.reloj = 40; g.parry(true, p); const s = g.reloj - 40; g.vaciar(); return s; }, uno = vale(), dos = vale(), tres = vale(); assert.ok(dos < uno && tres < dos, `${uno} ${dos} ${tres}`); g.jefe = null; g.enemigos = []; g.conEnemigos = false; for (let i = 0; i < (N.reloj.olvida + 0.5) / DT; i++) { g.reloj = 40; g.jugador.gracia = 1; g.tick(nula()); } g.vaciar(); assert.ok(Math.abs(vale() - uno) < 0.05);
+});
+test('fuera de una pelea de jefe, el parry rinde siempre igual', () => { const g = pelea(false, 40); g.jefe = null; g.enemigos = []; const vale = () => { g.reloj = 40; g.parry(true, v3()); const s = g.reloj - 40; g.vaciar(); return s; }, uno = vale(); for (let i = 0; i < 4; i++) assert.ok(Math.abs(vale() - uno) < 0.01); });
+test('en la cima de OMEN, volver a empezar el final no paga otra vez', () => {
+  const g = new Partida({ semilla: 3, clase: 'cazador', dificultad: 2, presagio: true, castillo: suelto('cima') }), empieza = () => { g.enemigos = []; g.director.encuentro = null; g.final = { fase: 0, tramo: 0, t: 0, n: 0, dia: null }; const a = g.lev.adornos.find((x) => x.a.t === 'altar').a.p; g.jugador.pos = { x: a.x, y: a.y, z: a.z - 6 }; g.jugador.gracia = 2; g.vaciar(); g.tick(nula()); assert.equal(g.final.fase, 1); return da(g); };
+  assert.ok(empieza() > 0); assert.equal(empieza(), 0);
 });
