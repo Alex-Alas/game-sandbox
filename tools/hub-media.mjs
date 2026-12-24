@@ -57,7 +57,7 @@ const GAMES = {
     async setup(page) { await page.waitForFunction(() => window.__ascenso, null, { timeout: 60000, polling: 200 }); await pumpFor(page, 0.5); await page.evaluate(() => { __ascenso.jugar('cazador', 42, { dificultad: 0 }); __ascenso.ir('raiz'); __ascenso.bot(); __ascenso.avanzar(12); }); await pumpFor(page, 1); },
   },
   daybreakers: {
-    // tres peleas cortas del bot, una por región, con las reliquias ya de pie adelante (conviene un navegador con GPU)
+    // tres peleas cortas del bot, una por región, con las criaturas ya de pie adelante (conviene un navegador con GPU)
     url: '/games/daybreakers/', view: [1280, 720], size: [960, 540], secs: 6, seed: 3, crf: 30, keep: ['#juego'],
     tomas: [['telar', 'hilandera', 'enjambre+guardian+zarza+tirador+enjambre'], ['cisterna', 'pendulo', 'anguila+guardian+devana+enjambre+tirador'], ['comedor', 'cazador', 'enjambre+tirador+guardian+enjambre+zarza']],
     async setup(page) { await page.waitForFunction(() => window.__daybreakers, null, { timeout: 60000, polling: 200 }); await pumpFor(page, 0.5); this.n = 0; },
