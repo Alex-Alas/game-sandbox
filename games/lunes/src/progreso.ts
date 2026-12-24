@@ -6,7 +6,7 @@ import { JURAMENTOS, jurar, type JuramentoId } from './sim/juramentos.ts';
 import { APUNTES } from './historia.ts';
 import type { Resumen } from './sim/partida.ts';
 
-export const VERSION = 4, LLAVE = 'abajo-el-lunes';
+export const VERSION = 4, LLAVE = 'snooze-or-lose';
 /** Número de la última actualización con novedades que contar en el título. */
 export const NOVEDADES = 15;
 export type Accion = 'adelante' | 'atras' | 'izquierda' | 'derecha' | 'salto' | 'slide' | 'fuego' | 'alt' | 'impulso' | 'patada' | 'especial' | 'final';

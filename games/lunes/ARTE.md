@@ -62,3 +62,24 @@ Jefes: fraguador EL DESPERTADOR · veleta EL SEMÁFORO · campana EL TRONO · as
 - [ ] Sonido y música
 - [ ] Mecánicas nuevas
 - [ ] Guardado propio, portada del sitio, rendimiento, pruebas, publicación
+
+## Nombres (manda sobre cualquier nombre de arriba)
+
+Regla de Alex, 2026-12-24: el sustantivo va en inglés y todo lo que lo rodea en español, con artículo incluido: «el Doormant», nunca «The Doorman» ni «el Portero». Las descripciones y las mejoras van en español. Juegos de palabras cuando salgan solos; si hay que explicarlo, no va. Los héroes son nombres propios: sin artículo.
+
+**Juego:** SNOOZE OR LOSE. La carpeta pública se renombra antes de publicar.
+
+| Qué | Nombre |
+|---|---|
+| fragua / viento / temple / filo | LA HELL'S KITCHENETTE / EL TRAFFIC JAM / LOS THRONE ROOMS / EL UPPER MANAGEMENT |
+| cazador / artillera / pendulo / hilandera / veladora | EARLY BURT / MISS STEAK / SLO' MO / PURRL / BOO-REAUCRAT |
+| enjambre (engrapadora) / tirador (cafetera) / guardian (puerta) | EL CRUNCH / EL BREWTUS / EL DOORMANT |
+| vigia (ojo con corbata) / plomada (ventilador) / zarza (planta) | EL SUPERVISION / EL BIGGEST FAN / EL PLANT MANAGER |
+| arpia (avioncito) / mortero (tostadora) / anguila (pato) | EL JET LAG / EL TOASTMASTER / EL OVERDUE BILL |
+| rondana (silla) / muela (dona) / devana (teléfono) | EL CHAIRMAN / LA DONUT DISTURB / EL PLEASE HOLD |
+| desvelado (pila de papeles) / coro (reunión) / nodriza (impresora) | EL BACKLOG / EL CIRCLE BACK / LA BAD IMPRESSION |
+| caldero (café que explota) / tinaja (alcancía) / gong | EL BREW-HAHA / EL PIGGY BREAK / LA LUNCH BELL |
+| fraguador / veleta / campana / astro / nucleo / dia | EL ALARMAGEDDON / EL CONTROL FREAK / EL ROYAL FLUSH / LOS SUNDAY SCARIES / EL TRIPLE SHOT / EL MONDAY |
+| infinito / presagio / castillo del día / de a dos | OVERTIME / DÉJÀ VU / EL DAILY GRIND / CARPOOL |
+| juramentos / despensa / cuaderno / récords | TERMS & CONDITIONS / LOS PERKS / EL HANDBOOK / EMPLOYEE OF THE MONTH |
+| hora dorada / salas selladas / victoria | HAPPY HOUR / LA BORED ROOM / ¡ES TUESDAY! |
