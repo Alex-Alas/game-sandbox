@@ -16,7 +16,11 @@ export function crisol(): Obra {
     o.puesto('suelo', [s * 9, 0, 14], [s * 16, 0, 37], [s * 22.5, 6, 33], [s * 7, 0, 47], [s * 12, 12, 53]).puesto('percha', [s * 24.5, 18, 27], [s * 12.5, 8.4, 27], [s * 22.5, 6, 38]);
   }
   // debajo del balcón, donde se cuela: el horno contra el muro con su tiro, los moldes todavía al rojo y un tambor que llega a la cadena
-  o.prisma(0, 0, 55.2, 11, 3.6, 8, 3, 6.4).prisma(0, 6.4, 55.4, 5, 2.8, 3.4, 2.6, 4.7).adorno('brasa', 0, 2.1, 53.5, 4.6, 2.8, 0.7).tambor(0, 1.4, 42.4);
+  for (const s of [-1, 1]) o.caja(s * 4, 0, 54.9, 3, 5.6, 4.2, 'pieza').prisma(s * 3.35, 0, 52.6, 1.5, 1, 1.2, 0.8, 2.2, 'viga'); // las jambas, con sus basas
+  o.caja(0, 4.5, 54.9, 5, 1.1, 4.2, 'pieza').caja(0, 0, 54.6, 5, 0.7, 3.6, 'pieza').caja(0, 0, 56.7, 5, 4.5, 0.6, 'viga').caja(0, 5.6, 54.7, 12, 0.6, 4.8, 'viga').prisma(0, 6.2, 54.9, 9, 4.2, 3.6, 2.8, 4.9, 'pieza'); // dintel, solera, fondo tiznado, repisa y campana
+  for (let i = 0; i < 9; i++) { const c = (r: number, k: number, z: number): [number, number, number] => { const a = -Math.PI / 2 + (k / 9) * Math.PI; return [Math.sin(a) * r, 2.2 + Math.cos(a) * r, z]; }, R = i === 4 ? 3.7 : 3.35; o.casco([52.35, 53.4].flatMap((z) => [c(2.3, i + 0.03, z), c(2.3, i + 0.97, z), c(R, i + 0.03, z), c(R, i + 0.97, z)]), 'viga'); } // el arco, dovela por dovela, con su clave
+  o.adorno('brasa', 0, 0.72, 54.9, 4.7, 0.16, 2.9, 0, 'horno'); for (const [x, z, k] of [[-1.5, 54.4, 0.8], [-0.4, 55.3, 1.15], [0.8, 54.5, 0.9], [1.6, 55.4, 0.7], [0.2, 53.9, 0.55]]) o.prisma(x, 0.7, z, k * 1.1, k, k * 0.5, k * 0.45, k * 0.75, 'viga'); // la cama de brasas y el carbón
+  o.prisma(0, 0, 49.6, 1.5, 1.1, 1, 0.8, 0.8, 'viga').prisma(0, 0.8, 49.6, 1.1, 0.8, 2.4, 0.95, 0.5, 'viga').tambor(0, 1.4, 42.4); // el yunque
   for (const s of [-1, 1]) o.prisma(s * 9.4, 0, 50.9, 2.8, 2.8, 2.1, 2.1, 10.1).prisma(s * 9.4, 10.1, 50.9, 2.1, 2.1, 3.8, 3.4, 0.9).caja(s * 3.4, 0, 48.4, 3.4, 0.9, 1.7, 'pieza').adorno('brasa', s * 3.4, 0.93, 48.4, 2.6, 0.1, 1);
   o.losa(0, 12, 53.2, 16, 7).anillo('cadena', Array.from({ length: 12 }, (_, i): [number, number, number] => { const a = (i / 12) * Math.PI * 2; return [Math.sin(a) * 9.4, 10.2 + Math.sin(a * 2) * 1.2, 27 - Math.cos(a) * 10.4]; }));
   return o.puesto('aire', [-12, 15, 18], [12, 15, 18], [0, 19, 42]).ancla([0, 26, 14], [0, 26, 42]).disco('tiempo', [24.5, 19.2, 27]).disco('vida', [-24.5, 19.2, 27]).cierra()

@@ -68,7 +68,7 @@ Cada cambio se mira en la vitrina y **dentro del juego**, de cerca y a 20 metros
 
 **Muros.** Cada pared se compone como una fachada (`vestir` en `src/render/decorado.ts`): vanos simétricos desde el eje, las mismas alturas en toda la sala, una sola clase de nicho. Lo que no entra de un lado no va del otro, y nada se cuelga detrás de una plataforma.
 
-**Lo que se agarra.** Barras rayadas en rojo y crema, siempre colgadas de cadenas o clavadas al muro con su puntal. Las manos (`src/render/manos.ts`) se clavan a un punto del mundo: al agarrar se mueve la cámara, no la mano.
+**Lo que se agarra.** Cada región usa barras que ya tenían un motivo para estar ahí (`src/render/barras3d.ts`): percha de herrero, verga de barco, cañería, alabarda; por fuera, brazo de farol, asta, desagüe y lanza. Lo que se repite es el agarre: cuero con cordón cruzado entre dos anillos de latón. Nada segmentado: parece un gusano. Las piezas redondas con centro oscuro van de a una por sala (`sola`): de a dos parecen ojos. Las manos (`src/render/manos.ts`) se clavan a un punto del mundo: al agarrar se mueve la cámara, no la mano.
 
 **Viento.** Hebras claras y una rejilla de latón en el piso: una corriente que empuja tiene que verse antes de pisarla.
 

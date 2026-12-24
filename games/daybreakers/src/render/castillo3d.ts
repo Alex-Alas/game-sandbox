@@ -5,7 +5,8 @@ import { Group, type InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Object3D, 
 import { aMundo, aConector, seTocan, type Altar, type DiscoVivo, type Peligro, type Puerta } from '../sim/castillo.ts';
 import type { Caja3 } from '../sim/obra.ts';
 import type { Partida } from '../sim/partida.ts';
-import { enBarra, sosten, type Barra } from '../sim/barras.ts';
+import { sosten, type Barra } from '../sim/barras.ts';
+import { tallarBarra } from './barras3d.ts';
 import { enRiel, type Riel } from '../sim/rieles.ts';
 import { cruz, dist, mas, mezcla, por, resta, v3, type V3 } from '../sim/vec.ts';
 import { Azar } from '../sim/azar.ts';
@@ -208,11 +209,11 @@ export class Castillo3D {
       gr0.add(m, new Mesh(l.geometria(), this.luz(s.vuelta ? P.salida : P.impulsoF, 1.6))); this.sellos.push({ o: m, s, tramo: i }); this.focos.push({ p: en(0, 2.6, 2), h: s.vuelta ? P.salida : P.impulso, k: 90, tramo: i });
     }
     for (const r of L.rieles) if (r.tramo === i) { const m = matRiel(P.riel); gr0.add(new Mesh(tallarRiel(r), m)); this.rieles.push({ r, m, tramo: i }); }
-    for (const b of L.barras) if (b.tramo === i) { const o = new Group(), m = new Mesh(tallarBarra(b, sosten(this.g.mundo, b) ?? []), this.mat); m.castShadow = true; o.add(m); gr0.add(o); this.barras.push({ b, o, tramo: i }); }
+    for (const b of L.barras) if (b.tramo === i) { const o = new Group(), q = tallarBarra(b, sosten(this.g.mundo, b) ?? [], this.g.castillo.tramos[i].region), m = new Mesh(q.cuerpo, this.mat); m.castShadow = true; o.add(m); if (q.luz) o.add(new Mesh(q.luz, this.luz(P.solCima, 1.8))); gr0.add(o); this.barras.push({ b, o, tramo: i }); }
     for (const d of L.discos) { if (d.tramo !== i) continue; const m = d.t === 'carta' ? new Mesh(naipe(), this.oro) : new Mesh(d.t === 'tiempo' ? gd : gv, d.t === 'tiempo' ? this.oro : this.verde); m.position.set(d.p.x, d.p.y, d.p.z); gr0.add(m); this.discos.push({ o: m, d, tramo: i }); }
     for (const a of L.anclas) { if (a.tramo !== i) continue; const m = new Mesh(ga, this.luz(P.gancho, 1.25)); m.position.set(a.p.x, a.p.y, a.p.z); gr0.add(m); this.anclas.push({ o: m, p: a.p, tramo: i }); }
     for (const { a, tramo } of L.adornos) {
-      if (tramo !== i) continue; yield; const t = new Talla(); if (a.t === 'brasa') { t.recta(a.p.x, a.p.y, a.p.z, a.e.x, a.e.y, a.e.z); this.grupo(tramo).add(new Mesh(t.geometria(), this.fundido)); this.focos.push({ p: mas(a.p, v3(0, 1, 0), 1.5), h: P.peligro, k: 260, tramo }); }
+      if (tramo !== i) continue; yield; const t = new Talla(); if (a.t === 'brasa') { t.recta(a.p.x, a.p.y, a.p.z, a.e.x, a.e.y, a.e.z); this.grupo(tramo).add(new Mesh(t.geometria(), this.fundido)); this.focos.push({ p: mas(a.p, v3(0, 1, 0), 1.5), h: P.peligro, k: a.d === 'horno' ? 75 : Math.min(260, 40 + 14 * a.e.x * a.e.z), tramo }); }
       else if (a.t === 'ventana') { t.recta(a.p.x, a.p.y, a.p.z, a.e.x, a.e.y, a.e.z); this.grupo(tramo).add(new Mesh(t.geometria(), this.luz(P.solCima, 1.6))); this.focos.push({ p: a.p, h: P.solCima, k: 60, tramo }); }
       else if (a.t === 'altar') { t.prisma(0, 0, 0, 1.5, 0.5, 1.2, 0.36, 6.4).prisma(0, 6.4, 0, 1.2, 0.36, 0.05, 0.05, 1.6); const gr = new Group(), f = new Talla().recta(0, 3.6, 0, 0.16, 5.6, 0.62).disco(0, 0.05, 0, 3.2, 0.1, 40, 0.12); gr.add(new Mesh(t.geometria(), this.mat), new Mesh(f.geometria(), this.luz(P.hilo, 2))); gr.position.set(a.p.x, a.p.y, a.p.z); gr.rotation.y = a.yaw ?? 0; this.grupo(tramo).add(gr); this.altar = gr; this.altarP = a.p; this.focos.push({ p: mas(a.p, v3(0, 1, 0), 4), h: P.hilo, k: 500, tramo }); }
     }
@@ -223,7 +224,7 @@ export class Castillo3D {
     if (this.cerca !== paso) { this.cerca = paso; this.acaba(2); for (const [i, gr] of this.porTramo) { const d = Math.abs((g.castillo.tramos[i]?.paso ?? 1e9) - paso), m = gr.userData.piedra as Mesh, f = gr.userData.fondo as Mesh; gr.visible = d < 2; m.castShadow = d < 4; f.visible = d < 4; } } // de lejos alcanza con la piedra
     if (this.aro) { this.aro.position.x = ojo.x; this.aro.position.z = ojo.z; this.aro.visible = Math.abs(ojo.y - g.record) < 90; this.aro.rotation.y += dt * 0.3; } for (const { o, a } of this.altares) { o.visible = !a.usado; o.rotation.y += dt * 1.4; o.position.y = a.p.y + 2.1 + Math.sin(U.uT.value * 2) * 0.12; }
     for (const { o, s } of this.sellos) { o.visible = !s.usado; (o.material as MeshBasicMaterial).opacity = (s.vuelta || g.director.limpios.has(s.tramo) ? 0.62 : 0.2) + 0.12 * Math.sin(U.uT.value * 3); }
-    for (const { b, o } of this.barras) { const k = g.t - b.toca.t; o.position.y = k < 1.4 ? -0.0045 * Math.min(14, Math.abs(b.toca.v)) * Math.exp(-k * 4.5) * Math.cos(k * 30) : 0; } // cede un poco al agarrarla
+    for (const { b, o, tramo } of this.barras) { const k = g.t - b.toca.t; o.position.y = k < 1.4 && !b.fuera && g.castillo.tramos[tramo]?.region !== 'temple' ? -0.0045 * Math.min(14, Math.abs(b.toca.v)) * Math.exp(-k * 4.5) * Math.cos(k * 30) : 0; } // cede un poco al agarrarla
     for (const { r, m } of this.rieles) m.uniforms.uVibra.value.set(r.vibra.s, r.vibra.v, g.t - r.vibra.t, 1);
     for (const { p, o } of this.aguas) o.position.y = p.y; const mueve = g.marea > 0.002 && g.marea < 0.998 ? 1 : 0; this.marcas.uniforms.uC.value.set(P.cobre).multiplyScalar(0.85 + mueve * (0.7 + 0.6 * Math.sin(U.uT.value * 7))); // las marcas laten mientras la marea se mueve
     for (const m of this.moviles) {
@@ -261,15 +262,6 @@ function sueltas(): { gd: BufferGeometry; gv: BufferGeometry; ga: BufferGeometry
   for (let k = 0; k < 3; k++) { const a = (k / 3) * Math.PI * 2; th.barra(v3(Math.sin(a) * 0.45, -0.4, Math.cos(a) * 0.45), v3(Math.sin(a) * 0.2, 0.7, Math.cos(a) * 0.2), 0.2, 0.07); } return { gd, gv, ga: ta.geometria(), gp: tp.geometria(), gh: th.geometria() };
 }
 /** Un riel con su forma: eslabones, canaleta de dos bordes o filo. Los pies van a la altura de la curva. */
-/** Un trapecio: caño rayado en rojo y crema, tapas de latón y sus cadenas hasta el techo; por fuera, un mástil clavado al muro con su puntal. */
-export function tallarBarra(b: Barra, de: { a: V3; b: V3 }[]): BufferGeometry {
-  const t = new Talla(), r = 0.042, n = Math.round(b.largo / 0.36), y = v3(0, 1, 0); t.extra = [0, 1, 8]; const cano = (q: Talla, s0: number, s1: number, g: number): Talla => q.tubo([enBarra(b, s0), enBarra(b, s1)], [g, g], 10, { arriba: y, pasos: 1, cantos: true }), m = b.largo / 2;
-  for (let i = 0; i < n; i++) { const s0 = -m + (i / n) * b.largo, s1 = -m + ((i + 1) / n) * b.largo; t.tinte(i % 2 ? P.canto : P.encierro, i % 2 ? 1.15 : 0.95); cano(t, s0, s1, r); }
-  t.tinte(P.paja, 0.7); for (const s of b.fuera ? [1] : [-1, 1]) { cano(t, s * m, s * (m + 0.05), 0.085); cano(t, s * (m + 0.05), s * (m + 0.11), 0.05); }
-  if (!b.fuera) for (const q of de) { t.tinte(P.paja, 0.7).tubo([mas(q.a, b.u, -0.06), mas(q.a, b.u, 0.06)], [0.075, 0.075], 10, { arriba: y, pasos: 1, cantos: true }); t.tinte(0x2a2b3c); eslabones(t, mas(q.a, y, 0.04), q.b, 0.13, 0.03, 8, 5); t.tinte(0x34374c).caja(mas(q.b, y, -0.08), [v3(1), y, v3(0, 0, 1)], v3(0.26, 0.1, 0.26)); }
-  else if (de.length) { const [q, p] = de, z = b.u, x = b.n; t.tinte(0x7a7496).caja(mas(q.a, z, 0.06), [x, y, z], v3(0.3, 0.34, 0.1)).caja(mas(p.b, z, 0.06), [x, y, z], v3(0.24, 0.26, 0.1)); t.tinte(0xa8683a).barra(p.a, p.b, 0.1, 0.13); t.tinte(P.paja, 0.7).tubo([mas(p.a, z, -0.1), mas(p.a, z, 0.1)], [0.08, 0.08], 10, { arriba: y, pasos: 1, cantos: true }); }
-  return t.geometria();
-}
 export function tallarRiel(r: Riel): BufferGeometry {
   const t = new Talla(), paso = r.k === 'cadena' ? 0.62 : 1.1, n = Math.max(1, Math.round(r.largo / paso)); t.tinte(0xffffff);
   for (let i = 0; i < n; i++) {
