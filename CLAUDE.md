@@ -6,13 +6,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ```bash
 npm install
-npm run dev      # Vite en :5173 (hub en / ; ELYTRA en /games/elytra/ ; DOWNCASTLE en /games/downcastle/ ; VÓRTICE en /games/vortice/ ; LUCERO en /games/lucero/ ; HYPERFLOWGEON en /games/hyperflowgeon/ ; CATAPUM en /games/catapum/ ; BANANAZO en /games/bananazo/ ; FLECHAZO en /games/flechazo/ ; FILO en /games/filo/ ; GRISÚ en /games/grisu/ ; CHIBOLAZO en /games/chibolazo/ ; ABISMO en /games/abismo/ ; CHISPAZO en /games/chispazo/ ; BLUNDER! en /games/blunder/ ; ASCENSO en /games/ascenso/)
+npm run dev      # Vite en :5173 (hub en / ; ELYTRA en /games/elytra/ ; DOWNCASTLE en /games/downcastle/ ; VÓRTICE en /games/vortice/ ; LUCERO en /games/lucero/ ; HYPERFLOWGEON en /games/hyperflowgeon/ ; CATAPUM en /games/catapum/ ; BANANAZO en /games/bananazo/ ; FLECHAZO en /games/flechazo/ ; FILO en /games/filo/ ; GRISÚ en /games/grisu/ ; CHIBOLAZO en /games/chibolazo/ ; ABISMO en /games/abismo/ ; CHISPAZO en /games/chispazo/ ; BLUNDER! en /games/blunder/ ; ASCENSO en /games/ascenso/ ; DAYBREAKERS en /games/daybreakers/)
 npm run build    # salida en dist/
-npm test         # tests de HYPERFLOWGEON, CATAPUM, BANANAZO, FLECHAZO, GRISÚ, ABISMO, BLUNDER! y ASCENSO (node --test, sin dependencias)
-npm run typecheck  # tsc sobre games/hyperflowgeon, games/catapum, games/bananazo, games/flechazo, games/filo, games/grisu, games/blunder y games/ascenso (TypeScript 7)
+npm test         # tests de HYPERFLOWGEON, CATAPUM, BANANAZO, FLECHAZO, GRISÚ, ABISMO, BLUNDER!, ASCENSO y DAYBREAKERS (node --test, sin dependencias)
+npm run typecheck  # tsc sobre games/hyperflowgeon, games/catapum, games/bananazo, games/flechazo, games/filo, games/grisu, games/blunder, games/ascenso y games/daybreakers (TypeScript 7)
 ```
 
-No hay linter. HYPERFLOWGEON, CATAPUM, BANANAZO, FLECHAZO, GRISÚ, ABISMO, BLUNDER! y ASCENSO tienen tests (FILO tiene typecheck); lo demás se verifica en el navegador con el dev server (`.claude/launch.json`, config `sandbox`).
+No hay linter. HYPERFLOWGEON, CATAPUM, BANANAZO, FLECHAZO, GRISÚ, ABISMO, BLUNDER!, ASCENSO y DAYBREAKERS tienen tests (FILO tiene typecheck); lo demás se verifica en el navegador con el dev server (`.claude/launch.json`, config `sandbox`).
 
 ## Arquitectura
 
@@ -312,3 +312,13 @@ Movement shooter en primera persona (teclado y ratón) sobre un castillo flotant
 - Historia: textos y canon en `historia.ts`; los nombres visibles de las clases (Afilador, Fogonera, Relojero, Hilandera) no son los internos (`cazador`, `artillera`, `pendulo`, `hilandera`).
 - Guardado en localStorage `ascenso` (`progreso.ts`, versión con migraciones; `leer` tolera cualquier basura).
 - `window.__ascenso`: `jugar(clase, semilla, { dificultad, infinito, arma })`, `probar(tramo, clase, conEnemigos)`, `bot(sí)`, `avanzar(seg)`, `congelar(sí)`, `estado()`, `partida`, `vista`, `progreso`.
+
+### DAYBREAKERS (`games/daybreakers/`)
+
+Versión alternativa de ASCENSO, copiada de él y con vida propia: un arreglo en uno no pasa solo al otro. La simulación es la misma (valen las notas de ASCENSO sobre `src/sim/`, convenciones, infinito y `unica()`); cambian la historia, los nombres, el arte y la interfaz.
+
+- La guía de arte y de nombres es `ARTE.md`: nada tiene cara, y los nombres propios van en inglés y sin determinante en ningún idioma, tampoco dentro de una frase.
+- Los nombres visibles no son los internos (`guardian` es Gatekeeper, `hilandera` es Loominary, `fragua` es EMBERHOLD); mandan `src/historia.ts` y `src/sim/jefes.ts`.
+- Criaturas en `src/render/criaturas.ts`, `reliquias.ts`, `nocturnas.ts` y `colosos.ts`, con la paleta y los ayudantes de `oficio.ts`. El tercer valor que decide cómo se pinta una pieza es `dato`: 1 punto débil, 2 lo que daña, 3 encendido, 4 alma.
+- Vitrinas: `arte/hoja.html` (criaturas) y `arte/muebles.html` (muebles); no entran en el build.
+- Guardado en localStorage `daybreakers`; depuración en `window.__daybreakers`, con las mismas funciones que `__ascenso`.

@@ -1,85 +1,66 @@
-# ¡ABAJO EL LUNES! — guía de arte y de tono
+# DAYBREAKERS — guía de arte y de tono
 
-Versión alternativa de ASCENSO (`games/ascenso`, que queda intacto). Mismo esqueleto, otro juego: caricatura, color y chiste.
+Versión alternativa de ASCENSO (`games/ascenso`, que queda intacto). El mismo esqueleto con otra cara: castillo, fantasía y fuerzas celestes, en colores fuertes y texturas de cuadros.
 
 ## La idea
 
-Lunes, 6:59. En el Castillo Real el lunes no se termina: el Rey firmó que nadie se va hasta acabar el trabajo, y el trabajo no se acaba. Cinco empleados hartos suben a la gerencia a pegarle al Lunes en la cara.
-- **El reloj es «cinco minutitos más».** Es cuánto falta para que suene la alarma. Bajar enemigos da minutitos; los golpes te espabilan y los quitan. Si suena, vuelve a ser lunes.
-- **La subida es una mañana de lunes:** LA COCINA (el Despertador) → EL TRÁFICO (el Semáforo) → LOS BAÑOS (el Trono) → LA OFICINA (el Domingo por la Noche) → EL LUNES.
-- **Ganar:** ¡ES MARTES!
+El pueblo le pidió un día más al sol. El castillo rezó por todos, y rezó tanto que el sol bajó a escuchar y ya no lo dejaron irse. **Siempre es mediodía.** La luna quiso taparlo y se quebró en dos. Todo lo que el castillo usaba para rezar se despertó con alma propia. Cinco de los que lo amarraron suben a trabarle la luna encima: los Daybreakers.
 
-## Reglas (cada una se puede revisar en una captura)
+- **El reloj es un eclipse:** la luna avanza sobre el sol y dos brazos de luz se acortan. Pelear y moverse bien la empujan hacia atrás.
+- **La subida:** EMBERHOLD (brasa, Hiltborn) → WINDWARD (viento, Vaneglory) → UNDERTOLL (agua, Belladonna) → LASTLIGHT (filo y noche, Sundered) → EVERDAY.
+- **Ganar es hacer anochecer.** Lo cuenta el mundo: vitrales, altares, estandartes y el vacío, que es la noche que falta arriba.
 
-1. **Todo lo que pelea tiene cara.** Ojos enormes que te siguen, párpados que se enojan antes de pegar, equis o espirales cuando está mareado. El aviso de ataque se lee en la cara y en el cuerpo.
-2. **Pocas formas y gordas.** De 6 a 10 lados. Cada personaje es un objeto cotidiano reconocible en negro a 48 px. Nada de remaches, cinchos ni mecanismos.
-3. **Textura pintada en cuadros, imagen nítida.** 16 cuadros por metro en el mundo, vecino más cercano, 4 a 6 tonos por material con giro de tono (sombra a violeta, luz a amarillo). Nunca se baja la resolución de la pantalla.
-4. **Contorno de tinta** (`#1d1030`, nunca negro puro) en personajes, armas y objetos que importan.
-5. **Un color dueño por región** en cielo y niebla: amarillo mostaza, celeste, turquesa, fucsia. Los enemigos nunca son del color dueño.
-6. **Los pasillos del castillo son de juguete:** pisos a cuadros, murales de nubes, zócalos, alfombras, señales, tazas gigantes. El chiste se ve, no se explica.
-7. **Rebota.** Todo se aplasta al caer, se estira al saltar y se infla antes de pegar. Los personajes se mueven a 15 cuadros por segundo; la cámara y los efectos, a todos.
-8. **Tono: pícaro, no tierno.** Humor de trabajo y de barrio salvadoreño. Sin sangre, sin cuernos ni pentagramas, sin rojo y negro de neón.
-9. **Sin destellos a pantalla completa** y sin carteles que digan qué hacer.
+## Reglas (cada una se revisa en una captura)
+
+1. **Nada tiene cara.** Ni ojos, ni cejas, ni boca, ni guantes, ni zapatos. La vida está en la silueta, el peso y el movimiento. Lo que mira se resuelve con una luz: una cerradura (Gatekeeper), una rendija (Shearling), una gema.
+2. **Cada criatura es una reliquia despierta.** Se entiende qué fue (un fuelle, una campana, una pila de piedra) y tiene un mecanismo propio que la mueve. Más vida no es más chiste.
+3. **Silueta primero.** En negro y a 48 px se sabe quién es y qué está por hacer. Pocas formas y gordas, de 5 a 8 lados.
+4. **Textura en cuadros, imagen nítida.** 16 cuadros por metro en el mundo, vecino más cercano. Nunca se baja la resolución ni se cambia el formato de la pantalla.
+5. **La luz cuenta cosas:** el alma lleva el color de la región; el punto débil arde en oro; lo que va a pegar se pone al rojo de los pies a la cabeza, cuadro por cuadro.
+6. **Un color dueño por región** en niebla y cielo: ciruela y brasa, azul celeste, turquesa, violeta. Lo lejano se tiñe de ese color; los jefes se tiñen mucho menos para leerse desde la otra punta.
+7. **Los materiales tienen su color.** Cera crema, paño rojo, madera cálida, libros de colores. Solo la losa toma el tono de la región.
+8. **Motivos propios:** el sol con rayos, la luna quebrada, el eclipse y la estrella de cuatro puntas. Un estandarte por región. Nada de ojos, cuernos ni pentagramas.
+9. **Contorno:** crema en criaturas (`P.canto`), tinta en los Daybreakers (`P.tinta`, nunca negro puro), más grueso en jefes.
+10. **Las criaturas se mueven a 15 cuadros por segundo;** la cámara y los efectos, a todos. Todo apoya con su sombra de contacto.
+11. **Sin destellos a pantalla completa y sin carteles que digan qué hacer.** Durante la partida solo hay nombres propios y números.
+
+## Nombres
+
+Los nombres propios van en inglés y **solos, sin determinante en ningún idioma**: «Gatekeeper», nunca «el Gatekeeper» ni «The Gatekeeper», tampoco dentro de una frase. Descripciones y mejoras, en español. Juegos de palabras solo cuando salen naturales.
+
+| Qué | Interno → nombre |
+|---|---|
+| Regiones | fragua EMBERHOLD · viento WINDWARD · temple UNDERTOLL · filo LASTLIGHT |
+| Daybreakers | cazador EDGEWISE · artillera FIREBRAND · pendulo CLOCKWISE · hilandera LOOMINARY · veladora WICKED |
+| Reliquias | enjambre SHEARLING · tirador WINDBAG · guardian GATEKEEPER · vigia TIPPING POINT · plomada DEAD LEVEL · zarza THORNADO · arpia HARPOON · mortero MORTAR SIN · anguila EEL OMEN · rondana RAILBITER · muela DAILY GRIND · devana HIGHSTRUNG · desvelado STANDSTILL · coro UNSUNG · nodriza CRADLEGRAVE |
+| Jefes | fraguador HILTBORN · veleta VANEGLORY · campana BELLADONNA · astro SUNDERED · nucleo PACEMAKERS · dia EVERDAY |
+
+Mandan `src/historia.ts` (historia y nombres) y `src/sim/jefes.ts`.
+
+## Dónde está cada cosa
+
+| Archivo | Qué tiene |
+|---|---|
+| `src/render/oficio.ts` | Paleta de criaturas y ayudantes de tallado (`t`, `oc`, `gema`, `musgo`…) |
+| `src/render/criaturas.ts`, `reliquias.ts`, `nocturnas.ts`, `colosos.ts` | Las 24 criaturas y objetos: `partes`, `pares`, `cuelga`, `mueve` |
+| `src/render/heroes.ts` | Los cinco Daybreakers de cuerpo entero (Logbook y partida de a dos) |
+| `src/render/ajuar.ts`, `piezas.ts`, `decorado.ts` | Muebles, objetos de región y las reglas con las que se reparten |
+| `src/render/aire.ts` | Estandartes, polvo y haces de luz |
+| `src/render/materiales.ts`, `paleta.ts` | Pintura de castillo, criaturas y vacío; colores por región |
+| `arte/` | Vitrinas y hornos de iconos |
+
+Dato de cada pieza: 1 punto débil, 2 lo que daña, 3 siempre encendido, 4 alma.
+
+## Cómo se revisa
+
+Con el servidor de desarrollo abierto:
+
+- `arte/hoja.html?k=guardian,enjambre&yaw=0.4&aviso=1` muestra criaturas; `k=todo` y `k=jefes`, los grupos.
+- `arte/muebles.html` muestra altares, nichos y murales.
+- `__daybreakers.probar('comedor', 'hilandera', true)` abre una sala suelta; `mirar(x, y, z, yaw, pitch)` pone la cámara.
+
+Cada cambio se mira en la vitrina y **dentro del juego**, de cerca y a 20 metros.
 
 ## Referencias (qué se toma de cada una)
 
-Megabonk: línea de tinta, texturas pintadas a cuadros, personajes que son un chiste. Mario 64: castillo de murales y cuadros, colores primarios, pisotón que aplasta. PEAK: ojos muy abiertos, niebla de un color. WEBFISHING: siluetas planas. Pizza Tower: colores ácidos y retrato que reacciona. ULTRAKILL: el estilo como espectáculo. A Hat in Time y Cavern of Dreams: mundo de juguete y degradados de color. Solo se toman principios: ningún personaje, dibujo ni nombre ajeno.
-
-## Reparto
-
-| Interno | Personaje | Arma 1 / 2 | Habilidades |
-|---|---|---|---|
-| cazador | QUIQUE, el gallo que tiene que despertar a todos | corvo / pez espada congelado | desvío, gancho (lazo de ropa), tajo de paso |
-| artillera | DOÑA TERE, la del comedor | olla de presión / licuadora | salero y pimentero, salto con explosión |
-| pendulo | RAYO, el perezoso repartidor | pizza / llanta | va tras la pizza |
-| hilandera | HILACHA, la gata sin siesta | máquina de coser / agujón | estambre, coser enemigos |
-| veladora | EL BUURÓCRATA, fantasma del turno de noche | linterna / incensario de oficina | polillas, velas |
-
-| Interno | Enemigo | Interno | Enemigo |
-|---|---|---|---|
-| enjambre | ENGRAPADORA | muela | DONA |
-| tirador | CAFETERA | devana | TELÉFONO |
-| guardian | PORTERO (es una puerta) | desvelado | PENDIENTE (avanza si no lo mirás) |
-| vigia | SUPERVISOR (un ojo con corbata) | coro | LA REUNIÓN |
-| plomada | VENTILADOR | nodriza | IMPRESORA (imprime pendientes) |
-| zarza | PLANTA DE OFICINA | caldero | GARRAFÓN DE CAFÉ (explota) |
-| arpia | AVIONCITO de papel | tinaja | ALCANCÍA (da minutitos) |
-| mortero | TOSTADORA | gong | CAMPANA DEL ALMUERZO |
-| anguila | PATO DE HULE | rondana | SILLA DE OFICINA |
-
-Jefes: fraguador EL DESPERTADOR · veleta EL SEMÁFORO · campana EL TRONO · astro EL DOMINGO POR LA NOCHE · nucleo LOS TRES CAFÉS (le sostienen los párpados) · dia EL LUNES.
-
-## Lista de trabajo
-
-- [ ] Texturas y material del castillo, cielo, luz
-- [ ] Material de personajes, caras y contorno
-- [ ] 15 enemigos, 3 objetos, 6 jefes, con su animación
-- [ ] 5 personajes de cuerpo entero, manos y 10 armas
-- [ ] Decorado y objetos por región
-- [ ] Efectos y palabras de historieta
-- [ ] Letra, HUD con retrato que reacciona, cartas, menús, mapa, telón, iconos
-- [ ] Historia y nombres
-- [ ] Sonido y música
-- [ ] Mecánicas nuevas
-- [ ] Guardado propio, portada del sitio, rendimiento, pruebas, publicación
-
-## Nombres (manda sobre cualquier nombre de arriba)
-
-Regla de Alex, 2026-12-24: el sustantivo va en inglés y todo lo que lo rodea en español, con artículo incluido: «el Doormant», nunca «The Doorman» ni «el Portero». Las descripciones y las mejoras van en español. Juegos de palabras cuando salgan solos; si hay que explicarlo, no va. Los héroes son nombres propios: sin artículo.
-
-**Juego:** SNOOZE OR LOSE. La carpeta pública se renombra antes de publicar.
-
-| Qué | Nombre |
-|---|---|
-| fragua / viento / temple / filo | LA HELL'S KITCHENETTE / EL TRAFFIC JAM / LOS THRONE ROOMS / EL UPPER MANAGEMENT |
-| cazador / artillera / pendulo / hilandera / veladora | EARLY BURT / MISS STEAK / SLO' MO / PURRL / BOO-REAUCRAT |
-| enjambre (engrapadora) / tirador (cafetera) / guardian (puerta) | EL CRUNCH / EL BREWTUS / EL DOORMANT |
-| vigia (ojo con corbata) / plomada (ventilador) / zarza (planta) | EL SUPERVISION / EL BIGGEST FAN / EL PLANT MANAGER |
-| arpia (avioncito) / mortero (tostadora) / anguila (pato) | EL JET LAG / EL TOASTMASTER / EL OVERDUE BILL |
-| rondana (silla) / muela (dona) / devana (teléfono) | EL CHAIRMAN / LA DONUT DISTURB / EL PLEASE HOLD |
-| desvelado (pila de papeles) / coro (reunión) / nodriza (impresora) | EL BACKLOG / EL CIRCLE BACK / LA BAD IMPRESSION |
-| caldero (café que explota) / tinaja (alcancía) / gong | EL BREW-HAHA / EL PIGGY BREAK / LA LUNCH BELL |
-| fraguador / veleta / campana / astro / nucleo / dia | EL ALARMAGEDDON / EL CONTROL FREAK / EL ROYAL FLUSH / LOS SUNDAY SCARIES / EL TRIPLE SHOT / EL MONDAY |
-| infinito / presagio / castillo del día / de a dos | OVERTIME / DÉJÀ VU / EL DAILY GRIND / CARPOOL |
-| juramentos / despensa / cuaderno / récords | TERMS & CONDITIONS / LOS PERKS / EL HANDBOOK / EMPLOYEE OF THE MONTH |
-| hora dorada / salas selladas / victoria | HAPPY HOUR / LA BORED ROOM / ¡ES TUESDAY! |
+Megabonk: contorno, texturas en cuadros, color sin miedo. Mario 64 y sus herederos: mundo de juguete y volumen claro. ULTRAKILL: el estilo como espectáculo. Hades: tinta y paleta con giro de tono. Solo se toman principios: ningún personaje, dibujo ni nombre ajeno.

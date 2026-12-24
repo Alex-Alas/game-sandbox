@@ -56,6 +56,20 @@ const GAMES = {
     url: '/games/ascenso/', view: [1280, 720], size: [960, 540], secs: 6, seed: 3, crf: 30, keep: ['#juego'],
     async setup(page) { await page.waitForFunction(() => window.__ascenso, null, { timeout: 60000, polling: 200 }); await pumpFor(page, 0.5); await page.evaluate(() => { __ascenso.jugar('cazador', 42, { dificultad: 0 }); __ascenso.ir('raiz'); __ascenso.bot(); __ascenso.avanzar(12); }); await pumpFor(page, 1); },
   },
+  daybreakers: {
+    // tres peleas cortas del bot, una por región, con las reliquias ya de pie adelante (conviene un navegador con GPU)
+    url: '/games/daybreakers/', view: [1280, 720], size: [960, 540], secs: 6, seed: 3, crf: 30, keep: ['#juego'],
+    tomas: [['telar', 'hilandera', 'enjambre+guardian+zarza+tirador+enjambre'], ['cisterna', 'pendulo', 'anguila+guardian+devana+enjambre+tirador'], ['comedor', 'cazador', 'enjambre+tirador+guardian+enjambre+zarza']],
+    async setup(page) { await page.waitForFunction(() => window.__daybreakers, null, { timeout: 60000, polling: 200 }); await pumpFor(page, 0.5); this.n = 0; },
+    async beforeStep(page) {
+      const largo = Math.ceil(((this.secs + FADE) * FPS) / this.tomas.length), k = this.n++; if (k % largo) return;
+      await page.evaluate(([sala, clase, quienes]) => {
+        const V = __daybreakers; V.probar(sala, clase, false); V.congelar(true); const g = V.partida, j = g.jugador, a = j.yaw, l = quienes.split('+');
+        l.forEach((q, i) => { const x = (i - (l.length - 1) / 2) * 3, d = 9 + (i % 2) * 4, e = g.nacer(q, { x: j.pos.x + Math.sin(a) * d - Math.cos(a) * x, y: j.pos.y, z: j.pos.z + Math.cos(a) * d + Math.sin(a) * x }, g.tramo, 0, 2); e.cae = 0; });
+      }, this.tomas[Math.floor(k / largo) % this.tomas.length]);
+      await pumpFor(page, 2); await page.evaluate(() => { __daybreakers.bot(); __daybreakers.avanzar(0.5); __daybreakers.congelar(false); });
+    },
+  },
   catapum: {
     url: '/games/catapum/', view: [1280, 720], dpr: 1.5, zoom: 1.2, size: [1280, 720], secs: 6, seed: 21,
     // un duelo de bots en ISLAS BUM, dibujado como la partida de fondo del menú (sin HUD)
