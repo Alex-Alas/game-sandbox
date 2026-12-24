@@ -12,10 +12,10 @@ El pueblo le pidió un día más al sol. El castillo rezó por todos, y rezó ta
 
 ## Reglas (cada una se revisa en una captura)
 
-1. **Nada tiene cara.** Ni ojos, ni cejas, ni boca, ni guantes, ni zapatos. La vida está en la silueta, el peso y el movimiento. Lo que mira se resuelve con una luz: una cerradura (Gatekeeper), una rendija (Shearling), una gema.
-2. **Cada criatura es una reliquia despierta.** Se entiende qué fue (un fuelle, una campana, una pila de piedra) y tiene un mecanismo propio que la mueve. Más vida no es más chiste.
+1. **Criaturas de cuento, reconocibles al toque.** Duendes, esqueletos, trolls, hechiceros: cabeza, brazos, arma y pose claros. La cara es la de la criatura clásica (cuencas, ojos encendidos, colmillos), nunca una expresión de caricatura. Si algo se siente «casi familiar», se rehace.
+2. **Lo que vivía de noche se quedó sin noche.** Cada una trae un giro que sale de eso: el duende va tapado del sol, los huesos no pueden descansar, el hechicero junta mediodía con una lupa. En `src/render/bestiario.ts` están las nuevas; las reliquias que quedan se ven con `?elenco=viejo`.
 3. **Silueta primero.** En negro y a 48 px se sabe quién es y qué está por hacer. Pocas formas y gordas, de 5 a 8 lados.
-4. **Textura en cuadros, imagen nítida.** 16 cuadros por metro en el mundo, vecino más cercano. Nunca se baja la resolución ni se cambia el formato de la pantalla.
+4. **Textura en cuadros, imagen nítida.** 16 cuadros por metro en el mundo, vecino más cercano. Las criaturas nuevas llevan la piel pintada cuadro por cuadro (`src/render/pintor.ts`): rampas de 5 o 6 tonos con sombra violeta, y cada venda, costilla o ruedo puesto a mano. Nunca se baja la resolución ni se cambia el formato de la pantalla.
 5. **La luz cuenta cosas:** el alma lleva el color de la región; el punto débil arde en oro; lo que va a pegar se pone al rojo de los pies a la cabeza, cuadro por cuadro.
 6. **Un color dueño por región** en niebla y cielo: ciruela y brasa, azul celeste, turquesa, violeta. Lo lejano se tiñe de ese color; los jefes se tiñen mucho menos para leerse desde la otra punta.
 7. **Los materiales tienen su color.** Cera crema, paño rojo, madera cálida, libros de colores. Solo la losa toma el tono de la región.
@@ -32,7 +32,7 @@ Los nombres propios van en inglés y **solos, sin determinante en ningún idioma
 |---|---|
 | Regiones | fragua EMBERHOLD · viento WINDWARD · temple UNDERTOLL · filo LASTLIGHT |
 | Daybreakers | cazador EDGEWISE · artillera FIREBRAND · pendulo CLOCKWISE · hilandera LOOMINARY · veladora WICKED |
-| Reliquias | enjambre SHEARLING · tirador WINDBAG · guardian GATEKEEPER · vigia TIPPING POINT · plomada DEAD LEVEL · zarza THORNADO · arpia HARPOON · mortero MORTAR SIN · anguila EEL OMEN · rondana RAILBITER · muela DAILY GRIND · devana HIGHSTRUNG · desvelado STANDSTILL · coro UNSUNG · nodriza CRADLEGRAVE |
+| Reliquias | enjambre SHEARLING · tirador HOCUS FOCUS · guardian GATEKEEPER · vigia TIPPING POINT · plomada DEAD LEVEL · zarza THORNADO · arpia HARPOON · mortero MORTAR SIN · anguila EEL OMEN · rondana RAILBITER · muela DAILY GRIND · devana HIGHSTRUNG · desvelado STANDSTILL · coro UNSUNG · nodriza CRADLEGRAVE |
 | Jefes | fraguador HILTBORN · veleta VANEGLORY · campana BELLADONNA · astro SUNDERED · nucleo PACEMAKERS · dia EVERDAY |
 
 Mandan `src/historia.ts` (historia y nombres) y `src/sim/jefes.ts`.

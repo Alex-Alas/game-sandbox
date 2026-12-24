@@ -42,9 +42,9 @@ export const FINAL = ['Sin filo, sin fuego, sin cuerda, sin hilo y con su sombra
 
 /** Primero las reliquias, después lo que salió de la noche y al final los que guardan la subida. */
 export const HERRAMIENTAS: { k: Clave; nombre: string; texto: string; jefe?: boolean }[] = [
-  { k: 'enjambre', nombre: 'SHEARLING', texto: 'Una tijera de podar que aprendió a caminar sobre sus propias hojas. Caza encorvada y en grupo.' },
-  { k: 'tirador', nombre: 'WINDBAG', texto: 'Un fuelle con patas de gallo. Toma aire, abre las tapas y te escupe lo que tenga adentro. Nunca se calla.' },
-  { k: 'guardian', nombre: 'GATEKEEPER', texto: 'Un pedazo de muralla que se levantó a cuidar su propia puerta. La carga a todos lados. De espaldas se le ve la cerradura.' },
+  { k: 'enjambre', nombre: 'SHEARLING', texto: 'Un duende de los que salían de noche. Se quedó sin noche, así que anda tapado del sol y con media tijera de podar en cada mano.' },
+  { k: 'tirador', nombre: 'HOCUS FOCUS', texto: 'Un hechicero que junta el mediodía con una lupa hasta que quema. Con el sol siempre arriba, nunca se queda sin hechizos.' },
+  { k: 'guardian', nombre: 'GATEKEEPER', texto: 'El caballero que cuidaba la puerta. Sin noche no hay descanso, ni para los huesos: se la llevó puesta y pega con la llave. De espaldas se le ve la cerradura.' },
   { k: 'vigia', nombre: 'TIPPING POINT', texto: 'La balanza donde el castillo pesaba las culpas. Mientras duda, se inclina. Cuando se nivela, ya decidió.' },
   { k: 'plomada', nombre: 'DEAD LEVEL', texto: 'Un plomo de albañil con corona. Decía qué estaba derecho; lo que no, lo empareja a su altura.' },
   { k: 'zarza', nombre: 'THORNADO', texto: 'El rosal del claustro. Con tanto sol no paró de crecer, y ahora las espinas le dan vueltas solas.' },
