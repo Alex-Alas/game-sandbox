@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASCENSO</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%2311121f'/%3E%3Cpath d='M14 30a18 18 0 0 1 36 0zM14 36a18 18 0 0 0 36 0z' fill='%23ddc47c'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./src/ui/estilo.css">
+</head>
+<body>
+<canvas id="juego"></canvas>
+<div id="hud" hidden>
+  <div id="reloj"><canvas id="hoja"></canvas><div id="cifra"></div><div id="deltas"></div><div id="olas"></div><div id="jefe" hidden></div></div>
+  <canvas id="mira"></canvas>
+  <div id="leccion" hidden></div>
+  <div id="puntos"></div><div id="mejoras"></div>
+  <div id="cuerpo"><div id="vida"></div><div id="tajo"></div><div id="habs"></div></div>
+  <div id="estilo"><div id="letra"></div><div id="barra-e"></div><div id="lista"></div></div>
+  <div id="agonia"></div><div id="juntos" hidden></div><div id="duelo" hidden></div>
+  <div id="avisos"></div><div id="nivel"></div><canvas id="mapa" hidden></canvas>
+</div>
+<div id="menu"></div>
+<div id="cursor" hidden></div>
+<aside id="panel" hidden></aside>
+<div id="telon" class="carga" aria-hidden="true"><b class="iris"></b><svg viewBox="0 0 160 200" shape-rendering="crispEdges">
+  <g class="gira"><path fill="#c98a2c" d="M44 172h72v8H44zM52 180h56v6H52z"/><path fill="#ffd66b" d="M44 172h72v3H44z"/>
+    <g class="cera"><path fill="#11121f" d="M56 84h48v90H56z"/><path fill="#f3e3bd" d="M60 88h40v84H60z"/><path fill="#c9a98a" d="M88 88h12v84H88z"/><path fill="#fff8e2" d="M60 88h40v8h-6v14h-8V98h-8v26h-8V98h-4v10h-6z"/></g>
+    <g class="llama"><path fill="#11121f" d="M78 74h4v14h-4z"/><g class="fuego"><path fill="#c5341f" d="M76 14h8v8h8v10h8v28h-8v10h-8v6H76v-6h-8V60h-8V32h8V22h8z"/><path fill="#ff9a2e" d="M76 26h8v8h8v24h-8v8h-8v-8h-8V34h8z"/><path fill="#ffe27a" d="M74 42h12v18H74z"/></g>
+      <g class="cara" fill="#11121f"><path class="ojo" d="M70 44h5v7h-5zM85 44h5v7h-5z"/><path class="boca" d="M77 56h6v3h-6z"/></g></g></g>
+  <g class="humo" fill="#8d86b8"><path d="M76 60h8v8h-8z"/><path d="M82 46h7v7h-7z"/><path d="M73 32h6v6h-6z"/><path d="M80 18h5v5h-5z"/></g>
+  <g class="orbita"><g class="polilla"><path fill="#b555ac" d="M-12-6h9v10h-9zM3-6h9v10H3z"/><path fill="#fff3cf" d="M-3-7h6v13h-6z"/></g></g></svg><h1>SE APAGÓ</h1></div>
+<script type="module" src="./src/main.ts"></script>
+</body>
+</html>

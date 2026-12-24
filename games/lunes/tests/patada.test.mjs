@@ -1,0 +1,45 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { leer, TECLAS } from '../src/progreso.ts';
+import { Azar } from '../src/sim/azar.ts';
+import { suelto } from '../src/sim/castillo.ts';
+import { CLASES } from '../src/sim/clases.ts';
+import { quieto } from '../src/sim/jugador.ts';
+import { Mejoras, MEJORAS, OBRAS } from '../src/sim/mejoras.ts';
+import { N } from '../src/sim/numeros.ts';
+import { DT, Partida } from '../src/sim/partida.ts';
+import { sembrar } from '../src/sim/objetos.ts';
+import { v3 } from '../src/sim/vec.ts';
+import { icono } from '../src/ui/iconos.ts';
+
+const sala = (clase, k, d = 2.4) => { const g = new Partida({ semilla: 1, clase, castillo: suelto('raiz'), conEnemigos: false }); g.conReloj = false; for (let i = 0; i < 60; i++) g.tick(quieto()); const p = g.jugador.pos, e = k && g.nacer(k, v3(p.x, p.y, p.z + d)); if (e) e.estado = 'sigue'; g.vaciar(); return { g, e, j: g.jugador }; };
+const anda = (g, s, f = {}) => { const ev = []; for (let i = 0; i < Math.round(s / DT); i++) { g.tick({ ...quieto(), ...(typeof f === 'function' ? f(i) : f) }); ev.push(...g.vaciar()); } return ev; };
+const patea = (i) => ({ patada: i < 4 }), hay = (ev, t) => ev.some((s) => s.t === t);
+
+for (const c of CLASES) test(`la patada de ${c} manda lejos y aturde`, () => { const { g, e } = sala(c, 'tirador'), z = e.pos.z, ev = anda(g, 0.5, patea); assert.ok(hay(ev, 'patada'), ev.map((s) => s.t).join()); assert.ok(e.pos.z - z > 4, String(e.pos.z - z)); assert.equal(e.estado, 'aturdido'); });
+test('patear no alcanza a quien está lejos ni a la espalda', () => { for (const d of [9, -2]) { const { g, e } = sala('cazador', 'tirador', d); assert.ok(!hay(anda(g, 0.3, patea), 'patada')); assert.equal(e.lanzado, 0); } });
+test('lo pateado contra otro golpea a los dos', () => { const { g, e, j } = sala('cazador', 'tirador'), o = g.nacer('zarza', v3(j.pos.x, j.pos.y, j.pos.z + 6)); o.estado = 'sigue'; const ev = anda(g, 0.8, patea); assert.ok(hay(ev, 'bolos')); assert.ok(o.vida < o.vidaMax && e.vida < e.vidaMax - N.patada.dano); });
+test('estamparse contra la piedra duele', () => {
+  const { g, e, j } = sala('cazador', 'tirador'), o = v3(j.pos.x, j.pos.y + 1, j.pos.z); let yaw = 0, m = 1e9; for (let a = 0; a < 6.28; a += 0.2) { const h = g.mundo.rayo(o, v3(Math.sin(a), 0, Math.cos(a)), 40); if (h && Math.abs(h.n.y) < 0.1 && h.t < m) { m = h.t; yaw = Math.atan2(-h.n.x, -h.n.z); } }
+  const h = g.mundo.rayo(o, v3(Math.sin(yaw), 0, Math.cos(yaw)), 40), l = h.t - 5.5; j.pos.x += Math.sin(yaw) * l; j.pos.z += Math.cos(yaw) * l; e.pos = v3(j.pos.x + Math.sin(yaw) * 2.2, j.pos.y, j.pos.z + Math.cos(yaw) * 2.2); const ev = anda(g, 0.8, (i) => ({ yaw, ...patea(i) })); assert.ok(hay(ev, 'estampa'), ev.map((s) => s.t).join()); assert.ok(e.vida < e.vidaMax - 30);
+});
+test('una patada a tiempo interrumpe el ataque y cuenta como parada', () => { const { g, e, j } = sala('artillera', 'enjambre'); let dio = false; const ev = anda(g, 2, () => { const ya = !dio && e.estado === 'prepara' && e.aviso > 0.6; if (ya) dio = true; return { patada: ya }; }); assert.ok(hay(ev, 'parry')); assert.equal(j.vida, 100); });
+test('la patada devuelve un disparo', () => { const { g, j } = sala('pendulo'), o = j.ojo; g.disparar({ pos: v3(o.x, o.y, o.z + 12), vel: v3(0, 0, -N.tirador.bola), de: 'enemigo', dano: 17 }); let dio = false; const ev = anda(g, 1, () => { const b = g.bolas[0], ya = b && b.pos.z - j.pos.z < 3 && !dio; if (ya) dio = true; return { patada: !!ya }; }); assert.ok(hay(ev, 'desvia')); assert.equal(j.vida, 100); });
+test('el portón se abre de una patada, pero no dos veces seguidas', () => { const { g, e } = sala('cazador', 'guardian', 2.8); e.yaw = Math.PI; const frente = v3(e.pos.x, 0, e.pos.z - 4); assert.ok(e.cubre(frente)); anda(g, 0.3, patea); assert.equal(e.estado, 'aturdido'); assert.ok(!e.cubre(frente)); anda(g, 2); const ev = anda(g, 0.3, (i) => ({ ...patea(i), yaw: Math.atan2(e.pos.x - g.jugador.pos.x, e.pos.z - g.jugador.pos.z) })); assert.ok(!hay(ev, 'patada') || e.firme > 0); });
+test('queda de rodillas una sola vez y la patada lo termina con premio', () => {
+  const { g, e, j } = sala('cazador', 'tirador'); g.conReloj = true; g.reloj = 50; j.vida = 50; g.golpear(e, e.vidaMax * 0.85, 'corte', v3(0, 0, 1)); assert.ok(e.rendido > 0); const r = g.reloj, ev = anda(g, 0.3, patea); assert.ok(hay(ev, 'ejecuta') && hay(ev, 'muerte')); assert.ok(g.reloj > r);
+  const b = sala('cazador', 'tirador', 9).e, h = sala('cazador', 'tirador', 9); h.g.golpear(h.e, h.e.vidaMax * 0.8, 'corte', v3(0, 0, 1)); anda(h.g, N.patada.rinde + 0.1); assert.notEqual(h.e.estado, 'aturdido'); h.g.golpear(h.e, 1, 'corte', v3(0, 0, 1)); assert.ok(h.e.rendido <= 0); void b;
+});
+test('el pisotón baja de golpe, levanta a los de abajo y rebota si se salta', () => {
+  const { g, e, j } = sala('cazador', 'tirador', 2.5), y = j.pos.y; j.pos.y += 8; j.enSuelo = false; const ev = []; let salto = -1, alto = 0; for (let i = 0; i < 200; i++) { g.tick({ ...quieto(), slide: i > 25 && i < 30, salto: salto >= 0 && i < salto + 4 }); for (const s of g.vaciar()) { ev.push(s); if (s.t === 'pisoton') salto = i + 1; } if (salto > 0) alto = Math.max(alto, j.pos.y - y); } assert.ok(hay(ev, 'pisa') && hay(ev, 'pisoton') && hay(ev, 'bota'), ev.map((s) => s.t).join()); assert.ok(e.vida < e.vidaMax); assert.ok(alto > 3, String(alto));
+});
+test('agacharse cerca del piso no es un pisotón', () => { const { g } = sala('cazador'); assert.ok(!hay(anda(g, 1, (i) => ({ salto: i < 4, slide: i > 30 })), 'pisoton')); });
+test('un caldero no pelea, explota con un golpe y prende al vecino', () => { const { g, j, e } = sala('artillera', 'enjambre', 9), a = g.nacer('caldero', v3(j.pos.x, j.pos.y, j.pos.z + 9)), b = g.nacer('caldero', v3(j.pos.x, j.pos.y, j.pos.z + 12)); assert.equal(g.rivales.length, 1); const n = g.bajas; g.golpear(a, 1, 'corte', v3(0, 0, 1)); const ev = anda(g, 0.5); assert.equal(ev.filter((s) => s.t === 'caldero').length, 2); assert.ok(b.vida <= 0 && e.vida <= 0); assert.equal(g.bajas, n + 1); });
+test('un caldero pateado viaja y explota al chocar', () => { const { g, j, e } = sala('cazador', 'tirador', 8); g.nacer('caldero', v3(j.pos.x, j.pos.y, j.pos.z + 2.2)); const ev = anda(g, 1, patea); assert.ok(hay(ev, 'caldero')); assert.ok(e.vida <= 0 || e.vida < e.vidaMax * 0.5); });
+test('los calderos se siembran sobre piso firme', () => { const g = new Partida({ semilla: 5, clase: 'cazador', castillo: suelto('arenaFragua'), conEnemigos: false }); sembrar(g, 0, 5); const l = g.enemigos.filter((e) => e.neutro); assert.ok(l.length >= 2); const ys = l.map((e) => e.pos.y); anda(g, 1); l.forEach((e, i) => assert.ok(Math.abs(e.pos.y - ys[i]) < 0.3)); });
+test('la hora dorada para el reloj y no se repite enseguida', () => { const { g } = sala('cazador', 'tirador', 14); g.conReloj = true; g.estilo.puntos = 1200; const ev = anda(g, 0.1); assert.ok(hay(ev, 'dorada')); const r = g.reloj; anda(g, 2); assert.ok(g.reloj >= r); const f = []; for (let i = 0; i < 12 && !hay(f, 'dorada-fin'); i++) f.push(...anda(g, 1)); assert.ok(hay(f, 'dorada-fin')); g.estilo.puntos = 1200; assert.ok(!hay(anda(g, 1), 'dorada')); assert.ok(g.reloj < r + 5); });
+test('cada obra maestra junta dos mejoras que existen, cambia algo y tiene icono', () => { assert.ok(OBRAS.length >= 8); for (const c of CLASES) assert.ok(OBRAS.some((o) => o.clase === c)); for (const o of OBRAS) { assert.ok(icono(o.id).includes('<path') || icono(o.id).includes('<polygon'), o.id); const m = new Mejoras(o.clase ?? 'cazador'); for (const id of o.de) { const x = MEJORAS.find((y) => y.id === id); assert.ok(x && (!x.clase || x.clase === o.clase) && !x.candado, id); m.sumar(id); } assert.ok(m.obras.includes(o)); const antes = JSON.stringify(m.mods()); assert.ok(m.ofrecer(new Azar(3), 'nivel').ops.some((q) => OBRAS.some((y) => y.id === q.id))); m.sumar(o.id); assert.notEqual(JSON.stringify(m.mods()), antes); assert.ok(!m.obras.includes(o)); } });
+test('las salas con sorpresa aparecen y se pueden terminar', () => {
+  const vistos = new Set(); for (let s = 1; s < 40 && vistos.size < 3; s++) { const g = new Partida({ semilla: s, clase: 'cazador' }); g.conReloj = false; const i = g.castillo.tramos.find((c) => c.dato.cierre && !c.id.startsWith('arena') && c.paso >= N.evento.desde)?.i; if (i === undefined) continue; g.director.entrar(g, i); const k = g.director.encuentro?.evento; if (!k || vistos.has(k)) continue; vistos.add(k); let fin = false; for (let t = 0; t < 120 * 40 && !fin; t++) { g.director.tick(g, DT); for (const e of g.rivales) e.vida = 0; g.enemigos = g.enemigos.filter((e) => e.vida > 0); fin = g.vaciar().some((x) => x.t === 'sala-limpia'); } assert.ok(fin, k); } assert.equal(vistos.size, 3);
+});
+test('un guardado sin patada recibe una tecla libre y conserva las suyas', () => { const { patada, ...v } = TECLAS; void patada; assert.equal(leer(JSON.stringify({ v: 3, teclas: v })).teclas.patada, 'KeyV'); const p = leer(JSON.stringify({ v: 3, teclas: { ...v, especial: 'KeyV' } })); assert.equal(p.teclas.especial, 'KeyV'); assert.equal(p.teclas.patada, 'KeyR'); });

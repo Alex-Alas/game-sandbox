@@ -1,0 +1,165 @@
+// HUD: la hoja vista de canto. Trazos finos, casi sin palabras. Solo lee la partida y sus sucesos.
+import { Artillera, Cazador, KIT, Pendulo, type ClaseId } from '../sim/clases.ts';
+import { Hilandera } from '../sim/hilandera.ts';
+import { Veladora } from '../sim/veladora.ts';
+import { LETRAS } from '../sim/estilo.ts';
+import { N } from '../sim/numeros.ts';
+import type { Partida, Sucedido } from '../sim/partida.ts';
+import type { ClasePrueba } from '../sim/sellos.ts';
+import { nombreTecla } from '../entrada.ts';
+import type { Accion } from '../progreso.ts';
+import { mejora } from '../sim/mejoras.ts';
+import { fraccion } from '../render/escena.ts';
+import { P, css } from '../render/paleta.ts';
+import { hayIcono, icono } from './iconos.ts';
+import type { Region } from '../sim/obra.ts';
+import type { V3 } from '../sim/vec.ts';
+import { vale } from '../sim/presagio.ts';
+import { dibujarCerca, nombreRegion } from './mapa.ts';
+
+/** Icono de cada habilidad y la acción que la dispara. */
+export const HABILIDADES: Record<ClaseId, [string, Accion][]> = {
+  cazador: [['katana', 'fuego'], ['desvio', 'alt'], ['dash', 'impulso'], ['patada', 'patada'], ['gancho', 'especial'], ['tajo', 'final']], artillera: [['cohete', 'fuego'], ['escopeta', 'alt'], ['impulso', 'impulso'], ['patada', 'patada'], ['planeo', 'salto'], ['caldera', 'especial'], ['salva', 'final']], pendulo: [['disco', 'fuego'], ['lance', 'alt'], ['impulso', 'impulso'], ['patada', 'patada'], ['clava', 'especial'], ['caza', 'final']],
+  veladora: [['farol', 'fuego'], ['vela', 'alt'], ['impulso', 'impulso'], ['patada', 'patada'], ['trueque', 'especial'], ['misa', 'final']],
+  hilandera: [['aguja', 'fuego'], ['hilo', 'alt'], ['impulso', 'impulso'], ['patada', 'patada'], ['jala', 'especial'], ['cierre', 'final']],
+};
+/** Las habilidades con lo que se haya cambiado en el menú. */
+export const habilidades = (c: ClaseId, kit: readonly number[] = [0, 0]): [string, Accion][] => HABILIDADES[c].map(([i, a]) => [a === 'alt' ? KIT[c].alt[kit[0]] ?? i : a === 'especial' ? KIT[c].especial[kit[1]] ?? i : i, a]);
+const DE_MOV: Record<string, string> = { 'salto-aire': 'salto', pared: 'pared', 'salto-pared': 'trepamuros', slide: 'slide', impulso: 'impulso', riel: 'riel', trepa: 'trepamuros', surca: 'marea', 'corriente-lanza': 'aliento', gancho: 'gancho', embiste: 'dash', lance: 'lance', bota: 'suela' };
+const DE_TIPO: Record<string, string> = { corte: 'katana', remate: 'katana', embiste: 'dash', tajo: 'tajo', explosion: 'cohete', escopeta: 'escopeta', disco: 'disco', lance: 'lance', caza: 'caza', parry: 'parry', devuelta: 'desvio', bola: 'desvio', onda: 'salto', peligro: 'sol', rayo: 'rayo', brasa: 'brasa', detona: 'detona', meteoro: 'meteoro', estela: 'estela', orbita: 'orbita', 'onda-filo': 'media-luna', latigazo: 'latigazo', choque: 'choque', alba: 'alba', riel: 'riel', aguja: 'aguja', hebra: 'jala', hilo: 'hilo', honda: 'honda', nudo: 'nudo-ciego', descarrile: 'descarrile', olla: 'olla', brasero: 'suelo', cierre: 'cierre', quiebre: 'quiebre', patada: 'patada', estampa: 'puntera', bolos: 'bolos', ejecuta: 'patada', pisoton: 'suela', caldero: 'caldero', abre: 'escudo' };
+/** El dibujo de cada cosa que hace daño; los enemigos usan el suyo. */
+const DE_CAUSA: Record<string, string> = { vacio: 'c-vacio', fundido: 'c-fundido', prensa: 'c-prensa', cuchilla: 'c-cuchilla', bola: 'c-bola', onda: 'c-onda', rayo: 'c-rayo', pisoton: 'c-prensa', brasero: 'c-fundido' };
+/** La prueba se reconoce por el mismo dibujo que está tallado sobre su puerta. */
+const DE_PRUEBA: Record<ClasePrueba, string> = { aire: 'despegue', riel: 'reloj', cadena: 'cadena' };
+const $ = <T extends HTMLElement = HTMLElement>(s: string): T => document.querySelector(s) as T;
+export class Hud {
+  private raiz = $('#hud'); private hoja = $<HTMLCanvasElement>('#hoja'); private mira = $<HTMLCanvasElement>('#mira'); private cifra = $('#cifra'); private deltas = $('#deltas'); private vida = $('#vida'); private tajo = $('#tajo'); private letra = $('#letra'); private barraE = $('#barra-e'); private lista = $('#lista'); private avisos = $('#avisos'); private habs = $('#habs'); private olas = $('#olas'); private mapa = $<HTMLCanvasElement>('#mapa');
+  private tictac = 0; private gana = 0; private marca = 0; private mata = 0; private golpes: { a: number; t: number }[] = []; private verMapa = false; private jefe = $('#jefe'); private nivel = $('#nivel'); private mejoras = $('#mejoras'); private puntos = $('#puntos'); private pura = 0;
+  teclas: Record<Accion, string> | null = null; /** Por dónde pasó: lo dibuja el mapa. */ private huella: V3[] = []; private heridas = 0; private herida = 0;
+  /** Qué lo golpeó: su cara al lado de la mira, un instante. */
+  private culpar(causa: string, s = 0, largo = false): void { const k = DE_CAUSA[causa] ?? `e-${causa}`; if (!hayIcono(k)) return; this.culpa.querySelectorAll('div').forEach((e) => { e.remove(); }); this.flota(this.culpa, `${icono(k)}${s >= 1 ? `<b>−${Math.round(s)}</b>` : ''}`, largo ? 'quien largo' : 'quien', largo ? 2600 : 1500); }
+  private culpa = (() => { const e = document.createElement('div'); e.id = 'culpa'; $('#hud').append(e); return e; })();
+  empezar(g: Partida): void { this.habs.innerHTML = habilidades(g.clase.id, g.clase.kit).map(([i, t]) => `<div class="hab"><i></i>${icono(i)}<kbd>${nombreTecla(this.teclas![t])}</kbd></div>`).join(''); this.raiz.classList.toggle('sin-vida', g.conReloj); this.huella = []; this.llega = null; this.caras.clear(); this.acecho.innerHTML = ''; this.cine(false); this.raiz.classList.remove('dorada'); this.jefe.hidden = true; this.pintarMejoras(g); this.vida.innerHTML = '<b></b>'.repeat(5); this.lista.innerHTML = this.avisos.innerHTML = this.olas.innerHTML = ''; this.golpes = []; this.mostrar(true); this.region(g.castillo.tramos[0].region); }
+  /** Las mejoras juntadas, con el número de copias. */
+  /** Solo las que mandan: las seis más raras, y a igual rareza las últimas. La lista entera está en la pausa. */
+  private pintarMejoras(g: Partida): void { const l = [...g.mejoras.tiene].map(([id, n], i) => ({ id, n, i, r: mejora(id).r })), q = [...l].sort((a, b) => b.r - a.r || b.i - a.i).slice(0, 6), mas = l.length - q.length; this.mejoras.innerHTML = q.map(({ id, n, r }) => `<span class="r${r}">${icono(id)}${n > 1 ? `<b>${n}</b>` : ''}</span>`).join('') + (mas > 0 ? `<small>+${mas}</small>` : ''); }
+  /** La noche se cierra desde los bordes y algo abre los ojos: queda poco. */
+  private agonia = $('#agonia'); private ojos = (() => { const l = [[4, 20], [93, 28], [9, 72], [88, 78], [12, 9], [87, 11], [3, 47], [95, 54], [14, 89], [84, 91], [17, 38], [81, 62]]; this.agonia.innerHTML = l.map(([x, y], i) => `<i style="left:${x}%;top:${y}%;--s:${(0.75 + ((i * 7) % 5) * 0.17).toFixed(2)};animation-delay:-${i * 0.7}s"><b></b><b></b></i>`).join('') + '<u></u>'; return [...this.agonia.querySelectorAll('i')]; })(); private grande = this.agonia.querySelector('u')!; private seg = 0;
+  private agonizar(g: Partida): void {
+    const q = g.fin ? 0 : g.conReloj ? 1 - g.reloj / 22 : 1 - g.jugador.vida / 32, a = Math.max(0, Math.min(1, q)); this.agonia.style.setProperty('--a', a.toFixed(3)); this.agonia.classList.toggle('va', a > 0); this.ojos.forEach((o, i) => { o.classList.toggle('abre', a > 0.12 + i * 0.065); });
+    const s = g.conReloj && !g.fin && g.reloj < 10 ? Math.ceil(g.reloj) : 0; if (s !== this.seg) { this.seg = s; this.grande.textContent = s ? String(s) : ''; if (s) this.repite(this.grande, 'late'); }
+  }
+  mostrar(si: boolean): void { this.raiz.hidden = !si; if (!si) this.mapaVer(false); }
+  mapaVer(si: boolean): void { this.verMapa = si; this.mapa.hidden = !si; }
+  private flota(donde: HTMLElement, html: string, cls: string, ms: number): void { const e = document.createElement('div'); e.className = cls; e.innerHTML = html; donde.append(e); setTimeout(() => { e.remove(); }, ms); while (donde.children.length > 5) donde.firstElementChild!.remove(); }
+  private repite(e: HTMLElement, cls: string): void { e.classList.remove(cls); void e.offsetWidth; e.classList.add(cls); }
+  /** El jefe que está entrando: su nombre espera a que se plante, y su barra a que termine la escena. */
+  private llega: { nombre: string; barra: string; t: number } | null = null;
+  plantar(): void { const l = this.llega; if (!l) return; if (l.nombre) this.flota(this.avisos, l.nombre, 'region nombre', 2700); l.t = Math.min(l.t, 1.5); }
+  /** Presentación de jefe: solo queda su nombre. */
+  cine(si: boolean): void { this.raiz.classList.toggle('cine', si); if (!si && this.llega) this.llega.t = 0.15; }
+  /** Solo nombres propios: dónde estás y a quién tenés enfrente. Qué hacer lo muestra el castillo, y la historia está en el cuaderno. */
+  private region(r: Region): void { this.avisos.querySelectorAll('.region').forEach((e) => { e.remove(); }); this.flota(this.avisos, nombreRegion[r], 'region', 2600); }
+  suelta(): void { this.flota(this.avisos, icono('libro'), 'libre', 1800); }
+  /** Quién llegó y no se ve: su retrato en el borde de la pantalla, hacia donde está. En PRESAGIO se queda, tenue, y se enciende cuando va a pegar. */
+  private acecho = (() => { const e = document.createElement('div'); e.id = 'acecho'; $('#hud').append(e); return e; })(); private caras = new Map<number, { el: HTMLElement; t: number }>();
+  private acechar(g: Partida, dt: number, yaw: number): void {
+    const p = g.jugador.pos, w = innerWidth / 2, h = innerHeight / 2; for (const [id, c] of this.caras) if (!g.rivales.some((e) => e.id === id && e.vida > 0)) { c.el.remove(); this.caras.delete(id); }
+    const orden = g.rivales.filter((e) => this.caras.has(e.id)).sort((a, b) => Math.hypot(a.pos.x - p.x, a.pos.z - p.z) - Math.hypot(b.pos.x - p.x, b.pos.z - p.z)); let n = 0; const puestos: { a: number; k: string; n: number; el: HTMLElement }[] = [];
+    for (const e of orden) {
+      const c = this.caras.get(e.id)!; if (e.estado !== 'nace' || e.t > 0) c.t += dt; const dx = e.pos.x - p.x, dz = e.pos.z - p.z, l = Math.hypot(dx, dz), a = Math.atan2(dx, dz) - yaw, visto = Math.cos(a) > 0.66, pega = e.aviso > 0.05 && l < 45, dura = g.pres ? 4 : 2.6, k = visto || c.t <= 0 || n >= 8 ? 0 : pega ? 1 : c.t < dura ? Math.min(1, (dura - c.t) * 2) : g.pres ? 0.5 : 0, junto = k > 0 ? puestos.find((q) => q.k === e.k && Math.cos(q.a - a) > 0.95) : undefined;
+      if (junto) { junto.n++; junto.el.dataset.n = `×${junto.n}`; if (pega) junto.el.classList.add('pega'); c.el.style.opacity = '0'; continue; } // un grupo es un solo retrato, con cuántos son
+      if (k > 0) { n++; puestos.push({ a, k: e.k, n: 1, el: c.el }); c.el.dataset.n = ''; const x = -Math.sin(a), y = -Math.cos(a), q = 1 / Math.max(Math.abs(x) / 0.88, Math.abs(y) / 0.72), s = (pega ? 1.25 : 1) * Math.max(0.62, 1.2 - l / 60) * (1 + 0.6 * Math.max(0, 1 - c.t * 4)); c.el.style.transform = `translate(${(x * q * w).toFixed(1)}px,${(y * q * h).toFixed(1)}px) translate(-50%,-50%) scale(${s.toFixed(2)})`; c.el.style.setProperty('--a', `${Math.atan2(y, x)}rad`); c.el.classList.toggle('pega', pega); }
+      c.el.style.opacity = k.toFixed(2);
+    }
+  }
+  suceso(s: Sucedido, g: Partida): void {
+    const d = s.d;
+    switch (s.t) {
+      case 'tiempo': if (d.s >= 0.5) { this.gana = 1; this.flota(this.deltas, `+${d.s.toFixed(1)}`, 'mas', 900); } else if (d.s <= -0.5) this.flota(this.deltas, `−${(-d.s).toFixed(1)}`, 'menos', 900); break;
+      case 'caida': if (d.s) this.flota(this.deltas, `−${d.s}`, 'menos', 900); break;
+      case 'aparece': if (d.id && hayIcono(`e-${d.k}`) && !this.caras.has(d.id) && g.rivales.some((e) => e.id === d.id)) { const el = document.createElement('div'); el.innerHTML = `<i></i>${icono(`e-${d.k}`)}`; el.style.opacity = '0'; this.acecho.append(el); this.caras.set(d.id, { el, t: 0 }); } break;
+      case 'mejora': this.pintarMejoras(g); break; case 'nivel': this.repite(this.nivel, 'pega'); break;
+      case 'jefe': this.jefe.hidden = true; this.avisos.innerHTML = ''; this.llega = { nombre: d.nombre, barra: `<h3>${d.nombre}</h3><div><i></i><u style="left:33%"></u><u style="left:66%"></u></div>`, t: 9 }; break;
+      case 'dia': this.jefe.hidden = true; this.llega = { nombre: '', barra: '<div><i></i></div>', t: 9 }; break;
+      case 'jefe-muere': this.jefe.hidden = true; this.llega = null; break; case 'record': this.flota(this.avisos, `${icono('copa')} RÉCORD`, 'libre', 2200); break; case 'alba': this.flota(this.avisos, icono('alba'), 'libre', 1800); break; case 'critico': this.mata = Math.max(this.mata, 0.5); break;
+      case 'premio': this.flota(this.avisos, icono(d.p === 'tiempo' ? 'reloj' : d.p === 'vida' ? 'temple' : 'filo'), 'libre', 1600); break;
+      case 'golpe': this.marca = 1; break;
+      case 'muerte': this.marca = 1; this.mata = 1; break;
+      case 'region': this.region(d.region); break;
+      case 'despierta': this.culpar(d.causa, 0, true); this.repite(this.raiz, 'suena'); break; case 'presagio-cobra': this.repite(this.puntos, 'pega'); break;
+      case 'herido': if (d.causa) this.culpar(d.causa, d.s); if (d.desde) this.golpes.push({ a: Math.atan2(d.desde.x - g.jugador.pos.x, d.desde.z - g.jugador.pos.z), t: 1 }); this.repite(this.vida, 'pega'); break;
+      case 'combo': this.flota(this.lista, `${icono(DE_MOV[d.mov] ?? 'impulso')}<i>+</i>${icono(DE_TIPO[d.tipo] ?? 'puntos')}<span>COMBO${d.n > 1 ? ` ×${d.n}` : ''}</span>`, 'ent combo', 1700); break;
+      case 'estilo': if (!String(d.tipo).startsWith('roce') && !String(d.tipo).startsWith('combo')) this.flota(this.lista, `${icono(DE_TIPO[d.tipo] ?? 'puntos')}<span>${d.p}</span>`, `ent${d.tipo === 'peligro' ? ' pel' : ''}`, 1700); break;
+      case 'rango': if (d.sube) this.repite(this.letra, 'sube'); break;
+      case 'encierro': this.olas.innerHTML = '<b></b>'.repeat(d.olas); break;
+      case 'oleada': [...this.olas.children].forEach((e, i) => e.classList.toggle('va', i < d.n)); break;
+      case 'sello-entra': this.jefe.hidden = false; this.jefe.innerHTML = `<h3 class="prueba">${icono(DE_PRUEBA[d.k as ClasePrueba])}${d.k === 'cadena' ? '<b></b>'.repeat(d.meta) : ''}</h3><div><i></i></div>`; break;
+      case 'sello-falla': this.repite(this.jefe, 'falla'); break; case 'sello-abre': this.jefe.hidden = true; this.flota(this.avisos, icono('sello'), 'libre', 1600); break; case 'sello-sale': this.jefe.hidden = true; break;
+      case 'dorada': this.raiz.classList.add('dorada'); break; case 'dorada-fin': this.raiz.classList.remove('dorada'); break;
+      case 'sala-limpia': this.olas.innerHTML = ''; this.flota(this.avisos, icono('rama'), 'libre', 1200); break;
+    }
+  }
+  actualizar(g: Partida, dt: number, yaw: number): void {
+    const j = g.jugador, r = g.reloj, m = Math.floor(r / 60), poco = r < 15 && g.conReloj, seg = poco ? r.toFixed(1) : `${m}:${String(Math.floor(r - m * 60)).padStart(2, '0')}`; this.cifra.textContent = seg; this.cifra.classList.toggle('poco', poco); this.cifra.classList.toggle('sangra', g.heridas > 0); this.heridas = g.heridas; this.herida += dt; const u = this.huella[this.huella.length - 1]; if (!u || Math.hypot(u.x - j.pos.x, u.y - j.pos.y, u.z - j.pos.z) > 1.6) { this.huella.push({ ...j.pos }); if (this.huella.length > 260) this.huella.shift(); }
+    this.gana = Math.max(0, this.gana - dt * 2.5); this.marca = Math.max(0, this.marca - dt * 5); this.mata = Math.max(0, this.mata - dt * 3.2); this.tictac += dt; this.dibujarHoja(r);
+    [...this.vida.children].forEach((e, i) => { const k = Math.max(0, Math.min(1, (j.vida / j.vidaMax) * 5 - i)); (e as HTMLElement).style.setProperty('--k', String(k)); e.classList.toggle('rota', k <= 0); }); this.vida.classList.toggle('baja', j.vida < 30); this.vida.classList.toggle('canto', j.mods.escudo > 0 && g.canto >= 1);
+    this.nivel.style.setProperty('--k', String(g.xp / g.pide)); this.nivel.dataset.n = String(g.nivel);
+    if (this.llega && !this.raiz.classList.contains('cine') && (this.llega.t -= dt) <= 0) { this.jefe.innerHTML = this.llega.barra; this.jefe.hidden = false; this.repite(this.jefe, 'nace'); this.llega = null; }
+    const q0 = g.prueba; if (q0 && !this.jefe.hidden) { this.jefe.classList.remove('abierto'); this.jefe.style.setProperty('--k', String(q0.limite ? (q0.fase === 'va' ? Math.min(1, q0.queda / q0.limite) : 1) : Math.max(0, 1 - Math.hypot(q0.altar.x - j.pos.x, q0.altar.z - j.pos.z) / Math.max(1, Math.hypot(q0.altar.x - q0.ini.x, q0.altar.z - q0.ini.z))))); this.jefe.querySelectorAll('h3 b').forEach((e, i) => { e.classList.toggle('va', i < q0.n); }); }
+    else if (!this.jefe.hidden) { const e = g.jefe?.en ?? g.final?.dia, nu = g.final?.fase === 1 ? g.enemigos.filter((x) => x.k === 'nucleo') : null, k = nu ? nu.reduce((a, x) => a + x.vida / x.vidaMax, 0) / 3 : e ? e.vida / e.vidaMax : 0; this.jefe.style.setProperty('--k', String(Math.max(0, k))); this.jefe.classList.toggle('abierto', !!e && e.abierto > 0); }
+    if (g.infinito) { const p = g.estilo.pureza; this.puntos.innerHTML = `<b>${g.puntaje.toLocaleString('es')}</b><span>${icono('sube')}${Math.round(g.alturaMax)} m${g.record > 5 ? ` / ${Math.round(g.record)}` : ''}</span><em>×${p.toFixed(1)}</em>`; if (this.pura - p > 0.3) this.repite(this.puntos, 'pega'); this.pura = p; } else if (g.pres) { const s = g.pres.hecha ? 0 : vale(g, g.pres); this.puntos.innerHTML = s ? `<b class="junta-t">${icono('ojo')}+${s.toFixed(1)}</b>` : ''; } else this.puntos.textContent = '';
+    const c = g.estilo.carga; this.tajo.style.setProperty('--k', String(c)); this.tajo.classList.toggle('llena', c >= 1);
+    this.barraE.parentElement!.style.setProperty('--f', String(g.estilo.flujo)); this.barraE.parentElement!.classList.toggle('fluye', g.estilo.flujo > 0.85); const R = N.estilo.rangos, q = g.estilo.rango, on = g.estilo.puntos > 8; this.letra.textContent = on ? LETRAS[q] : ''; this.letra.dataset.r = String(q); this.barraE.hidden = !on; this.barraE.style.setProperty('--k', String(on ? (g.estilo.puntos - R[q]) / ((R[q + 1] ?? N.estilo.max) - R[q]) : 0));
+    const cl = g.clase, ag = Math.min(1, j.aguante); let listo: number[];
+    if (cl instanceof Cazador) listo = [1, Math.min(1, cl.tDesvio / N.desvio.espera), cl.mira.en ? cl.cargaEmbiste : ag, cl.kit[1] === 1 ? 1 - cl.tCruza / N.cruza.espera : cl.mira.gancho ? 1 : 0.35, c];
+    else if (cl instanceof Artillera) listo = [Math.min(1, cl.tCohete / N.cohete.espera), Math.min(1, cl.tEscopeta / cl.esperaAlt), ag, cl.combustible / N.planeo.combustible, Math.min(1, cl.tEspecial / cl.esperaE), c];
+    else if (cl instanceof Veladora) listo = [1, Math.min(1, cl.tVela / N.vela.espera), ag, cl.velas.length ? Math.min(1, cl.tTrueque / N.vela.trueque) : 0.3, c];
+    else if (cl instanceof Hilandera) listo = [1, Math.min(1, cl.tHilo / N.hilo.espera), ag, cl.cosidos.size ? Math.min(1, cl.tJala / N.hebra.espera) : 0.3, c];
+    else { const k = (cl as Pendulo).disco.modo; listo = [k === 'mano' ? 1 : 0.4, k === 'mano' ? 0.3 : 1, ag, k === 'va' || k === 'vuelve' ? 1 : 0.3, c]; }
+    listo.splice(3, 0, g.patada.lista); [...this.habs.children].forEach((e, i) => { (e as HTMLElement).style.setProperty('--k', String(listo[i])); e.classList.toggle('no', listo[i] < 0.999); }); this.dibujarMira(g, dt, yaw); this.acechar(g, dt, yaw); this.agonizar(g); if (this.verMapa) dibujarCerca(this.mapa, g, yaw, this.huella);
+  }
+  /** El reloj es una hoja con su hamon: la parte de noche avanza desde el mango hacia la punta. */
+  private dibujarHoja(r: number): void {
+    const cv = this.hoja, w = cv.clientWidth, h = cv.clientHeight, d = Math.min(2, devicePixelRatio); if (cv.width !== Math.round(w * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); }
+    const c = cv.getContext('2d')!; c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, w, h);
+    const lim = fraccion(r) * w, L = (x: number): number => 6 + 8 * (x / w) ** 2, F = (x: number): number => h - 9 - (x > w - 46 ? ((x - w + 46) / 46) ** 1.6 * (h - 24) : 0) + 4 * (x / w) ** 2, onda = (y: number): number => Math.sin(y * 0.55 + 1) * 4 + Math.sin(y * 0.23) * 5;
+    const perfil = (): void => { c.beginPath(); c.moveTo(0, L(0)); for (let x = 0; x <= w - 2; x += 6) c.lineTo(x, L(x)); for (let x = w - 2; x >= 0; x -= 3) c.lineTo(x, F(x)); c.closePath(); };
+    perfil(); c.fillStyle = '#11121fdd'; c.fill(); c.save(); perfil(); c.clip(); const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#8d7b4a'); g.addColorStop(0.55, css(P.paja)); g.addColorStop(1, '#fff6dc'); c.fillStyle = g; c.beginPath(); c.moveTo(lim, 0); for (let y = 0; y <= h; y += 2) c.lineTo(lim + onda(y), y); c.lineTo(w, h); c.lineTo(w, 0); c.fill();
+    c.strokeStyle = '#11121f55'; c.lineWidth = 1.5; c.beginPath(); for (let x = lim; x < w; x += 4) c.lineTo(x, h * 0.6 + Math.sin(x * 0.09) * 3 + Math.sin(x * 0.021) * 4); c.stroke();
+    for (const [k, o] of [[P.azul, 3], [P.purpura, 7], [P.bronce, 11]]) { c.strokeStyle = css(k); c.lineWidth = 4; c.beginPath(); for (let y = 0; y <= h; y += 2) c.lineTo(lim + o + onda(y), y); c.stroke(); }
+    for (let i = 0; i < Math.ceil(this.heridas); i++) { const x = Math.min(w - 30, lim + 26 + i * 26), y0 = 5, y1 = h - 10; c.strokeStyle = '#120a14'; c.lineWidth = 6; c.beginPath(); c.moveTo(x + 7, y0); c.lineTo(x - 7, y1); c.stroke(); c.strokeStyle = '#ff6a3c'; c.lineWidth = 2.4; c.stroke(); } // cada herida abierta es una melladura por la que se va la luz
+    if (this.gana > 0) { c.fillStyle = `rgba(255,243,207,${this.gana * 0.7})`; c.fillRect(0, 0, w, h); } c.restore(); for (let i = 0; i < Math.ceil(this.heridas) * 3; i++) { const t = (this.herida * 1.3 + i * 0.37) % 1, x = Math.min(w - 30, lim + 26 + (i % Math.max(1, Math.ceil(this.heridas))) * 26) - 7; c.globalAlpha = 1 - t; c.fillStyle = '#ff9a4a'; c.fillRect(x - 1.5, h - 12 + t * 12, 3, 5 * (1 - t) + 2); } c.globalAlpha = 1; perfil(); c.strokeStyle = r < 15 && this.tictac % 1 < 0.5 ? css(P.aviso) : css(P.canto); c.lineWidth = 1.4; c.stroke();
+  }
+  /** Dónde están los que no se ven: grande y encendida la del que está por pegar, y se apaga con la distancia. El triángulo chico dice si arriba o abajo. */
+  private flechas(c: CanvasRenderingContext2D, g: Partida, yaw: number): void {
+    const p = g.jugador.pos; let n = 0;
+    const cierre = !!g.director.encuentro?.cierre, lejos = (e: { pos: V3 }): number => Math.hypot(e.pos.x - p.x, e.pos.y - p.y, e.pos.z - p.z);
+    for (const { e, d } of g.rivales.map((e) => ({ e, d: lejos(e) - (e.aviso > 0.05 ? 40 : 0) })).sort((a, b) => a.d - b.d)) {
+      const l = d + (e.aviso > 0.05 ? 40 : 0), ataca = e.aviso > 0.05 && l < 45, a = Math.atan2(e.pos.x - p.x, e.pos.z - p.z) - yaw, b = -Math.PI / 2 - a, r = 98, y = e.pos.y - p.y; if ((!cierre && l > 38) || Math.cos(a) > 0.55 || n++ > 5) continue; const x = Math.cos(b), z = Math.sin(b), k = ataca ? 1.55 + 0.25 * Math.sin(this.tictac * 22) : 1;
+      c.globalAlpha = ataca ? 1 : Math.max(0.4, 1.15 - l / 45); c.fillStyle = 'rgba(10,12,16,.7)'; c.beginPath(); c.arc(x * r, z * r, 7 * k, 0, 7); c.fill(); c.fillStyle = css(ataca ? P.aviso : P.peligro); c.beginPath(); c.moveTo(x * (r + 6 * k), z * (r + 6 * k)); c.lineTo(Math.cos(b + 0.06 * k) * (r - 4 * k), Math.sin(b + 0.06 * k) * (r - 4 * k)); c.lineTo(Math.cos(b - 0.06 * k) * (r - 4 * k), Math.sin(b - 0.06 * k) * (r - 4 * k)); c.fill();
+      if (Math.abs(y) > 4) { const s = Math.sign(y), u = x * (r - 15), v = z * (r - 15); c.fillStyle = css(P.texto); c.beginPath(); c.moveTo(u, v - 5 * s); c.lineTo(u + 4, v + 3 * s); c.lineTo(u - 4, v + 3 * s); c.fill(); }
+    }
+  }
+  private dibujarMira(g: Partida, dt: number, yaw: number): void {
+    const cv = this.mira, s = 220, d = Math.min(2, devicePixelRatio); if (cv.width !== s * d) { cv.width = s * d; cv.height = s * d; } const c = cv.getContext('2d')!, j = g.jugador, tx = css(P.texto), cl = g.clase; c.setTransform(d, 0, 0, d, (s / 2) * d, (s / 2) * d); c.clearRect(-s, -s, s * 2, s * 2);
+    const traza = (color: string, w: number, f: () => void): void => { for (const [k, x] of [['rgba(10,12,16,.75)', w + 2.4], [color, w]] as const) { c.strokeStyle = k; c.lineWidth = x; c.beginPath(); f(); c.stroke(); } };
+    const aspa = (a: number, r: number, l: number): void => { c.moveTo(Math.cos(a) * r, Math.sin(a) * r); c.lineTo(Math.cos(a) * (r + l), Math.sin(a) * (r + l)); };
+    if (cl instanceof Cazador) { if (cl.kit[1] === 0 && cl.mira.gancho && !cl.gancho) traza(css(P.gancho), 1.8, () => { c.arc(0, 0, 15, 2.4, 6.6); }); if (cl.mira.en && cl.cargaEmbiste >= 1) for (const k of [0, Math.PI]) traza(css(P.impulsoF), 2.4, () => { c.arc(Math.cos(k) * 4, 0, 22, k - 0.8, k + 0.8); }); }
+    else if (cl instanceof Artillera) { for (let i = 0; i < 4; i++) traza(tx, 1.8, () => { aspa((i * Math.PI) / 2 + Math.PI / 4, 13 + 9 * Math.max(0, 1 - cl.tEscopeta * 3), 7); }); if (cl.planea) traza(css(P.gancho), 2.5, () => { c.arc(0, 0, 32, 0.6, 0.6 + (Math.PI - 1.2) * (cl.combustible / N.planeo.combustible)); }); }
+    else if (cl instanceof Veladora) { // tres velas alrededor de la mira; con las tres, el círculo se cierra
+      for (let i = 0; i < 3; i++) { const a = -Math.PI / 2 + i * 2.094, x = Math.cos(a) * 17, y = Math.sin(a) * 17, v = cl.velas[i]; traza(v ? css(P.paja) : tx, v ? 3 : 1.4, () => { c.moveTo(x, y - 3); c.lineTo(x, y + 3); }); } if (cl.cerrado) traza(css(P.paja), 1.4, () => { c.arc(0, 0, 17, 0, 6.284); }); }
+    else if (cl instanceof Hilandera) { // dos agujas cruzadas; abajo, una puntada por hebra; en el hilo, el arco que se tensa
+      const m = !!cl.marca; for (const s of [-1, 1]) traza(m ? css(P.gancho) : tx, 1.8, () => { c.moveTo(s * 9, -9); c.lineTo(s * 16, -16); c.moveTo(s * 9, 9); c.lineTo(s * 14, 14); }); let n = 0; for (const q of cl.cosidos.values()) n = Math.max(n, q.n); for (let i = 0; i < n; i++) traza(css(P.cobre), 2.2, () => { const x = (i - (n - 1) / 2) * 8; c.moveTo(x - 2.5, 27); c.lineTo(x + 2.5, 22); });
+      if (cl.tension > 0) traza(css(cl.tension >= 1 ? P.aviso : P.gancho), 3, () => { c.arc(0, 0, 32, -Math.PI / 2 - 1.1 * cl.tension, -Math.PI / 2 + 1.1 * cl.tension); });
+    }
+    else { const k = (cl as Pendulo).disco.modo === 'mano'; traza(k ? tx : css(P.impulsoF), 1.8, () => { c.arc(0, 0, k ? 12 : 17, 0, 7); }); }
+    c.fillStyle = 'rgba(10,12,16,.8)'; c.fillRect(-2.8, -2.8, 5.6, 5.6); c.fillStyle = tx; c.fillRect(-1.6, -1.6, 3.2, 3.2);
+    for (let i = 0; i < j.cargas; i++) { const k = Math.max(0, Math.min(1, j.aguante - i)), a = Math.PI * 0.5 + (i - (j.cargas - 1) / 2) * -0.42; c.lineWidth = 5; c.strokeStyle = 'rgba(10,12,16,.55)'; c.beginPath(); c.arc(0, 0, 44, a - 0.18, a + 0.18); c.stroke(); if (k <= 0) continue; c.lineWidth = 2.6; c.strokeStyle = k >= 1 ? css(P.gancho) : 'rgba(205,233,243,.45)'; c.beginPath(); c.arc(0, 0, 44, a + 0.17 - 0.34 * k, a + 0.17); c.stroke(); }
+    const cae = g.enemigos.find((e) => e.rendido > 0 && Math.hypot(e.pos.x - j.pos.x, e.pos.z - j.pos.z) < 5.5 && Math.abs(e.pos.y - j.pos.y) < 3); if (cae) { const y = 66, q = 0.5 + 0.5 * Math.sin(this.tictac * 14); traza(css(P.solCima), 3, () => { for (const s of [-1, 1]) { c.moveTo(s * (y - 8 * q), -16); c.lineTo(s * (y - 14 - 8 * q), 0); c.lineTo(s * (y - 8 * q), 16); } }); } // uno de rodillas a mano: la mira se cierra sobre él
+    if (g.brasero > 0.15) traza(css(g.brasero > 0.7 ? P.peligro : P.aviso), 3.4, () => { c.arc(0, 0, 56, Math.PI / 2 - 0.9 * Math.min(1, g.brasero), Math.PI / 2 + 0.9 * Math.min(1, g.brasero)); });
+    if (this.marca > 0) for (let i = 0; i < 4; i++) traza(this.mata > 0.4 ? css(P.peligro) : '#fff', this.mata > 0 ? 3.2 : 2, () => { aspa((i * Math.PI) / 2 + Math.PI / 4, 9 + (1 - this.marca) * 6, 9); });
+    this.flechas(c, g, yaw); c.globalAlpha = 1;
+    this.golpes = this.golpes.filter((q) => (q.t -= dt * 0.9) > 0); for (const q of this.golpes) { const a = -Math.PI / 2 - (q.a - yaw); c.globalAlpha = Math.min(1, q.t * 2); c.strokeStyle = css(P.encierro); c.lineWidth = 7; c.beginPath(); c.arc(0, 0, 84, a - 0.3, a + 0.3); c.stroke(); c.globalAlpha = 1; }
+  }
+}
