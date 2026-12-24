@@ -28,6 +28,7 @@ export default defineConfig({
         abismo: resolve(import.meta.dirname, 'games/abismo/index.html'),
         chispazo: resolve(import.meta.dirname, 'games/chispazo/index.html'),
         blunder: resolve(import.meta.dirname, 'games/blunder/index.html'),
+        lunes: resolve(import.meta.dirname, 'games/lunes/index.html'),
         ascenso: resolve(import.meta.dirname, 'games/ascenso/index.html'),
         atlasDemo: resolve(import.meta.dirname, 'games/atlas-demo/index.html'),
       },

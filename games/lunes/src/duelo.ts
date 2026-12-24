@@ -4,7 +4,7 @@ import { ayudaDe, casaDe } from './sim/casa.ts';
 import { jurar } from './sim/juramentos.ts';
 import type { Opciones, Partida } from './sim/partida.ts';
 
-const VERSION = 1, TOPE = 700, ESCALA = 4, LARGO = 24000;
+const VERSION = 51, TOPE = 700, ESCALA = 4, LARGO = 24000;
 export interface Duelo { reglas: Opciones; t: number; altura: number; puntos: number; gano: boolean; paso: number; /** Segundos entre muestras. */ dt: number; /** x, y, z seguidos. */ camino: number[]; /** Cuándo llegó por primera vez a cada paso; -1 si no llegó. */ hitos: number[] }
 /** Va anotando por dónde se sube. Si la subida se alarga, guarda la mitad de las muestras y sigue más espaciado. */
 export class Cinta {

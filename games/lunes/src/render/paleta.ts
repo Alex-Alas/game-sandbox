@@ -1,17 +1,17 @@
-// La paleta entera: nadie más escribe un color a mano. Abajo de la línea, acero frío; arriba, paja; entre medio, el revenido.
+// La paleta entera: nadie más escribe un color a mano. Colores de caja de crayones, sombras a violeta y luces a amarillo.
 import { Color } from 'three';
 export const P = {
-  arcilla: 0x454a6b, noche: 0x11121f, paja: 0xddc47c, hierro: 0x0a0c0b, canto: 0xc9d6c4, hilo: 0xfff3cf, texto: 0xede6d2, ambiente: 0x5c5f80,
-  solInicio: 0xfff0ce, solCima: 0xffb765, solBajo: 0xf0683a, indigo: 0x39427e, azul: 0x2f4e86, purpura: 0x6e4672, bronce: 0xa8743a, gris: 0x7e8a8c,
-  correr: 0x3561eb, correrF: 0xa9c4ff, gancho: 0xcde9f3, impulso: 0xb555ac, impulsoF: 0xf0c4ea, encierro: 0xd71f37, encierroF: 0xff9aa5, salida: 0x379f8d, salidaF: 0xa9f0e0,
-  riel: 0xcde9f3, agua: 0x24587a, cobre: 0x6fc7a8, vapor: 0xeef3ea, tiempo: 0xf9d545, peligro: 0xf46d17, peligroF: 0xfff1dc, aviso: 0xfbfd8d, vida: 0x7fe0b0,
+  tinta: 0x1d1030, arcilla: 0x6a4a9a, noche: 0x2a1650, paja: 0xffd64a, hierro: 0x1d1030, canto: 0xfff6dc, hilo: 0xfffbe8, texto: 0xfff6dc, ambiente: 0xc8b8e8,
+  solInicio: 0xfff2cc, solCima: 0xffc45a, solBajo: 0xff5a3c, indigo: 0x4a35a8, azul: 0x2f6df0, purpura: 0x8a3fc4, bronce: 0xff9d2e, gris: 0xa89cc4,
+  correr: 0x2f6df0, correrF: 0xbfe0ff, gancho: 0xffffff, impulso: 0xe04fd0, impulsoF: 0xffb8f0, encierro: 0xf0334a, encierroF: 0xff9aa5, salida: 0x2fc46a, salidaF: 0xb0ffb8,
+  riel: 0xffe04f, agua: 0x2fb8d8, cobre: 0x5ff0d0, vapor: 0xffffff, tiempo: 0xffcf2e, peligro: 0xff5a1f, peligroF: 0xfff1dc, aviso: 0xffee3c, vida: 0x5fe07a,
 } as const;
 export const col = (h: number): Color => new Color(h);
 export const css = (h: number): string => `#${h.toString(16).padStart(6, '0')}`;
-/** Carácter de cada región: tinte de la piedra, ambiente, cielo y niebla. */
+/** Un color dueño por región, en cielo y niebla: cocina mostaza, tráfico celeste, baños turquesa, oficina fucsia. */
 export const AIRE = {
-  fragua: { piedra: 0xa8664c, piso: 0x7a6488, ambiente: 0x9a94a4, rebote: 0xa87a58, cenit: 0xffa64a, horizonte: 0x4a1f4a, niebla: 0x5a3444, fuerza: 1.2 },
-  viento: { piedra: 0x5a86c8, piso: 0x6a9a96, ambiente: 0x98a2b4, rebote: 0x7c7a8e, cenit: 0x7cc4f0, horizonte: 0x2c4c94, niebla: 0x44648e, fuerza: 1.12 },
-  temple: { piedra: 0x3f9a88, piso: 0x4c8e94, ambiente: 0x8eaaa8, rebote: 0x5a9a8c, cenit: 0xc8e69a, horizonte: 0x0f4a58, niebla: 0x2a7478, fuerza: 1.12 },
-  filo: { piedra: 0x8a4a94, piso: 0x74507e, ambiente: 0x968a9e, rebote: 0x985a80, cenit: 0xff8a5c, horizonte: 0x5a1c62, niebla: 0x5a3258, fuerza: 1.15 },
+  fragua: { piedra: 0xffe3a3, piso: 0xee5144, ambiente: 0xffe6c8, rebote: 0xd06a7a, cenit: 0xffd84a, horizonte: 0xff9a3c, niebla: 0xffa23a, fuerza: 1 },
+  viento: { piedra: 0x6cc8ff, piso: 0x4fbf4a, ambiente: 0xe4f0ff, rebote: 0x7a8ad8, cenit: 0x3a9bf5, horizonte: 0x8fdcff, niebla: 0x7accff, fuerza: 1 },
+  temple: { piedra: 0x72dccd, piso: 0xf4fbff, ambiente: 0xdcfff6, rebote: 0x5a90d0, cenit: 0x8ff2d8, horizonte: 0x2fbec0, niebla: 0x35c4c0, fuerza: 1 },
+  filo: { piedra: 0x975cd8, piso: 0xc73383, ambiente: 0xf0dcff, rebote: 0xa04ab0, cenit: 0xff8ac0, horizonte: 0xb040b8, niebla: 0xb84ac0, fuerza: 1 },
 } as const;

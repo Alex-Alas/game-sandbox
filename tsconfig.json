@@ -13,5 +13,5 @@
     "skipLibCheck": true,
     "types": []
   },
-  "include": ["games/hyperflowgeon", "games/catapum", "games/bananazo", "games/flechazo", "games/filo", "games/grisu", "games/blunder", "games/ascenso"]
+  "include": ["games/hyperflowgeon", "games/catapum", "games/bananazo", "games/flechazo", "games/filo", "games/grisu", "games/blunder", "games/ascenso", "games/lunes"]
 }
