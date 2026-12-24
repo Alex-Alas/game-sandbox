@@ -29,7 +29,7 @@ export class Director {
   az: Azar; vistos = new Set<number>(); limpios = new Set<number>();
   encuentro: { tramo: number; cierre: boolean; ola: number; olas: number; creditos: number; t: number; quieto: number; evento: Evento | null; /** Segundos sin nadie en pie. */ calma: number } | null = null;
   constructor(semilla: number) { this.az = new Azar(semilla * 31 + 5); }
-  creditos(g: Partida, i: number): number { const c = g.castillo.tramos[i], D = N.director; return (D.base + D.porTramo * c.paso + (D.porMinuto * g.t) / 60) * (c.id.startsWith('arena') ? D.arena : c.dato.cierre ? D.sala : 1) * (c.paso === 0 ? 0.5 : c.paso < 4 ? 0.8 : 1) * g.dif.creditos; }
+  creditos(g: Partida, i: number): number { const c = g.castillo.tramos[i], D = N.director; return (D.base + D.porTramo * c.paso + (D.porMinuto * g.t) / 60) * (c.id.startsWith('arena') ? D.arena : c.dato.cierre ? D.sala : /* una torre es larga: lleva el doble */ c.dato.boca ? 2 : 1) * (c.paso === 0 ? 0.5 : c.paso < 4 ? 0.8 : 1) * g.dif.creditos; }
   entrar(g: Partida, i: number): void {
     if (this.vistos.has(i)) return; this.vistos.add(i); const c = g.castillo.tramos[i], cierre = c.dato.cierre; if (this.encuentro?.cierre) this.abrir(g, this.encuentro.tramo);
     if (!g.conEnemigos) { this.limpios.add(i); return; }

@@ -16,7 +16,7 @@ test('la tinaja se rompe al pasar corriendo, da tiempo y no estorba parada', () 
   const { g, j } = llano(), e = g.nacer('tinaja', v3(j.pos.x, j.pos.y, j.pos.z + 0.5)); g.tick(quieto()); assert.ok(e.vida > 0, 'quieto no la rompe'); const t = g.reloj; j.vel = v3(0, 0, 12); for (let i = 0; i < 12 && e.vida > 0; i++) { j.vel.z = 12; g.tick(quieto()); } assert.equal(e.vida, 0); assert.ok(g.reloj >= t);
 });
 test('el gong deja quietos a los que lo oyen, no se rompe ni se mueve y necesita descansar', () => {
-  const { g, j } = llano(), gong = g.nacer('gong', v3(j.pos.x + 3, j.pos.y, j.pos.z)), a = g.nacer('tirador', v3(j.pos.x, j.pos.y, j.pos.z + 9)), x = gong.pos.x; corre(g, 1.2); a.pasa('sigue');
+  const { g, j } = llano(), gong = g.nacer('gong', v3(j.pos.x + 3, j.pos.y, j.pos.z + 4)), a = g.nacer('tirador', v3(j.pos.x, j.pos.y, j.pos.z + 9)), x = gong.pos.x; corre(g, 1.2); a.pasa('sigue');
   g.golpear(gong, 999, 'corte', v3(1)); assert.equal(a.estado, 'aturdido'); assert.ok(a.t < 0); assert.ok(gong.vida > 0); a.pasa('sigue'); g.golpear(gong, 999, 'corte', v3(1)); assert.equal(a.estado, 'sigue', 'recién sonó'); g.golpear(gong, 999, 'explosion', v3(1)); assert.ok(Math.abs(gong.pos.x - x) < 0.01);
 });
 test('los objetos no cuentan como enemigos ni traban una sala', () => { const { g } = llano(); for (const k of ['caldero', 'tinaja', 'gong']) g.nacer(k, v3(0, 1, 9)); assert.equal(g.rivales.length, 0); });

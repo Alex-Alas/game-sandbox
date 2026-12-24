@@ -19,3 +19,6 @@ test('ninguna corriente empuja a quien sube caminando por una rampa', () => {
     }
   }
 });
+test('las torres salen por el techo: el último tramo se camina por la azotea, por encima de la boca', () => {
+  for (const id of ['torreon', 'callejon']) { const s = CATALOGO.find((x) => x.id === id), d = sola(id, s.regiones[0], false, false).tramos[0].dato; assert.ok(d.boca, id); assert.ok(d.salidas[0].p.y >= d.boca.p.y - 0.01, id); assert.ok(d.salidas[0].p.y - d.entradas[0].p.y > 40, `${id} sube poco`); }
+});

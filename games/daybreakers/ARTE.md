@@ -64,6 +64,8 @@ Con el servidor de desarrollo abierto:
 
 Cada cambio se mira en la vitrina y **dentro del juego**, de cerca y a 20 metros.
 
+**Forma de las salas.** Ninguna es una caja: `src/sim/perfil.ts` corta esquinas y asoma salientes donde no estorban, y las torres (`src/sim/alturas.ts`) se suben desde el fondo y salen por el techo. **Portada:** todo en rojo, eclipse imponente, nada de nubes redondas ni de bruma sobre el castillo.
+
 Lo que más se nota cuando falla:
 
 - **Manos.** Lo que se agarra pasa por dentro del puño: `agarra` monta la mano sobre el asta y lleva el brazo hasta la muñeca. Los dedos tienen nudillos, largos y curvas distintas; cuatro aros iguales parecen una tuerca.

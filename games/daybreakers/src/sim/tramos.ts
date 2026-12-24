@@ -1,10 +1,12 @@
 // El catálogo de tramos del castillo. Cada función dibuja una pieza en coordenadas locales: se entra por el origen
 // mirando a +Z y se sale por su conector. Los pasos de la ruta común caben en un salto doble (hasta 3 m de alto y 6 m de largo).
+import { callejon, torreon } from './alturas.ts';
 import { azotea, banos, biblioteca, cocina, comedor, escalinata, zaguan } from './mansion.ts';
 import { selloAire, selloCadena, selloRiel } from './pruebas.ts';
 import { ensanchar, Obra, type Region, type TramoDato } from './obra.ts';
 import { acequia, acueducto, cisterna, esclusas, rebosadero, sumidero, valvulas } from './temple.ts';
 import { crisol, noria, organo, telar } from './salas.ts';
+import { perfilar } from './perfil.ts';
 import { v3 } from './vec.ts';
 
 const PI = Math.PI;
@@ -367,6 +369,7 @@ export const TRAMOS: Ficha[] = [
   { id: 'reloj', regiones: L, hacer: reloj, gira: true }, { id: 'agujas', regiones: L, hacer: agujas }, { id: 'hojas', regiones: L, hacer: hojas, ancho: [1.4, 1] },
   { id: 'vaina', regiones: L, hacer: vaina, ancho: [1.4, 1.2] }, { id: 'rendija', regiones: L, hacer: rendija }, { id: 'granTajo', regiones: L, hacer: granTajo },
   { id: 'comedor', regiones: F, hacer: comedor }, { id: 'azotea', regiones: W, hacer: azotea }, { id: 'banos', regiones: A, hacer: banos }, { id: 'biblioteca', regiones: L, hacer: biblioteca }, { id: 'escalinata', regiones: T, hacer: escalinata },
+  { id: 'torreon', regiones: T, hacer: torreon, gira: true }, { id: 'callejon', regiones: ['viento', 'filo'], hacer: callejon },
 ];
 export const RAMAS: Ficha[] = [
   { id: 'ramaPuente', regiones: T, hacer: ramaPuente }, { id: 'ramaPozo', regiones: T, hacer: ramaPozo },
@@ -386,7 +389,7 @@ const hechos = new Map<string, TramoDato>();
 export function tramo(id: string): TramoDato {
   const ya = hechos.get(id); if (ya) return ya;
   const [base, lado] = id.split('/'), f = [...TRAMOS, ...RAMAS, ...FIJOS, ...SELLADAS].find((t) => t.id === base); if (!f || (lado && !f.gira)) throw new Error(`No existe el tramo ${id}`);
-  const d = f.hacer(!!lado).d; if (f.ancho) ensanchar(d, ...f.ancho); hechos.set(id, d); return d;
+  const d = f.hacer(!!lado).d; if (f.ancho) ensanchar(d, ...f.ancho); perfilar(d); hechos.set(id, d); return d;
 }
 /** Las formas en que puede salir un tramo. */
 export const formas = (id: string): string[] => ([...TRAMOS, ...FIJOS].find((f) => f.id === id)?.gira ? [id, `${id}/l`] : [id]);

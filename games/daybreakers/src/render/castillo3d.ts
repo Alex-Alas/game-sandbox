@@ -73,7 +73,7 @@ export class Castillo3D {
 
   /** Contrafuertes, almenas, agujas y raíces colgantes: solo donde no tapan ningún recorrido. */
   private fachada(i: number, t: Talla, yy: [number, number]): void {
-    const c = this.g.castillo.tramos[i], az = new Azar(this.g.semilla * 131 + i), A = AIRE[c.region]; if (c.dato.exterior) return;
+    const c = this.g.castillo.tramos[i], az = new Azar(this.g.semilla * 131 + i), A = AIRE[c.region]; if (c.dato.exterior) return; if (c.dato.redondo) { this.torre(c.i, t, yy); return; }
     const v = c.vols[0], cx = (v.min.x + v.max.x) / 2, cz = (v.min.z + v.max.z) / 2, w = v.max.x - v.min.x, l = v.max.z - v.min.z, alto = v.max.y - v.min.y; const R = DE_REGION[c.region]; t.extra = [yy[0], yy[1], 2 + R]; t.tinte(A.piedra, 0.62);
     const pon = (x: number, y: number, z: number, bx: number, bz: number, tx: number, tz: number, h: number, dx = 0, dz = 0, pre: () => void = () => {}): boolean => {
       const mx = Math.max(bx, tx + Math.abs(dx) * 2) / 2, mz = Math.max(bz, tz + Math.abs(dz) * 2) / 2, b = { min: v3(x - mx, y, z - mz), max: v3(x + mx, y + h, z + mz) }; if (!this.libre(b, i)) return false;
@@ -89,12 +89,28 @@ export class Castillo3D {
     const g = Math.min(w, l) * 0.16; for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) if (az.sig() < 0.6 && w > 14) { const h = az.entre(12, 30) * (this.g.infinito ? 0.35 : 1), x = cx + sx * (w / 2 - g * 0.7), z = cz + sz * (l / 2 - g * 0.7); t.tinte(A.piedra, 0.8); if (pon(x, v.max.y, z, g, g, g * 0.86, g * 0.86, h * 0.4)) { t.tinte(0x24243a); pon(x, v.max.y + h * 0.4, z, g * 1.15, g * 1.15, 0.1, 0.1, h); } }
     t.tinte(A.piedra, 0.5); t.extra = [yy[0], yy[1], 2 + R]; for (const h of [34, 20, 9]) if (pon(cx, v.min.y - h, cz, w * 0.12, l * 0.12, w * 0.92, l * 0.92, h)) break;
   }
+  /** Por fuera, una torre redonda: raíz en punta, cinchos de piedra, contrafuertes y corona de ménsulas bajo las almenas. */
+  private torre(i: number, t: Talla, yy: [number, number]): void {
+    const c = this.g.castillo.tramos[i], v = c.vols[0], x = (v.min.x + v.max.x) / 2, z = (v.min.z + v.max.z) / 2, R = (v.max.x - v.min.x) / 2, A = AIRE[c.region], D = DE_REGION[c.region], F = { suave: false, tapas: false } as const;
+    t.extra = [yy[0], yy[1], 2 + D]; t.tinte(A.piedra, 0.5); for (const h of [44, 28, 14]) if (this.libre({ min: v3(x - R, v.min.y - h, z - R), max: v3(x + R, v.min.y - 0.3, z + R) }, i)) { t.torno([[0.4, -h], [R * 0.34, -h * 0.72], [R * 0.72, -h * 0.34], [R * 0.98, 0]], 16, F, x, v.min.y, z); break; }
+    t.tinte(A.piedra, 0.72); for (const [y, s] of [[0.5, 0.7], [15, 0.45], [30, 0.45]] as const) t.torno([[R + 0.35, y - 0.7], [R + 0.35 + s, y - 0.3], [R + 0.35 + s, y + 0.3], [R + 0.35, y + 0.7]], 16, F, x, v.min.y, z);
+    t.torno([[R + 0.3, v.max.y - v.min.y - 4], [R + 1.5, v.max.y - v.min.y - 1.2], [R + 1.5, v.max.y - v.min.y + 0.9], [R, v.max.y - v.min.y + 0.9]], 16, F, x, v.min.y, z);
+  }
   /** El pilar y las ramas de piedra que unen cada sala con él. */
   private tronco(): void {
     const t = new Talla(), g = this.g, tr = g.castillo.tramos; t.extra = [-60, 160, 2]; t.tinte(0x3a354e); const y = Math.min(...tr.map((c) => Math.min(...c.vols.map((v) => v.min.y))));
     t.prisma(0, y - 230, 0, 150, 150, 44, 44, 190).prisma(0, y - 40, 0, 44, 44, 30, 30, 34);
     const choca = (a: V3, b: V3, r: number, propio: number): boolean => { const l = dist(a, b), n = Math.ceil(l / 5); for (let k = 0; k <= n; k++) { const p = mezcla(a, b, k / n); if (!this.libre({ min: v3(p.x - r, p.y - r, p.z - r), max: v3(p.x + r, p.y + r, p.z + r) }, propio)) return true; } return false; };
-    if (!g.infinito) for (const c of tr) if (c.i % 2 === 0) { const v = c.vols[0], a = v3((v.min.x + v.max.x) / 2, v.min.y - 4, (v.min.z + v.max.z) / 2); for (const q of [0.35, 0.6, 0.85]) { const r = Math.hypot(a.x, a.z), b = v3(a.x * (1 - q), Math.max(y - 30, a.y - r * q * 1.05 - 14), a.z * (1 - q)); if (!choca(a, b, 3.4, c.i)) { t.barra(b, a, 5.4, 6.4); const d = v3(b.x * 0.5, b.y - 40, b.z * 0.5); if (!choca(b, d, 4, -1)) t.barra(d, b, 8, 9); break; } } }
+    /* cada rama va de su sala al corazón del pilar en dos tramos; si no hay un camino libre entero, no se dibuja: media rama en el aire se ve rota */
+    const rama = (a: V3, i: number): boolean => {
+      const r = Math.hypot(a.x, a.z) || 1;
+      for (const hondo of [16, 34, 60, 100]) for (const q of [0.35, 0.6, 0.85, 0.2, 0.5, 0.72]) for (const k of [1.05, 0.5, 1.8]) {
+        const b = v3(a.x * (1 - q), Math.max(y - 90, a.y - r * q * k - 14), a.z * (1 - q)), d = v3((a.x / r) * 6, Math.min(y - hondo, b.y - r * (1 - q) * 0.85), (a.z / r) * 6); /* siempre cuesta abajo: tendidas parecen patas */
+        if (d.y < y - 215 || b.y > a.y - 6 || choca(a, b, 3.4, i) || choca(b, d, 4.6, -1)) continue;
+        const l = dist(b, d), codo = mezcla(b, d, -3.4 / l); t.barra(b, a, 5.4, 6.4).barra(d, codo, 8, 9); return true;
+      } return false;
+    };
+    if (!g.infinito) for (const c of tr) if (c.i % 2 === 0) { const v = c.vols[0]; rama(v3((v.min.x + v.max.x) / 2, v.min.y - 4, (v.min.z + v.max.z) / 2), c.i); }
     const m = new Mesh(t.geometria(), this.mat); m.matrixAutoUpdate = false; this.raiz.add(m, fondo(m));
   }
   private *cadenas(i: number, t: Talla): Generator<void, void> {

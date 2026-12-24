@@ -2,7 +2,7 @@
 // Se pone por reglas (vano por vano, sin tapar la ruta, los rieles ni las puertas) y no toca la simulación.
 import { type BufferGeometry, type Group, InstancedMesh, type Material, Matrix4, Mesh, Vector3 } from 'three';
 import { Azar } from '../sim/azar.ts';
-import { aConector, seTocan, type Colocado } from '../sim/castillo.ts';
+import { aConector, aMundo, seTocan, type Colocado } from '../sim/castillo.ts';
 import type { Caja3, Region } from '../sim/obra.ts';
 import type { Partida } from '../sim/partida.ts';
 import { enRiel } from '../sim/rieles.ts';
@@ -71,7 +71,9 @@ class Decorado {
   }
   /** Las paredes de la sala, de la más grande a la más chica. */
   private caras(): Cara[] {
-    const l: Cara[] = []; for (const s of this.ss) { if (s.mat !== 'muro' || s.h.y < 2.2) continue; for (const v of this.c.vols) for (const k of ['x', 'z'] as const) { if (s.h[k] > 0.85) continue; const o = k === 'x' ? 'z' : 'x'; for (const [lado, sg] of [['min', 1], ['max', -1]] as const) if (s.h[o] >= 2 && Math.abs(s.b[lado][k] - v[lado][k]) < 0.05) { const n = k === 'x' ? v3(sg) : v3(0, 0, sg), p = v3(s.c.x, 0, s.c.z); p[k] = s.c[k] + sg * s.h[k]; l.push({ n, r: v3(n.z, 0, -n.x), c: p, l: s.h[o] * 2, y0: s.b.min.y, y1: s.b.max.y }); } } }
+    const l: Cara[] = [], V = this.c.vols[0], cx = (V.min.x + V.max.x) / 2, cz = (V.min.z + V.max.z) / 2; // los paños en diagonal y los de una torre redonda miran hacia el centro
+    for (const s of this.g.mundo.solidos) { if (s.tramo !== this.c.i || s.mat !== 'muro' || s.casco || Math.abs(s.h.z - 0.5) > 0.01 || s.h.x < 2 || s.h.y < 2.2) continue; const e = s.ejes[2], recto = Math.abs(e.x) < 0.01 || Math.abs(e.z) < 0.01, orilla = Math.min(s.c.x - V.min.x, V.max.x - s.c.x, s.c.z - V.min.z, V.max.z - s.c.z) < 0.9; if (recto && orilla) continue; const sg = (cx - s.c.x) * e.x + (cz - s.c.z) * e.z > 0 ? 1 : -1, n = v3(e.x * sg, 0, e.z * sg); l.push({ n, r: v3(n.z, 0, -n.x), c: v3(s.c.x + n.x * 0.5, 0, s.c.z + n.z * 0.5), l: s.h.x * 2 - 0.5, y0: s.c.y - s.h.y, y1: s.c.y + s.h.y }); }
+    for (const s of this.ss) { if (s.mat !== 'muro' || s.h.y < 2.2) continue; for (const v of this.c.vols) for (const k of ['x', 'z'] as const) { if (s.h[k] > 0.85) continue; const o = k === 'x' ? 'z' : 'x'; for (const [lado, sg] of [['min', 1], ['max', -1]] as const) if (s.h[o] >= 2 && Math.abs(s.b[lado][k] - v[lado][k]) < 0.05) { const n = k === 'x' ? v3(sg) : v3(0, 0, sg), p = v3(s.c.x, 0, s.c.z); p[k] = s.c[k] + sg * s.h[k]; l.push({ n, r: v3(n.z, 0, -n.x), c: p, l: s.h[o] * 2, y0: s.b.min.y, y1: s.b.max.y }); } } }
     return l.sort((a, b) => b.l * (b.y1 - b.y0) - a.l * (a.y1 - a.y0));
   }
   /** Medias columnas con basa y capitel, cornisa moldurada, friso y un arco apuntado por vano. Cada región las labra a su modo. */
@@ -139,6 +141,7 @@ class Decorado {
       if (n >= 4) break; const p = v3(v.min.x + w * fx, v.max.y - 1, v.min.z + l * fz), q = col[(vuelta + n) % col.length], a = this.az.sig() < 0.5 ? 0 : Math.PI / 2, e = this.e, m = (Math.max(q.b[0], q.b[2]) * e) / 2, b: Caja3 = { min: v3(p.x - m, p.y - q.b[1] * e, p.z - m), max: v3(p.x + m, p.y - 0.7, p.z + m) };
       if (this.g.mundo.rayo(v3(p.x, b.min.y, p.z), v3(0, -1, 0), 5) || this.choca(b, 1.6)) continue; this.pon(q, this.marco(v3(Math.cos(a), 0, -Math.sin(a)), Y, v3(Math.sin(a), 0, Math.cos(a)), p, e), b); n++;
     }
+    const boca = this.c.dato.boca; if (boca) { const p = aMundo(this.c, boca.p), a = boca.s * 0.72, o = new Mesh(tallarHaces([{ p: v3(p.x, p.y - 1, p.z), ax: a, az: a, alto: Math.min(40, v.max.y - v.min.y - 2) }]), (haz ??= matHaz())); o.renderOrder = 6; this.gr.add(o); return; } // por la boca cae la luz: desde el fondo se ve adónde hay que llegar
     if (reja) {
       const z = l >= w, L = (z ? l : w) * 0.62, an = (z ? w : l) * 0.5, m = Math.min(3, Math.max(1, Math.round(L / 13))), hs = Array.from({ length: m }, (_, i) => { const f = -L / 2 + ((i + 0.5) * L) / m, g = (L / m) * 0.6; return { p: v3((v.min.x + v.max.x) / 2 + (z ? 0 : f), v.max.y - 1.7, (v.min.z + v.max.z) / 2 + (z ? f : 0)), ax: z ? an : g, az: z ? g : an, alto: Math.min(34, v.max.y - v.min.y - 1) }; });
       const o = new Mesh(tallarHaces(hs), (haz ??= matHaz())); o.renderOrder = 6; this.gr.add(o); return;
