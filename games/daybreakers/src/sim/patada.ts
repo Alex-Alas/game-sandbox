@@ -50,7 +50,7 @@ export class Patada {
     const j = g.jugador, V = N.voladora, q = this.vuela!, o = j.ojo; q.t += dt; if (q.en && (q.en.vida <= 0 || g.clase.ocupa)) q.en = null; this.t = 9; this.dio.clear();
     let en: Enemigo | null = null, m = 1e9; for (const e of g.enemigos) { if (e.vida <= 0 || e.estado === 'nace') continue; const u = resta(cercano(e, o.y - 0.4), o), l = largo(u) - e.radio; if (l < m && l <= V.alcance * j.mods.radio && (l <= 0.9 || Math.acos(lim(punto(unidad(u), dir), -1, 1)) <= V.arco) && g.mundo.libre(o, e.centro)) { m = l; en = e; } }
     if (en && (!q.en || en === q.en || m < 1.4)) { this.embestir(g, en, dir, q); return; }
-    const bs = g.bolas.filter((b) => b.de === 'enemigo' && !b.filo && b.t < 90 && dist(b.pos, o) < V.alcance + 0.9 && punto(unidad(resta(b.pos, o)), dir) > 0.35); if (bs.length) { this.rebatir(g, bs, dir, q.k); return; }
+    const bs = g.bolas.filter((b) => b.de === 'enemigo' && !b.filo && b.t < 90 && dist(b.pos, o) < V.alcance + 0.9 && punto(unidad(resta(b.pos, o)), dir) > 0.35); if (bs.length) { this.rebatir(g, bs, dir, q); return; }
     if (q.en) { const u = unidad(resta(q.en.centro, j.centro)), s = Math.max(V.arrima, largo(q.antes)); if (dist(q.en.centro, j.centro) > q.en.radio + 1.5) { j.pared = null; if (u.y > 0.12) j.enSuelo = false; j.vel = v3(u.x * s, j.enSuelo ? j.vel.y : u.y * s, u.z * s); } }
     else if (!j.riel) { const h = g.mundo.rayo(o, dir, V.piso); if (h && h.s.mat !== 'invisible') { this.apoyar(g, h.p, h.n, dir, q.k); return; } }
     if (q.t < q.hasta) return;
@@ -65,18 +65,20 @@ export class Patada {
     if (en.rendido > 0) this.ejecutar(g, en, dir); else { if (!neutro) g.golpear(en, V.dano * fuerza * (clavado(en) ? 1.6 : 1), 'patada', dir); const otro = this.blanco(g, p, dir, N.patada.bolos, 0.3, en); alla(en, otro ? unidad(resta(otro.centro, p)) : dir, V.empuje * fuerza + 0.4 * largoH(q.antes), V.alza, 0); }
     for (const o of g.cercanosA(p, V.onda * q.k * j.mods.radio, 14)) { if (o === en) continue; const u = unidad(resta(o.centro, p)); if (o.neutro) { if (!clavado(o)) alla(o, u, V.ondaEmpuje * q.k, V.alza, 1); continue; } g.golpear(o, V.ondaDano * fuerza, 'bolos', u); alla(o, unidadH(u), V.ondaEmpuje * q.k, V.alza, 1); }
     for (const b of g.bolas) if (b.de === 'enemigo' && dist(b.pos, p) < V.onda * q.k) b.t = 99;
-    if (j.riel || j.barra) return; const h = unidadH(dir), s0 = largoH(q.antes), v = mas(q.antes, h, -V.retro * q.k * Math.hypot(dir.x, dir.z)); v.y = Math.max(q.antes.y, 0) + V.sube * q.k + Math.max(0, -dir.y) * 5 + Math.min(4, 0.3 * Math.max(0, s0 - largoH(v))); // lo que se frena de frente sale para arriba
-    j.lanzar(v); j.recargarAire();
+    if (j.riel || j.barra) return; j.lanzar(this.envion(q.antes, dir, V.retro, q.k, dir.y > 0.3 ? 0 : V.sube)); j.recargarAire();
   }
-  /** Contra la piedra: se le quita lo que iba hacia ella y se sale empujado al revés, sin perder lo que se traía de costado. */
+  /** El envión es una suma: lo que se traía a lo largo de la patada se da vuelta y se le agrega la fuerza, así que siempre se sale más rápido hacia el lado opuesto. Lo que se traía de costado queda igual. */
+  private envion(antes: V3, dir: V3, fuerza: number, k: number, alza: number): V3 {
+    const V = N.voladora, a = punto(antes, dir), s = Math.abs(a), v = mas(mas(antes, dir, -a), dir, -Math.max(s, Math.min(V.tope, s + fuerza * k * (k >= 1 ? V.pleno : 1)))); v.y = Math.min(Math.max(V.topeAlto, antes.y), v.y + alza * k); return v;
+  }
+  /** Contra la piedra: el mismo envión, y en la pared un poco de altura para no quedar pegado al piso. */
   private apoyar(g: Partida, p: V3, n: V3, dir: V3, k: number): void {
-    const j = g.jugador, V = N.voladora, hacia = punto(j.vel, n); let v = hacia < 0 ? mas(j.vel, n, -hacia) : copia(j.vel); this.acaba(V.trasPiso);
-    if (n.y > 0.6) { const h = largoH(j.vel) > 2 ? unidadH(j.vel) : unidadH(dir); v = mas(v, h, V.corre * k); v.y = Math.max(0, j.vel.y) + V.suelo * k; } else { v = mas(v, n, V.muro * k); if (n.y > -0.5) v.y = Math.max(0, j.vel.y) * 0.5 + V.trepa * k; }
-    g.ev('voladora', { que: 'piedra', p, n, dir, k }); g.congelar(N.peso.golpe); j.lanzar(v);
+    const j = g.jugador, V = N.voladora, piso = n.y > 0.6; this.acaba(V.trasPiso);
+    g.ev('voladora', { que: 'piedra', p, n, dir, k }); g.congelar(N.peso.golpe); j.lanzar(this.envion(j.vel, dir, piso ? V.suelo : V.muro, k, piso || dir.y > 0.3 ? 0 : V.trepa));
   }
-  /** Contra un disparo: vuelve más rápido, más grande y revienta donde pegue. */
-  private rebatir(g: Partida, bs: Bola[], dir: V3, k: number): void {
-    const j = g.jugador, V = N.voladora, m = g.objetivo(j.ojo, dir, 70, 0.35); this.acaba(V.trasPiso);
+  /** Contra un disparo: vuelve más rápido, más grande y revienta donde pegue. No empuja a quien patea: sigue exactamente con lo que traía. */
+  private rebatir(g: Partida, bs: Bola[], dir: V3, q: { k: number; en: Enemigo | null; antes: V3 }): void {
+    const j = g.jugador, V = N.voladora, k = q.k; if (q.en) j.vel = copia(q.antes); const m = g.objetivo(j.ojo, dir, 70, 0.35); this.acaba(V.trasPiso);
     for (const b of bs) { const s = Math.max(30, largo(b.vel) * V.bola * k); b.de = 'jugador'; b.t = 0; b.sigue = b.gira = undefined; b.r = Math.max(1.6, (b.r ?? 1) * 1.3); b.dano = V.bolaDano * k; b.vel = por(m ? unidad(resta(m.centro, b.pos)) : dir, s); b.estalla = { r: V.radio * (0.7 + 0.3 * k), dano: V.estalla * k }; g.ev('desvia', { p: copia(b.pos) }); }
     g.parry(false, copia(bs[0].pos)); g.ev('voladora', { que: 'bola', p: copia(bs[0].pos), dir, k }); g.congelar(N.peso.parry); g.estilo.sumar(g, 'voladora', 60);
   }
