@@ -53,7 +53,7 @@ export class Vista {
   }
   /** Cambia el arma en pantalla: en el menú se exhibe, en la partida se empuña. */
   /** `corre`: cuánto se aparta hacia la derecha, en anchos de pantalla. */
-  vitrina(c: ClaseId | null, cual = 0, corre = 0): void { this.mostrar(null); this.arma?.liberar(); this.arma = c ? new Arma(c, cual) : null; if (this.arma) { this.arma.camara.aspect = innerWidth / innerHeight; if (corre) this.arma.camara.setViewOffset(innerWidth, innerHeight, -innerWidth * corre, 0, innerWidth, innerHeight); this.arma.camara.updateProjectionMatrix(); } }
+  vitrina(c: ClaseId | null, cual = 0, corre = 0, menu = false): void { this.mostrar(null); this.arma?.liberar(); this.arma = c ? new Arma(c, cual) : null; if (this.arma) { this.arma.camara.aspect = innerWidth / innerHeight; if (menu && innerWidth < 600) { this.arma.camara.fov *= 1.4; this.arma.camara.setViewOffset(innerWidth, innerHeight, innerWidth * 0.12, innerHeight * 0.24, innerWidth, innerHeight); } else if (corre) { this.arma.camara.setViewOffset(innerWidth, innerHeight, -innerWidth * corre, 0, innerWidth, innerHeight); } this.arma.camara.updateProjectionMatrix(); } }
   /** Lo que el cuaderno tiene abierto; null lo guarda. */ private pieza: Muestra | null = null;
   mostrar(k: Clave | `heroe:${ClaseId}` | null): void { this.pieza?.liberar(); this.pieza = k ? new Muestra(k) : null; this.pieza?.medir(innerWidth, innerHeight); }
   suceso(s: Sucedido): void {

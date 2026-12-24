@@ -218,3 +218,16 @@ nav.izq .firma, .firma { width: 1em; height: 1em; flex: none; margin: -10px 0; f
 .ctrl { margin: 0; max-width: 560px; padding: 12px 18px; background: #34285c; color: #fff3cf; font: 600 22px/1.3 var(--cond); } .ctrl b { color: #ffd66b; }
 .cuaderno .texto { text-align: left; } .cuaderno .texto p { margin-left: 0; }
 .titulo h1 { font-size: clamp(56px, 10.4vw, 168px); }
+/* Teléfono acostado: lo mismo que en la compu, más chico. */
+@media (max-height: 480px) and (min-width: 600px) { .prep, .barra, .cajon, .cuaderno, .despensa, .records, .opciones { zoom: .66; } .prep { padding-top: 14px; } .cuaderno { width: 72vw; } .titulo { bottom: 7vh; } .titulo h1 { font-size: 13vh; font-size: min(10.4vw, 21vh); } .titulo .lema { margin-top: 10px; font-size: 16px; } .titulo .corte { margin-bottom: 14px; } .titulo .pie { zoom: .72; gap: 14px; max-width: 120vw; } .nuevas { display: none; } }
+/* Teléfono parado: una columna que se desliza, el arma en su hueco y los controles abajo. */
+@media (max-width: 599px) {
+  .titulo { left: 6vw; right: 6vw; bottom: 8vh; } .titulo h1 { font-size: 14.6vw; } .titulo .pie { gap: 10px; display: grid; grid-template-columns: 1fr 1fr; max-width: none; } .titulo .pie .ppal { grid-column: 1 / 3; justify-self: start; } .titulo .pie button:not(.ppal) { justify-content: center; } .nuevas { display: none; }
+  .prep:has(+ .barra [data-modo]) { bottom: 222px; }
+  .prep { inset: 0 0 104px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; padding: 14px 5vw 20px; background: linear-gradient(180deg, rgba(17, 18, 31, .92) 0 200px, rgba(17, 18, 31, .1) 330px 440px, rgba(17, 18, 31, .92) 600px); }
+  #menu[data-v="clase"], #menu[data-v="dia"] { background: none; } .prep:not(:has(.armas)) { background: rgba(17, 18, 31, .84); } .prep .izq { align-self: stretch; } nav.izq { display: flex; gap: 4px; } nav.izq button, nav.izq .si, nav.izq .si:hover, nav.izq button:hover { flex: 1; justify-content: center; padding: 12px 0; } nav.izq b, nav.izq small { display: none; } nav.izq .firma, nav.izq .si .firma { font-size: 46px; margin: -4px 0; }
+  .luce h2 { font-size: 13vw; } .prep .luce p { margin: 8px 0 0; font-size: 17px; } .armas { margin-top: 210px; width: 100%; } .armas button { flex: 1; padding: 9px 10px; } .puso { margin-top: 10px; font-size: 14px; } .det { align-self: stretch; } .prep .det .kit { margin-bottom: 14px; } .det .kit li { font-size: 34px; }
+  .barra:has([data-modo]) { height: 222px; } .barra { flex-wrap: wrap; align-content: center; gap: 10px 12px; padding: 0 5vw; } .barra .llena { display: none; } .barra > div { flex-wrap: wrap; } .barra small { margin-bottom: 5px; } .barra div button { min-height: 40px; padding: 0 9px; } .barra .ppal { margin-left: auto; padding: 13px 20px; font-size: 18px; } .barra .votar, .barra div:has(> [data-s]) { display: block; } .barra .votar small, .barra div:has(> [data-s]) small { display: block; }
+  .cajon { left: 0; right: 0; max-width: none; width: auto; }
+  .cuaderno { inset: 14px 5vw 14px; width: auto; gap: 14px; } #menu[data-v="cuaderno"] { background: rgba(17, 18, 31, .82); } .cuaderno nav { width: 100%; gap: 5px; } .cuaderno nav button { min-height: 42px; padding: 0 9px; } .cuaderno nav b { font-size: 13px; } .cuaderno .reglas { grid-template-columns: 1fr; }
+}

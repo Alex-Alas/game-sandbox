@@ -3,12 +3,13 @@ import { AdditiveBlending, Group, Mesh, MeshBasicMaterial, type Scene, type Shad
 import type { Socio } from '../sim/pareja.ts';
 import type { ClaseId } from '../sim/clases.ts';
 import { matContorno, suavizar } from './figuras.ts';
+import { P } from './paleta.ts';
 import { HEROES } from './heroes.ts';
 import { matEnemigo } from './materiales.ts';
 
 /** Un Daybreaker armado: cuerpo, lo que cuelga y lo que brilla. */
 export class Heroico {
-  raiz = new Group(); cuerpo = new Group(); private cola: Mesh; private alma: Mesh; mat: ShaderMaterial = matEnemigo(1.9); private linea = matContorno(); private t = 0; private lento = 0;
+  raiz = new Group(); cuerpo = new Group(); private cola: Mesh; private alma: Mesh; mat: ShaderMaterial = matEnemigo(1.9); private linea = matContorno(P.tinta); private t = 0; private lento = 0;
   constructor(clase: ClaseId) { const h = HEROES[clase], a = new Mesh(h.cuerpo(), this.mat); this.cola = new Mesh(h.cola(), this.mat); this.cola.position.y = h.cuello; this.alma = new Mesh(h.alma(), this.mat); a.castShadow = this.cola.castShadow = true; for (const m of [a, this.cola]) m.add(new Mesh(suavizar(m.geometry), this.linea)); this.cuerpo.add(a, this.cola, this.alma); this.raiz.add(this.cuerpo); }
   /** `v`: rapidez, `suelo`: pisa, `baja`: se desliza. */
   mover(dt: number, v: number, suelo: boolean, baja: boolean, y: number): void {

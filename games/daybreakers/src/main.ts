@@ -90,7 +90,7 @@ menus.alElegir = (o) => {
   else if (o === 'elegir') { menus.semilla = semillaNueva(); if (partida !== fondo) { partida = fondo; vista.empezar(fondo, false); } pantalla = 'clase'; menus.verClase(); } else if (o === 'jugar') jugar();
   else if (o === 'seguir') { menus.cerrar(); pantalla = 'juego'; mando.tomar(); if (partida.oferta) ofrecer(); else avisar({ q: 'espera', on: false }); } else if (o === 'otra' && duelo) { mando.tomar(); void cargar(subirDuelo); } else if (o === 'otra' && delDia) jugarDia(); else if (o === 'otra') { menus.semilla = semillaNueva(); jugar(); } else titulo();
 };
-menus.alLucir = (c, a, corre) => { vista.vitrina(c, a, corre); }; menus.alMostrar = (k) => { vista.vitrina(null); vista.mostrar(k); };
+menus.alLucir = (c, a, corre) => { vista.vitrina(c, a, corre, true); }; menus.alMostrar = (k) => { vista.vitrina(null); vista.mostrar(k); };
 /** Lo que se anotó en el cuaderno durante la subida; los resultados lo cuentan. */ let apuntes: string[] = [];
 function apuntar(k: string | null): boolean { if (bot || !k || !APUNTES.has(k) || progreso.cuaderno.includes(k)) return false; progreso.cuaderno.push(k); apuntes.push(k); guardar(); return true; }
 menus.alMejorar = (i) => { if (!partida.elegir(i)) return false; avisar({ q: 'espera', on: false }); menus.cerrar(); pantalla = 'juego'; mando.tomar(); return true; }; menus.alCambiar = aplicar; menus.alTocar = (f) => { sonido.toque(f); };
