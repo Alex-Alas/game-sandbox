@@ -18,6 +18,7 @@ const LLAVE = 'daybreakers-notas';
 interface Manos { poner: (p: Partida) => void; colocar: (p: V3, yaw: number, pitch?: number) => void; partida: () => Partida; clase: () => ClaseId; vista: Vista; mando: Mando; tapar: (f: () => void) => void }
 const limpio = (s: string): string => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
+/** Las notas se ven como estrellas, todas con la misma pieza. */ const ESTRELLA = new OctahedronGeometry(0.34), DORADA = new MeshBasicMaterial({ color: 0xffd23c });
 export class Museo {
   private m: Manos; private maquetas: Museo3D | null = null; private marcas = new Group(); private el = document.createElement('div'); sala: Exhibida | null = null; private v: { region: Region; giro: boolean; espejo: boolean } = { region: 'fragua', giro: false, espejo: false };
   /** Volando no hay cuerpo ni gravedad: se atraviesa todo. */ vuela = false; private impulso = 0; /** Escribiendo una nota, las teclas son letras. */ escribe = false; private mira: Puesta | null = null; private vuelta: { p: V3; yaw: number } | null = null; notas: Nota[] = []; private dicho = ''; private aviso = 0;
@@ -56,7 +57,7 @@ export class Museo {
   texto(): string { return this.notas.map((n) => { const s = CATALOGO.find((q) => q.id === n.sala)!; return `${s.codigo} ${NOMBRE_SALA[s.id]} (${s.id}, ${n.region}${n.giro ? ', giro' : ''}${n.espejo ? ', espejo' : ''}) en ${n.x}, ${n.y}, ${n.z} mirando ${n.yaw}°: ${n.texto}`; }).join('\n'); }
   private aca(): Nota[] { return this.notas.filter((n) => n.sala === this.sala?.id && n.region === this.v.region && n.giro === this.v.giro && n.espejo === this.v.espejo); }
   /** Las notas de esta variante, como estrellas en el lugar donde se escribieron. */
-  private clavar(): void { this.marcas.clear(); const g = new OctahedronGeometry(0.34), m = new MeshBasicMaterial({ color: 0xffd23c }); for (const n of this.aca()) { const o = new Mesh(g, m); o.position.set(n.x, n.y + 1.5, n.z); this.marcas.add(o); } this.m.vista.escena.add(this.marcas); }
+  private clavar(): void { this.marcas.clear(); for (const n of this.aca()) { const o = new Mesh(ESTRELLA, DORADA); o.position.set(n.x, n.y + 1.5, n.z); this.marcas.add(o); } this.m.vista.escena.add(this.marcas); }
   decir(t: string): void { this.dicho = t; this.aviso = 2; this.pintar(); }
   private volar(si: boolean): void { const g = this.m.partida(), j = g.jugador; this.vuela = si; this.impulso = 0; j.lanzar(v3()); j.riel = null; if (!si && !g.mundo.rayo(v3(j.pos.x, j.pos.y + 1, j.pos.z), v3(0, -1, 0), 60)) { const [a, b] = g.lev.rutas[g.tramo][0]; this.m.colocar(v3(a.p.x, a.p.y + 0.05, a.p.z), Math.atan2(b.p.x - a.p.x, b.p.z - a.p.z)); } this.pintar(); }
   /** Un paso de vuelo: cuanto más se sostiene, más corre. */

@@ -6,11 +6,12 @@ import { v3, type V3 } from '../sim/vec.ts';
 import { rgb, U } from './materiales.ts';
 import { P } from './paleta.ts';
 
+/** Una sola lámina para todas las partidas. */ const LAMINA = new PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
 const MAX = 32, ARRIBA = new Vector3(0, 1, 0), HASTA = 16;
 export class Sombras {
   o: InstancedMesh; private m = new Matrix4(); private q = new Quaternion(); private s = new Vector3(); private p = new Vector3(); private n = new Vector3(); private c = new Color(); private pisos = new Map<number, { p: V3; n: V3; t: number } | null>(); private vez = 0;
   constructor() {
-    this.o = new InstancedMesh(new PlaneGeometry(2, 2).rotateX(-Math.PI / 2), new ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, uniforms: { uNiebla: U.uNiebla }, vertexShader: 'varying vec2 u; varying vec3 k; void main(){ u = uv*2.-1.; k = instanceColor; gl_Position = projectionMatrix*viewMatrix*modelMatrix*instanceMatrix*vec4(position,1.); }',
+    this.o = new InstancedMesh(LAMINA, new ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, uniforms: { uNiebla: U.uNiebla }, vertexShader: 'varying vec2 u; varying vec3 k; void main(){ u = uv*2.-1.; k = instanceColor; gl_Position = projectionMatrix*viewMatrix*modelMatrix*instanceMatrix*vec4(position,1.); }',
       fragmentShader: `uniform vec3 uNiebla; varying vec2 u; varying vec3 k; void main(){ vec2 g = (floor(u*k.y*10.)+.5)/(k.y*10.); float d = length(g), a = d < .55 ? .74 : d < .78 ? .5 : d < .98 ? .24 : 0.; if (a*k.x < .02) discard; gl_FragColor = vec4(mix(vec3(${rgb(P.tinta)})*.35, uNiebla*.12, .4), a*k.x); }` }), MAX);
     this.o.instanceMatrix.setUsage(DynamicDrawUsage); for (let i = 0; i < MAX; i++) this.o.setColorAt(i, this.c.setRGB(0, 0, 0)); this.o.frustumCulled = false; this.o.renderOrder = 1; this.o.count = 0;
   }
