@@ -10,7 +10,7 @@ export const col = (h: number): Color => new Color(h);
 export const css = (h: number): string => `#${h.toString(16).padStart(6, '0')}`;
 /** Un color dueño por región, en cielo y niebla: cocina mostaza, tráfico celeste, baños turquesa, oficina fucsia. */
 export const AIRE = {
-  fragua: { piedra: 0x8a5344, piso: 0x75503f, ambiente: 0xffc9a0, rebote: 0x6a3460, alma: 0xff8a1f, cenit: 0xf08c34, horizonte: 0xc04c24, niebla: 0xb5481f, fuerza: 1 },
+  fragua: { piedra: 0x8a5344, piso: 0x75503f, ambiente: 0xffc9a0, rebote: 0x6a3460, alma: 0xff8a1f, cenit: 0xf08c34, horizonte: 0xc04c24, niebla: 0x7e3450, fuerza: 1 },
   viento: { piedra: 0x5f7f96, piso: 0x4c7c36, ambiente: 0xbfe0ff, rebote: 0x3a5090, alma: 0x8ff0ff, cenit: 0x3fb0e0, horizonte: 0x1a86b4, niebla: 0x1a80ae, fuerza: 1 },
   temple: { piedra: 0x35807e, piso: 0x4f8c88, ambiente: 0xb8ffe8, rebote: 0x1f5a90, alma: 0x4dffb0, cenit: 0x2fc4a4, horizonte: 0x0f7a7c, niebla: 0x0f7474, fuerza: 1 },
   filo: { piedra: 0x594684, piso: 0x5e3a70, ambiente: 0xdcc4ff, rebote: 0x6a2a80, alma: 0xffd24a, cenit: 0xa860e0, horizonte: 0x6a34a8, niebla: 0x6432a0, fuerza: 1 },
