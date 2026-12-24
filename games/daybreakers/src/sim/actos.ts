@@ -27,12 +27,13 @@ export function andamiar(L: Levantado, c: Colocado): void {
     for (const d of LADOS) {
       const q = mas(p, d, MEDIO + 1.7), h = m.rayo(q, ABAJO, 60); if (!h || h.n.y < 0.95 || h.s.movil || h.s.mat === 'fragil' || hondo.some((k) => 'caja' in k && dentro(k.caja, v3(q.x, h.p.y + 0.3, q.z), 1.6) || 'caja' in k && k.t === 'agua' && dentro(k.caja, v3(q.x, h.p.y - 0.5, q.z), 1.6))) continue;
       const pie = v3(q.x, h.p.y + 0.4, q.z); if ([[0, 0], [1.3, 1.3], [-1.3, 1.3], [1.3, -1.3], [-1.3, -1.3]].some(([x, z]) => m.rayo(v3(pie.x + x, pie.y, pie.z + z), Y, p.y + 3 - pie.y)) || ocupa(pie, 1.6, h.p.y) || rutas.some((r) => r.some((n, i) => i > 0 && alTramo(pie, r[i - 1].p, n.p) < 3.2 && Math.abs(n.p.y - pie.y) < 8))) continue;
+      let pasa = true; for (let y = h.p.y + 0.1; pasa && y < p.y + 1.2; y += 0.8) pasa = entra(m, v3(q.x, y, q.z), 0.55, 1.8); if (!pasa) continue; /* los rayos pasan entre dos barrotes; un cuerpo, no */
       return { p: q, y: h.p.y };
     } return null;
   };
   for (const [acto, y] of [[2, base + alto * 0.43], [3, base + alto * 0.66]] as const) {
     const ops: { p: V3; n: number; libre: number }[] = [];
-    for (let x = v.min.x + 6; x <= v.max.x - 6; x += 4) for (let z = v.min.z + 6; z <= v.max.z - 6; z += 4) { const p = v3(x, y, z), d = distH(p, medio); if (d > 24 || puestos.some((q) => distH(q.p, p) < 9.5) || ocupa(p, MEDIOS[2], y)) continue; ops.push({ p, n: Math.abs(d - 11), libre: 0 }); }
+    for (let x = v.min.x + 6; x <= v.max.x - 6; x += 4) for (let z = v.min.z + 6; z <= v.max.z - 6; z += 4) { const p = v3(x, y, z), d = distH(p, medio); if (d > 24 || puestos.some((q) => distH(q.p, p) < 9.5) || rutas.some((r) => r.some((h) => distH(h.p, p) < 4.8 && Math.abs(h.p.y - y) < 3.5)) || ocupa(p, MEDIOS[2], y)) continue; ops.push({ p, n: Math.abs(d - 11), libre: 0 }); }
     ops.sort((a, b) => a.n - b.n); let n = 0;
     for (const o of ops) {
       if (n >= 2) break; if (puestos.some((q) => distH(q.p, o.p) < 9.5) || (n && distH(o.p, puestos[puestos.length - 1].p) < 14)) continue; let MEDIO = 0, libre = 0, a: { p: V3; y: number } | null = null; for (const w of MEDIOS) { if (o.p.x - w < v.min.x + 1.4 || o.p.x + w > v.max.x - 1.4 || o.p.z - w < v.min.z + 1.4 || o.p.z + w > v.max.z - 1.4 || ocupa(o.p, w, y) || puestos.some((q) => distH(q.p, o.p) < w * 2 + 2.9) || !(libre = cabe(o.p, w)) || !(a = tiro(o.p, w))) continue; MEDIO = w; break; } if (!MEDIO || !a) continue; n++;

@@ -59,6 +59,6 @@ test('mismo resultado a 30, 60 y 144 cuadros por segundo', () => {
   const a = corre(60); assert.equal(corre(30), a); assert.equal(corre(144), a);
 });
 test('la simulación no depende de Three.js ni del navegador', async () => {
-  const { readdirSync, readFileSync } = await import('node:fs'), d = new URL('../src/sim/', import.meta.url); for (const f of readdirSync(d)) assert.doesNotMatch(readFileSync(new URL(f, d), 'utf8'), /from 'three|document\.|window\.|Math\.random/, f);
+  const { readdirSync, readFileSync } = await import('node:fs'), d = new URL('../src/sim/', import.meta.url); for (const f of readdirSync(d, { recursive: true }).map((f) => f.replaceAll('\\', '/')).filter((f) => f.endsWith('.ts'))) assert.doesNotMatch(readFileSync(new URL(f, d), 'utf8'), /from 'three|document\.|window\.|Math\.random/, f);
   assert.ok(levantar(suelto('raiz')).mundo instanceof Mundo);
 });

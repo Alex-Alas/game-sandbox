@@ -1,10 +1,11 @@
 // La pelea en tres actos: la sala baja sus andamios, los enemigos entran desde arriba y el último golpe se saborea.
 import assert from 'node:assert/strict'; import { test } from 'node:test';
-import { bajada } from '../src/sim/actos.ts'; import { Bot } from '../src/sim/bot.ts'; import { N } from '../src/sim/numeros.ts'; import { Partida } from '../src/sim/partida.ts'; import { TRAMOS, FIJOS, tramo } from '../src/sim/tramos.ts'; import { v3 } from '../src/sim/vec.ts';
+import { bajada } from '../src/sim/actos.ts'; import { Bot } from '../src/sim/bot.ts'; import { generar } from '../src/sim/castillo.ts'; import { N } from '../src/sim/numeros.ts'; import { Partida } from '../src/sim/partida.ts'; import { TRAMOS, FIJOS, tramo } from '../src/sim/tramos.ts'; import { v3 } from '../src/sim/vec.ts';
 const SALAS = [...TRAMOS, ...FIJOS].map((t) => t.id).filter((id) => tramo(id).cierre && !id.startsWith('arena'));
 const nueva = (semilla = 7) => new Partida({ semilla, clase: 'cazador', dificultad: 1 });
 /** Una partida cuyo castillo contiene la sala, y su índice. */
-const con = (id) => { for (let s = 1; s < 400; s++) { const g = nueva(s), c = g.castillo.tramos.find((c) => c.id === id); if (c) return { g, i: c.i, c }; } throw new Error(id); };
+const DONDE = new Map(); let mirada = 0; /* la primera semilla que trae cada sala: se busca una sola vez, porque armar castillos es lo caro */
+const con = (id) => { while (!DONDE.has(id)) { if (++mirada >= 1500) throw new Error(id); for (const c of generar(mirada).tramos) if (!DONDE.has(c.id)) DONDE.set(c.id, mirada); } const g = nueva(DONDE.get(id)), c = g.castillo.tramos.find((c) => c.id === id); return { g, i: c.i, c }; };
 
 test('cada sala cerrada cuelga andamios a dos alturas, con lugar para pararse arriba y una columna que llega', () => {
   for (const id of SALAS) {
@@ -22,7 +23,7 @@ test('bajan cuando toca su acto, no antes, y la columna sopla desde entonces', (
 });
 test('la columna de un andamio te deja encima de él', () => {
   const mal = [];
-  for (const id of SALAS) for (const p of con(id).g.lev.porTramo[con(id).i].filter((q) => q.t === 'andamio').map((q) => q.c)) {
+  for (const id of SALAS) for (const p of ((o) => o.g.lev.porTramo[o.i])(con(id)).filter((q) => q.t === 'andamio').map((q) => q.c)) {
     const { g, i } = con(id), l = g.lev.porTramo[i], q = l.find((q) => q.t === 'andamio' && Math.hypot(q.c.x - p.x, q.c.y - p.y, q.c.z - p.z) < 0.1), v = l[l.indexOf(q) + 1], j = g.jugador;
     g.conReloj = false; g.director.vistos.add(i); g.director.encuentro = null; g.director.montar(g, i, 3); g.entrando = null; q.k = 1; j.pos = v3(v.caja.min.x + 1.6, v.caja.min.y + 0.1, v.caja.min.z + 1.6); j.vel = v3(); g.tramo = i; g.cerca(); let llega = false;
     for (let t = 0; t < 120 * 7 && !llega; t++) { const d = Math.hypot(p.x - j.pos.x, p.z - j.pos.z); g.tick({ mx: 0, mz: j.pos.y > p.y + 0.9 && d > 0.6 ? 1 : 0, yaw: Math.atan2(p.x - j.pos.x, p.z - j.pos.z), pitch: 0, salto: false, slide: false, fuego: false, alt: false, especial: false, impulso: false, patada: false, final: false }); llega = j.enSuelo && j.pisado === q.solido; } if (!llega) mal.push(`${id} ${q.acto}: quedó en ${j.pos.y.toFixed(1)}, andamio en ${p.y.toFixed(1)}, pie en ${v.caja.min.y.toFixed(1)}`);

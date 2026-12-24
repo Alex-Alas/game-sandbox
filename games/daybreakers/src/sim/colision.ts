@@ -19,14 +19,14 @@ export interface Golpe { t: number; n: V3; s: Solido; p: V3 }
 /** Arma un casco convexo desde sus vértices: prueba cada terna y se queda con las caras de afuera. */
 export function hacerCasco(v: V3[]): Casco {
   const c = por(v.reduce((a, b) => mas(a, b, 1), v3()), 1 / v.length), tri: Casco['tri'] = [], pl: Casco['pl'] = [];
-  for (let i = 0; i < v.length; i++) for (let j = i + 1; j < v.length; j++) for (let k = j + 1; k < v.length; k++) {
-    let n = cruz(resta(v[j], v[i]), resta(v[k], v[i]));
-    if (largo(n) < 1e-7) continue;
-    n = unidad(n); let d = punto(n, v[i]);
-    const alReves = punto(n, c) > d; if (alReves) { n = por(n, -1); d = -d; }
-    if (v.some((p) => punto(n, p) > d + 1e-5)) continue;
-    if (!pl.some((q) => punto(q.n, n) > 0.99999 && Math.abs(q.d - d) < 1e-4)) pl.push({ n, d });
-  }
+  const N = v.length; // con números sueltos y no con vectores: son miles de ternas por pieza y esto corre al cargar y al brotar el castillo sin fin
+  for (let i = 0; i < N; i++) { const a = v[i]; for (let j = i + 1; j < N; j++) { const b = v[j], ux = b.x - a.x, uy = b.y - a.y, uz = b.z - a.z; terna: for (let k = j + 1; k < N; k++) {
+    const e = v[k], wx = e.x - a.x, wy = e.y - a.y, wz = e.z - a.z; let x = uy * wz - uz * wy, y = uz * wx - ux * wz, z = ux * wy - uy * wx; const l = Math.sqrt(x * x + y * y + z * z); if (l < 1e-7) continue;
+    x /= l; y /= l; z /= l; let d = x * a.x + y * a.y + z * a.z; if (x * c.x + y * c.y + z * c.z > d) { x = -x; y = -y; z = -z; d = -d; }
+    for (let q = 0; q < N; q++) { const p = v[q]; if (x * p.x + y * p.y + z * p.z > d + 1e-5) continue terna; }
+    for (const q of pl) if (q.n.x * x + q.n.y * y + q.n.z * z > 0.99999 && Math.abs(q.d - d) < 1e-4) continue terna;
+    pl.push({ n: v3(x, y, z), d });
+  } } }
   for (const q of pl) { // abanico ordenado por cara
     const cara = v.map((p, i) => ({ p, i })).filter((o) => Math.abs(punto(q.n, o.p) - q.d) < 1e-4);
     const m = por(cara.reduce((a, b) => mas(a, b.p, 1), v3()), 1 / cara.length), e1 = unidad(resta(cara[0].p, m)), e2 = cruz(q.n, e1);
