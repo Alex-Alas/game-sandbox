@@ -6,6 +6,7 @@
 // Las criaturas que vivían de noche se quedaron sin noche. No duermen, no descansan y el sol se les fue metiendo adentro: por eso, al caer, lo devuelven.
 // La luna quedó afuera, partida en dos. Cada tanto se va cerrando sobre el sol: ese eclipse es el reloj. Si se cierra sola, se vuelve a quebrar, sale el mediodía y el castillo cambia los cuartos de lugar.
 // Los cinco le habían dado algo al sol para que aguantara: filo, fuego, cuerda, hilo y sombra. Suben a quitárselo y a cerrarle la luna encima. En la punta está Everday: el sol, trabado entre las dos mitades.
+import { NOMBRES_NUEVOS } from './sim/lotes/indice.ts';
 import type { ClaseId } from './sim/clases.ts';
 import type { Clave } from './sim/enemigos.ts';
 
@@ -108,6 +109,7 @@ export const NOMBRE_SALA: Record<string, string> = {
   noria: 'WATER WHEEL', acequia: 'CANAL', cisterna: 'CISTERN', valvulas: 'PRESSURE POINT', esclusas: 'LOCKDOWN', acueducto: 'AQUEDUCT', sumidero: 'SINKHOLE', rebosadero: 'SPILLWAY', banos: 'BATHHOUSE', arenaTemple: 'DEEP END',
   telar: 'LOOM ROOM', reloj: 'CLOCKWORK', agujas: 'NEEDLES', hojas: 'BLADE RUN', vaina: 'SCABBARD', rendija: 'TIGHT SQUEEZE', granTajo: 'CHASM', biblioteca: 'LIBRARY', arenaFilo: 'SUNDIAL', cima: 'SUMMIT',
   torreon: 'ROCK BOTTOM', callejon: 'WALL STREET', trebol: 'LUCKY BREAK', estrella: 'STAR-CROSSED', caracol: 'DOUBLE BACK', quebrada: 'CROOKED MILE', medialuna: 'HALF MOON', panal: 'HONEY TRAP', caida: 'FREEFALL', escalinata: 'STAIRWAY', ramaPuente: 'SIDE BRIDGE', ramaPozo: 'WELL', ramaPasillo: 'SIDE HALL', ramaDucto: 'VENT', horqueta: 'FORK', nudo: 'KNOT', selloAire: 'AIR SEAL', selloRiel: 'RAIL SEAL', selloCadena: 'CHAIN SEAL',
+  ...NOMBRES_NUEVOS,
 };
 export const NOMBRE_REGION = { fragua: 'EMBERHOLD', viento: 'WINDWARD', temple: 'UNDERTOLL', filo: 'LASTLIGHT' } as const;
 

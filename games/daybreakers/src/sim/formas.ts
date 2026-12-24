@@ -6,13 +6,13 @@ import { v3 } from './vec.ts';
 type P2 = [number, number]; type P3 = [number, number, number];
 const G = Math.PI / 180;
 /** Punto a `u` grados y `r` metros de un centro: 0 sur (la entrada), 90 oeste, 180 norte, 270 este. */
-const polar = (c: P2) => (u: number, r: number, y = 0): P3 => [c[0] - Math.sin(u * G) * r, y, c[1] - Math.cos(u * G) * r];
-const plano = (p: P3): P2 => [p[0], p[2]];
+export const polar = (c: P2) => (u: number, r: number, y = 0): P3 => [c[0] - Math.sin(u * G) * r, y, c[1] - Math.cos(u * G) * r];
+export const plano = (p: P3): P2 => [p[0], p[2]];
 /** Prisma recto con la planta dada, entre dos alturas de cara superior por punto. */
-const cuna = (o: Obra, ps: P3[], g: number, mat: 'piso' | 'pieza' | 'muro' = 'piso'): void => { o.casco(ps.flatMap(([x, y, z]): P3[] => [[x, y, z], [x, y - g, z]]), mat); };
+export const cuna = (o: Obra, ps: P3[], g: number, mat: 'piso' | 'pieza' | 'muro' = 'piso'): void => { o.casco(ps.flatMap(([x, y, z]): P3[] => [[x, y, z], [x, y - g, z]]), mat); };
 
 /** Muros sobre un polígono, con huecos centrados en sus lados: [lado, desde, hasta, ancho]. Suma el volumen y una tapa de aire. */
-function recinto(o: Obra, ps: P2[], y0: number, y1: number, huecos: [number, number, number, number?][], tapa = true): void {
+export function recinto(o: Obra, ps: P2[], y0: number, y1: number, huecos: [number, number, number, number?][], tapa = true): void {
   const xs = ps.map((p) => p[0]), zs = ps.map((p) => p[1]), a: P2 = [Math.min(...xs), Math.min(...zs)], b: P2 = [Math.max(...xs), Math.max(...zs)], area = ps.reduce((s, p, i) => { const q = ps[(i + 1) % ps.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0), sg = area > 0 ? 1 : -1;
   // la puerta tiene que quedar en el plano del volumen: los muros van hacia adentro del trazo
   o.volumen(a[0], y0, a[1], b[0], y1, b[1]); o.d.planta = ps.map(([x, z]) => v3(x, 0, z));
@@ -25,7 +25,7 @@ function recinto(o: Obra, ps: P2[], y0: number, y1: number, huecos: [number, num
   if (tapa) o.caja((a[0] + b[0]) / 2, y1 - 0.3, (a[1] + b[1]) / 2, b[0] - a[0], 0.3, b[1] - a[1], 'invisible');
 }
 /** Piso o techo de una planta que se ve entera desde `c`; con `k0` queda abierto el centro. */
-const losa = (o: Obra, ps: P2[], c: P2, y: number, g: number, k0 = 0): void => { ps.forEach((p, i) => { const q = ps[(i + 1) % ps.length], en = (k: number, r: P2): P3 => [c[0] + (r[0] - c[0]) * k, y, c[1] + (r[1] - c[1]) * k]; cuna(o, k0 ? [en(k0, p), en(k0, q), en(0.985, q), en(0.985, p)] : [en(0, p), en(0.985, q), en(0.985, p)], g); }); };
+export const losa = (o: Obra, ps: P2[], c: P2, y: number, g: number, k0 = 0): void => { ps.forEach((p, i) => { const q = ps[(i + 1) % ps.length], en = (k: number, r: P2): P3 => [c[0] + (r[0] - c[0]) * k, y, c[1] + (r[1] - c[1]) * k]; cuna(o, k0 ? [en(k0, p), en(k0, q), en(0.985, q), en(0.985, p)] : [en(0, p), en(0.985, q), en(0.985, p)], g); }); };
 
 /** Un trébol de cuatro hojas. Se pelea en el medio y se sale subiendo de hoja en hoja: oeste, norte, este. */
 export function trebol(): Obra {

@@ -7,3 +7,6 @@ dist/
 
 # Packs de assets brutos (~1 GB): ver assets/MANIFEST.md
 assets/packs/
+
+.vite-salas/
+games/daybreakers/tools/salida/
