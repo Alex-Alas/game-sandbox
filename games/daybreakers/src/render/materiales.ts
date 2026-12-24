@@ -47,6 +47,7 @@ export function matCastillo(): MeshLambertMaterial {
         else if (mat < 4.5) { capa = 24.; cl = vec2(vCara.x - uT*1.5*0., vCara.y/max(.1,vCara.w)*4.); dX = dFdx(cl)*.25; dY = dFdy(cl)*.25; }
         else if (mat < 5.5) { capa = 25.; liso = .5; } else if (mat < 6.5) { capa = 26.; cl = vCara.xy; } else liso = 1.;
         vec3 base = textureGrad(uPint, vec3(cl*.25, capa), dX, dY).rgb; if (liso > .75) base *= diffuseColor.rgb;
+        if (vDato.x > 9000.) { vec3 dc = diffuseColor.rgb; float mx = max(dc.r,max(dc.g,dc.b)), mn = min(dc.r,min(dc.g,dc.b)), v = dot(base,vec3(.35,.5,.15)) / max(.01,dot(textureLod(uPint,vec3(.5,.5,capa),12.).rgb,vec3(.35,.5,.15))); base = mix(base, dc*clamp(v,.62,1.35), smoothstep(.3,.36,(mx-mn)/max(mx,.0001))); } // en los muebles, la cera, el paño, la madera y el hueso van de su color; la losa, del de la región
         float cerca = 1.-smoothstep(40.,90.,lejos); vec3 tin = vec3(${rgb(P.tinta)});
         if (mat > .5 && mat < 3.5 && mide > .35) { float orilla = vCara.y > vCara.w*.5 || arriba > .5 ? 1. : 0.; base = mix(base, mix(base,tin,.5), step(ep,.5)*cerca); base = mix(base, min(base*1.16+.02,1.), step(.5,ep)*step(ep,1.5)*orilla*cerca); } // línea de tinta y filo de luz, de un cuadro cada uno
         if (mat < .5 && muro > .5 && vCara.w > 4.5) { float dz = floor((alto0-2.)*16.), dc = floor((alto1-.5)*16.); if (reg < .5 || reg > 1.5) base = mix(base, dz < 1. ? base*1.25+.02 : base*.7, step(0.,dz)*step(dz,2.)*cerca); base = mix(base, base*.6, step(0.,dc)*step(dc,2.)*cerca); }
@@ -65,12 +66,12 @@ export function matCastillo(): MeshLambertMaterial {
 }
 
 const VERT = /* glsl */ `varying vec3 vMundo; varying vec3 vNorm; varying vec2 vUv; void main(){ vUv = uv; vec4 w = modelMatrix*vec4(position,1.); vMundo = w.xyz; vNorm = normalize(mat3(modelMatrix)*normal+1e-5); gl_Position = projectionMatrix*viewMatrix*w; }`;
-/** El vacío: bruma violeta con ojos que parpadean. `uFase` distinta de cero es el velo de arriba. */
+/** El vacío: la noche que falta arriba quedó abajo, con estrellas de cuatro puntas que titilan. `uFase` distinta de cero es el velo de arriba. */
 export const matBruma = (): ShaderMaterial => new ShaderMaterial({ transparent: true, depthWrite: false, side: DoubleSide, uniforms: { uT: U.uT, uNiebla: U.uNiebla, uRango: U.uRango, uAlfa: { value: 1 }, uFase: { value: 0 } }, vertexShader: VERT, fragmentShader: /* glsl */ `
   uniform float uT,uAlfa,uFase; uniform vec3 uNiebla,uRango; varying vec3 vMundo; varying vec2 vUv; ${RUIDO}
   void main(){ vec2 w = floor(vMundo.xz*6.)/6., p = w*.17 + uFase; float f = ruido(p*1.6+vec2(ruido(p+uT*.12),ruido(p.yx+4.-uT*.14))*2.6);
     vec3 c = f > .66 ? vec3(.30,.10,.62) : f > .46 ? vec3(.16,.045,.40) : vec3(.075,.02,.22);
-    if (uFase < .5) { vec2 g = w/5.5, id = floor(g), q = (fract(g)-.5)*5.5 - (vec2(h21(id),h21(id+9.))-.5)*2.; float hay = step(.45,h21(id+5.)), ab = step(.12,fract(uT*.23+h21(id+3.)))*hay; for (float s = -1.; s < 2.; s += 2.) { vec2 k = q-vec2(s*.62,0.); float d = length(k*vec2(1.,.82)); if (d < .52*ab) c = d > .42 ? vec3(.02,.0,.06) : length(k-normalize(cameraPosition.xz-vMundo.xz)*.14) < .19 ? vec3(.02,.0,.06) : vec3(1.,.95,.8); } }
+    if (uFase < .5) { vec2 g = w/3.4, id = floor(g), q = abs(floor(((fract(g)-.5)*3.4 - (vec2(h21(id),h21(id+9.))-.5)*1.6)*6.+.5)/6.); float s = (.3+.75*h21(id+7.))*(.6+.4*sin(uT*(.8+h21(id+2.))+h21(id+3.)*6.28)); if (h21(id+5.) > .42 && sqrt(q.x)+sqrt(q.y) < sqrt(s)) c = max(q.x,q.y) < .1 ? vec3(1.15,1.1,.95) : h21(id+4.) > .6 ? vec3(.55,.78,1.) : vec3(1.,.86,.55); }
     float l = smoothstep(uRango.x,uRango.y,distance(vMundo,cameraPosition))*uRango.z; gl_FragColor = vec4(mix(c,uNiebla,l*.8), uAlfa*(uFase < .5 ? 1. : step(.5,f)*.55)); }` });
 /** Salsa picante: hierve a cuadros. */
 export const matFundido = (): ShaderMaterial => new ShaderMaterial({ uniforms: { uT: U.uT, uNiebla: U.uNiebla, uRango: U.uRango }, vertexShader: VERT, fragmentShader: /* glsl */ `

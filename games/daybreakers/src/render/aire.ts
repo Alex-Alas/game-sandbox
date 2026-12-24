@@ -30,16 +30,21 @@ export class Polvo {
   actualizar(reg: Region, dt: number, alto: number): void { const [x, y, z, h, s] = POLVO[reg], u = this.m.uniforms, k = Math.min(1, dt * 1.5), c = u.uC.value as Color; this.vel.lerp(this.meta.set(x, y, z), k); c.lerp(this.color.set(h).multiplyScalar(0.8), k); u.uCorre.value.addScaledVector(this.vel, dt); u.uS.value += (s - u.uS.value) * k; u.uAlto.value = alto; }
 }
 
-const TELA: Record<Region, [number, number]> = { fragua: [0x7a2f22, P.solCima], viento: [0x2f4a86, P.hilo], temple: [0x1f5a66, P.paja], filo: [0x4b2352, P.solCima] };
+const TELA: Record<Region, [number, number]> = { fragua: [0xb42434, P.solCima], viento: [0x2c5cc8, P.hilo], temple: [0x0f8490, P.paja], filo: [0x7430b4, P.solCima] }, SELLO: Record<Region, number> = { fragua: 0, viento: 1, temple: 2, filo: 3 };
 /** Estandarte: cuelga de su borde de arriba, lo mueve el aire y lo aparta quien pasa corriendo. */
 export const geoTela = (): BufferGeometry => new PlaneGeometry(1, 1, 3, 9).translate(0, -0.5, 0);
 export function matTela(r: Region): ShaderMaterial {
   const [a, b] = TELA[r];
-  return new ShaderMaterial({ side: DoubleSide, uniforms: { uT: U.uT, uDia: U.uDia, uSol: U.uSol, uSolColor: U.uSolColor, uNiebla: U.uNiebla, uRango: U.uRango, uPaso: U.uPaso, uA: { value: new Color(a) }, uB: { value: new Color(b) }, uAire: { value: r === 'viento' ? 1 : 0.35 } },
+  return new ShaderMaterial({ side: DoubleSide, uniforms: { uT: U.uT, uDia: U.uDia, uSol: U.uSol, uSolColor: U.uSolColor, uNiebla: U.uNiebla, uRango: U.uRango, uPaso: U.uPaso, uA: { value: new Color(a) }, uB: { value: new Color(b) }, uSello: { value: SELLO[r] }, uAire: { value: r === 'viento' ? 1 : 0.35 } },
     vertexShader: /* glsl */ `uniform float uT,uAire; uniform vec4 uPaso; varying vec2 vUv; varying vec3 vMundo; varying float vP;
     void main(){ vUv = uv; vec4 w = modelMatrix*instanceMatrix*vec4(position,1.); vec3 n = normalize((modelMatrix*instanceMatrix*vec4(0.,0.,1.,0.)).xyz); float c = 1.-uv.y, f = w.x*.6+w.z*.6; float o = sin(c*5. - uT*(2.+2.*uAire) + f)*.5 + sin(c*9. - uT*4.3 + uv.x*2. + f*2.)*.2; vec2 d = w.xz-uPaso.xy; float cerca = exp(-dot(d,d)*.05)*min(1.,uPaso.w/16.); w.xyz += n*c*(o*(.12+.5*uAire) + .3*uAire + cerca*1.3); vP = cos(c*5. - uT*(2.+2.*uAire) + f); vMundo = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
-    fragmentShader: /* glsl */ `uniform vec3 uA,uB,uSolColor,uNiebla,uRango; uniform float uDia; varying vec2 vUv; varying vec3 vMundo; varying float vP;
+    fragmentShader: /* glsl */ `uniform vec3 uA,uB,uSolColor,uNiebla,uRango; uniform float uDia,uSello; varying vec2 vUv; varying vec3 vMundo; varying float vP;
     void main(){ if (vUv.y < .1-.2*abs(vUv.x-.5) || distance(vMundo,cameraPosition) < 1.2+2.*fract(52.9829*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.00584))))) discard; // de cerca se deshace: nunca tapa la vista
-      vec2 q = vec2(vUv.x-.5, (vUv.y-.64)*3.6); float sol = step(length(q),.27)*step(.022,abs(q.y+q.x*.18)), bor = step(.43,abs(vUv.x-.5)); float ham = .22 + .03*sin(vUv.x*14.) + .015*sin(vUv.x*31.); vec3 c = uA*(.75+.3*vP); c = mix(c, uB*.8, max(sol,bor*.6)); c = mix(c, uB*.55, step(vUv.y,ham)*.75); c = mix(c, vec3(${rgb(P.hilo)}), 1.-smoothstep(.0,.012,abs(vUv.y-ham)));
+      vec2 t = (floor(vUv*vec2(34.,110.))+.5)/vec2(34.,110.), q = vec2(t.x-.5, (t.y-.62)*3.2); float r = length(q), an = atan(q.x,q.y), s; // cada región borda lo suyo: sol, luna con estrella, sol que se hunde, eclipse
+      if (uSello < .5) s = max(step(r,.17), step(.21,r)*step(r,.21+.13*(1.-abs(fract(an*1.2732+.5)-.5)*2.)));
+      else if (uSello < 1.5) { vec2 e = abs(q-vec2(.13,.12)); s = max(step(r,.29)*step(.235,length(q-vec2(.1,.07))), step(sqrt(e.x)+sqrt(e.y),.36)); }
+      else if (uSello < 2.5) { float o = q.y + .03*sin(q.x*30.); s = max(step(r,.24)*step(-.02,o), step(abs(q.x),.3)*max(step(abs(o+.09),.022), step(abs(o+.17),.022)*step(abs(q.x),.22))); }
+      else s = max(step(r,.28)*step(.2,length(q-vec2(.045,.03))), step(.31,r)*step(r,.37)*step(.5,fract(an*1.2732)));
+      float bor = step(.43,abs(t.x-.5)), ham = .22 + .03*sin(t.x*14.) + .015*sin(t.x*31.); vec3 c = uA*(.75+.3*vP); c = mix(c, uB*.8, max(s,bor*.6)); c = mix(c, uB*.55, step(t.y,ham)*.75); c = mix(c, vec3(${rgb(P.hilo)}), step(abs(t.y-ham),.009));
       c *= .22+.2*uDia + uSolColor*(.55+.35*vP)*uDia*.75; float l = smoothstep(uRango.x,uRango.y,distance(vMundo,cameraPosition))*uRango.z; gl_FragColor = vec4(mix(c,uNiebla,l),1.); }` });
 }

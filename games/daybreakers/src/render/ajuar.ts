@@ -7,17 +7,19 @@ import { ojiva, type Pieza } from './piezas.ts';
 import type { Talla } from './talla.ts';
 
 type M = (k: number) => Talla;
-const HIERRO = 0x2c2e42, CLARO = 0x565b78, MADERA = 0x4d3b30, SEBO = 0xd9caa2, LOSA = 0x7d7788, PANO = 0x5b2233, HUESO = 0xc9bd9c, LOMOS = [0x6a2432, 0x2a2c4c, 0x3c4a34, 0x5a4426, 0x4a2c66, 0x26323e];
+const HIERRO = 0x2c2e42, CLARO = 0x565b78, MADERA = 0x7a4526, SEBO = 0xf2dca0, LOSA = 0x7d7788, PANO = 0xb02a48, HUESO = 0xe6d6a4, LUNA = 0xc4d4f4, LOMOS = [0xb8323e, 0x2f56b4, 0x3f8f4a, 0xc88a2a, 0x7a3eb0, 0x1f8a94];
 /** Material: 3 piedra, paño o cera, 8 hierro, 9 llama. */
 const vela = (t: Talla, m: M, x: number, y: number, z: number, r: number, h: number): void => {
   m(3).tinte(SEBO).torno([[r * 1.7, 0], [r * 1.25, h * 0.06], [r, h * 0.3], [r * 0.95, h * 0.95], [r * 0.5, h]], 8, { suave: true }, x, y, z);
   m(9).tinte(P.solInicio).torno([[r * 0.1, h + r * 0.25], [r * 0.42, h + r * 0.85], [r * 0.3, h + r * 1.6], [0.003, h + r * 2.7]], 7, { tapas: false, suave: true }, x, y, z);
 };
-/** El ojo cerrado: la seña de los que velan al Día. Mira hacia +Z. */
-const ojo = (t: Talla, m: M, y: number, z: number, r: number): void => {
-  m(8).tinte(P.paja, 0.7).rosca(v3(0, y, z), v3(1), v3(0, 1), r, r * 0.075, 32, 6); t.tinte(HIERRO, 1.5).rosca(v3(0, y, z - 0.02), v3(1), v3(0, 1), r * 0.8, r * 0.035, 28, 5);
-  const p = (k: number, b = 0): [number, number] => [-r * 0.58 + r * 1.16 * k, -r * 0.24 * Math.sin(k * Math.PI) - b]; t.tinte(P.paja, 0.9).tubo([0, 0.2, 0.4, 0.6, 0.8, 1].map((k) => { const [x, w] = p(k); return v3(x, y + w, z + 0.04); }), [0.02, r * 0.05, r * 0.07, r * 0.07, r * 0.05, 0.02], 6, { pasos: 2 });
-  for (const k of [0.15, 0.32, 0.5, 0.68, 0.85]) { const [x, w] = p(k); t.tubo([v3(x, y + w, z + 0.05), v3(x * 1.35, y + w - r * 0.26, z + 0.07)], [r * 0.04, 0.008], 5, { pasos: 1 }); }
+/** Media luna de radio `r`: contorno para placa. */
+const media = (r: number, k = 0.42): [number, number][] => { const a = Math.acos(k), d = r * k * 1.06, q = Math.hypot(r * k - d, r * Math.sin(a)), f = Math.atan2(r * Math.sin(a), r * k - d); return [...Array.from({ length: 17 }, (_, i) => { const w = a + (i / 16) * (TAU - 2 * a); return [Math.cos(w) * r, Math.sin(w) * r] as [number, number]; }), ...Array.from({ length: 11 }, (_, i) => { const w = -f - ((i + 1) / 12) * (TAU - 2 * f); return [d + Math.cos(w) * q, Math.sin(w) * q] as [number, number]; })]; };
+/** El sello del castillo: el sol, y encima la luna quebrada que ya no lo tapa. Mira hacia +Z. */
+const sello = (t: Talla, m: M, y: number, z: number, r: number): void => {
+  const disco = (x: number, h: number, d: number, q: number, g: number): Talla => en(t, mt(x, h, d, Math.PI / 2), () => t.torno([[q, 0], [q, g * 0.7], [q * 0.92, g], [0.01, g * 1.05]], 28, { cantos: [1, 2], tapas: false }));
+  m(8).tinte(P.paja, 0.7).rosca(v3(0, y, z), v3(1), v3(0, 1), r, r * 0.075, 32, 6); t.tinte(P.paja, 0.95); disco(0, y, z - 0.02, r * 0.68, r * 0.07); const X = r * 0.2, Y = y + r * 0.15, Z = z + r * 0.05; t.tinte(HIERRO, 1.5); disco(X, Y, Z, r * 0.6, r * 0.1);
+  t.tinte(P.paja, 0.9).tubo([[-0.2, 0.56], [0.06, 0.24], [-0.1, 0.02], [0.14, -0.22], [0.02, -0.58]].map(([a, b]) => v3(X + a * r, Y + b * r, Z + r * 0.11)), [0.01, r * 0.03, r * 0.035, r * 0.03, 0.01], 5, { pasos: 1 });
 };
 /** Cuerpo de piedra con basa y tapa, contra la pared. */
 const zocalo = (t: Talla, m: M, w: number, y: number, h: number, d: number, c = LOSA): void => { m(3).tinte(c, 0.8).recta(0, y + 0.12, d / 2, w + 0.24, 0.24, d); t.tinte(c).recta(0, y + h / 2, d / 2 - 0.06, w, h - 0.36, d - 0.12); t.tinte(c, 1.15).recta(0, y + h - 0.1, d / 2, w + 0.2, 0.2, d); };
@@ -25,7 +27,7 @@ const zocalo = (t: Talla, m: M, w: number, y: number, h: number, d: number, c = 
 const altar: Pieza = { s: 'pie', b: [6.4, 7.6, 1.7], f: (t, m) => {
   zocalo(t, m, 6, 0, 0.5, 1.7); zocalo(t, m, 4.2, 0.5, 1.15, 1.15); m(3).tinte(PANO).recta(0, 1.69, 0.6, 2.3, 0.06, 1.24); t.placa([[-1.15, 0.72], [-0.78, 0.92], [-0.39, 0.72], [0, 0.94], [0.39, 0.72], [0.78, 0.92], [1.15, 0.72], [1.15, 1.7], [-1.15, 1.7]], 0.05, 0.015, 1.2); m(8).tinte(P.paja, 0.7).recta(0, 1.62, 1.23, 2.3, 0.07, 0.05);
   m(3).tinte(LOSA, 0.55).placa([[-1.75, 1.7], [1.75, 1.7], [1.75, 4.9], [1.1, 6.3], [0, 7.2], [-1.1, 6.3], [-1.75, 4.9]], 0.16, 0.04, 0.02); m(3).tinte(LOSA, 1.15); ojiva(t, 0, 4.6, 0.2, 1.85, 2.8, 0.22, 0.24); for (const s of [-1, 1]) t.torno([[0.32, 1.7], [0.32, 1.95], [0.2, 2.1], [0.18, 4.3], [0.3, 4.5], [0.3, 4.72]], 10, { cantos: [1, 5] }, s * 1.86, 0, 0.32);
-  ojo(t, m, 4.35, 0.32, 1.25); m(8).tinte(P.paja, 0.6); for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU, l = i % 2 ? 1.62 : 1.85; t.tubo([v3(Math.sin(a) * 1.34, 4.35 + Math.cos(a) * 1.34, 0.28), v3(Math.sin(a) * l, 4.35 + Math.cos(a) * l, 0.24)], [0.07, 0.012], 5, { pasos: 1 }); }
+  sello(t, m, 4.35, 0.32, 1.25); m(8).tinte(P.paja, 0.6); for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU, l = i % 2 ? 1.62 : 1.85; t.tubo([v3(Math.sin(a) * 1.34, 4.35 + Math.cos(a) * 1.34, 0.28), v3(Math.sin(a) * l, 4.35 + Math.cos(a) * l, 0.24)], [0.07, 0.012], 5, { pasos: 1 }); }
   for (const [x, h, z] of [[-1.7, 0.62, 0.55], [-1.42, 0.4, 0.8], [1.7, 0.54, 0.55], [1.44, 0.7, 0.42], [-0.7, 0.3, 0.5], [0.66, 0.36, 0.5]] as const) vela(t, m, x, 1.66, z, 0.1, h); for (const [x, h, z] of [[-2.6, 0.5, 1.2], [-2.36, 0.3, 1.42], [-2.78, 0.26, 0.86], [2.58, 0.42, 1.25], [2.8, 0.6, 0.9]] as const) vela(t, m, x, 0.5, z, 0.11, h);
 } };
 const celda: Pieza = { s: 'pie', b: [4.6, 5.4, 0.9], f: (t, m) => {
@@ -42,12 +44,13 @@ const estante: Pieza = { s: 'pie', b: [4.4, 6.4, 0.95], f: (t, m) => {
 } };
 const sarcofago: Pieza = { s: 'pie', b: [3, 6.2, 1.1], f: (t, m) => {
   zocalo(t, m, 2.6, 0, 0.6, 1.1); const f = (k: number): [number, number][] => [[-0.62 * k, 0.6], [0.62 * k, 0.6], [1.12 * k, 3.9], [0.78 * k, 5.4], [0, 5.9], [-0.78 * k, 5.4], [-1.12 * k, 3.9]]; m(3).tinte(LOSA, 0.75).placa(f(1.08), 0.5, 0.08, 0.05); t.tinte(LOSA, 1.05).placa(f(0.92), 0.24, 0.1, 0.5);
-  ojo(t, m, 4.55, 0.78, 0.52); m(3).tinte(LOSA, 1.25); for (const s of [-1, 1]) t.tubo([v3(s * 0.85, 3.7, 0.72), v3(s * 0.62, 3.1, 0.82), v3(-s * 0.3, 2.9, 0.84)], [[0.15, 0.1], [0.14, 0.1], [0.09, 0.07]], 8, { pasos: 3 }); // los brazos cruzados
+  sello(t, m, 4.55, 0.78, 0.52); m(3).tinte(LOSA, 1.25); for (const s of [-1, 1]) t.tubo([v3(s * 0.85, 3.7, 0.72), v3(s * 0.62, 3.1, 0.82), v3(-s * 0.3, 2.9, 0.84)], [[0.15, 0.1], [0.14, 0.1], [0.09, 0.07]], 8, { pasos: 3 }); // los brazos cruzados
   m(8).tinte(HIERRO, 1.6); eslabones(t, v3(-1.05, 2.4, 0.86), v3(1.05, 1.7, 0.86), 0.2, 0.05, 8, 5); eslabones(t, v3(1.05, 2.4, 0.9), v3(-1.05, 1.7, 0.9), 0.2, 0.05, 8, 5); for (const [x, h] of [[-1.1, 0.3], [-0.9, 0.18], [1.08, 0.36]] as const) vela(t, m, x, 0.6, 0.86, 0.085, h);
 } };
 const nichos: Pieza = { s: 'muro', b: [4.2, 3.4, 0.6], f: (t, m) => {
   for (const x of [-1.35, 0, 1.35]) { const h = x ? 0 : 0.35; m(3).tinte(0x15131c).placa([[x - 0.48, 0.3], [x + 0.48, 0.3], [x + 0.48, 1.9 + h], [x, 2.6 + h], [x - 0.48, 1.9 + h]], 0.05, 0.01, 0.02); m(3).tinte(LOSA, 1.15); ojiva(t, x, 1.85 + h, 0.12, 0.56, 0.95, 0.15, 0.2); for (const s of [-1, 1]) t.recta(x + s * 0.56, 1.08 + h / 2, 0.12, 0.15, 1.6 + h, 0.22);
-    if (x) { vela(t, m, x - 0.16, 0.3, 0.3, 0.08, 0.5); vela(t, m, x + 0.17, 0.3, 0.28, 0.07, 0.3); } else { m(3).tinte(HUESO).cuerpo([[0.32, 0.2, 0.16], [0.5, 0.25, 0.2], [0.85, 0.3, 0.24], [1.15, 0.29, 0.22], [1.38, 0.14, 0.12]].map(([y, a, b]) => [y, a, b, 0, 0.26] as [number, number, number, number, number]), 2.4, 14); m(8).tinte(HIERRO, 1.2); for (const s of [-1, 1]) t.tubo([v3(s * 0.05, 0.98, 0.47), v3(s * 0.12, 0.93, 0.49), v3(s * 0.2, 0.98, 0.44)], [0.014, 0.022, 0.014], 5, { pasos: 2 }); } } // una mascarilla con los párpados cerrados
+    if (x) { vela(t, m, x - 0.16, 0.3, 0.3, 0.08, 0.5); vela(t, m, x + 0.17, 0.3, 0.28, 0.07, 0.3); } else { // un pedazo de luna, guardado como reliquia
+      m(8).tinte(P.paja, 0.6).torno([[0.26, 0.3], [0.24, 0.38], [0.09, 0.46], [0.07, 0.72], [0.16, 0.82]], 10, { cantos: [1, 4] }, 0, 0, 0.28); m(8).tinte(LUNA); en(t, mt(0.02, 1.26, 0.28, 0, 0.25, 0.5), () => t.placa(media(0.5, 0.25), 0.18, 0.05)); en(t, mt(0.36, 0.38, 0.36, 0.2, 0.3, 1.2), () => t.placa([[-0.16, -0.06], [0.13, -0.1], [0.18, 0.04], [-0.02, 0.11]], 0.12, 0.03)); } }
   m(3).tinte(LOSA, 0.95).recta(0, 0.18, 0.26, 4.1, 0.24, 0.52).tinte(LOSA, 0.75).recta(0, 0.02, 0.18, 3.8, 0.14, 0.34);
 } };
 const jaula: Pieza = { s: 'techo', b: [2.6, 8.6, 2.6], f: (t, m) => {
@@ -74,3 +77,6 @@ const DE_SALA: Record<string, Oficio> = {
   galeria: ARCHIVO, campanario: ARCHIVO, telar: ARCHIVO, reloj: ARCHIVO, arenaViento: ARCHIVO, ramaPuente: ARCHIVO, cuba: CRIPTA, cisterna: CRIPTA, acequia: CRIPTA, noria: CRIPTA, hojas: CRIPTA, horqueta: CRIPTA, arenaTemple: CRIPTA,
 };
 export const oficio = (id: string): Oficio | null => DE_SALA[id.split('/')[0]] ?? null;
+
+/** Para la vitrina de arte. */
+export const OFICIOS_MUESTRA: Pieza[] = [altar, sarcofago, nichos];
