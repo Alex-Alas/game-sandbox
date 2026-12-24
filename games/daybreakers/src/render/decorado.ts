@@ -122,19 +122,19 @@ class Decorado {
     }
   }
   /** ¿Se ve entero desde la sala? Nada de colgar algo detrás de una plataforma, una rampa o una columna. */
-  private despejado(k: Cara, x: number, y: number, w: number, h: number): boolean { const a = this.en(k, x - w / 2, y, 0.06), b = this.en(k, x + w / 2, y, 2.2), c: Caja3 = { min: v3(Math.min(a.x, b.x), y, Math.min(a.z, b.z)), max: v3(Math.max(a.x, b.x), y + h, Math.max(a.z, b.z)) }; return !this.ss.some((s) => s.mat !== 'invisible' && s.mat !== 'muro' && seTocan(c, s.b, 0.04)); }
+  private despejado(k: Cara, x: number, y: number, w: number, h: number): boolean { const a = this.en(k, x - w / 2, y, 0.06), b = this.en(k, x + w / 2, y, 1.3), c: Caja3 = { min: v3(Math.min(a.x, b.x), y, Math.min(a.z, b.z)), max: v3(Math.max(a.x, b.x), y + h, Math.max(a.z, b.z)) }; return !this.ss.some((s) => s.mat !== 'invisible' && s.mat !== 'muro' && seTocan(c, s.b, 0.04)); }
   /** Cada muro se compone como una fachada: vanos simétricos desde el eje, estandartes a la misma altura en unos y nichos iguales en los otros. Las líneas son las mismas en toda la sala. Lo que no entra de un lado tampoco va del otro. */
   private vestir(k: Cara, vuelta: number, gigante: boolean): boolean {
     const H = k.y1 - k.y0, n = Math.max(1, Math.round(k.l / 8.4)), ancho = k.l / n, pies = this.mezcla(this.piezas('pie'), this.of?.pie), muros = this.mezcla(this.piezas('muro'), this.of?.muro), E = Math.max(1, Math.min(this.e, ancho / 5.4)), gig = this.piezas('gigante')[0], sale = (x: number, y: number, e = 1): Matrix4 => this.marco(k.r, Y, k.n, this.en(k, x, y, 0), e), eje = (i: number): number => -k.l / 2 + (i + 0.5) * ancho;
     if (!gigante && gig && n % 2 && k.l > gig.b[0] + 1.5 && H > gig.b[1] + 7) for (const f of [0.52, 0.66, 0.4]) { const y = k.y0 + (H - gig.b[1]) * f, b = this.bulto(k, 0, y, ...gig.b); if (this.choca(b, 1) || !this.despejado(k, 0, y, gig.b[0], gig.b[1])) continue; this.pon(gig, sale(0, y), b); gigante = true; break; }
-    const q = pies.length ? pies[vuelta % pies.length] : null, F0 = this.fila + 5.4, paso = 6.4, nicho = muros.length ? muros[vuelta % muros.length] : null, telaW = (this.R === 'viento' ? 2.3 : 1.9) * Math.min(this.e, 1.3), telaH = this.R === 'viento' ? 8 : 6.4;
+    const q = pies.length ? pies[vuelta % pies.length] : null, F0 = this.fila + 5.4, paso = 1.6, /** Lo que ya ocupa cada par, para dejar aire entre fila y fila. */ nicho = muros.length ? muros[vuelta % muros.length] : null, telaW = (this.R === 'viento' ? 2.3 : 1.9) * Math.min(this.e, 1.3), telaH = this.R === 'viento' ? 8 : 6.4;
     for (let m = 0; m < Math.ceil(n / 2); m++) {
       const par = m === n - 1 - m ? [m] : [m, n - 1 - m], tela = ancho > 3 && (n === 1 ? vuelta % 2 === 0 : (Math.ceil(n / 2) - 1 - m) % 2 === 0);
       if (q && !tela && ancho > q.b[0] + 0.8) for (const i of par) { const x = eje(i), o = this.en(k, x, 0, 0.7); for (const h of [k.y0 + 1.5, ...this.paso.filter((p) => Math.hypot(p.x - o.x, p.z - o.z) < 9).slice(0, 3).map((p) => p.y + 1)]) { const s = this.g.mundo.rayo(v3(o.x, h, o.z), v3(0, -1, 0), 4); if (!s || s.n.y < 0.95 || s.s.movil) continue; const y = s.p.y + 0.01, b = this.bulto(k, x, y + 0.05, ...q.b); if (y + q.b[1] > k.y1 || y + q.b[1] > F0 + 0.4 || this.choca(b, 0.75)) continue; this.pon(q, sale(x, y), b); break; } }
-      let puso = 0; for (let f = 0; f < 14 && puso < 2; f++) {
-        const y = F0 + f * paso; if (y < k.y0 + 0.6) continue;
-        if (tela) { const alto = y + telaH; if (alto > k.y1 - 1.5) break; if (!par.every((i) => this.despejado(k, eje(i), y, telaW + 0.6, telaH) && !this.choca(this.bulto(k, eje(i), y, telaW, telaH, 0.5), 1.7))) continue; for (const i of par) this.estandarte(k, eje(i), alto, telaW, telaH); puso += 2; }
-        else if (nicho) { const [w, h, d] = nicho.b.map((v) => v * E); if (ancho < w + 0.6 || y + h > k.y1 - 1.2) break; const bs = par.map((i) => this.bulto(k, eje(i), y, w, h, d)); if (bs.some((b) => this.choca(b, 0.9)) || !par.every((i) => this.despejado(k, eje(i), y, w, h))) continue; par.forEach((i, j) => this.pon(nicho, sale(eje(i), y, E), bs[j])); puso++; }
+      let puso = 0, libre = -1e9; for (let f = 0; f < 40 && puso < 2; f++) {
+        const y = F0 + f * paso; if (y < k.y0 + 0.6 || y < libre) continue;
+        if (tela) { const alto = y + telaH; if (alto > k.y1 - 1.5) break; if (!par.every((i) => this.despejado(k, eje(i), y, telaW + 0.6, telaH) && !this.choca(this.bulto(k, eje(i), y, telaW, telaH, 0.5), 1.7))) continue; for (const i of par) this.estandarte(k, eje(i), alto, telaW, telaH); puso++; libre = alto + 3.2; }
+        else if (nicho) { const [w, h, d] = nicho.b.map((v) => v * E); if (ancho < w + 0.6 || y + h > k.y1 - 1.2) break; const bs = par.map((i) => this.bulto(k, eje(i), y, w, h, d)); if (bs.some((b) => this.choca(b, 0.9)) || !par.every((i) => this.despejado(k, eje(i), y, w, h))) continue; par.forEach((i, j) => this.pon(nicho, sale(eje(i), y, E), bs[j])); puso++; libre = y + h + 4; }
       }
     }
     return gigante;

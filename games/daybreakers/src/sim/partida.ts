@@ -155,7 +155,7 @@ export class Partida {
   }
   /** Lo lleva a la entrada de una sala que se cerró sin él. */
   traerA(i: number): void {
-    const c = this.castillo.tramos[i], j = this.jugador; if (!c || this.tramo === i) return; const r = this.lev.rutas[i][0], a = r[0].p, b = r[1].p; this.tramo = i; if (!this.visitados.includes(i)) this.visitados.push(i); this.paso = Math.max(this.paso, c.paso); this.seguro = { p: v3(a.x + (b.x - a.x) * 0.3, a.y + 0.05, a.z + (b.z - a.z) * 0.3), yaw: Math.atan2(b.x - a.x, b.z - a.z) }; this.cerca(); this.rescate = null; j.pos = copia(this.seguro.p); j.vel = v3(); j.riel = null; j.gracia = 1.2; this.fuera = 0; this.ev('aparece', { p: copia(j.pos) });
+    const c = this.castillo.tramos[i], j = this.jugador; if (!c || this.tramo === i) return; const r = this.lev.rutas[i][0], a = r[0].p, b = r[1].p; this.tramo = i; if (!this.visitados.includes(i)) this.visitados.push(i); this.paso = Math.max(this.paso, c.paso); this.seguro = { p: v3(a.x + (b.x - a.x) * 0.3, a.y + 0.05, a.z + (b.z - a.z) * 0.3), yaw: Math.atan2(b.x - a.x, b.z - a.z) }; this.cerca(); this.rescate = null; j.pos = copia(this.seguro.p); j.vel = v3(); j.riel = null; j.barra = null; j.gracia = 1.2; this.fuera = 0; this.ev('aparece', { p: copia(j.pos) });
   }
   /** El infinito brota por delante y suelta lo que quedó muy abajo. */
   private crecer(): void {

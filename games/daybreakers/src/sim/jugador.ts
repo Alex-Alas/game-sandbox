@@ -92,7 +92,7 @@ export class Jugador {
     if (baja && !planeo && !this.enSuelo && !this.pared && !this.pisoton && this.tAire > 0.12 && !m.rayo(v3(this.pos.x, this.pos.y + 0.1, this.pos.z), v3(0, -1, 0), N.pisoton.minimo)) { const h = m.rayo(this.pos, v3(0, -1, 0), N.pisoton.alcance); if (h && h.n.y > N.cuerpo.pisoMinY) { this.pisoton = { y: this.pos.y }; ev('pisa', { p: copia(this.pos) }); } }
     if (this.enSuelo) this.suelo(w, e.slide, dt, ev);
     else { if (this.pared) this.correrPared(m, w, dt, ev); else this.buscarPared(m, w, e.mz, ev); if (!this.pared) this.aire(w, dt, planeo); }
-    this.avanzar(m, dt, ev); if (this.buscarRiel(e.slide, ev) || this.buscarBarra(e.slide, w, dt, ev)) return;
+    this.avanzar(m, dt, ev); if (this.buscarRiel(e.slide, ev) || this.buscarBarra(m, e.slide, w, dt, ev)) return;
     if (!this.enSuelo && !this.pared && lw > 0.3) this.buscarBorde(m, w, ev);
   }
 
@@ -199,11 +199,12 @@ export class Jugador {
 
   // ── Barras ──
   /** Se agarra sola si se pasa cerca y cruzándola: ni parado, ni agachado, ni corriendo a lo largo del caño. */
-  private buscarBarra(bajo: boolean, w: V3, dt: number, ev: Suceso): boolean {
+  private buscarBarra(m: Mundo, bajo: boolean, w: V3, dt: number, ev: Suceso): boolean {
     const B = N.barra; if (bajo || this.enSuelo || this.trepa || !this.barras.length || this.vel.y > B.sube) return false; const M = v3(this.pos.x, this.pos.y + B.mano, this.pos.z), v = largoH(this.vel);
     for (const r of this.barras) {
       if (r === this.soltada && this.tBarra < B.espera) continue; const q = respecto(r, M); if (Math.abs(q.s) > r.largo / 2 + 0.25 || q.y > B.abajo || q.y < -B.arriba) continue;
       const f = punto(this.vel, r.n), quiere = v > 2 ? f : punto(w, r.n), cerca = B.alcance + Math.abs(f) * dt; if (Math.abs(q.f) > cerca || (v > 2 && Math.abs(f) < v * 0.35) || (q.f * quiere > 0 && Math.abs(q.f) > 0.4)) continue;
+      if (this.vel.y < 0 && m.rayo(v3(this.pos.x, this.pos.y + 0.1, this.pos.z), v3(0, -1, 0), 1.7)) return false; // ya está por pisar: no hacía falta
       const a = Math.asin(lim(q.f / B.brazo, -0.9, 0.9)), dir = Math.sign(quiere) || 1, brio = Math.max(B.minimo, largoH(this.brio.v), v + Math.min(3, Math.max(0, -this.vel.y) * 0.2)), s = lim(q.s, r.s0, r.s1), g = Math.min(B.gira, brio / B.brazo) * dir;
       this.barra = { r, s, a, w: g, t: 0, brio: Math.min(B.tope, brio), des: resta(this.pos, colgado(r, s, a, B.brazo, B.mano)), choca: 0 }; this.pared = null; this.impulso = null; this.slide = this.agachado = this.enSuelo = false; this.alto = N.cuerpo.alto; this.pulso.slide = false; this.tBuffer = 9; this.recargarAire(); this.repetidas = 0; this.ultimaPared = null; ev('barra', { p: mas(r.p, r.u, s), id: r.id, s, v: brio * dir }); return true;
     } return false;
