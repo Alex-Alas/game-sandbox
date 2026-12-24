@@ -4,11 +4,12 @@ import type { BufferGeometry, Mesh } from 'three';
 import type { Enemigo } from '../sim/enemigos.ts';
 import { v3, type V3 } from '../sim/vec.ts';
 import { bloque, en, mt } from './forja.ts';
+import type { Piel } from './pintor.ts';
 import { Talla } from './talla.ts';
 
 export type Partes = Record<string, BufferGeometry>;
 export type Piezas = Record<string, Mesh>;
-export interface Criatura { partes: () => Partes; pares?: string[]; /** Pieza → de cuál cuelga. */ cuelga?: Record<string, string>; mueve: (p: Piezas, e: Enemigo, reloj: number, paso: number) => void }
+export interface Criatura { partes: () => Partes; /** Con qué se la pinta. Sin esto usa el color de cada pieza. */ piel?: Piel; pares?: string[]; /** Pieza → de cuál cuelga. */ cuelga?: Record<string, string>; mueve: (p: Piezas, e: Enemigo, reloj: number, paso: number) => void }
 /** Reliquias: hueso, piedra, hierro, oro, madera y tela. Lo que salió de la noche: índigo y luna. */
 export const HUESO = 0xe0c794, PIEDRA = 0x9a8f86, ROCA = 0x675f68, SOMBRA = 0x2a1f38, ORO = 0xe8a530, ACERO = 0xa3b2c4, HIERRO = 0x6e7596, MADERA = 0x9c4f2c, TELA = 0x2f6ab8, MUSGO = 0x66982f, LUZ = 0xffffff, ROSA = 0xb8325e, NOCHE = 0x4a4796, LUNAR = 0x9298c4, LUNA = 0xfff0c0;
 export const F = { suave: false } as const, MAL = (e: Enemigo): number => (e.estado === 'aturdido' || e.rendido > 0 ? 1 : 0);

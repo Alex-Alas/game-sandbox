@@ -1,5 +1,5 @@
 // Los materiales del juego: colores planos pintados a cuadros, luz de caricatura y niebla de un solo color por región.
-import { AdditiveBlending, BackSide, Color, DoubleSide, MeshLambertMaterial, ShaderMaterial, Vector2, Vector3, Vector4, type IUniform } from 'three';
+import { AdditiveBlending, BackSide, Color, DoubleSide, MeshLambertMaterial, ShaderMaterial, type Texture, Vector2, Vector3, Vector4, type IUniform } from 'three';
 import { P, col } from './paleta.ts';
 import { pinturas } from './pintura.ts';
 
@@ -87,16 +87,28 @@ export const matViento = (): ShaderMaterial => new ShaderMaterial({ transparent:
 /** Haz de luz que se deshace al acercarse a la cámara: avisa por dónde pasa sin tapar la pantalla. */
 export const matHaz = (h: number, k: number): ShaderMaterial => new ShaderMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, uniforms: { uC: { value: new Color(h).multiplyScalar(k) } }, vertexShader: 'void main(){ gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'uniform vec3 uC; void main(){ gl_FragColor = vec4(uC*smoothstep(1.5,7.,1./gl_FragCoord.w),1.); }' });
 /** Cuerpo de personaje: color por vértice pintado a cuadros, luz en dos tonos, sombra violeta. `dato.x`: 1 punto débil, 2 lo que daña, 3 encendido. Al avisar se pone colorado de los pies a la cabeza. */
-export function matEnemigo(alto: number): ShaderMaterial {
-  return new ShaderMaterial({ side: DoubleSide, vertexColors: true, uniforms: { uAlma: U.uAlma, uCenit: U.uCenit, uSolColor: U.uSolColor, uAviso: { value: 0 }, uGolpe: { value: 0 }, uAlto: { value: alto }, uCanto: { value: new Color(P.canto) }, uPlano: { value: new Vector4(0, 1, 0, 1e6) }, /** Recién partido: 1, después 0. */ uCalor: { value: 0 }, uNace: { value: 1 }, /** 1 al rojo, -1 quebrado por el agua. */ uTemple: { value: 0 }, uNiebla: U.uNiebla, uRango: U.uRango, uSol: U.uSol, uDia: U.uDia, uT: U.uT, uY: { value: 0 } },
-    vertexShader: /* glsl */ `attribute vec4 cara; attribute vec3 dato; varying vec4 vCara; varying vec3 vDato, vMundo, vNorm, vPos, vCol, vLocal; varying float vAlto; uniform float uY; void main(){ vPos = position; vCol = color; vLocal = normal; vCara = cara; vDato = dato; vec4 w = modelMatrix*vec4(position,1.); vMundo = w.xyz; vAlto = w.y - uY; vNorm = normalize(mat3(modelMatrix)*normal+1e-5); gl_Position = projectionMatrix*viewMatrix*w; }`,
-    fragmentShader: /* glsl */ `uniform float uAviso,uGolpe,uAlto,uNace,uT,uTemple,uDia,uCalor; uniform vec4 uPlano; uniform vec3 uAlma,uCanto,uNiebla,uRango,uSol,uCenit,uSolColor; varying vec4 vCara; varying vec3 vDato, vMundo, vNorm, vPos, vCol, vLocal; varying float vAlto;
+/** Con `piel`, el color sale de una textura pintada cuadro por cuadro en vez del color de cada vértice. */
+export function matEnemigo(alto: number, piel: Texture | null = null): ShaderMaterial {
+  return new ShaderMaterial({ side: DoubleSide, vertexColors: true, defines: piel ? { PINTADO: 1 } : {}, uniforms: { uPiel: { value: piel }, uAlma: U.uAlma, uCenit: U.uCenit, uSolColor: U.uSolColor, uAviso: { value: 0 }, uGolpe: { value: 0 }, uAlto: { value: alto }, uCanto: { value: new Color(P.canto) }, uPlano: { value: new Vector4(0, 1, 0, 1e6) }, /** Recién partido: 1, después 0. */ uCalor: { value: 0 }, uNace: { value: 1 }, /** 1 al rojo, -1 quebrado por el agua. */ uTemple: { value: 0 }, uNiebla: U.uNiebla, uRango: U.uRango, uSol: U.uSol, uDia: U.uDia, uT: U.uT, uY: { value: 0 } },
+    vertexShader: /* glsl */ `attribute vec4 cara; attribute vec3 dato; varying vec4 vCara; varying vec3 vDato, vMundo, vNorm, vPos, vCol, vLocal; varying float vAlto; varying vec2 vPiel; uniform float uY; void main(){ vPos = position; vPiel = uv; vCol = color; vLocal = normal; vCara = cara; vDato = dato; vec4 w = modelMatrix*vec4(position,1.); vMundo = w.xyz; vAlto = w.y - uY; vNorm = normalize(mat3(modelMatrix)*normal+1e-5); gl_Position = projectionMatrix*viewMatrix*w; }`,
+    fragmentShader: /* glsl */ `uniform sampler2D uPiel; varying vec2 vPiel; uniform float uAviso,uGolpe,uAlto,uNace,uT,uTemple,uDia,uCalor; uniform vec4 uPlano; uniform vec3 uAlma,uCanto,uNiebla,uRango,uSol,uCenit,uSolColor; varying vec4 vCara; varying vec3 vDato, vMundo, vNorm, vPos, vCol, vLocal; varying float vAlto;
     float gr(vec2 p){ return fract(52.9829*fract(dot(floor(p),vec2(.06711,.00584)))); } float h3(vec3 p){ return fract(sin(dot(p,vec3(12.99,78.23,37.72)))*43758.55); }
-    void main(){ if (dot(uPlano.xyz,vMundo)-uPlano.w > 0.) discard; float lejos = distance(vMundo,cameraPosition); if (smoothstep(.16,.42,lejos) < gr(gl_FragCoord.xy)) discard;
+    void main(){ if (dot(uPlano.xyz,vMundo)-uPlano.w > 0.) discard; float lejos = distance(vMundo,cameraPosition); if (smoothstep(.16,.42,lejos) < gr(gl_FragCoord.xy)) discard; vec4 px = vec4(1.);
+      #ifdef PINTADO
+      px = texture2D(uPiel,vPiel); if (px.a < .5) discard;
+      #endif
       if (!gl_FrontFacing && uPlano.w < 1e5) { float an = fract(dot(vMundo,vec3(1.3,2.1,1.7))*2.); gl_FragColor = vec4(uAlma*(an > .5 ? 1.2 : .6),1.); return; } // por dentro, pura magia
       float k = uAlto > 3.5 ? 10. : 26.; vec3 v = normalize(cameraPosition-vMundo), n = normalize(vNorm)*(gl_FrontFacing ? 1. : -1.), q = floor(vPos*k + vLocal*.02); float m = h3(floor(q*.5))*.55 + h3(q)*.25 + h3(floor(q*.2)+7.)*.4, nl = dot(n,uSol);
       vec3 st = floor(vec3(vPos.x*k, vPos.y*k*.34, vPos.z*k)); float br = h3(floor(st*.5))*.6 + h3(st+3.)*.4, sucio = h3(floor(q*.125)+11.); vec3 c = vCol*(m > .82 ? 1.14 : m > .45 ? 1. : .84)*(br > .7 ? 1.14 : br < .28 ? .72 : 1.)*(.74+.34*sucio); float fil = vCara.z > .001 ? min(min(vCara.x,vCara.z-vCara.x),min(vCara.y,vCara.w-vCara.y)) : 1.; { float gr = step(6.,min(vCara.z,vCara.w)*k), bo = fil*k; c = mix(c, min(c*1.5+.03,vec3(1.)), step(bo,1.)*step(-.2,n.y)*gr); c *= 1.-.3*gr*step(1.,bo)*step(bo,2.6)*step(h3(q+5.),.75); c *= 1.-.34*gr*step(bo,1.)*step(n.y,-.2); }
-      float luz = nl > .5 ? 1.12 : nl > .14 ? .74 : nl > -.25 ? .36 : .16; vec3 som = mix(vec3(.55,.40,.95), vec3(1.), min(luz,1.)), amb = mix(uNiebla,uCenit,.5+.5*n.y); c = c*som*(.22+.82*luz)*mix(vec3(1.),uSolColor,.3*luz) + c*amb*.16; c *= uAlto > 0. ? mix(.42, .72, step(3.5,uAlto)) + mix(.58, .28, step(3.5,uAlto))*smoothstep(0.,.62,vAlto/uAlto) : .92;
+      float luz = nl > .5 ? 1.12 : nl > .14 ? .74 : nl > -.25 ? .36 : .16;
+      #ifdef PINTADO
+      c = px.rgb; luz = mix(luz, 1.02, .42);
+      #endif
+      vec3 som = mix(vec3(.55,.40,.95), vec3(1.), min(luz,1.)), amb = mix(uNiebla,uCenit,.5+.5*n.y); c = c*som*(.22+.82*luz)*mix(vec3(1.),uSolColor,.3*luz) + c*amb*.16; c *= uAlto > 0. ? mix(.42, .72, step(3.5,uAlto)) + mix(.58, .28, step(3.5,uAlto))*smoothstep(0.,.62,vAlto/uAlto) : .92;
+      #ifdef PINTADO
+      c *= uAlto > 0. ? 1. + .45*(1.-smoothstep(0.,.62,vAlto/uAlto)) : 1.; // la pintura ya trae su sombra
+      #endif
+
       float rim = pow(1.-clamp(dot(v,n),0.,1.),3.); c += mix(uCenit,vec3(1.),.5)*step(.42,rim)*.16*step(-.1,n.y);
       if (vDato.x > .5 && vDato.x < 1.5) { vec3 g = floor(vPos*k*.6); float s = h3(floor(vec3(g.x*.5+floor(uT*3.),g.y*.5,g.z*.5)))*.55+h3(g+floor(uT*5.))*.45, la = .5+.5*sin(uT*6.); vec3 b = s > .72 ? vec3(1.35,1.15,.62) : s > .34 ? vec3(1.22,.74,.12) : vec3(.92,.40,.05); c = mix(c*1.15, b*(nl > .1 ? 1. : .72), .68+.2*la); } if (vDato.x > 2.5) c = vCol*(nl > .3 ? 1.35 : nl > -.2 ? 1.12 : .86)*(m > .8 ? 1.1 : 1.); // el punto débil arde en oro; lo encendido guarda sus caras
       if (vDato.x > 3.5) { vec3 g = floor(vMundo*k*.6); float s = h3(floor(vec3(g.x*.5, g.y*.34-uT*5., g.z*.5)))*.6 + h3(vec3(g.x, g.y-floor(uT*9.), g.z))*.4 + max(dot(v,n),0.)*.5 - .2; vec3 b = mix(uAlma, vec3(1.,.96,.82), step(.86-.12*uAviso,s)); c = (s < .34 ? uAlma*vec3(.42,.2,.36) : s > .66 ? mix(b,vec3(1.,.96,.82),.14) : b)*(1.15+.5*uAviso)*(uTemple < -.02 ? .5 : 1.); gl_FragColor = vec4(mix(mix(c, vec3(1.4,1.3,1.1), uGolpe*.5), uNiebla, smoothstep(uRango.x,uRango.y,lejos)*uRango.z*.5),1.); return; }
