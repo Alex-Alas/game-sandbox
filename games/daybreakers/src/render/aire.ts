@@ -11,10 +11,10 @@ export function tallarHaces(hs: { p: V3; ax: number; az: number; alto: number }[
   for (const h of hs) for (const [x, z] of [[h.ax, 0], [0, h.az]]) for (const [s, k] of [[-1, 0], [1, 0], [1, 1], [-1, 0], [1, 1], [-1, 1]]) { pos.push(h.p.x + (x * s) / 2, h.p.y, h.p.z + (z * s) / 2); uv.push((s + 1) / 2, k); cae.push(k * h.alto); }
   const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('uv', new BufferAttribute(new Float32Array(uv), 2)); g.setAttribute('cae', new BufferAttribute(new Float32Array(cae), 1)); g.computeBoundingSphere(); g.boundingSphere!.radius += 30; return g;
 }
-export const matHaz = (): ShaderMaterial => new ShaderMaterial({ transparent: true, depthWrite: false, side: DoubleSide, blending: AdditiveBlending, uniforms: { uT: U.uT, uSol: U.uSol, uSolColor: U.uSolColor, uDia: U.uDia },
+export const matHaz = (): ShaderMaterial => new ShaderMaterial({ transparent: true, depthWrite: false, side: DoubleSide, blending: AdditiveBlending, uniforms: { uT: U.uT, uSol: U.uSol, uSolColor: U.uSolColor, uDia: U.uDia, uLiso: U.uLiso },
   vertexShader: /* glsl */ `attribute float cae; uniform vec3 uSol; varying vec2 vUv; varying vec3 vM; void main(){ vUv = uv; vec3 p = position; p.xz -= uSol.xz/max(uSol.y,.35)*cae; p.y -= cae; vM = p; gl_Position = projectionMatrix*viewMatrix*vec4(p,1.); }`,
-  fragmentShader: /* glsl */ `uniform float uT,uDia; uniform vec3 uSolColor; varying vec2 vUv; varying vec3 vM; ${RUIDO}
-  void main(){ float b = smoothstep(0.,.3,vUv.x)*smoothstep(1.,.7,vUv.x)*(1.-vUv.y*.85)*smoothstep(0.,.04,vUv.y); float n = .55+.6*ruido(vec2(vUv.x*7.+uT*.05, vUv.y*1.3)); gl_FragColor = vec4(uSolColor*b*n*uDia*.17*smoothstep(1.,7.,distance(vM,cameraPosition)), 1.); }` });
+  fragmentShader: /* glsl */ `uniform float uT,uDia,uLiso; uniform vec3 uSolColor; varying vec2 vUv; varying vec3 vM; ${RUIDO}
+  void main(){ if (uLiso > .5) discard; float b = smoothstep(0.,.3,vUv.x)*smoothstep(1.,.7,vUv.x)*(1.-vUv.y*.85)*smoothstep(0.,.04,vUv.y); float n = .55+.6*ruido(vec2(vUv.x*7.+uT*.05, vUv.y*1.3)); gl_FragColor = vec4(uSolColor*b*n*uDia*.17*smoothstep(1.,7.,distance(vM,cameraPosition)), 1.); }` });
 
 /** Cómo flota el polvo en cada región: velocidad, color y tamaño. */
 const POLVO: Record<Region, [number, number, number, number, number]> = { fragua: [0.5, 1.5, 0.2, P.peligro, 1.1], viento: [5, 0.4, 2.2, P.hilo, 0.8], temple: [0.3, 0.35, 0.1, P.vapor, 1.5], filo: [0.5, -1.1, 0.3, P.solCima, 1.35] };

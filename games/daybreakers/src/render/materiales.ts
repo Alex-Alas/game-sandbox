@@ -1,12 +1,12 @@
 // Los materiales del juego: colores planos pintados a cuadros, luz de caricatura y niebla de un solo color por región.
-import { AdditiveBlending, BackSide, Color, DoubleSide, MeshLambertMaterial, ShaderMaterial, type Texture, Vector2, Vector3, Vector4, type IUniform } from 'three';
+import { AdditiveBlending, BackSide, Color, DataTexture, DataUtils, DoubleSide, HalfFloatType, type IUniform, LinearFilter, MeshLambertMaterial, RedFormat, RepeatWrapping, ShaderMaterial, type Texture, Vector2, Vector3, Vector4 } from 'three';
 import { P, col } from './paleta.ts';
 import { pinturas } from './pintura.ts';
 
 /** Uniformes compartidos por todo el mundo; la escena los escribe una vez por cuadro. */
 export const U = {
   uT: { value: 0 }, /** x fracción de reloj gastada */ uLinea: { value: new Vector4(0.22, 0.22, 0, 1) },
-  /** Color de la magia del lugar. */ uAlma: { value: new Color(P.peligro) }, uNiebla: { value: new Color(P.noche) }, uCenit: { value: new Color(P.paja) }, uRango: { value: new Vector3(30, 420, 0.86) }, /** Cuánto separa los planos el aire del lugar. */ uAire: { value: 1 }, uSol: { value: new Vector3(0, 1, 0) }, uSolColor: { value: new Color(P.solInicio) },
+  /** Color de la magia del lugar. */ uAlma: { value: new Color(P.peligro) }, uNiebla: { value: new Color(P.noche) }, uCenit: { value: new Color(P.paja) }, uRango: { value: new Vector3(30, 420, 0.86) }, /** Cuánto separa los planos el aire del lugar. */ uAire: { value: 1 }, /** Cuánta bruma tapa lo que queda muy abajo. */ uFondo: { value: 0.7 }, /** 1 en la portada: el cielo se dibuja liso, sin cuadros. */ uLiso: { value: 0 }, uGrano: { value: null as DataTexture | null }, uSol: { value: new Vector3(0, 1, 0) }, uSolColor: { value: new Color(P.solInicio) },
   /** 1 con reloj de sobra, 0 cuando la alarma está por sonar */ uDia: { value: 1 }, /** Rango de estilo, 0..1, y por dónde va el jugador. */ uEstilo: { value: 0 }, uRetro: { value: 0 }, uPaso: { value: new Vector4() },
   /** Últimas ondas del agua (x, z, cuándo, fuerza) y la estela de quien la surca (rumbo x, z y fuerza). */ uOndas: { value: Array.from({ length: 6 }, () => new Vector4(0, 0, -99, 0)) }, uEstela: { value: new Vector4(0, 1, 0, 0) },
 } satisfies Record<string, IUniform>;
@@ -23,7 +23,7 @@ export const DE_REGION = { fragua: 0, viento: 10, temple: 20, filo: 30 } as cons
 export function matCastillo(): MeshLambertMaterial {
   const m = new MeshLambertMaterial({ vertexColors: true });
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { uT: U.uT, uNiebla: U.uNiebla, uCenit: U.uCenit, uRango: U.uRango, uAire: U.uAire, uDia: U.uDia, uPint: { value: pinturas() } });
+    Object.assign(s.uniforms, { uT: U.uT, uNiebla: U.uNiebla, uCenit: U.uCenit, uRango: U.uRango, uAire: U.uAire, uFondo: U.uFondo, uLiso: U.uLiso, uSol: U.uSol, uDia: U.uDia, uPint: { value: pinturas() } });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 cara; attribute vec3 dato; varying vec3 vMundo; varying vec3 vNorm; varying vec4 vCara; varying vec3 vDato;')
       .replace('#include <begin_vertex>', /* glsl */ `#include <begin_vertex>
         mat4 mm = modelMatrix;
@@ -31,7 +31,7 @@ export function matCastillo(): MeshLambertMaterial {
           mm = modelMatrix*instanceMatrix;
         #endif
         vMundo = (mm*vec4(position,1.)).xyz; vNorm = normalize(mat3(mm)*normal+1e-5); vCara = cara; vDato = dato;`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nprecision highp sampler2DArray; uniform sampler2DArray uPint; uniform float uT,uDia,uAire; uniform vec3 uNiebla,uCenit,uRango; varying vec3 vMundo; varying vec3 vNorm; varying vec4 vCara; varying vec3 vDato;\n${RUIDO}`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nprecision highp sampler2DArray; uniform sampler2DArray uPint; uniform float uT,uDia,uAire,uFondo,uLiso; uniform vec3 uNiebla,uCenit,uRango,uSol; varying vec3 vMundo; varying vec3 vNorm; varying vec4 vCara; varying vec3 vDato;\n${RUIDO}`)
       .replace('#include <color_fragment>', /* glsl */ `#include <color_fragment>
         vec3 brillo = vec3(0.); float lejos = distance(cameraPosition, vMundo), reg = floor((vDato.z+.01)*.1), mat = floor(vDato.z - reg*10. + .5); vec3 aN = abs(vNorm); float arriba = step(.7, vNorm.y), abajo = step(vNorm.y, -.7), muro = 1.-arriba-abajo;
         float u = aN.x > aN.z ? vMundo.z : vMundo.x; vec2 sT = muro > .5 ? vec2(u, vMundo.y) : vMundo.xz, dX = dFdx(sT)*.25, dY = dFdy(sT)*.25; float R6 = reg*6., capa = 27., liso = 0.;
@@ -58,8 +58,9 @@ export function matCastillo(): MeshLambertMaterial {
         base *= .94+.12*ruido(floor(vMundo.xz*2.)*.11+floor(vMundo.y*2.)*.07);
         diffuseColor.rgb = base;`)
       .replace('#include <opaque_fragment>', /* glsl */ `
-        outgoingLight += brillo; float nk = smoothstep(uRango.x, uRango.y, lejos)*uRango.z; nk = max(nk, smoothstep(-30.,-95., vMundo.y - cameraPosition.y)*.7*smoothstep(20.,90.,lejos)); nk = max(nk, (1.-exp(-max(lejos-7.,0.)*.02))*.74*uAire); // el aire del lugar separa los planos
+        outgoingLight += brillo; float nk = smoothstep(uRango.x, uRango.y, lejos)*uRango.z; nk = max(nk, smoothstep(-30.,-95., vMundo.y - cameraPosition.y)*uFondo*smoothstep(20.,90.,lejos)); nk = max(nk, (1.-exp(-max(lejos-7.,0.)*.02))*.74*uAire); // el aire del lugar separa los planos
         outgoingLight = mix(outgoingLight, mix(uNiebla, uCenit, .22+.4*smoothstep(-20.,60.,vMundo.y-cameraPosition.y)), nk);
+        if (uLiso > .5) { float g = dot(outgoingLight,vec3(.3,.5,.2)); vec3 v = normalize(vMundo-cameraPosition); float tras = pow(max(dot(v,uSol),0.),6.), canto = pow(1.-abs(dot(normalize(vNorm),v)),2.5); outgoingLight = mix(vec3(.010,.0012,.0025), vec3(.50,.075,.035), clamp(g*1.7,0.,1.))+vec3(1.,.30,.07)*canto*(.10+.75*tras)*smoothstep(-.2,.6,dot(normalize(vNorm),uSol)+.45); outgoingLight = mix(outgoingLight, vec3(.30,.035,.018), smoothstep(150.,520.,lejos)*.55); outgoingLight = mix(outgoingLight, vec3(.018,.0015,.004), smoothstep(-10.,-110., vMundo.y-cameraPosition.y)*.92); } // en la portada: a contraluz, con el canto encendido, y lo de abajo se pierde en sombra
         #include <opaque_fragment>`);
   };
   return m;
@@ -131,11 +132,34 @@ export function matArma(): ShaderMaterial {
       if (vDato.x > .5 && vDato.x < 1.5) { float z = floor(vDato.z*14.)/14., y = floor(vDato.y*60.)/60., f = step(.62,z), cr = step(.5,fract(y*3.2+z*.55-.1)); c = mix(vec3(.56,.62,.80), vec3(.95,.98,1.), f)*mix(.86,1.,cr)*(.7+.4*luz); c = mix(c, vec3(1.4,.75,.2), uBrillo*.6*f); }
       if (vDato.x > 1.5) c = vCol*(1.15+uBrillo*1.1); gl_FragColor = vec4(c,1.); }` });
 }
+/** Ruido de cuatro capas que se repite sin costura cada 16 unidades. Se calcula una vez: pedirlo por píxel era lo más caro de la portada. */
+export function grano(): DataTexture {
+  const L = 512, d = new Uint16Array(L * L), v = (x: number, y: number, n: number, s: number): number => { const a = Math.sin((((x % n) + n) % n) * 127.1 + (((y % n) + n) % n) * 311.7 + s * 74.7) * 43758.5453; return a - Math.floor(a); };
+  const o = [[16, 0.5], [32, 0.27], [64, 0.15], [128, 0.08]];
+  for (let y = 0; y < L; y++) for (let x = 0; x < L; x++) { let t = 0; for (const [n, k] of o) { const X = (x / L) * n, Y = (y / L) * n, i = Math.floor(X), j = Math.floor(Y); let f = X - i, g = Y - j; f = f * f * (3 - 2 * f); g = g * g * (3 - 2 * g); const a = v(i, j, n, n), b = v(i + 1, j, n, n), c = v(i, j + 1, n, n), e = v(i + 1, j + 1, n, n); t += k * (a + (b - a) * f + (c - a) * g + (a - b - c + e) * f * g); } d[y * L + x] = DataUtils.toHalfFloat(t); }
+  const t = new DataTexture(d, L, L, RedFormat, HalfFloatType); t.wrapS = t.wrapT = RepeatWrapping; t.minFilter = t.magFilter = LinearFilter; t.needsUpdate = true; return t;
+}
+/** El cielo de la portada: un eclipse que ocupa medio horizonte. La luna, partida y negra, tapa un sol en llamas; por la grieta y por el borde se le escapa el fuego. Todo se mueve despacio. */
+const LISO = /* glsl */ `
+  uniform sampler2D uGrano; float capas(vec2 p){ return textureLod(uGrano,p*.0625,0.).r; }
+  float grieta(float s){ return (capas(vec2(s*2.6+4.,2.))-.5)*.62+(capas(vec2(s*13.,5.))-.5)*.09; }
+  vec3 lamina(vec3 d){ float el = asin(clamp(d.y,-1.,1.)); vec3 r = normalize(cross(uSol,vec3(0.,1.,0.))), up = cross(r,uSol); vec2 q = vec2(-dot(d,r),dot(d,up))/.30; if (dot(d,uSol) < 0.) q = vec2(9.); float a = length(q); vec2 u = q/max(a,1e-4);
+    float nb = capas(vec2(atan(d.x,d.z)*5.+uT*.006, el*26.))*.65+capas(vec2(atan(d.x,d.z)*11.-uT*.01, el*60.+3.))*.35, tira = smoothstep(.44,.66,nb)*smoothstep(.75,.05,abs(el-.08)); // estratos largos, a contraluz
+    vec3 c = mix(vec3(.50,.062,.022),vec3(.27,.020,.016),smoothstep(0.,.2,el)); c = mix(c,vec3(.075,.004,.010),smoothstep(.14,.55,el)); c = mix(c,vec3(.035,.002,.005),smoothstep(-.02,-.34,el));
+    float luz = exp(-max(a-1.,0.)*1.15); c += vec3(1.,.17,.030)*luz*.72+vec3(1.,.36,.08)*exp(-max(a-1.,0.)*4.2)*.9;
+    float rayo = capas(u*3.1+uT*.012)*.6+capas(u*8.-uT*.02)*.4; c *= mix(1.,.55+.95*smoothstep(.34,.66,rayo),smoothstep(5.,1.2,a)*.75); c = mix(c,c*vec3(.30,.16,.18),tira*(1.-.45*luz)); c += vec3(.95,.24,.05)*tira*luz*.28;
+    if (a < 3.6) { float t = uT*.045, k = max(a-1.,0.), f = capas(u*2.3+vec2(t,-t*.7))*.55+capas(u*5.7+vec2(-t*1.6,t)+k*1.4)*.45, lengua = .10+1.05*pow(smoothstep(.30,.78,f),2.2), fino = capas(vec2(dot(u,vec2(.6,.8))*17.,dot(u,vec2(-.8,.6))*17.)+k*2.6-t*3.), llama = exp(-k/lengua*2.5)*(.55+.9*fino); // corona: lenguas desparejas
+    c += vec3(1.,.30,.05)*llama*1.25+vec3(1.,.66,.26)*pow(llama,2.4)*1.3+vec3(1.,.93,.76)*exp(-k*34.)*1.7; }
+    if (a < 1.06) {
+    float s = q.x*.90-q.y*.44, z = q.x*.44+q.y*.90, co = z-grieta(s)-.06, w = .012+.075*smoothstep(-.9,1.,s)+.02*capas(vec2(s*7.,9.)); vec2 g = co > 0. ? q-vec2(.028,.050) : q+vec2(.012,.018); float o = length(g), tapa = smoothstep(.006,-.006,o-1.)*smoothstep(0.,.008,abs(co)-w*.5);
+    float rel = capas(g*3.2+11.), crat = capas(g*7.+2.); vec3 lu = vec3(.022,.004,.007)+vec3(.050,.010,.009)*smoothstep(.42,.62,rel)*crat; lu += vec3(.55,.075,.015)*pow(smoothstep(.55,1.,o),7.); lu += vec3(1.,.24,.04)*exp(-max(abs(co)-w*.5,0.)*16.)*.55+vec3(.75,.12,.02)*smoothstep(.018,.0,abs(capas(g*2.1+20.)-.5))*exp(-abs(co)*3.2)*.8; // la grieta enciende la piedra a los costados
+    vec3 nuc = mix(vec3(1.,.50,.12),vec3(1.,.95,.80),smoothstep(.0,.055,w*.5-abs(co)+.03)); if (a < 1.02) c = mix(c,nuc*1.55,smoothstep(1.02,.98,a)); c = mix(c,lu,tapa); }
+    vec2 dm = q-vec2(.80,.60); float ld = length(dm); c += vec3(1.,.82,.56)*exp(-ld*ld*150.)*2.2+vec3(1.,.34,.07)*exp(-ld*7.)*.75+vec3(1.,.62,.28)*exp(-abs(dm.y)*70.-abs(dm.x)*2.4)*.55; return c; }`; // el último pedazo de sol que la luna no alcanza a tapar
 /** Cielo pintado a cuadros: un color dueño, nubes gordas y un sol de corona partida. La luna se le va echando encima: el eclipse es el reloj. */
 export const matCielo = (): ShaderMaterial => new ShaderMaterial({ side: BackSide, depthWrite: false, uniforms: { ...U, uCorte: { value: 0 } }, vertexShader: /* glsl */ `varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.); gl_Position = p.xyww; }`, fragmentShader: /* glsl */ `
-  uniform float uT,uCorte,uDia; uniform vec3 uNiebla,uCenit,uSol,uSolColor,uAlma; varying vec3 vD; ${RUIDO}
+  uniform float uT,uCorte,uDia,uLiso; uniform vec3 uNiebla,uCenit,uSol,uSolColor,uAlma; varying vec3 vD; ${RUIDO} ${LISO}
   float cumulo(vec2 p, float s){ float y = p.y, b = 0.; for (int i = 0; i < 3; i++) { float k = float(i)-1.; b = max(b, 1.-length((p-vec2(k*.42, .1*(1.-abs(k))+(h21(vec2(s,k))-.5)*.12))*vec2(1.,1.25))/(.34+.1*h21(vec2(k,s)))); } return b*step(-.06,y); }
-  void main(){ vec3 d = normalize(vD); float az = atan(d.x,d.z), el = asin(clamp(d.y,-1.,1.)); float K = 90.; vec2 g = floor(vec2(az,el)*K)/K;
+  void main(){ vec3 d = normalize(vD); if (uLiso > .5) { gl_FragColor = vec4(lamina(d),1.); return; } float az = atan(d.x,d.z), el = asin(clamp(d.y,-1.,1.)); float K = 90.; vec2 g = floor(vec2(az,el)*K)/K;
     float t = floor(clamp(g.y*1.15+.1,0.,1.)*9.+h21(g*7.)*.9)/9.; vec3 c = mix(uNiebla*1.06, uCenit, t); if (g.y < 0.) c = mix(uNiebla, uNiebla*vec3(.62,.5,.86), smoothstep(0.,-.8,g.y));
     for (int i = 0; i < 2; i++) { float f = float(i), es = i == 0 ? 2.1 : 3.4; vec2 p = vec2(g.x*es + uT*(.008+.006*f) + f*3.7, (g.y-.16-.30*f)*es*1.25); float id = floor(p.x), s = h21(vec2(id,f+2.)); p = vec2(fract(p.x)-.5, p.y-(s-.5)*.7)*1.5; float n = cumulo(p,s*9.+f), n2 = cumulo(p-vec2(.05,.09),s*9.+f); if (s > .22 && n > 0.) c = n2 > .08 ? mix(uCenit,vec3(1.),.82) : mix(uCenit,vec3(.80,.74,1.),.6); }
     vec3 r = normalize(cross(uSol,vec3(0.,1.,0.))), up = cross(r,uSol); float del = step(0.,dot(d,uSol)), tam = mix(.30,.21,uDia); vec2 q = vec2(-dot(d,r),dot(d,up))/tam; q = floor(q*17.)/17.+.029; float a = length(q), an = atan(q.y,q.x); vec3 tin = vec3(${rgb(P.tinta)});

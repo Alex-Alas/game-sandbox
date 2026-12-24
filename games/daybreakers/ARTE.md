@@ -26,7 +26,7 @@ El pueblo le pidió un día más al sol. El castillo rezó por todos, y rezó ta
 
 ## Nombres
 
-Los nombres propios van en inglés y **solos, sin determinante en ningún idioma**: «Gatekeeper», nunca «el Gatekeeper» ni «The Gatekeeper», tampoco dentro de una frase. Descripciones y mejoras, en español. Juegos de palabras solo cuando salen naturales.
+Los nombres propios van en inglés y **solos, sin determinante en ningún idioma**: «Gatekeeper», nunca «el Gatekeeper» ni «The Gatekeeper», tampoco dentro de una frase. Descripciones y mejoras, en español. **Todo lo que se elige en un menú va en español**: secciones, modos, dificultades, opciones y botones; el inglés queda para los nombres propios del mundo (personajes, criaturas, salas, regiones, jefes, juramentos). Juegos de palabras solo cuando salen naturales.
 
 | Qué | Interno → nombre |
 |---|---|
@@ -45,7 +45,7 @@ Mandan `src/historia.ts` (historia y nombres) y `src/sim/jefes.ts`.
 | `src/render/bestiario.ts`, `bestias.ts`, `difuntos.ts` | Las quince criaturas: `partes`, `pares`, `cuelga`, `piel`, `mueve` |
 | `src/render/pellejos.ts`, `pintor.ts` | Rampas de color, telas, costillas, miembros y el pintor de la piel |
 | `src/render/criaturas.ts`, `reliquias.ts`, `nocturnas.ts`, `colosos.ts` | Jefes, objetos y el elenco viejo |
-| `src/render/heroes.ts` | Los cinco Daybreakers de cuerpo entero (Logbook y partida de a dos) |
+| `src/render/heroes.ts` | Los cinco Daybreakers de cuerpo entero (Cuaderno y partida de a dos) |
 | `src/render/ajuar.ts`, `piezas.ts`, `decorado.ts` | Muebles, objetos de región y las reglas con las que se reparten |
 | `src/render/aire.ts` | Estandartes, polvo y haces de luz |
 | `src/render/materiales.ts`, `paleta.ts` | Pintura de castillo, criaturas y vacío; colores por región |

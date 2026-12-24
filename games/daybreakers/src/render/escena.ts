@@ -12,7 +12,7 @@ import { Castillo3D } from './castillo3d.ts';
 import { Efectos } from './efectos.ts';
 import { CONTORNO, Figura } from './figuras.ts';
 import { Muestra } from './muestra.ts';
-import { U, matCielo } from './materiales.ts';
+import { U, grano, matCielo } from './materiales.ts';
 import { AIRE, P } from './paleta.ts';
 import { Revelado } from './revelado.ts';
 
@@ -26,7 +26,7 @@ const PRESENTA = 5; /** Cuándo se planta el jefe: ahí tiembla el piso y sale s
 const LINEAS = [0, 540, 360];
 /** Lo que el jugador elige en el menú de opciones y toca a la imagen. */
 export interface Ajustes { fov: number; sacudida: number; destellos: number; calidad: number; retro: number; /** 0 mixto, 1 viñeta, 2 velo. */ impacto: number }
-const ALMA = new Color(), PORTADA = { cenit: new Color(0x2c2f8f), niebla: new Color(0xe0573a), sol: new Color(0xffb45a), alma: new Color(0xffd24a), luz: new Color(0x8a86e0), suelo: new Color(0xb04a6a) };
+const ALMA = new Color(), PORTADA = { cenit: new Color(0xa8232c), niebla: new Color(0xd8402a), sol: new Color(0xffd0a0), alma: new Color(0xffd24a), luz: new Color(0xffb0a0), suelo: new Color(0xb04a4a) };
 export class Vista {
   ajustes: Ajustes = { fov: 100, sacudida: 1, destellos: 1, calidad: 3, retro: 0, impacto: 0 }; /** Quien pide menos movimiento no recibe sacudidas, inclinaciones ni golpes de campo de visión. */ calma = false; private ocaso = 0; private avisa = 0;
   r: WebGLRenderer; camara = new PerspectiveCamera(N.camara.fov, 1, 0.08, 1600); escena = new Scene(); private rev: Revelado;
@@ -124,11 +124,11 @@ export class Vista {
   /** Fondo del título: el castillo-árbol entero, girando despacio. */
   orbitar(g: Partida, dt: number): void {
     U.uT.value += dt; const a = U.uT.value * 0.035 + 2.4, b = { min: v3(1e9, 1e9, 1e9), max: v3(-1e9, -1e9, -1e9) }; for (const c of g.castillo.tramos) for (const v of c.vols) for (const k of ['x', 'y', 'z'] as const) { b.min[k] = Math.min(b.min[k], v.min[k]); b.max[k] = Math.max(b.max[k], v.max[k]); } const m = mezcla(b.min, b.max, 0.5), r = Math.max(b.max.x - b.min.x, b.max.z - b.min.z) * 0.72 + 95; /* desde arriba y entre niebla: por debajo el castillo está sin terminar */
-    const ancho = innerWidth > innerHeight; this.camara.fov = 48; this.camara.setViewOffset(innerWidth, innerHeight, ancho && !this.arma && !this.pieza ? -innerWidth * 0.17 : 0, ancho ? 0 : innerHeight * 0.16, innerWidth, innerHeight); this.camara.position.set(m.x + Math.sin(a) * r, m.y + 26, m.z + Math.cos(a) * r); this.camara.up.set(0, 1, 0); this.camara.lookAt(m.x, m.y + 12, m.z); this.mundo(g, dt, this.camara.position); this.portada(a); U.uRango.value.set(this.arma ? 70 : 150, this.arma ? 330 : 620, this.arma ? 0.9 : 0.8); this.efectos!.actualizar(g, dt, this.camara, g.jugador.pos); this.pieza?.exhibir(dt, this.calma); this.arma?.exhibir(dt, this.mira.copy(U.uSol.value).applyQuaternion(this.camara.quaternion.clone().invert()), this.calma); const f = this.rev.u; f.uAvisa.value = f.uVel.value = f.uHerido.value = f.uAb.value = f.uLento.value = f.uNoche.value = f.uHondo.value = f.uBandas.value = f.uDora.value = 0; this.render(); U.uRango.value.set(22, 190, 0.9); U.uAire.value = 1;
+    const ancho = innerWidth > innerHeight; this.camara.fov = 48; this.camara.setViewOffset(innerWidth, innerHeight, ancho && !this.arma && !this.pieza ? -innerWidth * 0.17 : 0, ancho ? 0 : innerHeight * 0.16, innerWidth, innerHeight); this.camara.position.set(m.x + Math.sin(a) * r, m.y + 26, m.z + Math.cos(a) * r); this.camara.up.set(0, 1, 0); this.camara.lookAt(m.x, m.y + 12, m.z); this.mundo(g, dt, this.camara.position); this.portada(a); U.uRango.value.set(260, 900, 0.5); this.efectos!.actualizar(g, dt, this.camara, g.jugador.pos); this.pieza?.exhibir(dt, this.calma); this.arma?.exhibir(dt, this.mira.copy(U.uSol.value).applyQuaternion(this.camara.quaternion.clone().invert()), this.calma); const f = this.rev.u; f.uAvisa.value = f.uVel.value = f.uHerido.value = f.uAb.value = f.uLento.value = f.uNoche.value = f.uHondo.value = f.uBandas.value = f.uDora.value = 0; this.render(); U.uRango.value.set(22, 190, 0.9); U.uAire.value = 1; U.uFondo.value = 0.7; U.uLiso.value = 0;
   }
   /** El cielo del título: el sol detrás del castillo, a medio tapar por la luna, y la piedra en sombra. */
   private portada(a: number): void {
-    const C = PORTADA, s = 0.26 * Math.sin(U.uT.value * 0.05), D = 0.42 + s, el = 0.2, az = a + Math.PI - 0.12; U.uSol.value.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)); U.uCenit.value.copy(C.cenit); U.uNiebla.value.copy(C.niebla); U.uSolColor.value.copy(C.sol); U.uAlma.value.copy(C.alma); U.uDia.value = D; U.uAire.value = 0.42; const o = this.sol.target.position, d = U.uSol.value; this.sol.position.set(o.x + d.x * 130, o.y + d.y * 130, o.z + d.z * 130); this.sol.color.copy(C.sol); this.sol.intensity = 2.6; this.amb.color.copy(C.luz); this.amb.groundColor.copy(C.suelo); this.amb.intensity = 1.5;
+    U.uGrano.value ??= grano(); const C = PORTADA, el = 0.16, az = a + Math.PI - 0.06, lz = a - 0.75; U.uSol.value.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)); U.uCenit.value.copy(C.cenit); U.uNiebla.value.copy(C.niebla); U.uSolColor.value.copy(C.sol); U.uAlma.value.copy(C.alma); U.uDia.value = 1; U.uAire.value = 0; U.uFondo.value = 0; U.uLiso.value = 1; const o = this.sol.target.position, d = U.uSol.value; this.sol.position.set(o.x + Math.sin(lz) * 100, o.y + 80, o.z + Math.cos(lz) * 100); /* la piedra se alumbra de frente y al sesgo; el sol de atrás es decorado */ this.sol.color.copy(C.sol); this.sol.intensity = 3; this.amb.color.copy(C.luz); this.amb.groundColor.copy(C.suelo); this.amb.intensity = 1.5;
   }
   private render(): void { this.r.info.reset(); this.rev.dibujar(this.escena, this.camara, this.cita ? null : this.pieza ?? this.arma); }
   /** Baja o sube la resolución interna según lo que tarde el cuadro. */

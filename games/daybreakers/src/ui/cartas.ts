@@ -42,9 +42,9 @@ export function carta(q: Oferta['ops'][number], i: number, g: Partida): string {
 }
 /** Lo elegido se templa de golpe y lo demás se suelta de la cadena. Se dibuja aparte para no frenar el juego. */
 export function soltar(cartas: HTMLElement[], elegida: number): void {
-  const capa = document.createElement('div'); capa.id = 'sueltas';
+  const capa = document.createElement('div'); capa.id = 'sueltas'; let faltan = cartas.length; capa.addEventListener('animationend', (e) => { if ((e.target as HTMLElement).parentElement === capa && --faltan <= 0) capa.remove(); }); // se va cuando terminó de caer la última, no por reloj: si no, desaparecen en el aire
   for (const c of cartas) { const r = c.getBoundingClientRect(), o = c.cloneNode(true) as HTMLElement; o.style.cssText = `left:${c.offsetWidth ? r.left + (r.width - c.offsetWidth) / 2 : r.left}px;top:${r.top + (r.height - c.offsetHeight) / 2}px;width:${c.offsetWidth}px;height:${c.offsetHeight}px;--i:${c.dataset.i}`; o.classList.remove('sobre'); o.classList.add(Number(c.dataset.i) === elegida ? 'tomada' : 'cae'); o.removeAttribute('data-i'); o.tabIndex = -1; capa.append(o); }
-  document.body.append(capa); setTimeout(() => { capa.remove(); }, 700);
+  document.getElementById('sueltas')?.remove(); document.body.append(capa); setTimeout(() => { capa.remove(); }, 2500);
 }
 /** Inclina la placa hacia el cursor; sin placa debajo, todas vuelven a colgar derechas. */
 export function inclinar(todas: Iterable<HTMLElement>, sobre: Element | null, x: number, y: number): void {

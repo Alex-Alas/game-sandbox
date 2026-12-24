@@ -91,8 +91,8 @@ export const REGLAS: [string, string, string][] = [
   ['riel', 'Railways', 'Por ahí subían la leña del sol. Aguantan tu peso.'],
   ['marea', 'High Tide', 'En Undertoll todo está al rojo hasta que sube el agua. Lo que arde y se moja, se quiebra.'],
   ['sello', 'Trials', 'Salas selladas donde cada uno rindió su examen. En cada una quedó una hoja del cuaderno.'],
-  ['cristal', 'Oaths', 'Promesas que uno se hace antes de subir. Cuestan, pero cuentan.'],
-  ['infinito', 'Endless', 'Dicen que hay una torre sin punta. Mientras haya luz, crece.'],
+  ['cristal', 'Juramentos', 'Promesas que uno se hace antes de subir. Cuestan, pero cuentan.'],
+  ['infinito', 'Sin fin', 'Dicen que hay una torre sin punta. Mientras haya luz, crece.'],
 ];
 
 export type Fin = 'gano' | 'murio' | 'tiempo';

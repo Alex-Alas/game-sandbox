@@ -21,11 +21,11 @@ const limpio = (s: string): string => s.replace(/[&<>"]/g, (c) => `&#${c.charCod
 /** Las notas se ven como estrellas, todas con la misma pieza. */ const ESTRELLA = new OctahedronGeometry(0.34), DORADA = new MeshBasicMaterial({ color: 0xffd23c });
 export class Museo {
   private m: Manos; private maquetas: Museo3D | null = null; private marcas = new Group(); private el = document.createElement('div'); sala: Exhibida | null = null; private v: { region: Region; giro: boolean; espejo: boolean } = { region: 'fragua', giro: false, espejo: false };
-  /** Volando no hay cuerpo ni gravedad: se atraviesa todo. */ vuela = false; private impulso = 0; /** Escribiendo una nota, las teclas son letras. */ escribe = false; private mira: Puesta | null = null; private vuelta: { p: V3; yaw: number } | null = null; notas: Nota[] = []; private dicho = ''; private aviso = 0;
+  /** Volando no hay cuerpo ni gravedad: se atraviesa todo. */ vuela = false; private impulso = 0; /** Escribiendo una nota, las teclas son letras. */ escribe = false; private mira: Puesta | null = null; private vuelta: { p: V3; yaw: number } | null = null; notas: Nota[] = []; /** Lo que se estaba escribiendo cuando algo cortó la nota: vuelve en la siguiente. */ private borrador = ''; private dicho = ''; private aviso = 0;
   constructor(m: Manos) {
     this.m = m; try { const l: unknown = JSON.parse(localStorage.getItem(LLAVE) ?? '[]'); if (Array.isArray(l)) this.notas = l.filter((n): n is Nota => !!n && typeof n.texto === 'string' && CATALOGO.some((s) => s.id === n.sala) && [n.x, n.y, n.z, n.yaw].every(Number.isFinite)); } catch { /* sin notas guardadas */ }
     this.el.id = 'museo'; document.body.append(this.el); this.el.innerHTML = '<div class="ficha"></div><div class="teclas"></div><form class="nota" hidden><input maxlength="280" placeholder="Qué cambiarías acá" autocomplete="off"><small>⏎ guardar · Esc cancelar</small></form>';
-    const f = this.el.querySelector<HTMLFormElement>('.nota')!, i = f.querySelector('input')!; f.onsubmit = (e) => { e.preventDefault(); this.guardar(i.value.trim()); }; i.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); this.guardar(''); } }; i.onkeyup = (e) => { e.stopPropagation(); };
+    const f = this.el.querySelector<HTMLFormElement>('.nota')!, i = f.querySelector('input')!; f.onsubmit = (e) => { e.preventDefault(); this.guardar(i.value.trim()); }; i.onkeyup = (e) => { e.stopPropagation(); }; i.onblur = () => { setTimeout(() => { if (this.escribe && document.hasFocus()) i.focus(); }, 0); };
   }
   private partida(k: ReturnType<typeof sola>): void { const p = new Partida({ semilla: k.semilla || 1, clase: this.m.clase(), castillo: k, conEnemigos: false, paseo: true }); p.conReloj = false; for (const a of p.lev.altares) a.usado = true; this.m.poner(p); this.m.vista.vitrina(null); this.marcas.removeFromParent(); this.marcas = new Group(); }
   /** El edificio, parado donde se lo dejó. */
@@ -39,18 +39,21 @@ export class Museo {
   /** La sala que está adelante, a mano. */
   private apunta(): Puesta | null { const p = this.m.partida().jugador.pos, y = this.m.mando.yaw, l = (this.maquetas?.lugares ?? []).map((q) => { const dx = q.p.x - p.x, dz = q.p.z - p.z, d = Math.hypot(dx, dz); return { q, d, c: (dx * Math.sin(y) + dz * Math.cos(y)) / (d || 1) }; }).filter((o) => o.d < 10.5 && o.c > 0.62).sort((a, b) => a.d / a.c - b.d / b.c); return l[0]?.q ?? null; }
   tecla(e: KeyboardEvent): boolean {
-    if (this.escribe) return false; const s = this.sala, va = (f: () => void): boolean => { e.preventDefault(); e.stopPropagation(); if (!e.repeat) f(); return true; }, cambia = (x: Partial<Museo['v']>): void => { const j = copia(this.m.partida().jugador.pos), y = this.m.mando.yaw, w = this.m.mando.pitch, fl = this.vuela; this.visitar(s!, { ...this.v, ...x }); if (fl && !('espejo' in x) && !('giro' in x)) { this.vuela = true; this.m.colocar(j, y, w); } this.pintar(); };
+    if (this.escribe) { const i = this.el.querySelector('input')!; e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); this.guardar(''); } else if (e.target !== i) { if (e.key === 'Enter') { e.preventDefault(); this.guardar(i.value.trim()); } else i.focus(); } return true; } /* manda la nota, esté donde esté el foco */ const s = this.sala, va = (f: () => void): boolean => { e.preventDefault(); e.stopPropagation(); if (!e.repeat) f(); return true; }, cambia = (x: Partial<Museo['v']>): void => { const j = copia(this.m.partida().jugador.pos), y = this.m.mando.yaw, w = this.m.mando.pitch, fl = this.vuela; this.visitar(s!, { ...this.v, ...x }); if (fl && !('espejo' in x) && !('giro' in x)) { this.vuela = true; this.m.colocar(j, y, w); } this.pintar(); };
     switch (e.code) {
       case 'Enter': return va(() => { if (s) this.m.tapar(() => { this.hall(); }); else if (this.mira) { const q = this.mira.sala; this.m.tapar(() => { this.visitar(q); }); } });
       case 'KeyT': return va(() => { this.volar(!this.vuela); });
       case 'KeyR': return s && s.regiones.length > 1 ? va(() => { cambia({ region: s.regiones[(s.regiones.indexOf(this.v.region) + 1) % s.regiones.length] }); }) : false;
       case 'KeyG': return s?.gira ? va(() => { cambia({ giro: !this.v.giro }); }) : false; case 'KeyX': return s ? va(() => { cambia({ espejo: !this.v.espejo }); }) : false;
       case 'ArrowLeft': case 'ArrowRight': return s ? va(() => { const i = CATALOGO.indexOf(s), n = CATALOGO.length; this.m.tapar(() => { this.visitar(CATALOGO[(i + (e.code === 'ArrowRight' ? 1 : n - 1)) % n]); }); }) : false;
-      case 'KeyN': return s ? va(() => { this.escribe = true; this.m.mando.soltar(); const f = this.el.querySelector<HTMLFormElement>('.nota')!; f.hidden = false; f.querySelector('input')!.value = ''; f.querySelector('input')!.focus(); }) : false;
+      case 'KeyN': return s ? va(() => { this.escribe = true; this.m.mando.callar(); const f = this.el.querySelector<HTMLFormElement>('.nota')!, i = f.querySelector('input')!; f.hidden = false; i.value = this.borrador; i.focus(); }) : false;
       default: return false;
     }
   }
-  private guardar(t: string): void { if (t && this.sala) { const p = this.m.partida().jugador.pos, r = (n: number): number => Math.round(n * 10) / 10; this.notas.push({ sala: this.sala.id, ...this.v, x: r(p.x), y: r(p.y), z: r(p.z), yaw: r((this.m.mando.yaw * 180) / Math.PI), texto: t }); this.anotar(); this.clavar(); this.decir('Nota guardada'); } this.escribe = false; this.el.querySelector<HTMLFormElement>('.nota')!.hidden = true; this.m.mando.tomar(); this.pintar(); }
+  private guardar(t: string): void { if (t && this.sala) { const p = this.m.partida().jugador.pos, r = (n: number): number => Math.round(n * 10) / 10; this.notas.push({ sala: this.sala.id, ...this.v, x: r(p.x), y: r(p.y), z: r(p.z), yaw: r((this.m.mando.yaw * 180) / Math.PI), texto: t }); this.anotar(); this.clavar(); this.decir('Nota guardada'); } this.borrador = ''; this.cerrarNota(); this.m.mando.tomar(); this.pintar(); }
+  private cerrarNota(): void { this.escribe = false; const f = this.el.querySelector<HTMLFormElement>('.nota')!; f.querySelector('input')!.blur(); f.hidden = true; }
+  /** Algo cortó la nota sin pasar por el teclado: el navegador se quedó con el Escape, o se perdió el ratón. Lo escrito no se pierde. */
+  dejar(): void { if (!this.escribe) return; this.borrador = this.el.querySelector<HTMLInputElement>('.nota input')!.value; this.cerrarNota(); }
   private anotar(): void { try { localStorage.setItem(LLAVE, JSON.stringify(this.notas)); } catch { /* sin lugar donde guardar */ } }
   borrar(i: number): void { this.notas.splice(i, 1); this.anotar(); this.clavar(); this.pintar(); }
   /** Todas las notas en texto, listas para pegar en un mensaje. */

@@ -35,7 +35,7 @@ Versión alternativa de ASCENSO: el mismo juego de movimiento con otra historia 
   lo que servía para rezar se despertó con alma propia. Cinco Daybreakers suben a ponerle la luna encima.
 - **Arte**: quince criaturas de mazmorra que se quedaron sin noche y seis jefes que son objetos con alma; piel pintada cuadro por cuadro e imagen nítida; un color por región. Guía en `ARTE.md`.
 - **Daybreakers**: Edgewise (sable), Firebrand (cohetes), Clockwise (rueda), Loominary (hilos) y Wicked (velas).
-- **Modos**: Nightfall, Omen, Endless, Castle of the Day y partida de a dos por enlace.
+- **Modos**: Anochecer, Presagio, Sin fin, castillo del día y partida de a dos por enlace.
 
 Depuración: `__daybreakers.jugar(clase, semilla, opciones)`, `bot(true)`, `avanzar(seg)`, `estado()`.
 
