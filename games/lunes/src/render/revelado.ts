@@ -4,11 +4,14 @@ import { BufferAttribute, BufferGeometry, Mesh, NoBlending, OrthographicCamera, 
 
 const PLANO = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy,0.,1.); }';
 const pase = (uniforms: Record<string, { value: unknown }>, fragmentShader: string): ShaderMaterial => new ShaderMaterial({ uniforms, vertexShader: PLANO, fragmentShader, depthTest: false, depthWrite: false, blending: NoBlending });
+/** Del color de trabajo al de pantalla. Lo usa también la hoja de revisión: si no, se calibra a ciegas. */
+export const REVELA = /* glsl */ `vec3 revela(vec3 c){ c = max(c,0.)*1.12; float p = max(c.r,max(c.g,c.b)); if (p > .72) { float n = 1.-.0784/(p-.72+.28); c *= n/p; c = mix(c, vec3(n,n*.96,n*.84), (1.-1./(.16*(p-n)+1.))); } return mix(c*12.92, 1.055*pow(max(c,vec3(.0031)),vec3(1./2.4))-.055, step(vec3(.0031),c)); }
+  vec3 acaba(vec3 c){ float g0 = dot(c,vec3(.3,.55,.15)); c = max(mix(vec3(g0),c,1.16),0.); return mix(c, c*c*(3.-2.*c), .34); }`;
 /** La imagen final: viñeta, estelas de velocidad, avisos en los bordes, bandas de presentación y el azul de estar bajo el agua. */
 const FINAL = /* glsl */ `
   uniform sampler2D tMundo,tLuz,tLuz2; uniform float uT,uVel,uHerido,uAb,uAsp,uLento,uNoche,uAvisa,uHondo,uBandas,uBrillo,uDora; uniform vec2 uPx; uniform float uRetro,uTinta,uVela; uniform vec2 uTajo; varying vec2 vUv; float h(float n){ return fract(sin(n*127.1)*43758.5); }
   // Hombro suave por el canal mayor (conserva el tono y quema hacia el blanco cálido, nunca al rosa) y paso a sRGB. Sin pie: las sombras frías no se ensucian.
-  vec3 revela(vec3 c){ c = max(c,0.)*1.12; float p = max(c.r,max(c.g,c.b)); if (p > .72) { float n = 1.-.0784/(p-.72+.28); c *= n/p; c = mix(c, vec3(n,n*.96,n*.84), (1.-1./(.16*(p-n)+1.))); } return mix(c*12.92, 1.055*pow(max(c,vec3(.0031)),vec3(1./2.4))-.055, step(vec3(.0031),c)); }
+  ${REVELA}
   // Suaviza bordes mezclando a lo largo del contraste. Solo cuando no hay muestras múltiples (uPx = 0 lo apaga).
   float lu(vec3 c){ return sqrt(min(dot(c,vec3(.3,.59,.11)),1.5)); }
   vec3 bordes(vec2 u){
@@ -19,7 +22,7 @@ const FINAL = /* glsl */ `
     vec3 x = .5*(texture2D(tMundo,u-d/6.).rgb+texture2D(tMundo,u+d/6.).rgb), y = x*.5+.25*(texture2D(tMundo,u-d*.5).rgb+texture2D(tMundo,u+d*.5).rgb); float ly = lu(y); return ly < lo || ly > hi ? x : y;
   }
   void main(){ vec2 u = vUv, q = vUv-.5; if (uHondo > 0.) u += vec2(sin(vUv.y*22.+uT*2.6),cos(vUv.x*18.+uT*2.1))*.0035*uHondo; float r = length(q*vec2(uAsp,1.)); vec2 d = q*r*uAb*(1.-.5*uRetro); vec3 c = uAb > .001 ? vec3(texture2D(tMundo,u-d).r, texture2D(tMundo,u).g, texture2D(tMundo,u+d).b) : bordes(u);
-    c += (texture2D(tLuz,u).rgb*.35 + texture2D(tLuz2,u).rgb*.35)*uBrillo; c = mix(c, c*vec3(.35,.8,.95)+vec3(.004,.04,.055), uHondo); c = revela(c); { float g0 = dot(c,vec3(.3,.55,.15)); c = max(mix(vec3(g0),c,1.1),0.); c = mix(c, c*c*(3.-2.*c), .22); } // color de juguete: más saturado, con un poco más de contraste
+    c += (texture2D(tLuz,u).rgb*.35 + texture2D(tLuz2,u).rgb*.35)*uBrillo; c = mix(c, c*vec3(.35,.8,.95)+vec3(.004,.04,.055), uHondo); c = acaba(revela(c)); // color de juguete: más saturado, con un poco más de contraste
     if (uVel > .01) { float a = atan(q.y,q.x*uAsp)*22., i = floor(a), f = fract(a)-.5, k = h(i+floor(uT*11.)*17.); float l = step(1.-uVel*.42,k)*smoothstep(.42,0.,abs(f)*(.7+k))*smoothstep(.36+.3*h(i),1.02,r); c += vec3(.93,.9,.82)*l*.5*uVel; }
     if (uDora > .01) { c = mix(c, c*vec3(1.2,1.03,.74)+vec3(.035,.02,0.), uDora); c += vec3(1.,.72,.24)*smoothstep(.62,1.15,r)*uDora*(.3+.05*sin(uT*3.)); }
     c = mix(c, vec3(dot(c,vec3(.3,.55,.15)))*vec3(.72,.78,1.15), uLento*.55); float v = smoothstep(.45,1.15,r); c *= 1.-v*(.42+.3*uLento+.25*uNoche+.3*uHondo); c = mix(c, vec3(.55,.03,.06), smoothstep(.35,1.05,r)*uHerido*.75); c += vec3(1.,.38,.04)*smoothstep(.55,1.1,r)*uAvisa*.5; c *= step(uBandas*.11, min(vUv.y,1.-vUv.y));

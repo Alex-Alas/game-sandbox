@@ -73,7 +73,7 @@ export const CRIATURAS: Partial<Record<Clave, Criatura>> = {
       p.cabeza.position.set(...en3(0, 1.12 + resp + a * 0.06, 0.2)); p.cabeza.rotation.set(0.1 - inc * 0.3 + a * 0.1 + cae * 0.3 + mal * 0.4, 0.22 * Math.sin(r * 0.8 + e.id) * (1 - a), mal * 0.2 * Math.sin(r * 4)); p.ojo.position.set(0, 0.085, 0.36); p.ojo.scale.set(1 + a * 0.2, mal ? 0.25 : (r * 0.21 + e.id * 0.3) % 1 < 0.03 ? 0.15 : 1 + a * 0.5, 1);
       p.torreA.position.set(...en3(-0.84, 1.0 + resp * 1.6, 0.02)); p.torreA.rotation.set(inc * 0.7, 0, 0.16 + lado * 1.6 + mal * 0.25); p.bandera.position.set(0.01, 1.66, 0); p.bandera.rotation.y = 1.9 + 0.4 * Math.sin(r * 4) + anda * 0.5;
       p.brazo.position.set(...en3(0.88, 0.92 + resp * 1.4 + a * 0.12, 0.04)); p.brazo.rotation.set(0.08 - a * 2.5 + cae * 0.15 - c * 0.35 * anda - aire * 0.6 + mal * 0.2, -0.1, 0.12 + a * 0.2 - lado);
-      p.escudo.position.set(-0.3 - cae * 0.62 - mal * 0.5 - a * 0.12, H + 0.32 + a * 0.24 + resp * 1.5 - cae * 0.1, 0.92 + a * 0.05 - cae * 0.2); p.escudo.rotation.set(-0.06 - a * 0.16 + c * 0.03 * anda, 0.14 - cae * 0.9 - mal * 0.8, 0.05 + lado + cae * 0.2);
+      p.escudo.scale.setScalar(0.86); p.escudo.position.set(-0.66 - cae * 0.4 - mal * 0.36 - a * 0.1, H - 0.02 + a * 0.2 + resp * 1.5 - cae * 0.1, 0.84 + a * 0.05 - cae * 0.2); p.escudo.rotation.set(-0.06 - a * 0.16 + c * 0.03 * anda, -0.2 - cae * 0.7 - mal * 0.6, 0.05 + lado + cae * 0.2);
     },
   },
   fraguador: { // la espada que nadie sacó del yunque. El castillo le rezó tanto tiempo que contestó
