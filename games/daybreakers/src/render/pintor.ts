@@ -4,7 +4,7 @@ import { BufferAttribute, type BufferGeometry, Color, DataTexture, NearestFilter
 import type { Talla } from './talla.ts';
 
 /** Material pintado: tonos de oscuro a claro, cuánto se mancha y para dónde corre la mancha (más grande = más estirada). */
-export interface Rampa { tonos: readonly number[]; mancha?: number; corre?: [number, number, number]; brillo?: number }
+export interface Rampa { tonos: readonly number[]; mancha?: number; corre?: [number, number, number]; /** Cuánto se marca el canto de cada cara: 1 en piedra y metal, casi nada en tela. */ canto?: number }
 /** Un cuadro por pintar, en metros de su pieza. `l` es la luz de 0 a 1; `m`, el material; `a` en 0 lo recorta. */
 export interface Cuadro { x: number; y: number; z: number; nx: number; ny: number; nz: number; l: number; m: string; a: number; /** Color directo, sin rampa. */ c: number | null; k: number }
 export type Mano = (q: Cuadro) => void;
@@ -58,7 +58,7 @@ export function pintar(partes: Record<string, BufferGeometry>, piel: Piel): Data
     for (let j = -1; j <= c.h; j++) for (let i = -1; i <= c.w; i++) {
       const ii = Math.min(c.w - 1, Math.max(0, i)), jj = Math.min(c.h - 1, Math.max(0, j)), U = (c.x0 + ii + 0.5) / k, V = (c.y0 + jj + 0.5) / k, x = c.u[0] * U + c.v[0] * V + c.n[0] * c.d, y = c.u[1] * U + c.v[1] * V + c.n[1] * c.d, z = c.u[2] * U + c.v[2] * V + c.n[2] * c.d, r = piel.rampas[m0], cr = r?.corre ?? [1, 1, 1];
       let l = 0.42 + 0.44 * (c.n[0] * 0.16 + c.n[1] * 0.78 + c.n[2] * 0.34) + ((mancha((x * k) / (3.2 * cr[0]) + 40, (y * k) / (3.2 * cr[1]) + 40, (z * k) / (3.2 * cr[2]) + 40) - 0.5) * 0.7 + (mancha((x * k) / (1.5 * cr[0]) + 9, (y * k) / (1.5 * cr[1]) + 9, (z * k) / (1.5 * cr[2]) + 9) - 0.5) * 0.3) * (r?.mancha ?? 0.4);
-      if (grande) for (const [a, b, e, f] of orillas) { const L = Math.hypot(e - a, f - b), nx = (f - b) / L, ny = -(e - a) / L, dd = Math.abs((ii + 0.5 - a) * nx + (jj + 0.5 - b) * ny), al = ((ii + 0.5 - a) * (e - a) + (jj + 0.5 - b) * (f - b)) / (L * L); if (dd < 1 && al > -0.05 && al < 1.05) l += ny > 0.3 ? 0.17 : ny < -0.3 ? -0.13 : 0; } // canto de arriba con luz, canto de abajo con sombra
+      if (grande) for (const [a, b, e, f] of orillas) { const L = Math.hypot(e - a, f - b), nx = (f - b) / L, ny = -(e - a) / L, dd = Math.abs((ii + 0.5 - a) * nx + (jj + 0.5 - b) * ny), al = ((ii + 0.5 - a) * (e - a) + (jj + 0.5 - b) * (f - b)) / (L * L); if (dd < 1 && al > -0.05 && al < 1.05) l += (ny > 0.3 ? 0.17 : ny < -0.3 ? -0.13 : 0) * (r?.canto ?? 1); } // canto de arriba con luz, canto de abajo con sombra
       const q: Cuadro = { x, y, z, nx: c.n[0], ny: c.n[1], nz: c.n[2], l, m: m0, a: 1, c: null, k }; mano?.(q); const T = tonos.get(q.m) ?? [[255, 0, 255]], o = q.c !== null ? srgb(q.c) : T[Math.min(T.length - 1, Math.max(0, Math.floor(q.l * T.length)))], w = ((c.Y + j) * S + c.X + i) * 4; px[w] = o[0]; px[w + 1] = o[1]; px[w + 2] = o[2]; px[w + 3] = q.a > 0.5 ? 255 : 0;
     }
   }
