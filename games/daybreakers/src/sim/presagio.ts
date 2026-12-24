@@ -1,5 +1,6 @@
 // PRESAGIO: quien no duerme sueña la sala antes de cruzarla. Un solo golpe lo despierta en la puerta y todo vuelve a su lugar, menos el tiempo que gastó.
 // Lo que gana en estilo se junta aparte y recién al terminar la sala se vuelve tiempo. La sala es siempre la misma: se aprende.
+// Con un jefe es distinto: lo que se le arranca (tajadas, fases, pedazos de sol y parries) se cobra en el momento.
 import { Azar } from './azar.ts';
 import { nuevaClase } from './clases.ts';
 import { arriesga } from './instinto.ts';
@@ -10,7 +11,7 @@ import { copia, v3, type V3 } from './vec.ts';
 interface Guardado { aguante: number; xp: number; nivel: number; bajas: number; parrys: number; puntos: number; total: number; carga: number; discos: Set<number> }
 export interface Presagio {
   tramo: number; ini: { p: V3; yaw: number }; /** Estilo juntado en este intento. */ junta: number; /** Ya se terminó: solo queda salir. */ hecha: boolean; /** Mejoras ganadas antes de entrar, que todavía se pueden elegir. */ libres: number;
-  /** Veces que despertó en esta sala y en toda la partida. */ veces: number; total: number; /** Fase del jefe ya alcanzada, o -1 si no apareció. */ jefe: number; /** Por dónde vino, para volver por el mismo camino. */ pista: V3[]; tPista: number; guarda: Guardado; paga: boolean;
+  /** Veces que despertó en esta sala y en toda la partida. */ veces: number; total: number; /** Fase del jefe ya alcanzada, o -1 si no apareció. */ jefe: number; /** Por dónde vino, para volver por el mismo camino. */ pista: V3[]; tPista: number; guarda: Guardado; paga: boolean; /** La tajada más baja del jefe que ya se cobró: despertar no la vuelve a pagar. */ tajada: number;
 }
 const guardar = (g: Partida): Guardado => { const j = g.jugador, e = g.estilo; return { aguante: Math.max(1, j.aguante), xp: g.xp, nivel: g.nivel, bajas: g.bajas, parrys: g.parrys, puntos: e.puntos, total: e.total, carga: e.carga, discos: new Set(g.lev.discos.filter((d) => d.tomado).map((d) => d.id)) }; };
 /** Cuánto tiempo vale lo juntado: siempre algo, y cada punto rinde menos que el anterior. */
@@ -21,7 +22,7 @@ const sembrarAzar = (g: Partida, i: number): void => { g.director.az = new Azar(
 export function entrarSala(g: Partida, i: number, ini: { p: V3; yaw: number }): void {
   const a = g.pres, r = g.lev.rutas[i]?.slice().sort((x, y) => Math.hypot(x[0].p.x - ini.p.x, x[0].p.z - ini.p.z) - Math.hypot(y[0].p.x - ini.p.x, y[0].p.z - ini.p.z))[0] ?? []; if (a && !a.hecha) cobrar(g);
   let p = copia(ini.p), yaw = ini.yaw; if (arriesga(g, i, p, 0.6)) for (let k = 0; k < Math.min(4, r.length - 1); k++) if (!arriesga(g, i, r[k].p, 0.6) && g.mundo.rayo(v3(r[k].p.x, r[k].p.y + 1, r[k].p.z), v3(0, -1, 0), 2)) { p = copia(r[k].p); yaw = Math.atan2(r[k + 1].p.x - p.x, r[k + 1].p.z - p.z); break; } // nunca se despierta adentro de algo que mata
-  g.pres = { tramo: i, ini: { p, yaw }, junta: 0, hecha: false, libres: g.pendientes, veces: 0, total: a?.total ?? 0, jefe: -1, pista: [], tPista: 0, guarda: guardar(g), paga: false }; sembrarAzar(g, i);
+  g.pres = { tramo: i, ini: { p, yaw }, junta: 0, hecha: false, libres: g.pendientes, veces: 0, total: a?.total ?? 0, jefe: -1, pista: [], tPista: 0, guarda: guardar(g), paga: false, tajada: N.jefe.tajadas }; sembrarAzar(g, i);
   g.reloj = Math.max(g.reloj, N.presagio.minimo); g.jugador.gracia = Math.max(g.jugador.gracia, N.presagio.gracia); g.ev('presagio-entra', { i });
 }
 /** Terminó la sala: lo juntado se vuelve tiempo. */
@@ -41,8 +42,8 @@ export function rearmar(g: Partida): void {
   g.clase = nuevaClase(g.clase.id, g.arma); if (q.hecha) { g.ev('presagio', { yaw: q.ini.yaw }); return; } // lo ya limpio queda limpio
   q.junta = 0; g.xp = s.xp; g.nivel = s.nivel; g.bajas = s.bajas; g.parrys = s.parrys; g.estilo.puntos = s.puntos; g.estilo.total = s.total; g.estilo.carga = s.carga; g.recortar(q.libres);
   g.enemigos = g.enemigos.filter((e) => e.tramo !== i); g.jefe = null; g.mareaFija = null; g.mareaRitmo = g.mareaBase; if (g.final) g.final = { fase: 0, tramo: g.final.tramo, t: 0, n: 0, dia: null };
-  for (const d of g.lev.discos) if (!s.discos.has(d.id)) d.tomado = false; for (const p of g.lev.puertas) if (p.tramo === i) p.solido.on = false;
+  for (const d of g.lev.discos) if (!d.sol && !s.discos.has(d.id)) d.tomado = false; for (const p of g.lev.puertas) if (p.tramo === i) p.solido.on = false;
   for (const p of g.lev.porTramo[i]) { if (p.t === 'andamio') { p.on = false; p.k = 0; p.lleno = false; } else if (p.t === 'fragil') { p.pisada = p.rota = 0; p.solido!.on = true; } }
   D.olvidar(new Set([i])); D.encuentro = null; sembrarAzar(g, i); D.entrar(g, i); const e = g.director.encuentro; if (q.jefe >= 0 && e) { e.ola = e.olas - 1; e.t = 99; e.calma = 99; }
-  g.cerca(); g.ev('presagio', { yaw: q.ini.yaw });
+  if (q.jefe >= 0) g.calma = N.jefe.luz.calma / 2; g.cerca(); g.ev('presagio', { yaw: q.ini.yaw });
 }

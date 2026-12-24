@@ -165,7 +165,7 @@ export type Peligro = { tramo: number; solido?: Solido } & (
   | { t: 'vapor'; c: V3; r: number; alto: number; periodo: number; fase: number; vel: number; on: boolean; avisa: number }
   | { t: 'flota'; c: V3; h: V3; rec: number; y: number });
 export interface Puerta { tramo: number; solido: Solido; p: V3; q: number }
-export interface DiscoVivo extends Disco { tramo: number; id: number; tomado: boolean }
+export interface DiscoVivo extends Disco { tramo: number; id: number; tomado: boolean; /** Se le cayó a un jefe: vale aunque sea OMEN, y no vuelve al despertar. */ sol?: boolean }
 /** Donde se cambia tiempo por una mejora. */
 export interface Altar { tramo: number; p: V3; usado: boolean }
 /** El castillo ya en coordenadas de mundo: sólidos, peligros y todo lo que la partida consulta por tramo. */

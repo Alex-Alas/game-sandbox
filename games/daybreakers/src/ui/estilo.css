@@ -231,3 +231,6 @@ nav.izq .firma, .firma { width: 1em; height: 1em; flex: none; margin: -10px 0; f
   .cajon { left: 0; right: 0; max-width: none; width: auto; }
   .cuaderno { inset: 14px 5vw 14px; width: auto; gap: 14px; } #menu[data-v="cuaderno"] { background: rgba(17, 18, 31, .82); } .cuaderno nav { width: 100%; gap: 5px; } .cuaderno nav button { min-height: 42px; padding: 0 9px; } .cuaderno nav b { font-size: 13px; } .cuaderno .reglas { grid-template-columns: 1fr; }
 }
+/* El reloj quieto: con el jefe abierto o recién quebrado, la cifra se enfría y lleva las dos barras. Lo que se gana dice de dónde salió. */
+#hud.quieto #cifra { color: #a8f4ff; text-shadow: 0 2px 0 #11121f, 0 0 16px rgba(110, 230, 255, .85); } #hud.quieto #cifra::after { content: ''; display: inline-block; width: 5px; height: 21px; margin-left: 13px; border: solid #a8f4ff; border-width: 0 5px; filter: drop-shadow(0 2px 0 #11121f); } #hud.quieto #hoja { filter: drop-shadow(0 0 9px rgba(120, 232, 255, .9)); }
+.mas.de { display: flex; gap: 6px; align-items: center; font-size: 27px; animation-duration: 1.3s; } .mas.de svg { font-size: 34px; }

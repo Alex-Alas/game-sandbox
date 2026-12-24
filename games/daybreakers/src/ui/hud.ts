@@ -12,6 +12,7 @@ import { mejora } from '../sim/mejoras.ts';
 import { fraccion } from '../render/escena.ts';
 import { P, css } from '../render/paleta.ts';
 import { hayIcono, icono } from './iconos.ts';
+/** El icono de lo que dio tiempo. */ const DE: Record<string, string> = { parry: 'parry', jefe: 'jefe', sol: 'sol' };
 import type { Region } from '../sim/obra.ts';
 import type { V3 } from '../sim/vec.ts';
 import { vale } from '../sim/presagio.ts';
@@ -76,7 +77,7 @@ export class Hud {
   suceso(s: Sucedido, g: Partida): void {
     const d = s.d;
     switch (s.t) {
-      case 'tiempo': if (d.s >= 0.5) { this.gana = 1; this.flota(this.deltas, `+${d.s.toFixed(1)}`, 'mas', 900); } else if (d.s <= -0.5) this.flota(this.deltas, `−${(-d.s).toFixed(1)}`, 'menos', 900); break;
+      case 'tiempo': if (d.s >= 0.5) { this.gana = 1; this.flota(this.deltas, `${DE[d.de as string] ? icono(DE[d.de as string]) : ''}+${d.s.toFixed(1)}`, d.de ? 'mas de' : 'mas', d.de ? 1300 : 900); } else if (d.s <= -0.5) this.flota(this.deltas, `−${(-d.s).toFixed(1)}`, 'menos', 900); break;
       case 'caida': if (d.s) this.flota(this.deltas, `−${d.s}`, 'menos', 900); break;
       case 'aparece': if (d.id && hayIcono(`e-${d.k}`) && !this.caras.has(d.id) && g.rivales.some((e) => e.id === d.id)) { const el = document.createElement('div'); el.innerHTML = `<i></i>${icono(`e-${d.k}`)}`; el.style.opacity = '0'; this.acecho.append(el); this.caras.set(d.id, { el, t: 0 }); } break;
       case 'mejora': this.pintarMejoras(g); break; case 'nivel': this.repite(this.nivel, 'pega'); break;
@@ -101,7 +102,7 @@ export class Hud {
     }
   }
   actualizar(g: Partida, dt: number, yaw: number): void {
-    const j = g.jugador, r = g.reloj, m = Math.floor(r / 60), poco = r < 15 && g.conReloj, seg = poco ? r.toFixed(1) : `${m}:${String(Math.floor(r - m * 60)).padStart(2, '0')}`; this.cifra.textContent = seg; this.cifra.classList.toggle('poco', poco); this.cifra.classList.toggle('sangra', g.heridas > 0); this.heridas = g.heridas; this.herida += dt; const u = this.huella[this.huella.length - 1]; if (!u || Math.hypot(u.x - j.pos.x, u.y - j.pos.y, u.z - j.pos.z) > 1.6) { this.huella.push({ ...j.pos }); if (this.huella.length > 260) this.huella.shift(); }
+    const j = g.jugador, r = g.reloj, m = Math.floor(r / 60), poco = r < 15 && g.conReloj, seg = poco ? r.toFixed(1) : `${m}:${String(Math.floor(r - m * 60)).padStart(2, '0')}`; this.cifra.textContent = seg; this.cifra.classList.toggle('poco', poco); this.cifra.classList.toggle('sangra', g.heridas > 0); this.raiz.classList.toggle('quieto', g.quieto); this.heridas = g.heridas; this.herida += dt; const u = this.huella[this.huella.length - 1]; if (!u || Math.hypot(u.x - j.pos.x, u.y - j.pos.y, u.z - j.pos.z) > 1.6) { this.huella.push({ ...j.pos }); if (this.huella.length > 260) this.huella.shift(); }
     this.gana = Math.max(0, this.gana - dt * 2.5); this.marca = Math.max(0, this.marca - dt * 5); this.mata = Math.max(0, this.mata - dt * 3.2); this.tictac += dt; this.dibujarHoja(r);
     [...this.vida.children].forEach((e, i) => { const k = Math.max(0, Math.min(1, (j.vida / j.vidaMax) * 5 - i)); (e as HTMLElement).style.setProperty('--k', String(k)); e.classList.toggle('rota', k <= 0); }); this.vida.classList.toggle('baja', j.vida < 30); this.vida.classList.toggle('canto', j.mods.escudo > 0 && g.canto >= 1);
     this.nivel.style.setProperty('--k', String(g.xp / g.pide)); this.nivel.dataset.n = String(g.nivel);

@@ -10,7 +10,7 @@ import { Azar } from '../sim/azar.ts';
 import type { Sello } from '../sim/sellos.ts';
 import { decorar, decorarPor } from './decorado.ts';
 import { ritos } from './vigilia.ts';
-import { DE_REGION, U, matAgua, matBruma, matCastillo, matFundido, matJoya, matLuz, matRiel, matVapor, matViento } from './materiales.ts';
+import { DE_REGION, U, matAgua, matBruma, matCastillo, matFundido, matHaz, matJoya, matLuz, matRiel, matVapor, matViento } from './materiales.ts';
 import { AIRE, P } from './paleta.ts';
 import { cincho, en, eslabones, mt, remaches } from './forja.ts';
 import { Talla } from './talla.ts';
@@ -162,6 +162,8 @@ export class Castillo3D {
     const ls = d.y > 0.5 ? [v3(1), v3(0, 0, 1)] : Math.abs(d.z) > 0.5 ? [v3(1), v3(0, 1, 0)] : [v3(0, 0, 1), v3(0, 1, 0)];
     ls.forEach((e, n) => { const w = Math.abs(e.x) * s.x + Math.abs(e.y) * s.y + Math.abs(e.z) * s.z, otro = ls[1 - n], ow = Math.abs(otro.x) * s.x + Math.abs(otro.y) * s.y + Math.abs(otro.z) * s.z, m = matViento(); m.uniforms.uTam.value.set(w, L, 1); m.uniforms.uVel.value = Math.max(6, Math.abs(p.vel)) * 1.2; for (const k of [-0.42, 0.42]) { const q = new Mesh(new PlaneGeometry(w, L), m); const z = cruz(e, d); this.mt.makeBasis(new Vector3(e.x, e.y, e.z), new Vector3(d.x, d.y, d.z), new Vector3(z.x, z.y, z.z)); q.quaternion.setFromRotationMatrix(this.mt); const pp = mas(c, otro, k * ow); q.position.set(pp.x, pp.y, pp.z); q.renderOrder = 2; o.add(q); } }); return o;
   }
+  /** Los pedazos de sol que suelta un jefe: el mismo disco, con una columna de luz para encontrarlos desde la otra punta. */
+  soltarSol(): void { for (const d of this.g.lev.discos) { if (!d.sol || this.discos.some((x) => x.d === d)) continue; const m = new Mesh(this.formas.gd, this.oro), t = new Talla(); t.extra = [0, 1, 3]; t.prisma(0, 0.4, 0, 0.5, 0.5, 0.1, 0.1, 16); const luz = new Mesh(t.geometria(), matHaz(P.solCima, 0.55)); luz.renderOrder = 4; m.scale.setScalar(1.35); m.position.set(d.p.x, d.p.y, d.p.z); m.add(luz); this.grupo(d.tramo).add(m); this.discos.push({ o: m, d, tramo: d.tramo }); } }
   private *sueltos(i: number): Generator<void, void> {
     const { gd, gv, ga, gp, gh } = this.formas, L = this.g.lev, gr0 = this.grupo(i);
     for (const a of L.altares) if (a.tramo === i) { const b = new Mesh(gp, this.mat), m = new Mesh(gh, this.luz(P.impulsoF, 1.8)); b.castShadow = true; b.position.set(a.p.x, a.p.y, a.p.z); m.position.set(a.p.x, a.p.y + 2.1, a.p.z); gr0.add(b, m); this.altares.push({ o: m, a, tramo: i }); this.focos.push({ p: mas(a.p, v3(0, 1, 0), 2.4), h: P.impulsoF, k: 130, tramo: i }); }
