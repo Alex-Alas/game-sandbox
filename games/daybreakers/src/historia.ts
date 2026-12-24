@@ -100,6 +100,14 @@ const CAIDAS = ['Te levantás al pie del castillo. Sigue siendo mediodía.', 'No
 export const TITULO_FIN: Record<Fin, string> = { gano: 'ANOCHECIÓ', murio: 'CAÍSTE', tiempo: 'VOLVIÓ EL MEDIODÍA' };
 /** Qué pasó, contado. `n` hace rotar las frases de una caída. */
 export const cierre = (fin: Fin, clase: ClaseId, infinito: boolean, n = 0): string => (fin === 'gano' ? OFICIO[clase].final : infinito ? 'Se acabó la luz. La torre sigue subiendo sin vos.' : fin === 'tiempo' ? 'La luna se cerró sola, no aguantó y se volvió a quebrar.' : CAIDAS[n % CAIDAS.length]);
+/** Las salas, por su nombre de adentro. Las usa el museo y sirven para hablar de ellas. */
+export const NOMBRE_SALA: Record<string, string> = {
+  raiz: 'TAPROOT', zaguan: 'FOYER', cocina: 'KITCHEN', chimenea: 'CHIMNEY', cuba: 'MELTING POT', sangradera: 'TAP ROOM', fundicion: 'FOUNDRY', martillos: 'HAMMER TIME', cornisa: 'LEDGE', crisol: 'CRUCIBLE', comedor: 'MESS HALL', arenaFragua: 'ANVIL',
+  organo: 'PIPE DREAM', puenteRoto: 'BROKEN BRIDGE', galeria: 'WIND TUNNEL', campanario: 'BELFRY', salonColgante: 'HANGOUT', cano: 'DRAINPIPE', azotea: 'ROOFTOP', arenaViento: 'HEADWIND',
+  noria: 'WATER WHEEL', acequia: 'CANAL', cisterna: 'CISTERN', valvulas: 'PRESSURE POINT', esclusas: 'LOCKDOWN', acueducto: 'AQUEDUCT', sumidero: 'SINKHOLE', rebosadero: 'SPILLWAY', banos: 'BATHHOUSE', arenaTemple: 'DEEP END',
+  telar: 'LOOM ROOM', reloj: 'CLOCKWORK', agujas: 'NEEDLES', hojas: 'BLADE RUN', vaina: 'SCABBARD', rendija: 'TIGHT SQUEEZE', granTajo: 'CHASM', biblioteca: 'LIBRARY', arenaFilo: 'SUNDIAL', cima: 'SUMMIT',
+  caida: 'FREEFALL', escalinata: 'STAIRWAY', ramaPuente: 'SIDE BRIDGE', ramaPozo: 'WELL', ramaPasillo: 'SIDE HALL', ramaDucto: 'VENT', horqueta: 'FORK', nudo: 'KNOT', selloAire: 'AIR SEAL', selloRiel: 'RAIL SEAL', selloCadena: 'CHAIN SEAL',
+};
 export const NOMBRE_REGION = { fragua: 'EMBERHOLD', viento: 'WINDWARD', temple: 'UNDERTOLL', filo: 'LASTLIGHT' } as const;
 
 /** Lo que guarda el cuaderno: enemigos vencidos por su clave, `hoja1`… y `prologo`. */

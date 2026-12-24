@@ -22,6 +22,7 @@ import { DT, Partida, type Opciones } from './sim/partida.ts';
 import { copia, type V3 } from './sim/vec.ts';
 import { TODOS } from './sim/tramos.ts';
 import { Hud } from './ui/hud.ts';
+import { Museo } from './museo.ts';
 import { Menus } from './ui/menus.ts';
 import { abrir as abrirTelon, apagar, cargar, tapado } from './ui/telon.ts';
 import { Cinta, cifrar, compara, descifrar, retar, type Duelo } from './duelo.ts';
@@ -80,11 +81,19 @@ function subir(): void { delDia = false; const u = progreso.ultima; guardar(); p
 const calma = matchMedia('(prefers-reduced-motion: reduce)'); calma.addEventListener('change', () => { aplicar(); });
 function aplicar(): void { const o = progreso.opciones; vista.calma = calma.matches; vista.ajustar({ fov: o.fov, sacudida: o.sacudida, destellos: o.destellos, calidad: o.calidad, retro: o.retro, impacto: o.impacto }); CONTORNO.on = o.contorno > 0; sonido.volumen(o); mando.sensibilidad = o.sensibilidad; mando.invertir = o.invertir === 1; mando.poner(progreso.teclas); hud.teclas = progreso.teclas; quieta = 0; guardar(); }
 function ofrecer(): void { avisar({ q: 'espera', on: true }); pantalla = 'oferta'; mando.limpiar(); mando.alMover = (x, y) => { menus.mover(x, y); }; menus.verOferta(partida.oferta!, partida); }
-function titulo(): void { soltarHilo(); pantalla = 'titulo'; sonido.callar(); lecciones.quitar(); mando.soltar(); hud.mostrar(false); partida = fondo; vista.empezar(fondo, false); menus.verTitulo(); }
-function pausar(): void { if (pantalla !== 'juego' && pantalla !== 'oferta') return; avisar({ q: 'espera', on: true }); pantalla = 'pausa'; mando.soltar(); sonido.callar(); menus.verPausa(partida); }
+/** ROOM SERVICE: un paseo por todas las salas. Mientras está abierto no se anota, no se gana ni se pierde nada. */ let museo: Museo | null = null;
+function pasear(): void {
+  soltarHilo(); delDia = false; mando.tomar(); void cargar(() => {
+    museo = new Museo({ poner: (p) => { poner(p); lecciones.quitar(); hud.mostrar(false); }, colocar: (p, yaw, pitch = 0) => { partida.jugador.lanzar({ x: 0, y: 0, z: 0 }); partida.jugador.pos = copia(p); antes = copia(p); mando.yaw = yaw; mando.pitch = pitch; }, partida: () => partida, clase: () => progreso.ultima.clase, vista, mando, tapar: (f) => { void cargar(f, 350); } }); museo.hall();
+  });
+}
+addEventListener('keydown', (e) => { if (museo && pantalla === 'juego' && !tapado()) museo.tecla(e); }, true);
+function titulo(): void { museo?.cerrar(); museo = null; soltarHilo(); pantalla = 'titulo'; sonido.callar(); lecciones.quitar(); mando.soltar(); hud.mostrar(false); partida = fondo; vista.empezar(fondo, false); menus.verTitulo(); }
+function pausar(): void { if ((pantalla !== 'juego' && pantalla !== 'oferta') || museo?.escribe) return; avisar({ q: 'espera', on: true }); pantalla = 'pausa'; mando.soltar(); sonido.callar(); if (museo) menus.verMuseo(museo); else menus.verPausa(partida); }
 menus.semilla = semillaNueva(); menus.hoy = hoy;
 menus.alElegir = (o) => {
   if ((o === 'elegir' || o === 'dia') && !progreso.cuaderno.includes('prologo')) { progreso.cuaderno.push('prologo'); guardar(); menus.verPrologo(o); return; }
+  if (o === 'museo') { pasear(); return; } if (o === 'museo-hall') { menus.cerrar(); pantalla = 'juego'; mando.tomar(); void cargar(() => { museo?.hall(); }, 350); return; }
   if (o === 'juntos') { void invitar(); return; } if (o === 'otra' && hilo) { if (manda) proponer(); else avisar({ q: 'otra' }); return; }
   if (o === 'dia') { if (partida !== fondo) { partida = fondo; vista.empezar(fondo, false); } pantalla = 'clase'; menus.verDia(diario(hoy())); } else if (o === 'subir-dia') jugarDia(); else if (o === 'duelo') { if (!reto) return; mando.tomar(); void cargar(subirDuelo); }
   else if (o === 'elegir') { menus.semilla = semillaNueva(); if (partida !== fondo) { partida = fondo; vista.empezar(fondo, false); } pantalla = 'clase'; menus.verClase(); } else if (o === 'jugar') jugar();
@@ -104,16 +113,17 @@ addEventListener('keydown', (e) => {
   else if (e.code === 'Tab' && pantalla === 'juego') { e.preventDefault(); if (!e.repeat) hud.mapaVer(true); } else if (e.code === 'Escape' && (pantalla === 'juego' || pantalla === 'oferta') && !document.pointerLockElement) pausar();
 });
 /** Último resguardo contra un Ctrl+W: con una subida en curso, el navegador pregunta. */
-addEventListener('beforeunload', (e) => { if (pantalla === 'juego' && !bot && !partida.fin) { e.preventDefault(); if (mando.conCtrl) menus.avisoCtrl = true; } });
+addEventListener('beforeunload', (e) => { if (pantalla === 'juego' && !bot && !partida.fin && !museo) { e.preventDefault(); if (mando.conCtrl) menus.avisoCtrl = true; } });
 addEventListener('keyup', (e) => { if (e.code === 'Tab') hud.mapaVer(false); });
 
-function paso(): void { antes = copia(partida.jugador.pos); const e = bot ? bot.piensa(partida) : mando.leer(); if (bot) { mando.yaw = e.yaw; mando.pitch = e.pitch; } partida.tick(e); }
+function paso(): void { antes = copia(partida.jugador.pos); if (museo?.vuela) { museo.pasoLibre(DT); return; } const e = bot ? bot.piensa(partida) : mando.leer(); if (bot) { mando.yaw = e.yaw; mando.pitch = e.pitch; } partida.tick(e); }
 function terminar(p: Partida): void { if (pantalla !== 'juego' || partida !== p) return; pantalla = 'fin'; mando.soltar(); sonido.callar(); lecciones.quitar(); hud.mostrar(false); const r = p.resumen(), n = anotar(progreso, r); guardar(); menus.verFin(p, n, apuntes, { cera: ceraDe(r), duelo: duelo ? compara({ gano: r.fin === 'gano', t: r.t, paso: r.paso, puntos: r.puntaje }, duelo) : null, enlace: () => enlace(p) }); }
 /** Un oyente que falla no puede congelar el juego: se anota una vez y el cuadro sigue. */ const quejas = new Set<string>();
 function cuida(f: () => void): void { try { f(); } catch (e) { const m = String((e as Error)?.stack ?? e); if (!quejas.has(m)) { quejas.add(m); console.error(e); } } }
 function repartir(): void {
   const l = partida.vaciar(); if (juntos) { const J = juntos; cuida(() => { J.despues(l as never); }); }
   for (const s of l) {
+    if (museo && (s.t === 'region' || s.t === 'encierro' || s.t === 'fin')) continue; // de paseo no hay carteles ni finales
     cuida(() => { vista.suceso(s); }); cuida(() => { hud.suceso(s, partida); }); cuida(() => { sonido.suceso(s, partida); }); cuida(() => { lecciones.suceso(s); });
     if (s.t === 'muerte') apuntar(s.d.k); else if (s.t === 'sello-abre') { const h = hojaNueva(progreso.cuaderno); if (apuntar(h)) hud.suelta(); }
     if (s.t === 'presagio' || s.t.startsWith('sello-') && 'yaw' in s.d) { mando.yaw = s.d.yaw; mando.pitch = 0; } if (s.t === 'jefe' || s.t === 'dia') presentar(partida); if (s.t === 'fin') { const p = partida; if (s.d.f === 'gano') setTimeout(terminar, 3600, p); else setTimeout(() => { if (partida === p) void apagar(() => { terminar(p); }); }, 450); }
@@ -123,10 +133,10 @@ function repartir(): void {
 const foto = document.createElement('canvas'); foto.id = 'foto'; foto.hidden = true; lienzo.after(foto);
 function cuadro(ahora: number): void {
   requestAnimationFrame(cuadro); const dt = Math.min(0.1, (ahora - ultimo) / 1000); vista.adaptar(ahora - ultimo); ultimo = ahora;
-  if (pantalla === 'titulo' || pantalla === 'clase') { vista.orbitar(fondo, dt); return; }
+  if (pantalla === 'titulo' || pantalla === 'clase') { foto.hidden = true; quieta = 0; vista.orbitar(fondo, dt); return; }
   if (pantalla === 'oferta' || pantalla === 'pausa' || pantalla === 'fin') { if (++quieta > 3) return; } else quieta = 0; foto.hidden = true; // con un menú encima el castillo no se mueve: el último cuadro alcanza
-  const cine = pantalla === 'juego' && vista.presentando, corre = pantalla === 'juego' && !congelada && !cine && !tapado() && !(hilo && ajena && !partida.fin); if (hilo && juntos) { const lejos = ahora - oido > 2500; cartel.hidden = !(ajena || lejos) || pantalla !== 'juego'; if (!cartel.hidden) { const m = ajena ? 'ESPERANDO A TU COMPAÑERO' : 'NO SE OYE A TU COMPAÑERO'; if (cartel.textContent !== m) cartel.innerHTML = `<b>${m}</b>`; } } vista.prisa = tapado(); if (cine) cuida(() => { sonido.actualizar(partida, 0); }); if (corre) { acumulado += dt; while (acumulado >= DT) { acumulado -= DT; if (!partida.oferta) paso(); } repartir(); if (!bot) cinta.graba(partida); actualizarDuelo(partida); cuida(() => { sonido.actualizar(partida, dt); }); cuida(() => { lecciones.actualizar(partida, dt); }); if (partida.oferta && pantalla === 'juego') { if (bot && !muestra) partida.elegir(bot.elige(partida)); else ofrecer(); } }
-  amigo?.actualizar(corre ? dt : 0); fantasma?.actualizar(partida.t, partida.jugador.pos); vista.dibujar(partida, corre || cine ? dt : 0, corre ? acumulado / DT : 1, antes, mando.yaw, mando.pitch); if (quieta === 3) { foto.width = lienzo.width; foto.height = lienzo.height; foto.getContext('2d')!.drawImage(lienzo, 0, 0); foto.hidden = false; } if (cine && !vista.presentando) hud.cine(false); if (pantalla === 'juego' || pantalla === 'oferta') hud.actualizar(partida, dt, mando.yaw);
+  const cine = pantalla === 'juego' && vista.presentando, corre = pantalla === 'juego' && !congelada && !cine && !tapado() && !(hilo && ajena && !partida.fin); if (hilo && juntos) { const lejos = ahora - oido > 2500; cartel.hidden = !(ajena || lejos) || pantalla !== 'juego'; if (!cartel.hidden) { const m = ajena ? 'ESPERANDO A TU COMPAÑERO' : 'NO SE OYE A TU COMPAÑERO'; if (cartel.textContent !== m) cartel.innerHTML = `<b>${m}</b>`; } } vista.prisa = tapado(); if (cine) cuida(() => { sonido.actualizar(partida, 0); }); if (corre) { acumulado += dt; while (acumulado >= DT) { acumulado -= DT; if (!partida.oferta) paso(); } repartir(); if (!bot) cinta.graba(partida); actualizarDuelo(partida); cuida(() => { sonido.actualizar(partida, dt); }); if (museo) { const M = museo; cuida(() => { M.cuadro(dt); }); } else cuida(() => { lecciones.actualizar(partida, dt); }); if (partida.oferta && pantalla === 'juego') { if (bot && !muestra) partida.elegir(bot.elige(partida)); else ofrecer(); } }
+  amigo?.actualizar(corre ? dt : 0); fantasma?.actualizar(partida.t, partida.jugador.pos); vista.dibujar(partida, corre || cine ? dt : 0, corre ? acumulado / DT : 1, antes, mando.yaw, mando.pitch); if (quieta === 3) { foto.width = lienzo.width; foto.height = lienzo.height; foto.getContext('2d')!.drawImage(lienzo, 0, 0); foto.hidden = false; } if (cine && !vista.presentando) hud.cine(false); if (!museo && (pantalla === 'juego' || pantalla === 'oferta')) hud.actualizar(partida, dt, mando.yaw);
 }
 aplicar(); vista.empezar(fondo, false); menus.verTitulo(); addEventListener('hashchange', () => { void leerReto(); }); void leerReto(); hud.mostrar(false); requestAnimationFrame((t) => { cuadro(t); requestAnimationFrame(() => { void abrirTelon(); }); });
 
@@ -143,6 +153,7 @@ const depurar = {
   mirar(x: number, y: number, z: number, yaw: number, pitch = 0): void { partida.jugador.lanzar({ x: 0, y: 0, z: 0 }); partida.jugador.pos = { x, y, z }; antes = { x, y, z }; mando.yaw = yaw; mando.pitch = pitch; },
   /** Avanza la simulación sin esperar cuadros. */
   avanzar(s: number): void { for (let i = 0; i < s / DT && !partida.fin; i++) { if (partida.oferta) partida.elegir(0); paso(); } repartir(); },
+  get museo(): Museo | null { return museo; }, pasear,
   congelar(si = true): void { congelada = si; }, bot(si = true, lento = false): void { bot = si ? new Bot(partida) : null; muestra = lento; },
   /** La carta que tomaría el bot. */
   carta(): number { return partida.oferta ? (bot ?? new Bot(partida)).elige(partida) : -1; },
