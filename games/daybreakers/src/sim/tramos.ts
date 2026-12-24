@@ -6,6 +6,8 @@ import { selloAire, selloCadena, selloRiel } from './pruebas.ts';
 import { ensanchar, Obra, type Region, type TramoDato } from './obra.ts';
 import { acequia, acueducto, cisterna, esclusas, rebosadero, sumidero, valvulas } from './temple.ts';
 import { crisol, noria, organo, telar } from './salas.ts';
+import { caracol, estrella, medialuna, panal, quebrada, trebol } from './formas.ts';
+import { asomar } from './fuera.ts';
 import { perfilar } from './perfil.ts';
 import { v3 } from './vec.ts';
 
@@ -370,6 +372,7 @@ export const TRAMOS: Ficha[] = [
   { id: 'vaina', regiones: L, hacer: vaina, ancho: [1.4, 1.2] }, { id: 'rendija', regiones: L, hacer: rendija }, { id: 'granTajo', regiones: L, hacer: granTajo },
   { id: 'comedor', regiones: F, hacer: comedor }, { id: 'azotea', regiones: W, hacer: azotea }, { id: 'banos', regiones: A, hacer: banos }, { id: 'biblioteca', regiones: L, hacer: biblioteca }, { id: 'escalinata', regiones: T, hacer: escalinata },
   { id: 'torreon', regiones: T, hacer: torreon, gira: true }, { id: 'callejon', regiones: ['viento', 'filo'], hacer: callejon },
+  { id: 'trebol', regiones: ['viento', 'temple'], hacer: trebol }, { id: 'estrella', regiones: ['fragua', 'filo'], hacer: estrella }, { id: 'caracol', regiones: ['temple', 'filo'], hacer: caracol }, { id: 'quebrada', regiones: ['fragua', 'viento', 'temple'], hacer: quebrada }, { id: 'medialuna', regiones: ['viento', 'temple'], hacer: medialuna }, { id: 'panal', regiones: ['fragua', 'filo'], hacer: panal },
 ];
 export const RAMAS: Ficha[] = [
   { id: 'ramaPuente', regiones: T, hacer: ramaPuente }, { id: 'ramaPozo', regiones: T, hacer: ramaPozo },
@@ -389,7 +392,7 @@ const hechos = new Map<string, TramoDato>();
 export function tramo(id: string): TramoDato {
   const ya = hechos.get(id); if (ya) return ya;
   const [base, lado] = id.split('/'), f = [...TRAMOS, ...RAMAS, ...FIJOS, ...SELLADAS].find((t) => t.id === base); if (!f || (lado && !f.gira)) throw new Error(`No existe el tramo ${id}`);
-  const d = f.hacer(!!lado).d; if (f.ancho) ensanchar(d, ...f.ancho); perfilar(d); hechos.set(id, d); return d;
+  const o = f.hacer(!!lado), d = o.d; if (f.ancho) ensanchar(d, ...f.ancho); perfilar(d); asomar(o); hechos.set(id, d); return d;
 }
 /** Las formas en que puede salir un tramo. */
 export const formas = (id: string): string[] => ([...TRAMOS, ...FIJOS].find((f) => f.id === id)?.gira ? [id, `${id}/l`] : [id]);

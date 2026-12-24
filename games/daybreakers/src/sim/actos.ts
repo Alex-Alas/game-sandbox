@@ -1,6 +1,7 @@
 // La pelea de una sala cerrada va en tres actos y sube: el primero en el piso, el segundo a media altura y el último arriba de todo.
 // Para eso la sala trae andamios colgados del techo que bajan cuando les toca, cada uno con su columna de aire para llegar.
 import { type Colocado, type Levantado, type Peligro } from './castillo.ts';
+import { cabe as entra } from './colision.ts';
 import type { Clave } from './enemigos.ts';
 import { dentro } from './peligros.ts';
 import { dist, distH, mas, v3, type V3 } from './vec.ts';
@@ -42,7 +43,7 @@ export function andamiar(L: Levantado, c: Colocado): void {
       puestos.push({ p: v3(o.p.x, y, o.p.z), acto });
     }
   }
-  for (const q of puestos) L.puestos[c.i].push({ k: 'percha', p: q.p, acto: q.acto }, { k: 'aire', p: mas(q.p, Y, 5), acto: q.acto });
+  for (const q of puestos) L.puestos[c.i].push({ k: 'percha', p: q.p, acto: q.acto }, { k: 'aire', p: mas(q.p, Y, [5, 4.4, 3.8, 3.2, 2.6].find((h) => entra(m, mas(q.p, Y, h), 0.6, 2)) ?? 2), acto: q.acto });
 }
 /** Lo que falta bajar para este acto. Devuelve los centros de lo que se movió. */
 export function abrirActo(ps: Peligro[], acto: number): V3[] { const l: V3[] = []; for (const p of ps) if (p.t === 'andamio' && !p.on && p.acto <= acto) { p.on = true; l.push(v3(p.c.x, p.c.y, p.c.z)); } else if (p.t === 'viento' && p.quieto && p.acto! <= acto) p.quieto = false; return l; }

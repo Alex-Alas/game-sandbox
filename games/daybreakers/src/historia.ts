@@ -106,7 +106,7 @@ export const NOMBRE_SALA: Record<string, string> = {
   organo: 'PIPE DREAM', puenteRoto: 'BROKEN BRIDGE', galeria: 'WIND TUNNEL', campanario: 'BELFRY', salonColgante: 'HANGOUT', cano: 'DRAINPIPE', azotea: 'ROOFTOP', arenaViento: 'HEADWIND',
   noria: 'WATER WHEEL', acequia: 'CANAL', cisterna: 'CISTERN', valvulas: 'PRESSURE POINT', esclusas: 'LOCKDOWN', acueducto: 'AQUEDUCT', sumidero: 'SINKHOLE', rebosadero: 'SPILLWAY', banos: 'BATHHOUSE', arenaTemple: 'DEEP END',
   telar: 'LOOM ROOM', reloj: 'CLOCKWORK', agujas: 'NEEDLES', hojas: 'BLADE RUN', vaina: 'SCABBARD', rendija: 'TIGHT SQUEEZE', granTajo: 'CHASM', biblioteca: 'LIBRARY', arenaFilo: 'SUNDIAL', cima: 'SUMMIT',
-  torreon: 'ROCK BOTTOM', callejon: 'WALL STREET', caida: 'FREEFALL', escalinata: 'STAIRWAY', ramaPuente: 'SIDE BRIDGE', ramaPozo: 'WELL', ramaPasillo: 'SIDE HALL', ramaDucto: 'VENT', horqueta: 'FORK', nudo: 'KNOT', selloAire: 'AIR SEAL', selloRiel: 'RAIL SEAL', selloCadena: 'CHAIN SEAL',
+  torreon: 'ROCK BOTTOM', callejon: 'WALL STREET', trebol: 'LUCKY BREAK', estrella: 'STAR-CROSSED', caracol: 'DOUBLE BACK', quebrada: 'CROOKED MILE', medialuna: 'HALF MOON', panal: 'HONEY TRAP', caida: 'FREEFALL', escalinata: 'STAIRWAY', ramaPuente: 'SIDE BRIDGE', ramaPozo: 'WELL', ramaPasillo: 'SIDE HALL', ramaDucto: 'VENT', horqueta: 'FORK', nudo: 'KNOT', selloAire: 'AIR SEAL', selloRiel: 'RAIL SEAL', selloCadena: 'CHAIN SEAL',
 };
 export const NOMBRE_REGION = { fragua: 'EMBERHOLD', viento: 'WINDWARD', temple: 'UNDERTOLL', filo: 'LASTLIGHT' } as const;
 

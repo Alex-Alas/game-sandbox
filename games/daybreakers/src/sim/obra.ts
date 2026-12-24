@@ -1,5 +1,6 @@
 // Obra: el lápiz con el que se dibuja un tramo. Produce datos locales (entrada en el origen, mirando a +Z);
 // el castillo después los espeja, gira y coloca. Sumar un tramo es escribir una función en tramos.ts.
+import type { Desvio } from './fuera.ts';
 import { cruz, mas, resta, unidad, v3, type V3 } from './vec.ts';
 import type { Mat } from './colision.ts';
 import { curvar, type ClaseRiel, type RielDato } from './rieles.ts';
@@ -30,7 +31,7 @@ export interface TramoDato {
   solidos: SolidoDato[]; peligros: PeligroDato[]; puestos: Puesto[]; adornos: Adorno[]; discos: Disco[]; anclas: V3[]; rieles: RielDato[];
   /** Un camino hecho con el kit común, por cada par entrada/salida (casi siempre uno). */
   rutas: Hito[][];
-  cierre: boolean; premio?: string; /** Por dónde se sale al techo: centro y lado del hueco. Por ahí entra la luz. */ boca?: { p: V3; s: number }; /** Torre redonda: por fuera se viste distinto. */ redondo?: boolean; /** Puertas y ventanas del cascarón, para no taparlas. */ huecos: { lado: Hueco['lado']; c: number; w: number }[];
+  cierre: boolean; premio?: string; /** Por dónde se sale al techo: centro y lado del hueco. Por ahí entra la luz. */ boca?: { p: V3; s: number }; /** Torre redonda: por fuera se viste distinto. */ redondo?: boolean; /** Planta dibujada a mano: los muros siguen este polígono y miran hacia adentro. */ planta?: V3[]; /** Planta torcida, sin un centro desde donde se vea todo. */ quiebra?: boolean; /** Puertas y ventanas del cascarón, para no taparlas. */ huecos: { lado: Hueco['lado']; c: number; w: number; y: number; h: number }[]; /** Caminos por fuera del muro, de ventana a ventana. */ desvios: Desvio[];
 }
 export interface Hueco { lado: 'n' | 's' | 'e' | 'o'; c: number; y: number; w?: number; h?: number }
 
@@ -38,7 +39,7 @@ const X = v3(1), Y = v3(0, 1), Z = v3(0, 0, 1);
 /** Ensancha un tramo ya dibujado: estira planta y contenido, y deja las alturas como están. Las rampas siguen siendo rampas. */
 export function ensanchar(d: TramoDato, kx: number, kz: number): void {
   const p = (v: V3): V3 => v3(v.x * kx, v.y, v.z * kz), c = (b: Caja3): Caja3 => ({ min: p(b.min), max: p(b.max) }), m = Math.min(kx, kz), largo = (v: V3): number => Math.hypot(v.x, v.y, v.z);
-  d.volumenes = d.volumenes.map(c); if (d.boca) { d.boca.p = p(d.boca.p); d.boca.s *= m; } for (const l of [d.entradas, d.salidas, d.puestos, d.adornos, d.discos, ...d.rutas] as { p: V3 }[][]) for (const q of l) q.p = p(q.p); for (const a of d.adornos) if (a.t !== 'cadena') a.e = p(a.e); d.anclas = d.anclas.map(p); for (const h of d.huecos) { const k = h.lado === 'n' || h.lado === 's' ? kx : kz; h.c *= k; h.w *= k; } for (const r of d.rieles) r.ps = r.ps.map(p);
+  d.volumenes = d.volumenes.map(c); if (d.boca) { d.boca.p = p(d.boca.p); d.boca.s *= m; } for (const l of [d.entradas, d.salidas, d.puestos, d.adornos, d.discos, ...d.rutas] as { p: V3 }[][]) for (const q of l) q.p = p(q.p); for (const a of d.adornos) if (a.t !== 'cadena') a.e = p(a.e); d.anclas = d.anclas.map(p); for (const q of d.desvios) q.ps = q.ps.map(p); for (const h of d.huecos) { const k = h.lado === 'n' || h.lado === 's' ? kx : kz; h.c *= k; h.w *= k; } for (const r of d.rieles) r.ps = r.ps.map(p);
   for (const s of d.solidos) { const [x, y, z] = s.ejes; s.c = p(s.c); if (s.casco) { s.casco = s.casco.map(p); s.h = p(s.h); } else { const a = p(x), b = p(z), f = unidad(b), l = unidad(a), recto = y.y > 0.999; s.h = v3(s.h.x * largo(a), s.h.y, s.h.z * largo(b)); s.ejes = [l, recto ? y : unidad(cruz(f, l)), f]; } }
   for (const q of d.peligros) { if ('caja' in q) q.caja = c(q.caja); else { q.c = p(q.c); if ('h' in q) q.h = p(q.h); else if (q.t === 'vapor') q.r *= m; else if (q.t === 'cuchilla' && q.eje === 'y') q.largo *= m; } }
 }
@@ -46,7 +47,7 @@ export const PUERTA = { w: 6, h: 5.5 };
 export class Obra {
   d: TramoDato;
   constructor(id: string, tipo: Tipo, exterior = false) {
-    this.d = { id, tipo, exterior, volumenes: [], entradas: [{ p: v3(), q: 0 }], salidas: [], solidos: [], peligros: [], puestos: [], adornos: [], discos: [], anclas: [], rieles: [], rutas: [[]], cierre: false, huecos: [] };
+    this.d = { id, tipo, exterior, volumenes: [], entradas: [{ p: v3(), q: 0 }], salidas: [], solidos: [], peligros: [], puestos: [], adornos: [], discos: [], anclas: [], rieles: [], rutas: [[]], cierre: false, huecos: [], desvios: [] };
   }
   volumen(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number): this { this.d.volumenes.push({ min: v3(x0, y0, z0), max: v3(x1, y1, z1) }); return this; }
   salida(x: number, y: number, z: number, q = 0): this { this.d.salidas.push({ p: v3(x, y, z), q }); return this; }
@@ -90,7 +91,7 @@ export class Obra {
   /** Cascarón de una sala con x en [-w/2,w/2], z en [0,l], alturas y0..y1. Suma el volumen. */
   cascaron(w: number, y0: number, y1: number, l: number, huecos: Hueco[], techo: 'cerrado' | 'reja' | 'abierto' | /** La boca la hace quien remata la torre. */ 'hueco' = 'cerrado', piso = true): this {
     const g = 1, m = w / 2, de = (s: Hueco['lado']) => huecos.filter((h) => h.lado === s).map((h) => ({ c: h.c, y: h.y, w: h.w ?? PUERTA.w, h: h.h ?? PUERTA.h }));
-    this.volumen(-m, y0, 0, m, y1, l); this.d.huecos.push(...huecos.map((h) => ({ lado: h.lado, c: h.c, w: h.w ?? PUERTA.w })));
+    this.volumen(-m, y0, 0, m, y1, l); this.d.huecos.push(...huecos.map((h) => ({ lado: h.lado, c: h.c, w: h.w ?? PUERTA.w, y: h.y, h: h.h ?? PUERTA.h })));
     this.muro('z', g / 2, -m, m, y0, y1, g, de('s')); this.muro('z', l - g / 2, -m, m, y0, y1, g, de('n'));
     this.muro('x', m - g / 2, g, l - g, y0, y1, g, de('e')); this.muro('x', -m + g / 2, g, l - g, y0, y1, g, de('o'));
     if (piso) this.caja(0, y0, l / 2, w - 2 * g, g, l - 2 * g, 'piso');

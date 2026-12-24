@@ -3,6 +3,7 @@ dist/
 *.log
 .DS_Store
 .wrangler/
+*.local.json
 
 # Packs de assets brutos (~1 GB): ver assets/MANIFEST.md
 assets/packs/

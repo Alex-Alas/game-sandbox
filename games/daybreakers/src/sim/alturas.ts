@@ -1,4 +1,5 @@
 // Las salas que se suben: se entra por el fondo y se sale por el techo. El centro es un pozo abierto; quien cae, cae de verdad, pero nunca pierde más que el camino.
+import { cornisa, tiro } from './fuera.ts';
 import { Obra } from './obra.ts';
 import { v3 } from './vec.ts';
 
@@ -32,7 +33,7 @@ export function torreon(lado = false): Obra {
   /** Disco macizo de `n` lados. */
   const disco = (x: number, y: number, z: number, r: number, g: number, n: number, mat: 'piso' | 'pieza' = 'piso'): void => { const v: P3[] = []; for (let k = 0; k < n; k++) { const a = ((k + 0.5) / n) * Math.PI * 2; v.push([x + Math.sin(a) * r, y, z + Math.cos(a) * r], [x + Math.sin(a) * r, y - g, z + Math.cos(a) * r]); } o.casco(v, mat); };
   // el muro: dieciséis paños, con la puerta y las ventanas abiertas en los suyos
-  const ancho = 2 * RADIO * Math.tan(Math.PI / CARAS), ojo: Record<number, [number, number][]> = { 0: [[1, 6.5], [29, 37]], 3: [[33, 41]], 5: [[12, 20]], 8: [[16, 25]], 11: [[24, 33]], 13: [[6, 13]] };
+  const ancho = 2 * RADIO * Math.tan(Math.PI / CARAS), ojo: Record<number, [number, number][]> = { 0: [[1, 6.5], [29, 37]], 3: [[33, 41]], 5: [[7.2, 15]], 8: [[16, 25]], 11: [[24, 33]], 13: [[6, 13]], 14: [[35.4, 42]] };
   const pano = (k: number, y0: number, y1: number, w: number, corre: number, g = 1, r = RADIO - g / 2, mat: 'muro' | 'pieza' | 'invisible' = 'muro'): void => { const u = (k * 360) / CARAS, [x, , z] = P(u, 0, r), a = (180 - u) * G + Math.PI, q = Math.cos(u * G), p = Math.sin(u * G); o.girada(x - q * corre, (y0 + y1) / 2, z + p * corre, w, y1 - y0, g, -a + Math.PI, 0, mat); };
   for (let k = 0; k < CARAS; k++) { const l = ojo[k]; if (!l) { pano(k, 0, H, ancho, 0); continue; } const m = (ancho - 6) / 2; for (const s of [-1, 1]) pano(k, 0, H, m, s * (3 + m / 2)); let y = 0; for (const [a, b] of [...l, [H, H]] as [number, number][]) { if (a > y) pano(k, y, a, 6, 0); y = b; } }
   disco(0, 1, C, R1, 1, CARAS);
@@ -41,6 +42,8 @@ export function torreon(lado = false): Obra {
   arco(326, 341, 19); arco(347, 356, 20); { const [x, y, z] = P(366, 21); o.losa(x, y, z, 5.6, 6.4).prensa(x, y, z, 4.8, 5.6, 4.2, 3.2); } arco(376, 388, 22); arco(396, 412, 23);
   // media vuelta más y el cruce por el medio
   arco(412, 494, 23, 30); arco(494, 520, 30); { const a = P(512, 30, 13.4), b = P(512, 33, 4.4); o.rampa(...a, ...b, 3.8, 0.6); } disco(0, 33, C, 5.2, 1.2, 10); { const [x, y, z] = P(330, 34, 9.2); o.fragil(x, y, z, 3.8, 3.8); }
+  // por fuera: de la ventana del primer piso a la del último, colgando del muro y sin red
+  { const af: P3[] = []; for (let k = 0; k <= 13; k++) { if (k === 7) continue; const u = 112.5 + k * 15.6, y = 7.2 + k * 2.17, n = P(u, 0, 1), [x, , z] = P(u, 0, RADIO); af.push(cornisa(o, x, y, z, [n[0], n[2] - C], 3.8, 3.6)); } const s = (180 - 225) * G, [x, , z] = P(225, 0, RADIO + 0.25); o.girada(x, 23.6, z, 8, 5, 0.5, s, 0, 'correr').ancla(P(222, 31, 27)); o.disco('tiempo', P(222, 25.6, 24.4)).disco('vida', P(300, 34.6, 24)); o.d.desvios.push({ de: 2, a: 18, ps: [P(105, 5.9, 19), ...af, P(320, 35)].map((p) => v3(...p)) }); }
   // tres saltos altos y el andén bajo la boca
   arco(312, 340, 35); arco(348, 362, 38); arco(370, 394, 41); { const a = P(382, 41, 13.4), b = P(382, 41.2, 6.6); o.rampa(...a, ...b, 3.2, 0.6); } o.losa(0, 41.2, C, 5, 14, 1).viento(0, 41.4, 25.6, 4.6, 48, 5.4, 13.5);
   for (const x of [-2.2, 2.2]) for (const z of [16, 28]) o.adorno('cadena', x, 41.2, z, 0, 4, 0); for (const x of [-3.4, 3.4]) for (const z of [19, 25]) o.adorno('cadena', x, 33, z, 0, 12.2, 0);
@@ -70,6 +73,7 @@ export function callejon(): Obra {
   }
   for (const [y, f] of [[14.2, 0], [27.4, 0.5]]) o.cuchilla(0, y + 12.6, 15, 'x', 8, 1.5, f, 0.7);
   o.losa(0, 40.6, 9.4, 3.4, 7.4, 0.8).losa(0, 40.4, 15, 5, 5, 1).viento(0, 40.6, 15, 5, 48.2, 5, 13.5); for (const x of [-2, 2]) for (const z of [13, 17]) o.adorno('cadena', x, 40.4, z, 0, 5, 0);
+  cornisa(o, 0, 9.6, 30, [0, 1], 9, 1.6); cornisa(o, 0, 23, 30, [0, 1], 9, 1.6); tiro(o, 0, 34, 8.6, 24.6, 5); o.disco('tiempo', [0, 18, 34]); // por la ventana del norte, un tiro que ahorra dos cruces
   o.viento(5.6, 1.4, 15, 4, 12.4, 4.4, 14).ancla([0, 19, 15], [0, 33, 15]);
   o.puesto('suelo', [0, 7.6, 27], [0, 14.2, 3], [0, 27.4, 3], [0, 34, 27], [-6, 46, 24], [6, 46, 6]).puesto('percha', [0, 20.8, 27], [0, 40.6, 3]).puesto('aire', [5.6, 9.4, 11], [-5.6, 24, 15], [5.6, 38, 19], [0, 52, 22]);
   o.disco('tiempo', [5.6, 11, 15], [6.6, 24.6, 15], [0, 43, 15]).disco('vida', [-7, 28.6, 3]);

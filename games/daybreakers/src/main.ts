@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 // Arranque y flujo: título → clase → castillo → resultados → otra vez.
 // La simulación corre a 120 Hz fijos y no depende de los cuadros; render, HUD y oyentes solo leen.
 import { Hilo } from './red.ts';
@@ -161,3 +162,5 @@ const depurar = {
 };
 declare global { interface Window { __daybreakers: typeof depurar } }
 window.__daybreakers = depurar;
+/* solo con el servidor de desarrollo: las notas del museo se copian a notas.local.json, para leerlas sin pedirlas */
+if (import.meta.hot) { const manda = (): void => { try { const n: unknown = JSON.parse(localStorage.getItem('daybreakers-notas') ?? '[]'); if (Array.isArray(n) && n.length) import.meta.hot!.send('daybreakers:notas', n); } catch { /* sin notas */ } }; manda(); setInterval(manda, 15000); }

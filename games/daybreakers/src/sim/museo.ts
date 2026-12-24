@@ -24,7 +24,7 @@ const LADO = 54, FILA = 10.2, ANCHO = 27;
 const mesa = (o: Obra, x: number, z: number): void => { o.caja(x, 0, z, MESA.x, 0.62, MESA.z, 'pieza').caja(x, 0.62, z, MESA.x + 0.5, MESA.y - 0.62, MESA.z + 0.5, 'viga'); };
 /** Dónde va cada maqueta de un ala, en coordenadas de su sala. */
 function sitios(ala: number): [number, number][] {
-  const n = CATALOGO.filter((s) => s.ala === ala).length; if (!ala) return ([[1, 1], [-1, 1], [1, -1], [-1, -1]] as const).flatMap(([a, b]) => ([[10.4, 11.4], [19.8, 11.4], [19.8, 21.4]] as const).map(([x, z]): [number, number] => [a * x, LADO / 2 + b * z])).slice(0, Math.max(n, 0));
+  const n = CATALOGO.filter((s) => s.ala === ala).length; if (!ala) return ([[1, 1], [-1, 1], [1, -1], [-1, -1]] as const).flatMap(([a, b]) => ([[10.4, 11.4], [19.8, 11.4], [19.8, 21.4], [10.4, 21.4]] as const).map(([x, z], i): [number, number, number] => [a * x, LADO / 2 + b * z, i])).sort((p, q) => +(p[2] > 2) - +(q[2] > 2)).slice(0, n).map(([x, z]) => [x, z]);
   return Array.from({ length: n }, (_, i) => [(i % 2 ? -1 : 1) * 8, 11 + Math.floor(i / 2) * FILA]);
 }
 function vestibulo(): Obra {

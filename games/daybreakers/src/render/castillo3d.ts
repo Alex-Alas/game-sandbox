@@ -1,7 +1,7 @@
 // El castillo visible: una malla por tramo, la fachada que lo vuelve castillo-árbol desde afuera, y todo lo que se mueve
 // (prensas, cuchillas, losas, barras de encierro, corrientes, discos y anclas).
 import { Group, type InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Object3D, PlaneGeometry, type ShaderMaterial, TorusGeometry, Vector3, type BufferGeometry, type Material, Vector2, Vector4 } from 'three';
-import { aConector, seTocan, type Altar, type DiscoVivo, type Peligro, type Puerta } from '../sim/castillo.ts';
+import { aMundo, aConector, seTocan, type Altar, type DiscoVivo, type Peligro, type Puerta } from '../sim/castillo.ts';
 import type { Caja3 } from '../sim/obra.ts';
 import type { Partida } from '../sim/partida.ts';
 import { enRiel, type Riel } from '../sim/rieles.ts';
@@ -73,11 +73,11 @@ export class Castillo3D {
 
   /** Contrafuertes, almenas, agujas y raíces colgantes: solo donde no tapan ningún recorrido. */
   private fachada(i: number, t: Talla, yy: [number, number]): void {
-    const c = this.g.castillo.tramos[i], az = new Azar(this.g.semilla * 131 + i), A = AIRE[c.region]; if (c.dato.exterior) return; if (c.dato.redondo) { this.torre(c.i, t, yy); return; }
+    const c = this.g.castillo.tramos[i], az = new Azar(this.g.semilla * 131 + i), A = AIRE[c.region]; if (c.dato.exterior) return; if (c.dato.redondo) { this.torre(c.i, t, yy); return; } if (c.dato.planta) { this.silueta(c.i, t, yy); return; }
     const v = c.vols[0], cx = (v.min.x + v.max.x) / 2, cz = (v.min.z + v.max.z) / 2, w = v.max.x - v.min.x, l = v.max.z - v.min.z, alto = v.max.y - v.min.y; const R = DE_REGION[c.region]; t.extra = [yy[0], yy[1], 2 + R]; t.tinte(A.piedra, 0.62);
     const pon = (x: number, y: number, z: number, bx: number, bz: number, tx: number, tz: number, h: number, dx = 0, dz = 0, pre: () => void = () => {}): boolean => {
       const mx = Math.max(bx, tx + Math.abs(dx) * 2) / 2, mz = Math.max(bz, tz + Math.abs(dz) * 2) / 2, b = { min: v3(x - mx, y, z - mz), max: v3(x + mx, y + h, z + mz) }; if (!this.libre(b, i)) return false;
-      if (seTocan(b, v, 0.02)) return false; pre(); t.prisma(x, y, z, bx, bz, tx, tz, h, dx, dz); return true;
+      if (seTocan(b, v, 0.02) || c.vols.slice(1).some((q) => seTocan(b, q))) return false; pre(); t.prisma(x, y, z, bx, bz, tx, tz, h, dx, dz); return true;
     };
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const x = cx + sx * (w / 2 + 1.3), z = cz + sz * (l / 2 - 2.6); pon(x, v.min.y - 9, z, 0.6, 1, 2.5, 5, 9) && pon(x, v.min.y, z, 2.5, 5, 1.7, 3.6, alto + 3) && pon(x, v.max.y + 3, z, 1.7, 3.6, 0.15, 0.15, 7); }
     if (alto > 10) for (const s of [-1, 1]) for (let z = v.min.z + 11; z < v.max.z - 9; z += 11) pon(cx + s * (w / 2 + 0.7), v.min.y + 1, z, 1.4, 2.4, 1.2, 1.6, alto - 3);
@@ -88,6 +88,14 @@ export class Castillo3D {
     }
     const g = Math.min(w, l) * 0.16; for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) if (az.sig() < 0.6 && w > 14) { const h = az.entre(12, 30) * (this.g.infinito ? 0.35 : 1), x = cx + sx * (w / 2 - g * 0.7), z = cz + sz * (l / 2 - g * 0.7); t.tinte(A.piedra, 0.8); if (pon(x, v.max.y, z, g, g, g * 0.86, g * 0.86, h * 0.4)) { t.tinte(0x24243a); pon(x, v.max.y + h * 0.4, z, g * 1.15, g * 1.15, 0.1, 0.1, h); } }
     t.tinte(A.piedra, 0.5); t.extra = [yy[0], yy[1], 2 + R]; for (const h of [34, 20, 9]) if (pon(cx, v.min.y - h, cz, w * 0.12, l * 0.12, w * 0.92, l * 0.92, h)) break;
+  }
+  /** Por fuera, una planta dibujada: raíz que se afina, cinchos y almenas siguiendo el muro de verdad. */
+  private silueta(i: number, t: Talla, yy: [number, number]): void {
+    const c = this.g.castillo.tramos[i], v = c.vols[0], A = AIRE[c.region], D = DE_REGION[c.region], ps = c.dato.planta!.map((p) => aMundo(c, p)), n = ps.length, m = ps.reduce((s, p) => mas(s, p, 1 / n), v3()), area = ps.reduce((s, p, k) => s + p.x * ps[(k + 1) % n].z - ps[(k + 1) % n].x * p.z, 0), L = area > 0 ? ps.slice().reverse() : ps;
+    const aro = (k: number, y: number): V3[] => L.map((p) => v3(m.x + (p.x - m.x) * k, y, m.z + (p.z - m.z) * k)), F = { suave: false, tapas: false } as const; t.extra = [yy[0], yy[1], 2 + D]; t.tinte(A.piedra, 0.5);
+    for (const h of [38, 24, 12]) if (this.libre({ min: v3(v.min.x, v.min.y - h, v.min.z), max: v3(v.max.x, v.min.y - 0.3, v.max.z) }, i)) { t.anillos([aro(0.03, v.min.y - h), aro(0.35, v.min.y - h * 0.7), aro(0.72, v.min.y - h * 0.32), aro(0.99, v.min.y)], F); break; }
+    if (c.dato.boca || !this.libre({ min: v3(v.min.x, v.max.y, v.min.z), max: v3(v.max.x, v.max.y + 2.4, v.max.z) }, i)) return; t.extra = [yy[0], yy[1], D]; t.tinte(A.piedra, 0.85);
+    L.forEach((p, k) => { const q = L[(k + 1) % n], l = Math.hypot(q.x - p.x, q.z - p.z), u = v3((q.x - p.x) / l, 0, (q.z - p.z) / l), w = v3(-u.z, 0, u.x), s = (p.x - m.x) * w.x + (p.z - m.z) * w.z > 0 ? -0.5 : 0.5, cu = Math.max(1, Math.round(l / 4.4)); for (let j = 0; j < cu; j++) { const x = mas(mas(p, u, (l * (j + 0.5)) / cu), w, s); t.caja(v3(x.x, v.max.y + 1, x.z), [u, v3(0, 1), w], v3(1.1, 1, 0.5)); } });
   }
   /** Por fuera, una torre redonda: raíz en punta, cinchos de piedra, contrafuertes y corona de ménsulas bajo las almenas. */
   private torre(i: number, t: Talla, yy: [number, number]): void {

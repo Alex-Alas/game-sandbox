@@ -6,6 +6,7 @@ import { Bot } from '../src/sim/bot.ts';
 import { Partida } from '../src/sim/partida.ts';
 import { INICIOS, RAMAS, TODOS, TRAMOS } from '../src/sim/tramos.ts';
 import { dist } from '../src/sim/vec.ts';
+import { CATALOGO, sola } from '../src/sim/museo.ts';
 
 const SEMILLAS = Array.from({ length: 200 }, (_, i) => i * 37 + 1), castillos = SEMILLAS.map(generar);
 
@@ -36,3 +37,8 @@ test('ningún puesto, disco ni ancla queda dentro de la piedra', () => {
   for (const s of [1, 5, 9]) { const l = levantar(generar(s)); for (const d of l.discos) assert.ok(cabe(l.mundo, { x: d.p.x, y: d.p.y - 0.3, z: d.p.z }, 0.25, 0.6), `disco ${JSON.stringify(d.p)}`); l.puestos.forEach((ps, i) => { for (const p of ps) assert.ok(cabe(l.mundo, { x: p.p.x, y: p.p.y + 0.12, z: p.p.z }, 0.4, 1.8), `semilla ${s} tramo ${i} ${p.k} ${JSON.stringify(p.p)}`); }); }
 });
 test('infinito: cada brote sube, también en las semillas que antes se hundían', () => { for (const s of [85, 31, 111, 116, 24]) { const k = infinito(s); let y = k.brote.sal.p.y; for (let i = 0; i < 8; i++) { brotar(k); assert.ok(k.brote.sal.p.y > y + 5, `semilla ${s}, brote ${k.brote.n}`); y = k.brote.sal.p.y; } } });
+test('en cada sala del catálogo, puestos y discos quedan en aire libre', () => { const mal = []; for (const s of CATALOGO) { const l = levantar(sola(s.id)); for (const d of l.discos) if (!cabe(l.mundo, { x: d.p.x, y: d.p.y - 0.3, z: d.p.z }, 0.25, 0.6)) mal.push(`${s.id} disco ${JSON.stringify(d.p)}`); for (const p of l.puestos.flat()) if (!cabe(l.mundo, { x: p.p.x, y: p.p.y + 0.12, z: p.p.z }, 0.4, 1.8)) mal.push(`${s.id} ${p.k} ${JSON.stringify(p.p)}`); } assert.deepEqual(mal, []); });
+test('las plantas dibujadas no tienen rendijas: solo se ve afuera por ventanas y puertas', () => {
+  for (const s of CATALOGO) { const t = sola(s.id).tramos[0], d = t.dato; if (!d.planta) continue; const l = levantar(sola(s.id)); let sale = 0, n = 0;
+    for (const { p: r } of d.rutas[0]) for (let k = 0; k < 360; k += 2) { if (r.y > d.volumenes[0].max.y - 4) continue; const a = (k * Math.PI) / 180; n++; if (!l.mundo.rayo({ x: r.x, y: d.volumenes[0].max.y - 1.6, z: r.z }, { x: Math.cos(a), y: 0, z: Math.sin(a) }, 200)) sale++; } assert.ok(n > 300, s.id); assert.equal(sale, 0, `${s.id}: ${sale} de ${n}`); }
+});
