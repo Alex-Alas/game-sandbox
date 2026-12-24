@@ -19,13 +19,13 @@ export class Patada {
     const j = g.jugador, K = N.patada, dir = mirada(j.yaw, j.pitch); this.t += dt;
     if (j.pulso.patada && this.t >= K.espera && !g.clase.ocupa) {
       j.pulso.patada = false; this.t = 0; this.dio.clear(); this.brinco = false; g.ev('patea');
-      const en = this.blanco(g, j.ojo, dir, K.busca, 0.6, null); if (en && !j.riel) { const u = resta(en.pos, j.pos), l = largoH(u) - en.radio; if (l > 1.5 && Math.abs(u.y) < 3) { const h = unidadH(u), s = Math.max(K.arrima, j.rapidez); j.vel.x = h.x * s; j.vel.z = h.z * s; } } // se arrima solo lo que falta
+      const en = this.blanco(g, j.ojo, dir, K.busca, 0.6, null); if (en && !j.riel && !j.barra) { const u = resta(en.pos, j.pos), l = largoH(u) - en.radio; if (l > 1.5 && Math.abs(u.y) < 3) { const h = unidadH(u), s = Math.max(K.arrima, j.rapidez); j.vel.x = h.x * s; j.vel.z = h.z * s; } } // se arrima solo lo que falta
     }
     if (this.t < K.desde || this.t > K.hasta) return;
     for (const en of g.enemigos) {
       if (en.vida <= 0 || en.estado === 'nace' || this.dio.has(en.id)) continue; const u = resta(cercano(en, j.ojo.y - 0.4), j.ojo), l = largo(u) - en.radio;
       if (l > K.alcance * j.mods.radio || (l > 0.9 && Math.acos(lim(punto(unidad(u), dir), -1, 1)) > K.arco) || !g.mundo.libre(j.ojo, en.centro)) continue;
-      this.dio.add(en.id); this.dar(g, en, dir); if (!j.enSuelo && !j.riel && !this.brinco) { this.brinco = true; j.pisoton = null; j.vel.y = Math.max(j.vel.y, K.brinco); j.recargarAire(); }
+      this.dio.add(en.id); this.dar(g, en, dir); if (!j.enSuelo && !j.riel && !j.barra && !this.brinco) { this.brinco = true; j.pisoton = null; j.vel.y = Math.max(j.vel.y, K.brinco); j.recargarAire(); }
     }
   }
   /** Un proyectil que llega justo cuando el pie está afuera vuelve. */

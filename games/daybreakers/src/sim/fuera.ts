@@ -9,7 +9,7 @@ const marco = (d: TramoDato, x: number, y: number, z: number, r: number, y1 = y 
 /** Apagado, las salas se arman sin nada por fuera: para cuando el lugar de al lado ya está ocupado. */
 let cuelga = true; export const colgar = (si: boolean): void => { cuelga = si; };
 /** Saca lo que quedó flotando afuera de una sala armada sin exterior. */
-export function limpiar(d: TramoDato): void { d.encerrada = true; const cabe = (p: V3): boolean => d.volumenes.some((v) => p.x > v.min.x && p.x < v.max.x && p.y > v.min.y && p.y < v.max.y && p.z > v.min.z && p.z < v.max.z); d.desvios = []; d.discos = d.discos.filter((q) => cabe(q.p) && q.t !== 'carta'); d.anclas = d.anclas.filter(cabe); d.rieles = d.rieles.filter((r) => !r.fuera); }
+export function limpiar(d: TramoDato): void { d.encerrada = true; const cabe = (p: V3): boolean => d.volumenes.some((v) => p.x > v.min.x && p.x < v.max.x && p.y > v.min.y && p.y < v.max.y && p.z > v.min.z && p.z < v.max.z); d.desvios = []; d.discos = d.discos.filter((q) => cabe(q.p) && q.t !== 'carta'); d.anclas = d.anclas.filter(cabe); d.rieles = d.rieles.filter((r) => !r.fuera); const quedan = d.barras.filter((b) => !b.fuera); d.columpios = d.columpios.filter((q) => q.por.every((i) => !d.barras[i].fuera)).map((q) => ({ ...q, por: q.por.map((i) => quedan.indexOf(d.barras[i])) })); d.barras = quedan; }
 /** Cornisa con su ménsula. `n` apunta hacia afuera y (x,z) es donde toca el muro. */
 export function cornisa(o: Obra, x: number, y: number, z: number, n: P2, ancho = 3.6, vuelo = 3.4): P3 {
   const yaw = Math.atan2(n[0], n[1]), en = (k: number): P2 => [x + n[0] * k, z + n[1] * k], [a, b] = en(vuelo / 2 - 0.1), [c, e] = en(vuelo * 0.28); if (!cuelga) return [a, y, b];
@@ -25,6 +25,8 @@ export function red(o: Obra, x: number, y: number, z: number, n: P2, sale = 5.4,
 }
 /** Riel por fuera del muro. */
 export function via(o: Obra, k: ClaseRiel, ps: P3[]): void { if (!cuelga) return; o.riel(k, ps); o.d.rieles[o.d.rieles.length - 1].fuera = true; for (const [x, y, z] of ps) marco(o.d, x, y, z, 2); }
+/** Caño clavado en el muro, hacia afuera: uno se balancea a lo largo de la pared. */
+export function percha(o: Obra, x: number, y: number, z: number, n: P2, largo = 3.4): P3 { const a = x + n[0] * (largo / 2 - 0.1), b = z + n[1] * (largo / 2 - 0.1); if (!cuelga) return [a, y - 2.1, b]; o.d.barras.push({ p: v3(a, y, b), yaw: Math.atan2(n[0], n[1]), largo, fuera: true }); marco(o.d, a, y - 2.4, b, 3, y + 5); return [a, y - 2.1, b]; }
 /** Pared azul sobre un lado de una planta. */
 export function azul(o: Obra, ps: P2[], i: number, y: number, k = 0.7, alto = 4): void { if (!cuelga) return; const b = borde(ps, i, 0.5), q = ps[(i + 1) % ps.length], l = Math.hypot(q[0] - ps[i][0], q[1] - ps[i][1]) * k; o.girada(b.x + b.n[0] * 0.2, y + alto / 2, b.z + b.n[1] * 0.2, l, alto, 0.5, Math.atan2(b.n[0], b.n[1]), 0, 'correr'); }
 /** Tambor bajo un punto de la planta, con su premio en el aire: solo se alcanza rebotando. */
@@ -42,6 +44,8 @@ export function asomar(o: { d: TramoDato } & Obra): void {
     if (resto > 15.5) { // pared azul más allá del marco, una cornisa sola al final y un riel que trae de vuelta
       o.caja(x + s * 0.2, y + 0.2, t(5.2), 0.5, 4.6, 8.8, 'correr'); en(t(13), y + 1.4, 4.4); via(o, 'canaleta', [[x + s * 2.4, y + 2.6, t(12)], [x + s * 6, y + 4.4, t(6)], [x + s * 6.4, y + 4.4, t(-m * 0.6)], [x + s * 4.4, y + 1.6, t(2.6 - 2 * m)]]); for (const k of [2, 6, 10]) marco(d, x + s * 3, y, t(k), 3, y + 7); if (primera) o.disco('carta', [x + s * 1.8, y + 2.6, t(13.6)]);
     } else if (resto > 7) { en(t(4.6), y + 1.5, 3.4); if (primera) o.disco('tiempo', [x + s * 1.8, y + 2.7, t(4.6)]); }
+    { // del otro lado, perchas: uno se cuelga, se balancea a lo largo del muro y llega a la cornisa del fondo
+      const otro = Math.min(sube, baja), r = (k: number): number => h.c - dir * (m + k); if (otro > 9.4 && y + 9 < v.max.y && !d.huecos.some((q) => q !== h && q.lado === h.lado && Math.min(Math.abs(q.c - r(0)), Math.abs(q.c - r(17)), Math.abs(q.c - r(8.5))) < q.w / 2 + 4)) { const n0 = d.barras.length, dos = otro > 17.4, fin = dos ? 15.2 : 7.6, z = en(r(fin), y + 1.2, 3.6); if (z) { percha(o, x, y + 3.3, r(3.6), [s, 0]); if (dos) percha(o, x, y + 3.9, r(10.4), [s, 0]); d.columpios.push({ de: v3(x + s * 1.8, y, r(-1.5)), por: dos ? [n0, n0 + 1] : [n0], a: v3(...z) }); o.disco(primera ? 'vida' : 'tiempo', [x + s * 1.8, y + 2.4, r(fin)]); } } }
     if (primera) { const [a, , b] = red(o, x, y - 6, h.c, [s, 0]); if (resto <= 15.5) o.disco('carta', [a, y + 1.6, b]); }
   }
 }

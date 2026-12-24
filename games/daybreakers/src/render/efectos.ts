@@ -82,6 +82,7 @@ export class Efectos { private vigilia: Vigilia; private sombras = new Sombras()
       case 'acto': for (const p of d.ps) this.chispas(mas(p, v3(0, 1, 0), 12), v3(0, -1, 0), 20, P.peligro, 10, 0.7, 1.1, 1.8, 14, 0.6); break;
       case 'aparece': if (d.cae) break; { const m = new Mesh(unica('Box0.07,3.4,0.07', () => new BoxGeometry(0.07, 3.4, 0.07)), matLuz(P.canto, 2.2)); m.position.set(d.p.x, d.p.y + 1.3, d.p.z); this.fugaz(m, 0.9, (k) => { m.scale.set(1 + k * 3 * (1 - k), Math.min(1, k * 4) * (1 - Math.max(0, k - 0.8) * 5), 1); }); break; }
       case 'riel': this.chispas(d.p, v3(0, 0.8, 0), 10, P.riel, 8, 0.9, 0.5, 2); break;
+      case 'trepa': this.bocanada(mas(d.borde, d.n, 0.1), 0.45, P.canto, 0.35, 0.3); this.chispas(d.borde, d.n, 5, P.paja, 3.5, 1, 0.35, 1); break;
       case 'salto-aire': this.anillo(d.p, 1.5, P.canto, 0.28); break;
       case 'salto-pared': this.chispas(mas(d.p, v3(0, 0.8, 0), 1), d.n, 8, P.correrF, 7, 0.7, 0.4); break;
       case 'impulso': this.hilo(mas(d.p, v3(0, 0.9, 0), 1), mas(mas(d.p, v3(0, 0.9, 0), 1), d.dir, 4), 0.12, P.impulsoF, 1.6, 0.22); break;

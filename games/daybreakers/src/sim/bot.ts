@@ -38,7 +38,7 @@ export class Bot {
 
   piensa(g: Partida): Entrada {
     const e = quieto(), j = g.jugador, p = j.pos; e.yaw = j.yaw; e.pitch = 0; this.reloj++; if (g.fin) return e; if (g.oferta) g.elegir(this.elige(g)); if (this.armado < g.castillo.pasos.length) this.extender(g);
-    const cerrado = g.director.encuentro?.cierre ? g.director.encuentro.tramo : -1; if (j.riel) return this.rielar(g, e, cerrado);
+    const cerrado = g.director.encuentro?.cierre ? g.director.encuentro.tramo : -1; if (j.riel) return this.rielar(g, e, cerrado); if (j.barra) return this.mecerse(g, e, cerrado);
     if (this.atajo && ((this.atajo.t += 1 / 120) > 5 || cerrado >= 0)) { this.malos.add(this.atajo.r.id); this.atajo = null; } const antes = this.lista[this.k - 1];
     if (!this.atajo && this.rieles && cerrado < 0 && antes && distH(antes.p, p) < 7) { const r = j.rieles.find((q) => q.tramo === antes.tramo && q.de === antes.n && !this.malos.has(q.id)); if (r) this.atajo = { r, t: 0 }; }
     // avanzar por la lista
@@ -87,6 +87,12 @@ export class Bot {
     if (mio) { const i = this.lista.findIndex((h) => h.tramo === q.r.tramo && h.n === q.r.a); if (i >= this.k) { this.k = i; this.mejor = 1e9; this.atascado = 0; } this.atajo!.t = 0; if ((q.dir > 0 ? q.r.largo - q.s : q.s) < 1) { this.atajo = null; this.malos.add(q.r.id); } }
     else if (q.t > 0.5 && (cercaDe(q.r, meta).s - q.s) * q.dir < 0.5 && (!q.r.cerrado || distH(meta, j.pos) < 9 || q.t > 6)) { const d = unidadH(resta(meta, j.pos)); e.yaw = Math.atan2(d.x, d.z); e.salto = !this.previo.salto; }
     this.pelear(g, e, cerrado >= 0 || !!g.final?.fase); if (this.brinca(g)) e.salto = !this.previo.salto; this.previo.salto = e.salto; return e;
+  }
+  /** Colgado: empujar hacia la meta y soltarse al subir por ese lado. */
+  private mecerse(g: Partida, e: Entrada, cerrado: number): Entrada {
+    const j = g.jugador, q = j.barra!, meta = this.lista[this.k]?.p ?? j.pos, d = unidadH(resta(meta, j.pos)), s = Math.sign(punto(d, q.r.n)) || 1; e.yaw = Math.atan2(d.x, d.z); e.mz = 1; const f = Math.atan2(q.r.n.x * s, q.r.n.z * s);
+    if (distH(meta, j.pos) < 3.5 && meta.y < j.pos.y + 1) { e.slide = q.t > 0.05 && Math.abs(q.a) < 0.4; return e; } // era acá abajo
+    this.pelear(g, e, cerrado >= 0 || !!g.final?.fase); if (Math.abs(punto(d, q.r.n)) < 0.3) e.yaw = f; e.salto = !this.previo.salto && ((q.a * s > 0.45 && q.w * s > 0) || q.t > 2.5); this.previo.salto = e.salto; return e;
   }
   /** Una capa o marea va a quemar esta altura: el hito a mano que queda afuera. */
   private refugio(g: Partida): V3 | null {

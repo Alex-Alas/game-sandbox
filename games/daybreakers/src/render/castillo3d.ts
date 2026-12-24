@@ -5,6 +5,7 @@ import { Group, type InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Object3D, 
 import { aMundo, aConector, seTocan, type Altar, type DiscoVivo, type Peligro, type Puerta } from '../sim/castillo.ts';
 import type { Caja3 } from '../sim/obra.ts';
 import type { Partida } from '../sim/partida.ts';
+import { enBarra, sosten, type Barra } from '../sim/barras.ts';
 import { enRiel, type Riel } from '../sim/rieles.ts';
 import { cruz, dist, mas, mezcla, por, resta, v3, type V3 } from '../sim/vec.ts';
 import { Azar } from '../sim/azar.ts';
@@ -27,7 +28,7 @@ export class Castillo3D {
   prisa = false; private turno = 0;
   /** Todas las salas están talladas: buen momento para preparar sus materiales. */
   alTerminar: () => void = () => {};
-  raiz = new Group(); focos: Foco[] = []; private moviles: Movil[] = []; private discos: { o: Object3D; d: DiscoVivo; tramo: number }[] = []; private anclas: { o: Object3D; p: V3; tramo: number }[] = []; private puertas: { o: Object3D; on: boolean; t: number; w: Puerta; tramo: number }[] = []; private altares: { o: Mesh; a: Altar; tramo: number }[] = []; private sellos: { o: Mesh; s: Sello; tramo: number }[] = []; private rieles: { r: Riel; m: ShaderMaterial; tramo: number }[] = []; private cola: number[] = []; private aro: Mesh | null = null;
+  raiz = new Group(); focos: Foco[] = []; private barras: { b: Barra; o: Group; tramo: number }[] = []; private moviles: Movil[] = []; private discos: { o: Object3D; d: DiscoVivo; tramo: number }[] = []; private anclas: { o: Object3D; p: V3; tramo: number }[] = []; private puertas: { o: Object3D; on: boolean; t: number; w: Puerta; tramo: number }[] = []; private altares: { o: Mesh; a: Altar; tramo: number }[] = []; private sellos: { o: Mesh; s: Sello; tramo: number }[] = []; private rieles: { r: Riel; m: ShaderMaterial; tramo: number }[] = []; private cola: number[] = []; private aro: Mesh | null = null;
   private mat = matCastillo(); private fundido = matFundido(); private aguas: { p: Extract<Peligro, { t: 'agua' }>; o: Mesh; tramo: number }[] = []; private luces = new Map<string, Material>(); private porTramo = new Map<number, Group>(); private cerca = -1; private formas = sueltas(); private oro = matJoya(P.tiempo); private verde = matJoya(P.vida); private marcas = matLuz(P.cobre, 0.95); private yy = new Map<number, [number, number]>(); private mt = new Matrix4();
   private altar: Object3D | null = null; altarP: V3 | null = null; private g: Partida;
 
@@ -41,7 +42,7 @@ export class Castillo3D {
   /** Suelta la malla y todo lo que se movía en los tramos que la simulación olvidó. */
   poda(is: number[]): void {
     const v = new Set(is), queda = (x: { tramo: number }): boolean => !v.has(x.tramo); this.cola = this.cola.filter((i) => !v.has(i)); for (const i of is) this.faltan.delete(i); for (const i of is) { const gr = this.porTramo.get(i); if (gr) { const fuera = gr.parent!; this.raiz.remove(fuera); vaciar(fuera, this.formas); this.porTramo.delete(i); this.yy.delete(i); } }
-    this.focos = this.focos.filter(queda); this.moviles = this.moviles.filter(queda); this.discos = this.discos.filter(queda); this.anclas = this.anclas.filter(queda); this.puertas = this.puertas.filter(queda); this.altares = this.altares.filter(queda); this.sellos = this.sellos.filter(queda); this.rieles = this.rieles.filter(queda); this.aguas = this.aguas.filter(queda);
+    this.focos = this.focos.filter(queda); this.moviles = this.moviles.filter(queda); this.discos = this.discos.filter(queda); this.anclas = this.anclas.filter(queda); this.puertas = this.puertas.filter(queda); this.altares = this.altares.filter(queda); this.sellos = this.sellos.filter(queda); this.rieles = this.rieles.filter(queda); this.barras = this.barras.filter(queda); this.aguas = this.aguas.filter(queda);
   }
   /** Talla un tramo entero. */
   private sumar(i: number): void {
@@ -203,6 +204,7 @@ export class Castillo3D {
       gr0.add(m, new Mesh(l.geometria(), this.luz(s.vuelta ? P.salida : P.impulsoF, 1.6))); this.sellos.push({ o: m, s, tramo: i }); this.focos.push({ p: en(0, 2.6, 2), h: s.vuelta ? P.salida : P.impulso, k: 90, tramo: i });
     }
     for (const r of L.rieles) if (r.tramo === i) { const m = matRiel(P.riel); gr0.add(new Mesh(tallarRiel(r), m)); this.rieles.push({ r, m, tramo: i }); }
+    for (const b of L.barras) if (b.tramo === i) { const o = new Group(), m = new Mesh(tallarBarra(b, sosten(this.g.mundo, b) ?? []), this.mat); m.castShadow = true; o.add(m); gr0.add(o); this.barras.push({ b, o, tramo: i }); }
     for (const d of L.discos) { if (d.tramo !== i) continue; const m = d.t === 'carta' ? new Mesh(naipe(), this.oro) : new Mesh(d.t === 'tiempo' ? gd : gv, d.t === 'tiempo' ? this.oro : this.verde); m.position.set(d.p.x, d.p.y, d.p.z); gr0.add(m); this.discos.push({ o: m, d, tramo: i }); }
     for (const a of L.anclas) { if (a.tramo !== i) continue; const m = new Mesh(ga, this.luz(P.gancho, 1.25)); m.position.set(a.p.x, a.p.y, a.p.z); gr0.add(m); this.anclas.push({ o: m, p: a.p, tramo: i }); }
     for (const { a, tramo } of L.adornos) {
@@ -217,6 +219,7 @@ export class Castillo3D {
     if (this.cerca !== paso) { this.cerca = paso; this.acaba(2); for (const [i, gr] of this.porTramo) { const d = Math.abs((g.castillo.tramos[i]?.paso ?? 1e9) - paso), m = gr.userData.piedra as Mesh, f = gr.userData.fondo as Mesh; gr.visible = d < 2; m.castShadow = d < 4; f.visible = d < 4; } } // de lejos alcanza con la piedra
     if (this.aro) { this.aro.position.x = ojo.x; this.aro.position.z = ojo.z; this.aro.visible = Math.abs(ojo.y - g.record) < 90; this.aro.rotation.y += dt * 0.3; } for (const { o, a } of this.altares) { o.visible = !a.usado; o.rotation.y += dt * 1.4; o.position.y = a.p.y + 2.1 + Math.sin(U.uT.value * 2) * 0.12; }
     for (const { o, s } of this.sellos) { o.visible = !s.usado; (o.material as MeshBasicMaterial).opacity = (s.vuelta || g.director.limpios.has(s.tramo) ? 0.62 : 0.2) + 0.12 * Math.sin(U.uT.value * 3); }
+    for (const { b, o } of this.barras) { const k = g.t - b.toca.t; o.position.y = k < 1.4 ? -0.0045 * Math.min(14, Math.abs(b.toca.v)) * Math.exp(-k * 4.5) * Math.cos(k * 30) : 0; } // cede un poco al agarrarla
     for (const { r, m } of this.rieles) m.uniforms.uVibra.value.set(r.vibra.s, r.vibra.v, g.t - r.vibra.t, 1);
     for (const { p, o } of this.aguas) o.position.y = p.y; const mueve = g.marea > 0.002 && g.marea < 0.998 ? 1 : 0; this.marcas.uniforms.uC.value.set(P.cobre).multiplyScalar(0.85 + mueve * (0.7 + 0.6 * Math.sin(U.uT.value * 7))); // las marcas laten mientras la marea se mueve
     for (const m of this.moviles) {
@@ -254,6 +257,15 @@ function sueltas(): { gd: BufferGeometry; gv: BufferGeometry; ga: BufferGeometry
   for (let k = 0; k < 3; k++) { const a = (k / 3) * Math.PI * 2; th.barra(v3(Math.sin(a) * 0.45, -0.4, Math.cos(a) * 0.45), v3(Math.sin(a) * 0.2, 0.7, Math.cos(a) * 0.2), 0.2, 0.07); } return { gd, gv, ga: ta.geometria(), gp: tp.geometria(), gh: th.geometria() };
 }
 /** Un riel con su forma: eslabones, canaleta de dos bordes o filo. Los pies van a la altura de la curva. */
+/** Un trapecio: caño rayado en rojo y crema, tapas de latón y sus cadenas hasta el techo; por fuera, un mástil clavado al muro con su puntal. */
+export function tallarBarra(b: Barra, de: { a: V3; b: V3 }[]): BufferGeometry {
+  const t = new Talla(), r = 0.042, n = Math.round(b.largo / 0.36), y = v3(0, 1, 0); t.extra = [0, 1, 8]; const cano = (q: Talla, s0: number, s1: number, g: number): Talla => q.tubo([enBarra(b, s0), enBarra(b, s1)], [g, g], 10, { arriba: y, pasos: 1, cantos: true }), m = b.largo / 2;
+  for (let i = 0; i < n; i++) { const s0 = -m + (i / n) * b.largo, s1 = -m + ((i + 1) / n) * b.largo; t.tinte(i % 2 ? P.canto : P.encierro, i % 2 ? 1.15 : 0.95); cano(t, s0, s1, r); }
+  t.tinte(P.paja, 0.7); for (const s of b.fuera ? [1] : [-1, 1]) { cano(t, s * m, s * (m + 0.05), 0.085); cano(t, s * (m + 0.05), s * (m + 0.11), 0.05); }
+  if (!b.fuera) for (const q of de) { t.tinte(P.paja, 0.7).tubo([mas(q.a, b.u, -0.06), mas(q.a, b.u, 0.06)], [0.075, 0.075], 10, { arriba: y, pasos: 1, cantos: true }); t.tinte(0x2a2b3c); eslabones(t, mas(q.a, y, 0.04), q.b, 0.13, 0.03, 8, 5); t.tinte(0x34374c).caja(mas(q.b, y, -0.08), [v3(1), y, v3(0, 0, 1)], v3(0.26, 0.1, 0.26)); }
+  else if (de.length) { const [q, p] = de, z = b.u, x = b.n; t.tinte(0x7a7496).caja(mas(q.a, z, 0.06), [x, y, z], v3(0.3, 0.34, 0.1)).caja(mas(p.b, z, 0.06), [x, y, z], v3(0.24, 0.26, 0.1)); t.tinte(0xa8683a).barra(p.a, p.b, 0.1, 0.13); t.tinte(P.paja, 0.7).tubo([mas(p.a, z, -0.1), mas(p.a, z, 0.1)], [0.08, 0.08], 10, { arriba: y, pasos: 1, cantos: true }); }
+  return t.geometria();
+}
 export function tallarRiel(r: Riel): BufferGeometry {
   const t = new Talla(), paso = r.k === 'cadena' ? 0.62 : 1.1, n = Math.max(1, Math.round(r.largo / paso)); t.tinte(0xffffff);
   for (let i = 0; i < n; i++) {

@@ -46,7 +46,7 @@ export class Veladora implements Clase {
   private lugar(g: Partida, v: Vela): V3 | null { const p = mas(v.p, v.n, v.n.y > 0.5 ? 0.05 : 0.8); if (v.n.y < 0.5) p.y -= v.n.y < -0.5 ? 1.2 : 0.9; const pies = mas(p, v3(0, 1, 0), 0.1); return g.mundo.libre(mas(v.p, v.n, 0.3), pies) && g.mundo.libre(pies, mas(pies, v3(0, 1, 0), 1.75)) ? p : null; }
   private trocar(g: Partida, dir: V3): void {
     const j = g.jugador, V = N.vela; if (this.tTrueque < V.trueque) return; let v: Vela | null = null, b = V.cono; for (const o of this.velas) { const u = unidad(resta(o.p, j.ojo)), c = u.x * dir.x + u.y * dir.y + u.z * dir.z; if (c > b) { b = c; v = o; } }
-    const p = v && this.lugar(g, v); if (!v || !p) { g.ev('vela-falla'); return; } this.tTrueque = 0; const de = copia(j.pos), s = Math.max(largo(j.vel), V.sale); if (j.riel) j.soltarRiel('cae', v3(), g.ev);
+    const p = v && this.lugar(g, v); if (!v || !p) { g.ev('vela-falla'); return; } this.tTrueque = 0; const de = copia(j.pos), s = Math.max(largo(j.vel), V.sale); if (j.riel) j.soltarRiel('cae', v3(), g.ev); if (j.barra) j.soltarBarra('cae', v3(), g.ev);
     j.pos = p; j.lanzar(v3(dir.x * s * 0.8 + v.n.x * 4, Math.max(5, dir.y * s), dir.z * s * 0.8 + v.n.z * 4)); j.recargarAire(); j.gracia = Math.max(j.gracia, 0.25);
     const r = V.estalla * (1 + 0.4 * j.mods.trueque); g.reventar(mas(de, v3(0, 1, 0), 1), V.radio, r, 'trueque'); g.reventar(mas(p, v3(0, 1, 0), 1), V.radio, r, 'trueque'); v.p = de; v.n = v3(0, 1, 0); v.t = 0; g.ev('trueque', { a: de, b: copia(p) });
   }

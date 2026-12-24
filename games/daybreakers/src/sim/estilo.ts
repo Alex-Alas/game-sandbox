@@ -4,7 +4,7 @@ import type { Partida } from './partida.ts';
 
 export const LETRAS = ['D', 'C', 'B', 'A', 'S'];
 /** Sucesos que cuentan como un movimiento para el flujo. */
-export const MOVIMIENTOS = new Set(['salto-aire', 'pared', 'salto-pared', 'slide', 'impulso', 'riel', 'trepa', 'surca', 'corriente-lanza', 'gancho', 'embiste', 'lance', 'bota']);
+export const MOVIMIENTOS = new Set(['salto-aire', 'pared', 'salto-pared', 'slide', 'impulso', 'riel', 'barra', 'trepa', 'surca', 'corriente-lanza', 'gancho', 'embiste', 'lance', 'bota']);
 export class Estilo {
   /** Solo en el infinito: sube matando sin que te toquen y se desploma con cada golpe. */ pureza = 1;
   puntos = 0; total = 0; rango = 0; mejor = 0; carga = 0; private fresco = new Map<string, number>(); private tCadena = 9; cadena = 0;
@@ -21,7 +21,7 @@ export class Estilo {
   }
   sumar(g: Partida, tipo: string, base: number): void {
     const E = N.estilo, j = g.jugador, f = this.fresco.get(tipo) ?? 1; let k = f;
-    if (j.riel) k *= E.riel; else if (j.pared || j.surca) k *= E.pared; else if (!j.enSuelo) k *= E.aire; if (tipo === 'peligro') k *= E.peligro;
+    if (j.riel) k *= E.riel; else if (j.pared || j.surca || j.barra) k *= E.pared; else if (!j.enSuelo) k *= E.aire; if (tipo === 'peligro') k *= E.peligro;
     if (!tipo.startsWith('combo-')) this.cadena = this.tCadena < E.ventanaCadena ? this.cadena + 1 : 1; this.tCadena = 0; const p = (base * k + (this.cadena > 1 && !tipo.startsWith('combo-') ? E.cadena + E.cadenaSube * Math.min(5, this.cadena - 2) : 0)) * j.mods.estilo;
     this.puntos = Math.min(E.max, this.puntos + p); this.total += p * (g.infinito ? this.pureza : 1); g.ganarXp(p); if (!tipo.endsWith('misa')) this.carga = Math.min(1, this.carga + p * E.cargaTajo * (g.clase.id === 'veladora' ? N.vela.carga : 1)); this.fresco.set(tipo, Math.max(E.frescoMin, f - E.fresco)); g.ev('estilo', { tipo, p: Math.round(p) });
   }

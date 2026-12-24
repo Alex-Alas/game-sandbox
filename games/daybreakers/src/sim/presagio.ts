@@ -38,7 +38,7 @@ export function despertar(g: Partida, causa: string): void {
 export function sonar(g: Partida, dt: number): void { const q = g.pres!; if (g.jefe) q.jefe = Math.max(q.jefe, g.jefe.fase); q.tPista -= dt; if (q.tPista > 0) return; q.tPista = 0.08; q.pista.push(copia(g.jugador.pos)); if (q.pista.length > 500) q.pista = q.pista.filter((_, i) => i % 2); }
 /** Ya está de vuelta en la puerta: la sala se rearma igual. */
 export function rearmar(g: Partida): void {
-  const q = g.pres!, j = g.jugador, s = q.guarda, i = q.tramo, D = g.director; q.pista = []; q.tPista = 0; j.yaw = q.ini.yaw; j.gracia = N.presagio.gracia; j.riel = null; j.aguante = s.aguante; g.heridas = g.herida = 0; g.mania.patada = g.mania.corte = 0; g.remate = g.congelado = 0; g.escala = 1; g.dorada = 0; g.tejido = []; g.pasarA(i, { p: copia(q.ini.p), yaw: q.ini.yaw });
+  const q = g.pres!, j = g.jugador, s = q.guarda, i = q.tramo, D = g.director; q.pista = []; q.tPista = 0; j.yaw = q.ini.yaw; j.gracia = N.presagio.gracia; j.riel = null; j.barra = null; j.aguante = s.aguante; g.heridas = g.herida = 0; g.mania.patada = g.mania.corte = 0; g.remate = g.congelado = 0; g.escala = 1; g.dorada = 0; g.tejido = []; g.pasarA(i, { p: copia(q.ini.p), yaw: q.ini.yaw });
   g.clase = nuevaClase(g.clase.id, g.arma); if (q.hecha) { g.ev('presagio', { yaw: q.ini.yaw }); return; } // lo ya limpio queda limpio
   q.junta = 0; g.xp = s.xp; g.nivel = s.nivel; g.bajas = s.bajas; g.parrys = s.parrys; g.estilo.puntos = s.puntos; g.estilo.total = s.total; g.estilo.carga = s.carga; g.recortar(q.libres);
   g.enemigos = g.enemigos.filter((e) => e.tramo !== i); g.jefe = null; g.mareaFija = null; g.mareaRitmo = g.mareaBase; if (g.final) g.final = { fase: 0, tramo: g.final.tramo, t: 0, n: 0, dia: null };

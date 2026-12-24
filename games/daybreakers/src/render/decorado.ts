@@ -5,6 +5,7 @@ import { Azar } from '../sim/azar.ts';
 import { aConector, aMundo, seTocan, type Colocado } from '../sim/castillo.ts';
 import type { Caja3, Region } from '../sim/obra.ts';
 import type { Partida } from '../sim/partida.ts';
+import { enBarra } from '../sim/barras.ts';
 import { enRiel } from '../sim/rieles.ts';
 import { dist, mas, mezcla, v3, type V3 } from '../sim/vec.ts';
 import { CANDELABRO, CIRIOS, oficio, type Oficio } from './ajuar.ts';
@@ -44,7 +45,7 @@ class Decorado {
       else if (p.t === 'tambor') continue; else if (p.t === 'vapor') veda.push(caja(mas(p.c, Y, p.alto / 2), p.r + 0.6, p.alto / 2, p.r + 0.6)); else if (p.t === 'flota') veda.push(caja(mas(p.c, Y, p.rec / 2), p.h.x, p.h.y + p.rec / 2 + 2, p.h.z)); else if (p.t === 'fragil') veda.push(caja(mas(p.c, Y, 1.4), p.h.x, 1.6, p.h.z));
     }
     for (const r of lev.rutas[i]) for (let q = 1; q < r.length; q++) { const n = Math.max(1, Math.ceil(dist(r[q - 1].p, r[q].p))); for (let k = 0; k <= n; k++) paso.push(mas(mezcla(r[q - 1].p, r[q].p, k / n), Y, 1.4)); }
-    for (const r of lev.rieles) if (r.tramo === i) for (let s = 0; s <= r.largo; s++) paso.push(mas(enRiel(r, s).p, Y, 1.2)); for (const p of lev.puestos[i]) paso.push(mas(p.p, Y, 1.2)); for (const d of lev.discos) if (d.tramo === i) paso.push(d.p); for (const a of lev.anclas) if (a.tramo === i) paso.push(a.p);
+    for (const r of lev.rieles) if (r.tramo === i) for (let s = 0; s <= r.largo; s++) paso.push(mas(enRiel(r, s).p, Y, 1.2)); for (const b of lev.barras) if (b.tramo === i) for (let s = -b.largo / 2; s <= b.largo / 2; s++) for (const f of [-2, 0, 2]) paso.push(mas(mas(enBarra(b, s), b.n, f), Y, -1.2)); for (const p of lev.puestos[i]) paso.push(mas(p.p, Y, 1.2)); for (const d of lev.discos) if (d.tramo === i) paso.push(d.p); for (const a of lev.anclas) if (a.tramo === i) paso.push(a.p);
   }
   /** ¿Tapa el camino, un riel, una puerta u otro sólido? `m`: aire que se le deja al que pasa. */
   private choca(b: Caja3, m: number, solidos = true): boolean { return this.veda.some((v) => seTocan(b, v)) || (solidos && this.ss.some((s) => s.mat !== 'invisible' && seTocan(b, s.b, 0.04))) || this.paso.some((p) => p.x > b.min.x - m && p.x < b.max.x + m && p.z > b.min.z - m && p.z < b.max.z + m && p.y > b.min.y - 1.4 && p.y < b.max.y + 1.4); }
