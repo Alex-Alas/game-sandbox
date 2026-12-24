@@ -7,7 +7,7 @@ export const N = {
   salto: { fuerza: 8.3, conservaSubida: 0.75, coyote: 0.12, buffer: 0.13, aereo: 8.7, aereoGiro: 0.75, aereoMinH: 8.5 },
   slide: { entrada: 5.2, impulso: 4.6, topeImpulso: 19, espera: 0.7, friccion: 5.2, pendiente: 1.55, giro: 1.9, minimo: 2.8, lanza: 2.6 },
   pared: { alcance: 0.34, entradaMin: 3.6, velocidad: 12.6, aceleracion: 24, dura: 1.75, gravedad: 0.12, subeMax: 3.9, bajaMax: 5.6, espera: 0.32, altura: 0.55, afuera: 8.4, arriba: 9.1, mira: 0.45, repetida: 0.72, alcanceSalto: 0.5, /** Segundos de pared entre un piso y otro. */ agarre: 2.9, /** Relieve que se rodea sin soltarse. */ relieve: 1.1, hueco: 0.16, suma: 0.8, topeSalto: 13.5 },
-  trepar: { altoMax: 1.55, altoMin: 0.42, subida: 8.4, salida: 6.5 },
+  trepar: { altoMax: 1.55, altoMin: 0.42, subida: 8.5, salida: 6.5, /** Parte de la carrera que se conserva, y segundos que se recuerda la de antes de chocar. */ conserva: 0.97, memoria: 0.18, /** Lo que tarda el envión, como poco y como mucho. */ rapido: 0.11, lento: 0.2 },
   aguante: { cargas: 3, recargaSuelo: 1.25, recargaAire: 3.3 },
   riel: { alcance: 1.3, arriba: 0.95, abajo: 0.65, subeMax: 2.5, espera: 0.45, entra: 10, crucero: 15, empuja: 9, pendiente: 1.15, cuesta: 0.6, roce: 0.35, minimo: 6.5, tope: 36, freno: 20, salto: 9, empuje: 3.2, lado: 7.5, fin: 5.4, impulso: 9, suave: 11 },
   tropiezo: { gratis: 3, salta: 3 },
