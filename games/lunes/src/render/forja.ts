@@ -5,9 +5,9 @@ import { curva, type Talla, type Vuelta } from './talla.ts';
 
 export const TAU = Math.PI * 2;
 /** Tintes de taller. */
-export const HI = 0x4a4f66, AC = 0x8b94ae, BR = 0x97815a, CU = 0x57364a, NE = 0x2c2e40;
+export const HI = 0x7c84cc, AC = 0xc9d6f5, BR = 0xffcf4a, CU = 0xa04a78, NE = 0x44317a;
 /** Esmaltes: el color propio de cada autómata. El sombreador los gasta hasta el acero en los cantos. */
-export const MARFIL = 0xcfc9b8, COBALTO = 0x4e689c, VERDE = 0x64887c, CELESTE = 0x7c9cc4, LILA = 0x8f86ad, OLIVA = 0x7f875c, PETROLEO = 0x42707c, BARRO = 0xa4786a, PERLA = 0xa5bdba, CIRUELA = 0x86557f, PATINA = 0x628f86;
+export const MARFIL = 0xffeccb, COBALTO = 0x3f8cf0, VERDE = 0x3fb873, CELESTE = 0x6cc0ff, LILA = 0xb48cf0, OLIVA = 0x8fc444, PETROLEO = 0x26a8a8, BARRO = 0xe8714a, PERLA = 0xc8f0e4, CIRUELA = 0xd0508e, PATINA = 0x4cc8a8;
 export const ESMALTES = new Set<number>([MARFIL, COBALTO, VERDE, CELESTE, LILA, OLIVA, PETROLEO, BARRO, PERLA, CIRUELA, PATINA]);
 export const mt = (x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, s = 1): Matrix4 => new Matrix4().compose(new Vector3(x, y, z), new Quaternion().setFromEuler(new Euler(rx, ry, rz)), new Vector3(s, s, s));
 /** Talla `f` dentro de un marco, encima del que ya hubiera. */

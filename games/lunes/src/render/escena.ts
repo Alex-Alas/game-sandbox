@@ -26,6 +26,7 @@ const PRESENTA = 5; /** Cuándo se planta el jefe: ahí tiembla el piso y sale s
 const LINEAS = [0, 540, 360];
 /** Lo que el jugador elige en el menú de opciones y toca a la imagen. */
 export interface Ajustes { fov: number; sacudida: number; destellos: number; calidad: number; retro: number }
+const ALMA = new Color();
 export class Vista {
   ajustes: Ajustes = { fov: 100, sacudida: 1, destellos: 1, calidad: 3, retro: 0 }; /** Quien pide menos movimiento no recibe sacudidas, inclinaciones ni golpes de campo de visión. */ calma = false; private ocaso = 0; private avisa = 0;
   r: WebGLRenderer; camara = new PerspectiveCamera(N.camara.fov, 1, 0.08, 1600); escena = new Scene(); private rev: Revelado;
@@ -67,7 +68,7 @@ export class Vista {
       case 'tiempo': if (d.s > 0) { this.borde = Math.max(this.borde, this.linea); this.gesto = Math.min(0.3, this.gesto + 0.025 + d.s * 0.012); this.moja = 1; } break; case 'sello-entra': case 'sello-sale': this.previa = copia(g.jugador.pos); this.patada = 1; break; case 'sello-falla': this.previa = copia(g.jugador.pos); this.herido = 0.8; break; case 'caida': this.herido = 1; this.vela = 1; S(0.3); break; case 'caida-fin': S(0.15); break; case 'despierta': this.herido = 1; this.vela = 1; S(0.7); break; case 'agarra': S(0.6); break; case 'sacude': S(0.7); break; case 'esquiva': break;
     }
   }
-  private pintarAire(k: number): void { const A = AIRE[this.aire], c = this.colores; for (const [a, h] of [[c.amb, A.ambiente], [c.reb, A.rebote], [c.cen, A.cenit], [c.nie, A.niebla]] as const) a.lerp(new Color(h), k); this.amb.color.copy(c.amb); this.amb.groundColor.copy(c.reb); this.fuerza += (A.fuerza * 2.5 - this.fuerza) * k; U.uCenit.value.copy(c.cen); U.uNiebla.value.copy(c.nie); }
+  private pintarAire(k: number): void { const A = AIRE[this.aire], c = this.colores; for (const [a, h] of [[c.amb, A.ambiente], [c.reb, A.rebote], [c.cen, A.cenit], [c.nie, A.niebla]] as const) a.lerp(new Color(h), k); this.amb.color.copy(c.amb); this.amb.groundColor.copy(c.reb); this.fuerza += (A.fuerza * 2.5 - this.fuerza) * k; U.uCenit.value.copy(c.cen); U.uNiebla.value.copy(c.nie); U.uAlma.value.lerp(ALMA.set(A.alma), k); }
 
   /** Presenta a un jefe: la cámara va hasta él, lo mira desde abajo y vuelve. Con null, vuelve ya. */
   /** Cuadro de impacto: la imagen se vuelve tinta un instante. Oscurece, nunca blanquea, y no se repite antes de medio segundo: así no hay parpadeo que moleste a nadie. */
