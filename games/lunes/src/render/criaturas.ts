@@ -11,7 +11,7 @@ export type Partes = Record<string, BufferGeometry>;
 export interface Criatura { partes: () => Partes; pares?: string[]; /** Pieza → de cuál cuelga. */ cuelga?: Record<string, string>; mueve: (p: Record<string, Mesh>, e: Enemigo, reloj: number, paso: number) => void }
 const t = (f: (x: Talla) => void, dato = 0): BufferGeometry => { const x = new Talla(); x.extra = [dato, 0, 0]; x.bisel = 0.04; x.tinte(HUESO); f(x); return x.geometria(); };
 /** Pocos materiales y siempre los mismos: piedra lila, hueso, oro, acero, madera roja y tela azul. */
-const HUESO = 0xffeccb, PIEDRA = 0xc9bfe8, ROCA = 0x978dcc, SOMBRA = 0x44317a, ORO = 0xffcf4a, ACERO = 0xc9d6f5, HIERRO = 0x7c84cc, MADERA = 0xd8694a, TELA = 0x3f8cf0, MUSGO = 0x6cc04a, BRASA = 0xff6a3c, LUZ = 0xffffff;
+const HUESO = 0xe0c794, PIEDRA = 0x9a8f86, ROCA = 0x675f68, SOMBRA = 0x2a1f38, ORO = 0xe8a530, ACERO = 0xa3b2c4, HIERRO = 0x565c78, MADERA = 0x9c4f2c, TELA = 0x2f6ab8, MUSGO = 0x66982f, LUZ = 0xffffff;
 const F = { suave: false } as const, MAL = (e: Enemigo): number => (e.estado === 'aturdido' || e.rendido > 0 ? 1 : 0);
 /** Torno de `n` lados con una cara plana al frente. */
 const oc = (x: Talla, p: [number, number][], n = 8, X = 0, Y = 0, Z = 0): Talla => en(x, mt(X, Y, Z, 0, Math.PI / n, 0), () => x.torno(p, n, F));
