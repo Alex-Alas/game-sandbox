@@ -8,7 +8,7 @@ import { ALTO, Figura } from './figuras.ts';
 import { U } from './materiales.ts';
 
 /** Cuánto ocupa cada uno, si no es lo mismo que su alto: [ancho a mostrar, altura del centro]. */
-const MARCO: Partial<Record<Clave, [number, number]>> = { arpia: [3.4, 0.5], guiverno: [4.2, 1.1], anguila: [3.4, 0.5], vigia: [2.8, 0.5], plomada: [2.6, 0.9], veleta: [7.6, 1.3], astro: [7.6, 2.1], nucleo: [4, 1.5], dia: [12.4, 3.2], campana: [7.4, 2.9], fraguador: [9.4, 3.6], rondana: [2.3, 0.8], desvelado: [2.9, 1], coro: [2.8, 0.9], nodriza: [4.9, 1.9], muela: [2.7, 0.8], devana: [2.7, 0.9] };
+const MARCO: Partial<Record<Clave, [number, number]>> = { arpia: [3.4, 0.5], guiverno: [4.2, 1.1], anguila: [3.4, 0.5], vigia: [2.8, 0.5], plomada: [2.6, 0.9], veleta: [7.6, 1.3], astro: [7.6, 2.1], nucleo: [4, 1.5], dia: [12.4, 3.2], campana: [7.4, 2.9], fraguador: [9.4, 3.6], rondana: [2.3, 0.8], desvelado: [2.9, 1], coro: [2.8, 0.9], nodriza: [4.9, 1.9], ratero: [3, 0.95], gato: [1.35, 0.24], muela: [2.7, 0.8], devana: [2.7, 0.9] };
 export class Muestra {
   escena = new Scene(); camara = new PerspectiveCamera(30, 1, 0.1, 200); private f: Figura | null = null; private h: Heroico | null = null; private e: Enemigo; private d = 10; private t = 0; private l: number; private y: number;
   constructor(k: Clave | `heroe:${ClaseId}`) { const c = k.startsWith('heroe:') ? (k.slice(6) as ClaseId) : null, m = c ? 'enjambre' : (k as Clave); this.e = new Enemigo(1, m, v3(), 0); this.e.estado = 'sigue'; this.e.enSuelo = true; if (c) { this.h = new Heroico(c); this.escena.add(this.h.raiz); this.l = 2.7; this.y = 1.02; } else { this.f = new Figura(m); this.escena.add(this.f.raiz); [this.l, this.y] = MARCO[m] ?? [ALTO[m] * 1.3, ALTO[m] * 0.48]; } }

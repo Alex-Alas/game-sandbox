@@ -7,7 +7,7 @@ import { P } from './paleta.ts';
 import { pintar } from './pintor.ts';
 import type { Partes } from './oficio.ts';
 
-export const ALTO: Record<Clave, number> = { enjambre: 1.85, tirador: 2.2, guardian: 2.75, vigia: 1.5, plomada: 1.8, zarza: 2, arpia: 1.1, guiverno: 2.3, mortero: 2, anguila: 1, rondana: 1.7, muela: 1.7, devana: 1.8, desvelado: 2, coro: 1.9, nodriza: 3.8, tinaja: 0.85, gong: 2.3, caldero: 1.2, campana: 6, fraguador: 7.4, veleta: 3.8, astro: 5.2, nucleo: 2.3, dia: 9 };
+export const ALTO: Record<Clave, number> = { enjambre: 1.85, tirador: 2.2, guardian: 2.75, vigia: 1.5, plomada: 1.8, zarza: 2, arpia: 1.1, guiverno: 2.3, mortero: 2, anguila: 1, rondana: 1.7, muela: 1.7, devana: 1.8, desvelado: 2, coro: 1.9, nodriza: 3.8, ratero: 1.9, gato: 0.5, tinaja: 0.85, gong: 2.3, caldero: 1.2, campana: 6, fraguador: 7.4, veleta: 3.8, astro: 5.2, nucleo: 2.3, dia: 9 };
 /** Color del canto de cada élite: ígneo, veloz, acorazado. */
 /** Línea de contorno: la misma forma inflada unos píxeles y vista del revés. Se enciende cuando está por pegar y toma el color del élite. */
 export const CONTORNO = { on: true, uPx: { value: new Vector2(1 / 960, 1 / 540) } };
@@ -24,7 +24,7 @@ export function suavizar(g: BufferGeometry): BufferGeometry {
   for (let i = 0; i < p.count; i++) { const k = ll(i), v = m.get(k) ?? [0, 0, 0]; v[0] += n.getX(i); v[1] += n.getY(i); v[2] += n.getZ(i); m.set(k, v); }
   for (let i = 0; i < p.count; i++) { const v = m.get(ll(i))!; let l = Math.hypot(...v); if (l < 1e-3) { v[0] = n.getX(i); v[1] = n.getY(i); v[2] = n.getZ(i); l = 1; } a[i * 3] = v[0] / l; a[i * 3 + 1] = v[1] / l; a[i * 3 + 2] = v[2] / l; } g.setAttribute('suave', new BufferAttribute(a, 3)); return g;
 }
-const SIN_LINEA = new Set<Clave>(['caldero', 'tinaja', 'gong', 'dia']), LINEA = [P.tinta, P.peligro, P.correr, P.tiempo].map((h, i) => new Color(h).multiplyScalar(i ? 1.5 : 1)), AVISO = new Color(P.aviso).multiplyScalar(1.25), RENDIDO = new Color(P.solCima).multiplyScalar(1.6);
+const SIN_LINEA = new Set<Clave>(['caldero', 'tinaja', 'gong', 'gato', 'dia']), LINEA = [P.tinta, P.peligro, P.correr, P.tiempo].map((h, i) => new Color(h).multiplyScalar(i ? 1.5 : 1)), AVISO = new Color(P.aviso).multiplyScalar(1.25), RENDIDO = new Color(P.solCima).multiplyScalar(1.6);
 const LINEA_VE = new Color(P.peligro).multiplyScalar(1.5);
 const ELITE = [P.canto, P.peligro, P.correr, P.tiempo];
 const CLASICOS = new Set<Clave>(['enjambre', 'tirador', 'guardian', 'vigia']);

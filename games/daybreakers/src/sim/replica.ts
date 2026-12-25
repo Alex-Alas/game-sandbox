@@ -4,6 +4,7 @@ import { copia, mas, resta, v3, type V3 } from './vec.ts';
 import { Enemigo, TALLA, type Clave, type Elite, type Bola, type Onda } from './enemigos.ts';
 import { despedir } from './patada.ts';
 import { NEUTRO } from './objetos.ts';
+import { EVENTOS, type Evento } from './raros.ts';
 import { abrirActo } from './actos.ts';
 import type { ZonaNueva } from './zonas.ts';
 import type { Pose, Aviso, Tiro } from './pareja.ts';
@@ -24,7 +25,7 @@ export type Suelto =
 
 const r2 = (x: number): number => Math.round(x * 100) / 100, num = (x: unknown, a: number, b: number): number => { if (typeof x !== 'number' || !(x >= a && x <= b)) throw new Error('fuera de rango'); return x; };
 /** Sucesos del anfitrión que el invitado también ve y oye. */
-export const ECOS: ReadonlySet<string> = new Set(['encierro', 'evento', 'oleada', 'sala-limpia', 'remate', 'region', 'jefe', 'fase', 'jefe-muere', 'dia', 'dia-cae', 'sacude', 'campana', 'misa', 'misa-fin', 'nana', 'coro', 'mortero', 'explosion', 'rinde', 'quiebre', 'chilla', 'duo']);
+export const ECOS: ReadonlySet<string> = new Set(['encierro', 'evento', 'oleada', 'sala-limpia', 'remate', 'region', 'jefe', 'fase', 'jefe-muere', 'dia', 'dia-cae', 'sacude', 'campana', 'misa', 'misa-fin', 'nana', 'coro', 'mortero', 'explosion', 'rinde', 'quiebre', 'chilla', 'duo', 'ratero', 'gato', 'propina']);
 /** Gestos de cada quien que el otro tiene que ver: con qué pega, cómo se mueve, qué le salió. */
 export const GESTOS: ReadonlySet<string> = new Set('corte tajo tajo-paso embiste cruza-fin patea suelta-pie patada voladora pisoton parry desvia contra escopeta fuelle cohete salva pegote explosion revienta disco caza rebote clava aguja aguja-clava honda jala hebra-choca cierre cierre-fin polilla polilla-muerde vela vela-fin circulo circulo-quema trueque misa misa-fin estampa bolos ejecuta critico salto-aire salto-pared impulso bota trepa riel surca salpica aterriza'.split(' '));
 /** Copia de un dato ajeno con solo números, letras simples y listas cortas: nada que pueda volverse código en pantalla. */
@@ -83,7 +84,7 @@ export function acatar(g: Partida, m: unknown, anfitrion: boolean): boolean {
         const k = texto(s.k) as Clave, tipo = texto(s.tipo), dir = punto3(s.dir, 2), p = punto3(s.p), jefe = s.jefe === true; if (!Object.hasOwn(TALLA, k)) return false; g.enemigos = g.enemigos.filter((x) => x.id !== s.id); g.ev('muerte', { p, id: num(s.id, 0, 1e9), k, tipo, dir, yaw: num(s.yaw, -1e4, 1e4), elite: num(s.elite, 0, 3) as Elite });
         if (NEUTRO.has(k)) return true; g.bajas++; g.jugador.recargarAire(); g.estilo.sumar(g, tipo, num(s.v, 0, 5000)); if (jefe && k !== 'dia') { g.jefes++; g.ofrecer('jefe'); } return true; }
       case 'ven': g.traerA(num(s.tramo, 0, 1e5)); return true; case 'fin': g.cerrarAjeno(s.f === 'gano' ? 'gano' : 'tiempo'); return true;
-      case 'suceso': { if (!ECOS.has(s.t)) return false; g.ev(s.t as 'fase', { ...(limpio(s.d) as object), eco: true } as never); return true; }
+      case 'suceso': { if (!ECOS.has(s.t)) return false; if (s.t === 'evento') { const k = (s.d as { k?: Evento })?.k; g.rareza = k && EVENTOS.includes(k) ? k : null; } else if (s.t === 'sala-limpia') g.rareza = null; g.ev(s.t as 'fase', { ...(limpio(s.d) as object), eco: true } as never); return true; }
       case 'aviso': { const a = s.a; g.herir(num(a.d, 0, 500), a.desde && punto3(a.desde), texto(a.causa), a.aunque === true); return true; }
       default: return false;
     }

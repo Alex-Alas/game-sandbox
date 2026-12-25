@@ -102,6 +102,8 @@ export class Efectos { private vigilia: Vigilia; private sombras = new Sombras()
       case 'pisoton': this.anillo(d.p, d.r, P.hilo, 0.4); this.anillo(d.p, d.r * 0.6, P.paja, 0.3); this.bocanada(mas(d.p, v3(0, 0.1, 0), 1), d.r * 0.75, P.canto, 0.55, 0.3, 0.25); this.chispas(d.p, v3(0, 1, 0), 26, P.paja, 13, 1.2, 0.7, 1.5); this.destello(d.p, P.hilo, 200); break;
       case 'bota': this.anillo(d.p, 2.4, P.impulsoF, 0.3); this.chispas(d.p, v3(0, 1, 0), 12, P.impulsoF, 12, 0.5, 0.7, 2); break;
       case 'anicos': this.chispas(d.p, v3(0, 1, 0), 16, P.tiempo, 7, 1.2, 0.7, 2.2, 14, 0.7); this.chispas(d.p, v3(0, 0.6, 0), 14, P.cobre, 8, 1.3, 0.8, 2, 26, 0.6); break;
+      case 'ratero': if (d.q === 'suelta' || d.q === 'cae') { const n = d.q === 'cae' ? 3 : 1; for (let i = 0; i < n; i++) { this.chispas(d.p, v3(0, 1, 0), 16, P.tiempo, 6 + i * 2, 1.4, 1, 2.6, 16, 0.6); this.chispas(d.p, v3(0, 0.8, 0), 8, P.solCima, 8, 1.2, 0.9, 2, 20, 0.6); } if (d.q === 'cae') this.aro(d.p, 0.5, 5, P.tiempo, 0.5); } else if (d.q !== 've') this.chispas(d.p, v3(0, 0.4, 0), d.q === 'huye' ? 26 : 8, P.hilo, 4, 1.4, 0.6, 2.4, 3, 0.8); break;
+      case 'propina': this.chispas(d.p, v3(0, 1, 0), 12, P.tiempo, 6, 1.2, 0.9, 2.4, 16, 0.6); break; case 'gato': if (d.q === 'ronronea') { this.chispas(d.p, v3(0, 1, 0), 14, P.tiempo, 2.4, 1, 1.6, 2, -1, 0.7); this.aro(d.p, 0.4, 2.4, P.hilo, 0.9); } break;
       case 'gong': this.aro(d.p, 1, d.r, P.solCima, 0.55); this.aro(d.p, 0.6, d.r * 0.7, P.hilo, 0.75); break;
       case 'ata': this.anillo(d.p, 1.8, P.hilo, 0.35); break;
       case 'rueda': this.chispas(d.p, v3(0, 0.4, 0), 14, P.peligro, 9, 0.9, 0.5, 2); break;

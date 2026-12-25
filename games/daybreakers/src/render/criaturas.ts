@@ -10,7 +10,7 @@ import { NOCTURNAS } from './nocturnas.ts';
 import { BESTIAS } from './bestias.ts';
 import { RELIQUIAS } from './reliquias.ts';
 
-export const CRIATURAS: Record<Clave, Criatura> = {
+export const CRIATURAS: Record<Exclude<Clave, 'ratero' | 'gato'>, Criatura> = {
   ...RELIQUIAS, ...NOCTURNAS, ...COLOSOS, guiverno: BESTIAS.guiverno!,
   enjambre: { // tijera que caza encorvada: cada mitad es una pierna y un hombro. Al cargar se abre, al pegar se cierra
     pares: ['media', 'brazo', 'filo'], cuelga: { ojo: 'cabeza', alma: 'torso', filo: 'brazo', filoS: 'brazoS' },

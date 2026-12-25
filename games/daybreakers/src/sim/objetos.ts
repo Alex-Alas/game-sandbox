@@ -4,11 +4,12 @@ import { N } from './numeros.ts';
 import type { Partida } from './partida.ts';
 import { clavado } from './patada.ts';
 import { dentro } from './peligros.ts';
+import { maullar, sacudir } from './raros.ts';
 import { dist, resta, unidad, v3, type V3 } from './vec.ts';
 
-export const NEUTRO = new Set<Clave>(['caldero', 'tinaja', 'gong']);
+export const NEUTRO = new Set<Clave>(['caldero', 'tinaja', 'gong', 'ratero', 'gato']);
 /** Un golpe cualquiera a un objeto. */
-export function tocar(g: Partida, en: Enemigo, tipo: string): void { if (en.k === 'caldero') estallar(g, en, tipo); else if (en.k === 'tinaja') romper(g, en); else sonar(g, en); }
+export function tocar(g: Partida, en: Enemigo, tipo: string): void { if (en.k === 'caldero') estallar(g, en, tipo); else if (en.k === 'tinaja') romper(g, en); else if (en.k === 'ratero') sacudir(g, en); else if (en.k === 'gato') maullar(g, en); else sonar(g, en); }
 
 function estallar(g: Partida, en: Enemigo, tipo: string): void {
   en.vida = 0; const p = en.centro, C = N.caldero; // uno prende al otro con un respiro en el medio: se ve la cadena
@@ -33,10 +34,10 @@ const revuelto = (g: Partida, tramo: number, p: V3): boolean => g.lev.porTramo[t
     default: return Math.abs(q.c.x - p.x) < q.h.x + 1 && Math.abs(q.c.z - p.z) < q.h.z + 1;
   }
 });
-const OTRO: Record<string, { lejos: number; sale: number; sep: number; pie: number }> = { caldero: { lejos: 6, sale: 1.7, sep: 4, pie: 0.6 }, tinaja: { lejos: 3, sale: 2.6, sep: 1.1, pie: 0.4 }, gong: { lejos: 7, sale: 2.4, sep: 3, pie: 0.9 } };
+const OTRO: Record<string, { lejos: number; sale: number; sep: number; pie: number }> = { caldero: { lejos: 6, sale: 1.7, sep: 4, pie: 0.6 }, tinaja: { lejos: 3, sale: 2.6, sep: 1.1, pie: 0.4 }, gong: { lejos: 7, sale: 2.4, sep: 3, pie: 0.9 }, gato: { lejos: 9, sale: 1.5, sep: 9, pie: 0.5 } };
 /** Reparte `n` objetos por la sala, cerca de donde se pelea y sobre piso parejo. */
-export function sembrar(g: Partida, tramo: number, n: number, k: Clave = 'caldero'): void {
-  const az = g.azCaldero, j = g.jugador, K = OTRO[k], l = az.baraja(g.lev.puestos[tramo].filter((p) => (p.k === 'suelo' || (p.k === 'percha' && k === 'tinaja')) && dist(p.p, j.pos) > K.lejos));
+export function sembrar(g: Partida, tramo: number, n: number, k: Clave = 'caldero', az = g.azCaldero): void {
+  const j = g.jugador, K = OTRO[k], l = az.baraja(g.lev.puestos[tramo].filter((p) => (p.k === 'suelo' || (p.k === 'percha' && (k === 'tinaja' || k === 'gato'))) && dist(p.p, j.pos) > K.lejos));
   const cabe = (o: V3, a: number, r: number): boolean => {
     const p = v3(o.x + Math.sin(a) * r, o.y, o.z + Math.cos(a) * r), h = g.mundo.rayo(p, v3(0, -1, 0), 1.6);
     if (!h || h.n.y < 0.95 || h.s.movil || h.s.mat === 'fragil' || !g.mundo.libre(o, p) || revuelto(g, tramo, p) || [0, 1.57, 3.14, 4.71].some((b) => { const f = g.mundo.rayo(v3(p.x + Math.sin(b) * K.pie, p.y, p.z + Math.cos(b) * K.pie), v3(0, -1, 0), 1.6); return !f || Math.abs(f.p.y - h.p.y) > 0.05; }) || g.enemigos.some((e) => e.neutro && dist(e.pos, p) < (e.k === k ? K.sep : 2.2))) return false;

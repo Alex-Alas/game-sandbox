@@ -26,7 +26,7 @@ export type Suceso = (t: string, d?: Record<string, unknown>) => void;
 export class Jugador {
   pos: V3; vel = v3(); yaw = 0; pitch = 0;
   radio = N.cuerpo.radio; alto = N.cuerpo.alto;
-  vida = N.vida.max; gracia = 0;
+  vida = N.vida.max; gracia = 0; /** Cuánto pesa en esta sala. */ liviano = 1;
   enSuelo = false; nSuelo = v3(0, 1, 0); pisado: Solido | null = null;
   aguante = N.aguante.cargas; saltosAire = 0;
   slide = false; agachado = false;
@@ -159,7 +159,7 @@ export class Jugador {
       if (planeo && largoH(h) < tope * 1.6) h = mas(h, d, planeo.empuje * dt);
     }
     const va = largoH(h), cr = A.crucero * Math.max(1, this.mods.velocidad); if (va > cr) h = por(h, 1 - ((va - cr) / va) * Math.min(1, A.roce * dt)); // lo que sobra se lo come el aire
-    let y = this.vel.y - A.gravedad * this.mods.gravedad * dt; if (planeo && y < -planeo.caida) y = Math.min(-planeo.caida, this.vel.y + 40 * dt);
+    let y = this.vel.y - A.gravedad * this.mods.gravedad * this.liviano * dt; if (planeo && y < -planeo.caida) y = Math.min(-planeo.caida, this.vel.y + 40 * dt);
     this.vel = v3(h.x, this.pisoton ? -N.pisoton.velocidad : Math.max(y, -A.caidaMax), h.z);
     const l = largo(this.vel); if (l > A.topeTotal) this.vel = por(this.vel, A.topeTotal / l);
   }

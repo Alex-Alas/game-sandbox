@@ -9,6 +9,7 @@ import { bloque, en, espejo, hoz, mt } from './forja.ts';
 import { F, LUZ, MAL, aZ, oc, suave, t, type Criatura } from './oficio.ts';
 import { de, mancha, ruedo, type Cuadro, type Mano, type Rampa } from './pintor.ts';
 import { DUENDE, CARNE, CAPA, VENDA, CUERO, GRANATE, OSEO, AZUL, TABLA, TOGA, HUECO, FIERRO, DORADO, DIENTE, CUEROGRO, PELO, SOL9, canilla, mod, pano, vendas, costillas } from './pellejos.ts';
+import { GATO, ratero } from './rarezas.ts';
 import type { Talla } from './talla.ts';
 
 /** Medidas de quien cuida la puerta: cadera, hombros, cabeza, largo del brazo y cuánto se encorva. */
@@ -208,4 +209,4 @@ const pide = typeof location === 'undefined' ? null : new URLSearchParams(locati
 BESTIARIO.guardian = pide === 'ogro' ? OGRO : CABALLERO;
 const viejo = typeof location !== 'undefined' && new URLSearchParams(location.search).get('elenco') === 'viejo';
 /** Quién sube a escena en esta partida. */
-export const ELENCO: Record<Clave, Criatura> = viejo ? CRIATURAS : { ...CRIATURAS, ...BESTIARIO, ...BESTIAS, ...DIFUNTOS };
+export const ELENCO: Record<Clave, Criatura> = { ...CRIATURAS, ...(viejo ? {} : { ...BESTIARIO, ...BESTIAS, ...DIFUNTOS }), ratero: ratero(BESTIARIO.enjambre!), gato: GATO };

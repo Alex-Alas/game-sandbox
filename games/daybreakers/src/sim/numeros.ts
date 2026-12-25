@@ -33,7 +33,7 @@ export const N = {
   caldero: { vida: 1, radio: 5.4, dano: 120, jefe: 260, cada: 14 }, dorada: { dura: 7, espera: 26, dano: 1.25 },
   /** Actos: cuánto tarda en bajar un andamio, el silencio antes del último, cada cuánto entra uno y lo que dura el remate en cámara lenta. */
   acto: { /** Segundos que se dejan ver al llegar; en PRESAGIO, más. */ saluda: 0.35, saludaP: 0.95, guarda: 9, tinajas: 3, baja: 1.5, silencio: 1.1, entra: 0.16, sube: 0.7, remate: 0.75, lento: 0.28 },
-  evento: { desde: 3, prob: 0.5, horda: 0.45, hordaN: 8 },
+  evento: { desde: 3, prob: 0.6, horda: 0.45, hordaN: 8, /** Gravedad, segundos de más por baja y rapidez de los que no ven. */ nube: 0.42, feliz: 1.6, noche: 0.72 },
   embiste: { alcance: 30, cono: 0.34, velocidad: 64, llega: 1.5, dano: 48, salida: 14, arriba: 4.4, espera: 0.45 },
   tajo: { alcance: 60, cono: 0.96, objetivos: 8, marca: 0.45, /** Entre tajo y tajo: el primero se saborea y cada uno llega antes. */ paso: 0.34, apura: 0.035, minimo: 0.12, lento: 0.1, dano: 260, final: 0.3 },
   cohete: { velocidad: 34, radio: 4.4, dano: 98, propio: 5, empuje: 15.5, empujeH: 1.15, espera: 0.95, salva: 6 },
@@ -72,6 +72,7 @@ export const N = {
   coro: { vida: 95, velocidad: 2.6, espera: 2.2, carga: 1.1, ondas: 3, cada: 0.55, hasta: 19, dano: 12, cansa: 1.5 },
   nodriza: { vida: 150, velocidad: 4.5, lejos: 15, espera: 4.2, carga: 1.2, crias: 2, cria: 0.45, cansa: 1.8 },
   devana: { vida: 60, espera: 1.6, carga: 0.9, velocidad: 8, lejos: 19, altura: 7, ata: 3, alcance: 26, cubre: 0.35, bola: 20, dano: 11 },
+  ratero: { vida: 3, desde: 2, prob: 0.17, cada: 4, ve: 30, cerca: 9.5, dura: 22, salto: 14, corre: 9, descansa: 0.55, respiro: 0.3, paga: 4, premio: 9, cura: 20 }, gato: { vida: 1, desde: 2, prob: 0.12, cada: 9, cerca: 2.4, quieto: 2, espera: 0.7, paga: 10, cura: 30 },
   tinaja: { vida: 1, tiempo: 0.5, aguante: 0.25, rapidez: 6 }, gong: { vida: 1, radio: 21, aturde: 1.3, cada: 11 },
   fraguador: { vida: 6200 }, veleta: { vida: 11000 }, campana: { vida: 9500, coraza: 0.3, altura: 11, cadena: 17, vaiven: 1.05, hundida: 6.2, dano: 20 }, astro: { vida: 17000 }, nucleo: { vida: 700 }, dia: { vida: 2200 },
   jefe: { tajadas: 10, porTajada: 3, abierto: 1.6, dano: 1.3, /** Cuánto entra cuando no está abierto; respira después de cada ataque, y si lo acosan se sacude. */ cerrado: 0.4, descanso: 1.5, acoso: 9, fases: [0.66, 0.33], /** Segundos en que nada lo hiere al pasar de fase. */ muda: 1.5, /** Tiempo dentro de la pelea. `piso`: con cuánto se llega como mínimo en OMEN; `fase`: lo que da quebrarle una; `calma`: segundos de reloj quieto después; `pedazos` de sol que se le caen y lo que `vale` cada uno. */ luz: { piso: 45, fase: 12, calma: 4, pedazos: 3, vale: 4 } },

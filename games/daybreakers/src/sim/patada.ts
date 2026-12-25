@@ -4,12 +4,13 @@ import { mover, type Contacto } from './colision.ts';
 import { VOLADOR, type Bola, type Clave, type Enemigo } from './enemigos.ts';
 import { N } from './numeros.ts';
 import type { Partida } from './partida.ts';
+import { peso } from './raros.ts';
 import { copia, dist, largo, largoH, lim, mas, mirada, por, punto, resta, unidad, unidadH, v3, type V3 } from './vec.ts';
 
 /** Cuánto cuesta moverlos; el resto pesa 1. */
 const PESO: Partial<Record<Clave, number>> = { guardian: 1.9, mortero: 1.35, zarza: 1.25, plomada: 1.15, muela: 1.2, caldero: 0.8, tinaja: 0.6 };
 /** Ni los jefes ni sus pesas salen volando, y el gong está atornillado. */
-export const clavado = (e: Enemigo): boolean => e.jefe || e.k === 'gong' || e.k === 'nucleo' || e.k === 'dia';
+export const clavado = (e: Enemigo): boolean => e.jefe || e.k === 'gong' || e.k === 'gato' || e.k === 'nucleo' || e.k === 'dia';
 const cercano = (e: Enemigo, y: number): V3 => v3(e.pos.x, lim(y, e.pos.y, e.pos.y + e.alto), e.pos.z);
 
 export class Patada {
@@ -120,7 +121,7 @@ export function ejecutar(g: Partida, en: Enemigo, dir: V3): void {
 export function despedir(en: Enemigo, vel: V3, vez = 0): void { en.vel = vel; en.lanzado = N.patada.dura; en.vuela = 0; en.vez = vez; en.enSuelo = false; en.aviso = 0; en.rayo = null; if (!en.neutro) { en.estado = 'aturdido'; en.t = 0; } }
 /** Un paso de vuelo: cae, resbala, se estampa y voltea lo que encuentra. */
 export function rodar(g: Partida, en: Enemigo, dt: number): void {
-  const K = N.patada, va = copia(en.vel), cs: Contacto[] = []; en.lanzado -= dt; en.vuela += dt; en.t = 0; va.y -= N.aire.gravedad * 0.85 * dt; en.vel = copia(va); mover(g.mundo, en, dt, cs); const piso = cs.find((c) => c.n.y > N.cuerpo.pisoMinY); en.enSuelo = !!piso; en.pisado = piso?.s ?? null;
+  const K = N.patada, va = copia(en.vel), cs: Contacto[] = []; en.lanzado -= dt; en.vuela += dt; en.t = 0; va.y -= N.aire.gravedad * 0.85 * peso(g) * dt; en.vel = copia(va); mover(g.mundo, en, dt, cs); const piso = cs.find((c) => c.n.y > N.cuerpo.pisoMinY); en.enSuelo = !!piso; en.pisado = piso?.s ?? null;
   const muro = cs.find((c) => c.n.y < 0.5 && -punto(va, c.n) > K.choca); if (muro) { estampar(g, en, muro.n, -punto(va, muro.n)); return; }
   if (largo(va) > K.choca && en.vez < 4) for (const o of g.enemigos) {
     if (o === en || o.vida <= 0 || o.estado === 'nace' || (o.lanzado > 0 && o.vuela < 0.25)) continue; const x = o.pos.x - en.pos.x, z = o.pos.z - en.pos.z, r = en.radio + o.radio + 0.35; if (x * x + z * z > r * r || en.pos.y > o.pos.y + o.alto || en.pos.y + en.alto < o.pos.y || x * va.x + z * va.z < 0) continue;

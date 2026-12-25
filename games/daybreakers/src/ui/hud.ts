@@ -15,6 +15,7 @@ import { hayIcono, icono } from './iconos.ts';
 /** El icono de lo que dio tiempo. */ const DE: Record<string, string> = { parry: 'parry', jefe: 'jefe', sol: 'sol' };
 import type { Region } from '../sim/obra.ts';
 import type { V3 } from '../sim/vec.ts';
+import { NOMBRE_EVENTO, type Evento } from '../sim/raros.ts';
 import { vale } from '../sim/presagio.ts';
 import { dibujarCerca, nombreRegion } from './mapa.ts';
 
@@ -88,7 +89,7 @@ export class Hud {
       case 'premio': this.flota(this.avisos, icono(d.p === 'tiempo' ? 'reloj' : d.p === 'vida' ? 'temple' : 'filo'), 'libre', 1600); break;
       case 'golpe': this.marca = 1; break;
       case 'muerte': this.marca = 1; this.mata = 1; break;
-      case 'region': this.region(d.region); break;
+      case 'region': this.region(d.region); break; case 'evento': if (d.k in NOMBRE_EVENTO) this.flota(this.avisos, NOMBRE_EVENTO[d.k as Evento], 'region evento', 2000); break;
       case 'despierta': this.culpar(d.causa, 0, true); this.repite(this.raiz, 'suena'); break; case 'presagio-cobra': this.repite(this.puntos, 'pega'); break;
       case 'herido': if (d.causa) this.culpar(d.causa, d.s); if (d.desde) this.golpes.push({ a: Math.atan2(d.desde.x - g.jugador.pos.x, d.desde.z - g.jugador.pos.z), t: 1 }); this.repite(this.vida, 'pega'); break;
       case 'duo': this.flota(this.lista, `${icono('eslabon')}<span>DÚO${d.n > 1 ? ` ×${d.n}` : ''}</span>`, 'ent combo', 1700); break;

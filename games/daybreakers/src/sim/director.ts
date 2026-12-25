@@ -9,6 +9,7 @@ import { sembrar } from './objetos.ts';
 import type { Puesto, Region } from './obra.ts';
 import { cobrar } from './presagio.ts';
 import type { Partida } from './partida.ts';
+import { EVENTOS, soltarRatero, toca, type Evento } from './raros.ts';
 import { dist, type V3 } from './vec.ts';
 
 interface Carta { k: Clave; costo: number; grupo: number; desde: number; peso: number; lugar: Puesto['k']; /** Sin esto sale en todas las regiones. */ regiones?: Region[] }
@@ -23,8 +24,6 @@ export const CARTAS: Carta[] = [
 ];
 /** Puestos con piso, donde sirve parar a cualquiera. */
 export const firme = (p: Puesto): boolean => p.k === 'suelo' || p.k === 'percha';
-/** Una sala cerrada distinta: muchas herramientas flojas, dos élites solas o el piso lleno de calderos. */
-export type Evento = 'horda' | 'duelo' | 'polvorin';
 export class Director {
   az: Azar; vistos = new Set<number>(); limpios = new Set<number>();
   encuentro: { tramo: number; cierre: boolean; ola: number; olas: number; creditos: number; t: number; quieto: number; evento: Evento | null; /** Segundos sin nadie en pie. */ calma: number } | null = null;
@@ -34,17 +33,17 @@ export class Director {
     if (this.vistos.has(i)) return; this.vistos.add(i); const c = g.castillo.tramos[i], cierre = c.dato.cierre; if (this.encuentro?.cierre) this.abrir(g, this.encuentro.tramo);
     if (!g.conEnemigos) { this.limpios.add(i); return; }
     const olas = c.id.startsWith('arena') ? 3 : cierre ? ACTOS : c.paso === 0 || c.id === 'cima' ? 1 : 2; this.encuentro = { tramo: i, cierre, ola: 0, olas, creditos: this.creditos(g, i) / (cierre && olas === ACTOS && !c.id.startsWith('arena') ? 1 : olas), t: N.director.oleada - 0.35, quieto: 0, calma: 0, evento: cierre ? this.sortear(g, i) : null };
-    const ev = this.encuentro.evento; if (ev === 'duelo') this.encuentro.olas = 1; if (c.id !== 'cima') sembrar(g, i, ev === 'polvorin' ? 7 : cierre ? 3 : g.azCaldero.sig() < 0.6 ? 1 : 0); if (c.id !== 'cima') { if (cierre && c.paso > 1 && ev !== 'polvorin' && g.azCaldero.sig() < 0.65) sembrar(g, i, 1, 'gong'); sembrar(g, i, cierre ? 3 : 5, 'tinaja'); }
+    const ev = this.encuentro.evento, raro = toca(g, g.azRaro, i); g.rareza = ev; if (raro === 'ratero') soltarRatero(g, g.azRaro, i); else if (raro === 'gato') sembrar(g, i, 1, 'gato', g.azRaro); if (ev === 'duelo') this.encuentro.olas = 1; if (c.id !== 'cima') sembrar(g, i, ev === 'polvorin' ? 7 : cierre ? 3 : g.azCaldero.sig() < 0.6 ? 1 : 0); if (c.id !== 'cima') { if (cierre && c.paso > 1 && ev !== 'polvorin' && g.azCaldero.sig() < 0.65) sembrar(g, i, 1, 'gong'); sembrar(g, i, cierre ? 3 : 5, 'tinaja'); }
     if (cierre) { for (const p of g.lev.puertas) if (p.tramo === i) p.solido.on = true; g.ev('encierro', { tramo: i, olas: this.encuentro.olas }); if (ev) g.ev('evento', { k: ev }); }
   }
-  private sortear(g: Partida, i: number): Evento | null { const c = g.castillo.tramos[i], E = N.evento, az = g.azCaldero; if (c.id.startsWith('arena') || c.paso < E.desde || az.sig() > E.prob) return null; return az.de<Evento>(['horda', 'duelo', 'polvorin']); }
+  private sortear(g: Partida, i: number): Evento | null { const c = g.castillo.tramos[i], E = N.evento, az = g.azCaldero; if (c.id.startsWith('arena') || c.paso < E.desde || az.sig() > E.prob) return null; return az.de<Evento>([...EVENTOS]); }
   /** Dos élites distintas y nada más: la sala entera para ellas. */
   private duelo(g: Partida, i: number): void {
     const paso = g.castillo.tramos[i].paso * (g.infinito ? 1.8 : 1), l = this.az.baraja(g.lev.puestos[i].filter((p) => firme(p) && dist(p.p, g.jugador.pos) > 9)).sort((a, b) => (b.acto ?? 0) - (a.acto ?? 0)), ks = this.az.baraja((['guardian', 'tirador', 'mortero', 'zarza', 'plomada', 'muela'] as Clave[]).filter((k) => CARTAS.find((c) => c.k === k)!.desde <= Math.max(5, paso)));
     for (let n = 0; n < Math.min(2, l.length, ks.length); n++) g.nacer(ks[n], l[n].p, i, (1 + this.az.entero(3)) as Elite, g.vidaEnemigo * 1.25);
   }
   private horda(g: Partida, i: number): void { const l = this.az.baraja(g.lev.puestos[i].filter((p) => p.k === 'suelo' && dist(p.p, g.jugador.pos) > 9)); if (!l.length) return; for (let n = 0; n < N.evento.hordaN; n++) { const p = l[n % l.length].p, a = n * 2.1; g.nacer('enjambre', { x: p.x + Math.cos(a) * 1.4, y: p.y + 0.05, z: p.z + Math.sin(a) * 1.4 }, i, 0, g.vidaEnemigo * N.evento.horda); } }
-  private abrir(g: Partida, i: number): void { for (const p of g.lev.puertas) if (p.tramo === i) p.solido.on = false; }
+  private abrir(g: Partida, i: number): void { g.rareza = null; for (const p of g.lev.puertas) if (p.tramo === i) p.solido.on = false; }
   tick(g: Partida, dt: number): void {
     const q = this.encuentro; if (!q) return; q.t += dt; q.quieto += dt; const vivos = g.rivales.filter((e) => e.tramo === q.tramo).length;
     q.calma = vivos ? 0 : q.calma + dt; const ultimo = q.cierre && q.ola > 0 && q.ola === q.olas - 1; // antes del último acto la sala se queda sola un momento

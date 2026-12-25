@@ -88,7 +88,7 @@ function subirDia(): void { const f = hoy(), d = diario(f); delDia = true; poner
 function subir(): void { delDia = false; const u = progreso.ultima; guardar(); poner(new Partida({ semilla: menus.semilla, clase: u.clase, arma: u.arma, kit: progreso.kits[u.clase], dificultad: u.dificultad, infinito: u.infinito, presagio: u.presagio, juramentos: u.juramentos, abiertas: progreso.mejoras, record: u.infinito ? progreso.infinito[u.clase].altura : 0, casa: progreso.casa, ayuda: prestadas(progreso) })); }
 /** Lleva las opciones a la imagen, el sonido y los controles, y las guarda. */
 const calma = matchMedia('(prefers-reduced-motion: reduce)'); calma.addEventListener('change', () => { aplicar(); });
-function aplicar(): void { const o = progreso.opciones; vista.calma = calma.matches; vista.ajustar({ fov: o.fov, sacudida: o.sacudida, destellos: o.destellos, calidad: o.calidad, retro: o.retro, impacto: o.impacto }); CONTORNO.on = o.contorno > 0; sonido.volumen(o); mando.sensibilidad = o.sensibilidad; if (mando.bloqueo !== o.atajo > 0) { mando.bloqueo = o.atajo > 0; if (mando.bloqueo) mando.cuidar(); else mando.descuidar(); } mando.invertir = o.invertir === 1; mando.poner(progreso.teclas); hud.teclas = progreso.teclas; quieta = 0; guardar(); }
+function aplicar(): void { const o = progreso.opciones; document.querySelector<HTMLElement>('#mira')!.style.transform = `scale(${o.mira})`; vista.calma = calma.matches; vista.ajustar({ fov: o.fov, sacudida: o.sacudida, destellos: o.destellos, calidad: o.calidad, retro: o.retro, impacto: o.impacto }); CONTORNO.on = o.contorno > 0; sonido.volumen(o); mando.sensibilidad = o.sensibilidad; if (mando.bloqueo !== o.atajo > 0) { mando.bloqueo = o.atajo > 0; if (mando.bloqueo) mando.cuidar(); else mando.descuidar(); } mando.invertir = o.invertir === 1; mando.poner(progreso.teclas); hud.teclas = progreso.teclas; quieta = 0; guardar(); }
 function ofrecer(): void { avisar({ q: 'espera', on: true }); pantalla = 'oferta'; mando.limpiar(); mando.alMover = (x, y) => { menus.mover(x, y); }; menus.verOferta(partida.oferta!, partida); }
 /** ROOM SERVICE: un paseo por todas las salas. Mientras está abierto no se anota, no se gana ni se pierde nada. */ let museo: Museo | null = null;
 function pasear(): void {
@@ -135,7 +135,7 @@ function repartir(): void {
   for (const s of l) {
     if (museo && (s.t === 'region' || s.t === 'encierro' || s.t === 'fin')) continue; // de paseo no hay carteles ni finales
     cuida(() => { vista.suceso(s); }); cuida(() => { hud.suceso(s, partida); }); cuida(() => { sonido.suceso(s, partida); }); cuida(() => { lecciones.suceso(s); });
-    if (s.t === 'muerte') apuntar(s.d.k); else if (s.t === 'sello-abre') { const h = hojaNueva(progreso.cuaderno); if (apuntar(h)) hud.suelta(); }
+    if (s.t === 'muerte') apuntar(s.d.k); else if (s.t === 'gato' && s.d.q === 'ronronea') apuntar('gato'); else if (s.t === 'ratero' && s.d.q === 'cae') apuntar('ratero'); else if (s.t === 'sello-abre') { const h = hojaNueva(progreso.cuaderno); if (apuntar(h)) hud.suelta(); }
     if (s.t === 'presagio' || s.t.startsWith('sello-') && 'yaw' in s.d) { mando.yaw = s.d.yaw; mando.pitch = 0; } if (s.t === 'jefe' || s.t === 'dia') presentar(partida); if (s.t === 'fin') { const p = partida; if (s.d.f === 'gano') setTimeout(terminar, 3600, p); else setTimeout(() => { if (partida === p) void apagar(() => { terminar(p); }); }, 450); }
   }
 }

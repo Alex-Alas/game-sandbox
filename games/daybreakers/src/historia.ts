@@ -58,6 +58,8 @@ export const HERRAMIENTAS: { k: Clave; nombre: string; texto: string; jefe?: boo
   { k: 'guiverno', nombre: 'WYRM WELCOME', texto: 'Dormía en la pared del norte, donde nunca daba el sol. Ahora da en todas. Duerme poco, y al que se asoma por la ventana lo recibe calentito.' },
   { k: 'desvelado', nombre: 'STANDSTILL', texto: 'De día era piedra y de noche volaba. Ahora siempre es de día. Mientras la mirás, es piedra; cuando no, se acuerda.' },
   { k: 'coro', nombre: 'UNSUNG', texto: 'Tres fantasmas y un solo cancionero. Llevan una eternidad con la misma canción de cuna y nadie se duerme. Su voz corre a ras del piso.' },
+  { k: 'ratero', nombre: 'SECOND HAND', texto: 'Los segundos que perdés no se pierden: los junta él. Duerme con el gorro puesto por si acaso, y con un ojo en la bolsa.' },
+  { k: 'gato', nombre: 'CATNAP', texto: 'Nadie en el castillo logró dormirse desde que el sol se detuvo. A nadie se le ocurrió avisarle al gato.' },
   { k: 'nodriza', nombre: 'CRADLEGRAVE', texto: 'Acostaba a los muertos y les apagaba la luz. Esta no la puede apagar, así que los está levantando a todos.' },
   { k: 'fraguador', nombre: 'HILTBORN', jefe: true, texto: 'La espada que nadie pudo sacar del yunque. Le rezaron tanto que se hizo dos puños y un martillo, y ahora es ella la que elige.' },
   { k: 'veleta', nombre: 'VANEGLORY', jefe: true, texto: 'La veleta de la torre alta. Como el sol no se mueve, no tiene a dónde mirar. Se mira a sí misma.' },

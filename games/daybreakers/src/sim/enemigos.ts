@@ -9,9 +9,10 @@ import type { Partida } from './partida.ts';
 import { aguardar, rodar } from './patada.ts';
 import { aSegmento } from './peligros.ts';
 import type { Riel } from './rieles.ts';
+import { dormir, huir } from './raros.ts';
 import { copia, difAng, dist, distH, largo, largoH, lim, mas, mezcla, por, punto, resta, suma, unidad, unidadH, v3, type V3 } from './vec.ts';
 
-export type Clave = 'enjambre' | 'tirador' | 'guardian' | 'vigia' | 'plomada' | 'zarza' | 'arpia' | 'mortero' | 'anguila' | 'rondana' | 'muela' | 'devana' | 'guiverno' | 'desvelado' | 'coro' | 'nodriza' | 'caldero' | 'tinaja' | 'gong' | Jefazo | 'nucleo' | 'dia';
+export type Clave = 'enjambre' | 'tirador' | 'guardian' | 'vigia' | 'plomada' | 'zarza' | 'arpia' | 'mortero' | 'anguila' | 'rondana' | 'muela' | 'devana' | 'guiverno' | 'desvelado' | 'coro' | 'nodriza' | 'caldero' | 'tinaja' | 'gong' | 'ratero' | 'gato' | Jefazo | 'nucleo' | 'dia';
 export type Jefazo = 'fraguador' | 'veleta' | 'campana' | 'astro';
 export const VOLADOR = new Set<Clave>(['vigia', 'plomada', 'arpia', 'anguila', 'rondana', 'devana', 'guiverno', 'veleta', 'campana', 'astro', 'nucleo', 'dia']);
 /** Marca de élite: 1 ígneo (deja fuego), 2 veloz, 3 acorazado. */
@@ -24,7 +25,7 @@ export const TALLA: Record<Clave, { radio: number; alto: number; mira: number }>
   plomada: { radio: 0.7, alto: 1.4, mira: 0.7 }, zarza: { radio: 0.6, alto: 1.7, mira: 0.9 }, arpia: { radio: 0.6, alto: 1, mira: 0.5 }, mortero: { radio: 0.75, alto: 1.7, mira: 0.9 },
   anguila: { radio: 0.55, alto: 1, mira: 0.5 }, rondana: { radio: 0.7, alto: 1.5, mira: 0.8 },
   muela: { radio: 0.7, alto: 1.6, mira: 0.8 }, devana: { radio: 0.65, alto: 1.7, mira: 0.8 }, guiverno: { radio: 0.9, alto: 1.9, mira: 0.9 }, desvelado: { radio: 0.6, alto: 1.9, mira: 1.2 }, coro: { radio: 0.85, alto: 2, mira: 1 }, nodriza: { radio: 0.9, alto: 3.5, mira: 2.7 }, tinaja: { radio: 0.35, alto: 0.85, mira: 0.45 }, gong: { radio: 0.8, alto: 2.3, mira: 1.25 },
-  caldero: { radio: 0.62, alto: 1.15, mira: 0.6 }, campana: { radio: 2.6, alto: 5.6, mira: 2.6 }, fraguador: { radio: 2.3, alto: 7, mira: 3.4 }, veleta: { radio: 1.9, alto: 3, mira: 1.5 }, astro: { radio: 2.1, alto: 4.2, mira: 2.1 }, nucleo: { radio: 1.1, alto: 2.2, mira: 1.1 }, dia: { radio: 3.2, alto: 6.4, mira: 3.2 } };
+  ratero: { radio: 0.55, alto: 1.8, mira: 0.95 }, gato: { radio: 0.42, alto: 0.6, mira: 0.3 }, caldero: { radio: 0.62, alto: 1.15, mira: 0.6 }, campana: { radio: 2.6, alto: 5.6, mira: 2.6 }, fraguador: { radio: 2.3, alto: 7, mira: 3.4 }, veleta: { radio: 1.9, alto: 3, mira: 1.5 }, astro: { radio: 2.1, alto: 4.2, mira: 2.1 }, nucleo: { radio: 1.1, alto: 2.2, mira: 1.1 }, dia: { radio: 3.2, alto: 6.4, mira: 3.2 } };
 
 export class Enemigo {
   id: number; k: Clave; pos: V3; vel = v3(); yaw = 0; vida: number; vidaMax: number; radio: number; alto: number; tramo: number;
@@ -49,7 +50,7 @@ export class Enemigo {
 
   tick(g: Partida, dt: number): void {
     if (this.elite === 2) dt *= 1.35; this.abierto = Math.max(0, this.abierto - dt); this.t += dt; this.quema -= dt; this.golpeado += dt; this.tSalto -= dt; this.firme -= dt; this.hilado -= dt; if (this.estado !== 'nace') this.guarda -= dt; if (this.quiebre > 0) { this.quiebre -= dt; if (this.quiebre <= 0) this.rojo = this.ardiente; }
-    if (this.lanzado > 0) { rodar(g, this, dt); return; } if (this.neutro) { this.aviso = this.k === 'gong' ? lim(this.t / N.gong.cada, 0, 1) ** 4 * 0.6 : this.k === 'tinaja' ? 1 : 0.6; this.frena(dt, 7); this.cuerpo(g, dt); return; } if (this.rendido > 0) { aguardar(g, this, dt); return; }
+    if (this.lanzado > 0) { rodar(g, this, dt); return; } if (this.k === 'ratero') { huir(this, g, dt); return; } if (this.k === 'gato') { dormir(this, g, dt); return; } if (this.neutro) { this.aviso = this.k === 'gong' ? lim(this.t / N.gong.cada, 0, 1) ** 4 * 0.6 : this.k === 'tinaja' ? 1 : 0.6; this.frena(dt, 7); this.cuerpo(g, dt); return; } if (this.rendido > 0) { aguardar(g, this, dt); return; }
     const j = g.jugador, d = resta(j.pos, this.pos), dh = largoH(d);
     if (this.estado === 'nace') { this.yaw = Math.atan2(d.x, d.z); const T = N.director.aviso * 0.72; if (this.cae && this.t >= T && this.t - dt < T) g.ev('planta', { p: copia(this.pos), k: this.k, vuela: VOLADOR.has(this.k) }); if (this.t > N.director.aviso + this.saluda) { this.cae = 0; this.pasa('sigue'); } return; }
     if (this.estado === 'aturdido' && this.t > 1.1) this.pasa('sigue');
