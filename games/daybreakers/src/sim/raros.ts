@@ -13,10 +13,12 @@ export const NOMBRE_EVENTO: Record<Evento, string> = { horda: 'FULL HOUSE', duel
 export const CAPOS: Partial<Record<Clave, string>> = { enjambre: 'BIG MISTAKE', tirador: 'SPELLCHECK', guardian: 'KNIGHT SHIFT', mortero: 'TROLLEY PROBLEM', zarza: 'ROSE TO POWER', plomada: 'DEADLINE', muela: 'BULLDOZER', desvelado: 'ROCK BOTTOM' };
 
 /** Qué le toca a este tramo. Usa su propio azar: así no cambia ninguna otra cosa de la semilla. */
+/** Con la puerta abierta, las visitas vienen el doble. */
+const visitas = (g: Partida): number => (g.jugador.mods.feria ? 2.2 : 1);
 export function toca(g: Partida, az: Azar, i: number): 'ratero' | 'gato' | null {
   const c = g.castillo.tramos[i], R = N.ratero, G = N.gato, a = az.sig(), b = az.sig(); if (c.id === 'cima' || c.id.startsWith('arena')) return null;
-  if (c.paso >= G.desde && c.paso >= g.proximoGato && b < G.prob) { g.proximoGato = c.paso + G.cada; return 'gato'; }
-  if (c.paso >= R.desde && c.paso >= g.proximoRatero && a < R.prob) { g.proximoRatero = c.paso + R.cada; return 'ratero'; } return null;
+  if (c.paso >= G.desde && c.paso >= g.proximoGato && b < G.prob * visitas(g)) { g.proximoGato = c.paso + G.cada; return 'gato'; }
+  if (c.paso >= R.desde && c.paso >= g.proximoRatero && a < R.prob * visitas(g)) { g.proximoRatero = c.paso + R.cada; return 'ratero'; } return null;
 }
 /** El ratero espera lejos y a la vista. */
 export function soltarRatero(g: Partida, az: Azar, i: number): Enemigo | null {

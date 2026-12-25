@@ -122,14 +122,29 @@ export const OBRAS: Mejora[] = [
   obra('velorio', ['tiza', 'nube'], 'Dos polillas más y el círculo quema el doble', (q) => { q.nube += 2; q.circulo = q.circulo * 2 + 1; }, 'veladora'),
   obra('mortaja', ['puntada', 'nudo-ciego'], 'La aguja cose a dos más y el nudo revienta el doble', (q) => { q.puntada += 2; q.nudo *= 2; }, 'hilandera'),
 ];
-const TODAS = [...MEJORAS, ...OBRAS];
+/** Lo que alguien del pueblo deja en la puerta antes de subir. Se elige uno al empezar y manda sobre toda la subida; varios no tocan números sino la partida: ver `regalar`. */
+const don = (id: string, texto: string, pon: Mejora['pon'] = () => {}, contra?: string): Mejora => ({ id, nombre: APODO[id], r: 2, max: 1, texto, contra, pon });
+export const DONES: Mejora[] = [
+  don('adelanto', '45 segundos más en el reloj', (q) => { q.reloj -= 0.1; }, 'Todo lo demás paga un 10 % menos'),
+  don('repetir', 'Dos mejoras comunes, ya puestas'),
+  don('letra-chica', 'Una mejora épica, ya puesta', undefined, 'Empezás con 30 segundos menos'),
+  don('siete', 'La primera vez que se acabe el reloj, volvés a prenderlo', (q) => { q.vidas += 1; }),
+  don('liviana', '+20 % velocidad y un salto más', (q) => { q.velocidad += 0.2; q.saltosAereos += 1; q.fragil *= 1.4; }, 'Los golpes duelen un 40 % más'),
+  don('feria', 'Casi toda sala trae algo raro, y hay más visitas', (q) => { q.feria = 1; }),
+  don('mecha', 'El doble de calderos', (q) => { q.mecha = 1; }),
+  don('botas', 'La patada pega el doble', (q) => { q.patada += 4; q.dano -= 0.15; }, '−15 % daño del arma'),
+  don('caceria', 'Más capos, y cada uno deja 20 segundos', (q) => { q.caceria = 1; }),
+];
+/** De a dos, las salas las arma el anfitrión: estos no le servirían de nada al invitado. */
+export const DEL_CASTILLO: ReadonlySet<string> = new Set(['feria', 'mecha', 'caceria', 'siete', 'adelanto', 'letra-chica']);
+const TODAS = [...MEJORAS, ...OBRAS, ...DONES];
 export const MEJORA_IDS: ReadonlySet<string> = new Set(TODAS.map((x) => x.id));
 export const mejora = (id: string): Mejora => TODAS.find((x) => x.id === id)!;
-export type Motivo = 'nivel' | 'altar' | 'jefe' | 'rama' | 'sello';
+export type Motivo = 'nivel' | 'altar' | 'jefe' | 'rama' | 'sello' | 'don';
 export interface Oferta { motivo: Motivo; ops: { id: string; costo: number }[] }
 /** Segundos que pide el altar según la rareza. */
 export const PRECIO: Record<Rareza, number> = { 0: 8, 1: 15, 2: 26, 3: 30 };
-const PESO: Record<Motivo, [number, number, number]> = { nivel: [50, 38, 12], rama: [0, 82, 18], jefe: [0, 55, 45], altar: [45, 40, 15], sello: [0, 0, 100] };
+const PESO: Record<Motivo, [number, number, number]> = { nivel: [50, 38, 12], rama: [0, 82, 18], jefe: [0, 55, 45], altar: [45, 40, 15], sello: [0, 0, 100], don: [0, 0, 100] };
 
 export class Mejoras {
   tiene = new Map<string, number>(); private clase: ClaseId; private abiertas: Set<string>; private kit: readonly number[]; private vedadas: ReadonlySet<string>;
@@ -144,7 +159,8 @@ export class Mejoras {
   /** Si esta mejora le haría algo a quien juega ahora. */
   sirve(x: Mejora): boolean { const u = USA[x.id], p = PIDE[x.id]; return !this.vedadas.has(x.id) && (x.id !== 'puntera' || PATEA[this.clase]) && (!u || (this.kit[u[0]] ?? 0) === u[1]) && (!p || this.n(p) > 0); }
   /** Tres mejoras distintas que todavía entran. Las de tu clase salen el doble. */
-  ofrecer(az: Azar, motivo: Motivo): Oferta {
+  ofrecer(az: Azar, motivo: Motivo, invitado = false): Oferta {
+    if (motivo === 'don') return { motivo, ops: az.baraja(DONES.filter((x) => !invitado || !DEL_CASTILLO.has(x.id))).slice(0, 3).map((x) => ({ id: x.id, costo: 0 })) };
     const pool = MEJORAS.filter((x) => !x.contra && this.sirve(x) && (!x.clase || x.clase === this.clase) && (!x.candado || this.abiertas.has(x.id)) && this.n(x.id) < x.max), ops: Oferta['ops'] = [], P = PESO[motivo];
     while (ops.length < 3 && pool.length) {
       const hay = ([0, 1, 2] as const).map((r) => (pool.some((x) => x.r === r) ? P[r] + 0.01 : 0)); let t = az.sig() * (hay[0] + hay[1] + hay[2]), r = 0; while (r < 2 && (t -= hay[r]) > 0) r++; while (!hay[r]) r = (r + 1) % 3;

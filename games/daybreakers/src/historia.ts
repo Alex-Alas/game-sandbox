@@ -93,6 +93,7 @@ export const REGLAS: [string, string, string][] = [
   ['e-gong', 'Ceasefire', 'El gong del descanso. Es lo más parecido a dormir que les queda: se quedan quietas, aunque sea un momento.'],
   ['e-guardian', 'Overgrown', 'Algunos llevan tanto sin dormir que siguieron creciendo. Se ganaron un nombre propio. Si los acostás, dejan una mejora.'],
   ['castillo', 'Room Service', 'A veces el castillo cambia más que los cuartos: les quita el peso, les apaga la luz o los llena de invitados.'],
+  ['don', 'Doorstep', 'El pueblo no se anima a subir, pero siempre hay algo en la puerta para quien sí. Se lleva uno solo.'],
   ['patada', 'Kickstart', 'Lo primero que se aprende en un taller: si algo se traba, una patada.'],
   ['riel', 'Railways', 'Por ahí subían la leña del sol. Aguantan tu peso.'],
   ['marea', 'High Tide', 'En Undertoll todo está al rojo hasta que sube el agua. Lo que arde y se moja, se quiebra.'],
