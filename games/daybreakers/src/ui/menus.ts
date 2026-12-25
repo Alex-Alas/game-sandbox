@@ -44,6 +44,7 @@ export class Menus {
       if (e.code === 'Enter' || (e.code === 'KeyR' && v === 'fin')) { const b = el.querySelector<HTMLElement>('[data-p]'); if (b) { e.preventDefault(); b.click(); } }
     }, true);
     addEventListener('mousedown', (e) => { if (this.espera) { e.preventDefault(); e.stopImmediatePropagation(); this.asignar(`Mouse${e.button}`); return; } if (document.pointerLockElement && this.vista === 'oferta' && e.button === 0) document.elementFromPoint(this.cx, this.cy)?.closest<HTMLElement>('[data-i]')?.click(); }, true);
+    addEventListener('resize', () => { this.caber(); });
     el.addEventListener('mousemove', (e) => { if (this.vista === 'oferta' && !document.pointerLockElement) this.apuntar(e.target as Element, e.clientX, e.clientY); });
     el.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('button')) this.alTocar(false); });
   }
@@ -67,7 +68,7 @@ export class Menus {
   /** Subir de a dos, paso por paso: invitar, contestar y esperar. */
   verJuntos(e: { paso: 'arma' | 'roto' } | { paso: 'invita'; texto: string; pega: (r: string) => Promise<boolean> } | { paso: 'llega'; acepta: () => void } | { paso: 'contesta'; texto: string }): void {
     const u = this.p.ultima, oficios = `<div class="oficios">${(Object.keys(OFICIO) as ClaseId[]).map((c) => `<button data-c="${c}" class="${c === u.clase ? 'va' : ''}" aria-label="${OFICIO[c].nombre}">${icono(`k-${c}`)}</button>`).join('')}</div>`, copia = (t: string): string => `<button class="ppal" data-copia data-p>${t}</button>`, sale = `<button data-o="titulo" aria-label="Título">${icono('casa')}</button>`;
-    const cuerpo = { arma: '<h2>ATANDO EL HILO…</h2>', roto: `<h2>SE CORTÓ EL HILO</h2><p>No se pudo conectar. Empiecen de nuevo con una invitación fresca.</p><div class="pie">${sale}<button class="ppal" data-o="juntos" data-p>INVITAR</button></div>`,
+    const cuerpo = { arma: '<h2>ATANDO EL HILO…</h2>', roto: `<h2>SE CORTÓ EL HILO</h2><p>No se pudo conectar. Empiecen de nuevo con una invitación fresca.</p><p>¿Se cortó otra vez? Alguna de las dos redes no deja conectar directo: que uno pruebe con los datos del teléfono.</p><div class="pie">${sale}<button class="ppal" data-o="juntos" data-p>INVITAR</button></div>`,
       invita: `<small>UNA VELA PARA LOS DOS</small><h2>INVITÁ A ALGUIEN</h2>${oficios}<div class="difs" role="group" aria-label="Dificultad">${DIFICULTADES.map((d, i) => (i < this.p.dificultades ? `<button data-dif="${i}" class="${i === u.dificultad ? 'si' : ''}">${d.id}</button>` : '')).join('')}</div><ol><li>${copia('COPIAR INVITACIÓN')}</li><li><input data-pega placeholder="Pegá acá su respuesta (Ctrl+V)" aria-label="Respuesta de tu compañero" autocomplete="off" spellcheck="false"></li></ol><p class="pasa"></p><div class="pie">${sale}</div>`,
       llega: `<small>UNA VELA PARA LOS DOS</small><h2>TE INVITARON A SUBIR</h2>${oficios}<div class="pie">${sale}<button class="ppal" data-acepta data-p>ACEPTAR</button></div>`,
       contesta: `<small>YA CASI</small><h2>MANDALE TU RESPUESTA</h2>${copia('COPIAR RESPUESTA')}<p class="pasa">Cuando la pegue, arrancan solos. No cierres esta página.</p><div class="pie">${sale}</div>` }[e.paso];
@@ -168,7 +169,9 @@ export class Menus {
 
   /** El mote de esta subida, como una placa clavada. */
   private placa(id: string, estreno: boolean): string { const m = mote(id); return m ? `<div class="mote${estreno ? ' estreno' : ''}">${icono(m.icono)}<span><b>${m.nombre}</b><small>${m.texto}</small></span>${estreno ? `<em>${this.p.motes.length}/${MOTES.length}</em>` : ''}</div>` : ''; }
-  moteAjeno(id: string): void { const e = this.el.querySelector('[data-mote]'), m = mote(id); if (e && m) e.textContent = m.nombre; }
+  moteAjeno(id: string): void { const e = this.el.querySelector('[data-mote]'), m = mote(id); if (e && m) { e.textContent = m.nombre; this.caber(); } }
+  /** El final entra entero en cualquier ventana: si la columna es más alta, se achica. En el teléfono parado se desliza. */
+  private caber(): void { const d = this.el.querySelector<HTMLElement>('.fin .der'); if (!d) return; d.style.zoom = ''; const alto = d.offsetHeight, hay = innerHeight - 36; if (innerWidth >= 600 && alto > hay) d.style.zoom = String(Math.max(0.5, hay / alto)); }
   verFin(g: Partida, nov: Novedad[], apuntes: string[] = [], c?: Cierre): void {
     const r = g.resumen(), dato = (i: string, v: string | number): string => `<div>${icono(i)}<b>${v}</b></div>`, marca = nov.some((n) => n.t === 'record' || n.t === 'diario'), gana = nov.filter((n) => n.t !== 'record' && n.t !== 'diario'), hojas = apuntes.filter((a) => a.startsWith('hoja')).length, piezas = apuntes.length - hojas, hallo = apuntes.length ? `CUADERNO: ${[piezas ? `${piezas} ${piezas === 1 ? 'CRIATURA' : 'CRIATURAS'}` : '', hojas ? `${hojas} ${hojas === 1 ? 'HOJA' : 'HOJAS'}` : ''].filter(Boolean).join(' · ')}` : '', ultima = r.fin === 'gano' && !r.infinito && this.todos && this.p.normal[r.clase].victorias === 1;
     const pinta = (n: Novedad): string => n.t === 'arma' ? `${icono(ARMAS[n.id as ClaseId][1])}<b>${ARMA_TXT[ARMAS[n.id as ClaseId][1]]}</b>` : n.t === 'mejora' ? `${icono(n.id)}<b>${mejora(n.id).nombre}</b>` : n.t === 'juramento' ? `${icono(n.id)}<b>${juramento(n.id)!.nombre} CUMPLIDO</b>` : `${icono('eclipse')}<b>${DIFICULTADES[Number(n.id)].id}</b>`;
@@ -180,7 +183,7 @@ export class Menus {
       <div class="pie"><button data-o="titulo" aria-label="Título">${icono('casa')}</button><button class="ppal" data-o="otra" data-p>OTRA VEZ</button><button data-o="elegir" aria-label="Cambiar clase">${icono('rama')}</button></div></div></div>`);
     this.en('[data-despensa]', () => { this.verDespensa(); });
     this.en('[data-retar]', (b) => { const t = b.querySelector('b')!; void c!.enlace().then(async (u) => { try { await navigator.clipboard.writeText(u); t.textContent = 'ENLACE COPIADO'; } catch { const i = document.createElement('input'); i.readOnly = true; i.value = u; i.className = 'enlace'; i.setAttribute('aria-label', 'Enlace del duelo'); b.replaceWith(i); i.select(); } }, () => { t.textContent = 'NO SE PUDO COPIAR'; }); });
-    dibujarMapa(this.el.querySelector('#fin-mapa')!, g.castillo, g.visitados, g.tramo, r.infinito ? g.record : 0); this.hamon(this.el.querySelector('#fin-hoja')!, r.muestras);
+    this.caber(); dibujarMapa(this.el.querySelector('#fin-mapa')!, g.castillo, g.visitados, g.tramo, r.infinito ? g.record : 0); this.hamon(this.el.querySelector('#fin-hoja')!, r.muestras);
   }
   /** El hamon de la carrera: valles donde se perdió tiempo, crestas donde se ganó. Ninguna partida deja la misma hoja. */
   private hamon(cv: HTMLCanvasElement, m: number[]): void {
