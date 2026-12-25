@@ -1,5 +1,5 @@
 // HUD: la hoja vista de canto. Trazos finos, casi sin palabras. Solo lee la partida y sus sucesos.
-import { Artillera, Cazador, KIT, Pendulo, type ClaseId } from '../sim/clases.ts';
+import { Artillera, Cazador, KIT, PATEA, Pendulo, type ClaseId } from '../sim/clases.ts';
 import { Hilandera } from '../sim/hilandera.ts';
 import { Veladora } from '../sim/veladora.ts';
 import { LETRAS } from '../sim/estilo.ts';
@@ -20,14 +20,14 @@ import { dibujarCerca, nombreRegion } from './mapa.ts';
 
 /** Icono de cada habilidad y la acción que la dispara. */
 export const HABILIDADES: Record<ClaseId, [string, Accion][]> = {
-  cazador: [['katana', 'fuego'], ['desvio', 'alt'], ['dash', 'impulso'], ['patada', 'patada'], ['gancho', 'especial'], ['tajo', 'final']], artillera: [['cohete', 'fuego'], ['escopeta', 'alt'], ['impulso', 'impulso'], ['patada', 'patada'], ['planeo', 'salto'], ['caldera', 'especial'], ['salva', 'final']], pendulo: [['disco', 'fuego'], ['lance', 'alt'], ['impulso', 'impulso'], ['patada', 'patada'], ['clava', 'especial'], ['caza', 'final']],
+  cazador: [['katana', 'fuego'], ['desvio', 'alt'], ['dash', 'impulso'], ['patada', 'patada'], ['gancho', 'especial'], ['tajo', 'final']], artillera: [['cohete', 'fuego'], ['escopeta', 'alt'], ['impulso', 'impulso'], ['planeo', 'salto'], ['caldera', 'especial'], ['salva', 'final']], pendulo: [['disco', 'fuego'], ['lance', 'alt'], ['impulso', 'impulso'], ['patada', 'patada'], ['clava', 'especial'], ['caza', 'final']],
   veladora: [['farol', 'fuego'], ['vela', 'alt'], ['impulso', 'impulso'], ['patada', 'patada'], ['trueque', 'especial'], ['misa', 'final']],
   hilandera: [['aguja', 'fuego'], ['hilo', 'alt'], ['impulso', 'impulso'], ['patada', 'patada'], ['jala', 'especial'], ['cierre', 'final']],
 };
 /** Las habilidades con lo que se haya cambiado en el menú. */
 export const habilidades = (c: ClaseId, kit: readonly number[] = [0, 0]): [string, Accion][] => HABILIDADES[c].map(([i, a]) => [a === 'alt' ? KIT[c].alt[kit[0]] ?? i : a === 'especial' ? KIT[c].especial[kit[1]] ?? i : i, a]);
 const DE_MOV: Record<string, string> = { 'salto-aire': 'salto', pared: 'pared', 'salto-pared': 'trepamuros', slide: 'slide', impulso: 'impulso', riel: 'riel', barra: 'trapecio', trepa: 'trepamuros', surca: 'marea', 'corriente-lanza': 'aliento', gancho: 'gancho', embiste: 'dash', lance: 'lance', bota: 'suela' };
-const DE_TIPO: Record<string, string> = { voladora: 'patada', corte: 'katana', remate: 'katana', embiste: 'dash', tajo: 'tajo', explosion: 'cohete', escopeta: 'escopeta', disco: 'disco', lance: 'lance', caza: 'caza', parry: 'parry', devuelta: 'desvio', bola: 'desvio', onda: 'salto', peligro: 'sol', rayo: 'rayo', brasa: 'brasa', detona: 'detona', meteoro: 'meteoro', estela: 'estela', orbita: 'orbita', 'onda-filo': 'media-luna', latigazo: 'latigazo', choque: 'choque', alba: 'alba', riel: 'riel', aguja: 'aguja', hebra: 'jala', hilo: 'hilo', honda: 'honda', nudo: 'nudo-ciego', descarrile: 'descarrile', olla: 'olla', brasero: 'suelo', cierre: 'cierre', quiebre: 'quiebre', patada: 'patada', estampa: 'puntera', bolos: 'bolos', ejecuta: 'patada', pisoton: 'suela', caldero: 'caldero', abre: 'escudo' };
+const DE_TIPO: Record<string, string> = { voladora: 'patada', corte: 'katana', remate: 'katana', embiste: 'dash', tajo: 'tajo', explosion: 'cohete', escopeta: 'escopeta', contra: 'contrafuego', fuelle: 'fuelle', disco: 'disco', lance: 'lance', caza: 'caza', parry: 'parry', devuelta: 'desvio', bola: 'desvio', onda: 'salto', peligro: 'sol', rayo: 'rayo', brasa: 'brasa', detona: 'detona', meteoro: 'meteoro', estela: 'estela', orbita: 'orbita', 'onda-filo': 'media-luna', latigazo: 'latigazo', choque: 'choque', alba: 'alba', riel: 'riel', aguja: 'aguja', hebra: 'jala', hilo: 'hilo', honda: 'honda', nudo: 'nudo-ciego', descarrile: 'descarrile', olla: 'olla', brasero: 'suelo', cierre: 'cierre', quiebre: 'quiebre', patada: 'patada', estampa: 'puntera', bolos: 'bolos', ejecuta: 'patada', pisoton: 'suela', caldero: 'caldero', abre: 'escudo' };
 /** El dibujo de cada cosa que hace daño; los enemigos usan el suyo. */
 const DE_CAUSA: Record<string, string> = { vacio: 'c-vacio', fundido: 'c-fundido', prensa: 'c-prensa', cuchilla: 'c-cuchilla', bola: 'c-bola', onda: 'c-onda', rayo: 'c-rayo', pisoton: 'c-prensa', brasero: 'c-fundido' };
 /** La prueba se reconoce por el mismo dibujo que está tallado sobre su puerta. */
@@ -118,7 +118,7 @@ export class Hud {
     else if (cl instanceof Veladora) listo = [1, Math.min(1, cl.tVela / N.vela.espera), ag, cl.velas.length ? Math.min(1, cl.tTrueque / N.vela.trueque) : 0.3, c];
     else if (cl instanceof Hilandera) listo = [1, Math.min(1, cl.tHilo / N.hilo.espera), ag, cl.cosidos.size ? Math.min(1, cl.tJala / N.hebra.espera) : 0.3, c];
     else { const k = (cl as Pendulo).disco.modo; listo = [k === 'mano' ? 1 : 0.4, k === 'mano' ? 0.3 : 1, ag, k === 'va' || k === 'vuelve' ? 1 : 0.3, c]; }
-    listo.splice(3, 0, g.patada.lista); [...this.habs.children].forEach((e, i) => { (e as HTMLElement).style.setProperty('--k', String(listo[i])); e.classList.toggle('no', listo[i] < 0.999); }); this.dibujarMira(g, dt, yaw); this.acechar(g, dt, yaw); this.agonizar(g); if (this.verMapa) dibujarCerca(this.mapa, g, yaw, this.huella);
+    if (PATEA[cl.id]) listo.splice(3, 0, g.patada.lista); [...this.habs.children].forEach((e, i) => { (e as HTMLElement).style.setProperty('--k', String(listo[i])); e.classList.toggle('no', listo[i] < 0.999); }); this.dibujarMira(g, dt, yaw); this.acechar(g, dt, yaw); this.agonizar(g); if (this.verMapa) dibujarCerca(this.mapa, g, yaw, this.huella);
   }
   /** El reloj es el eclipse: la luz de los costados se recoge hacia el sol y la luna se le va echando encima. */
   private dibujarHoja(r: number): void {
@@ -153,7 +153,7 @@ export class Hud {
     const traza = (color: string, w: number, f: () => void): void => { for (const [k, x] of [['rgba(10,12,16,.75)', w + 2.4], [color, w]] as const) { c.strokeStyle = k; c.lineWidth = x; c.beginPath(); f(); c.stroke(); } };
     const aspa = (a: number, r: number, l: number): void => { c.moveTo(Math.cos(a) * r, Math.sin(a) * r); c.lineTo(Math.cos(a) * (r + l), Math.sin(a) * (r + l)); };
     if (cl instanceof Cazador) { if (cl.kit[1] === 0 && cl.mira.gancho && !cl.gancho) traza(css(P.gancho), 1.8, () => { c.arc(0, 0, 15, 2.4, 6.6); }); if (cl.mira.en && cl.cargaEmbiste >= 1) for (const k of [0, Math.PI]) traza(css(P.impulsoF), 2.4, () => { c.arc(Math.cos(k) * 4, 0, 22, k - 0.8, k + 0.8); }); }
-    else if (cl instanceof Artillera) { for (let i = 0; i < 4; i++) traza(tx, 1.8, () => { aspa((i * Math.PI) / 2 + Math.PI / 4, 13 + 9 * Math.max(0, 1 - cl.tEscopeta * 3), 7); }); if (cl.planea) traza(css(P.gancho), 2.5, () => { c.arc(0, 0, 32, 0.6, 0.6 + (Math.PI - 1.2) * (cl.combustible / N.planeo.combustible)); }); }
+    else if (cl instanceof Artillera) { for (let i = 0; i < 4; i++) traza(tx, 1.8, () => { aspa((i * Math.PI) / 2 + Math.PI / 4, 13 + 9 * Math.max(0, 1 - cl.tEscopeta * 3), 7); }); if (cl.kit[0] !== 1) for (const s of [0, 1]) { const va = s < cl.canos, x = s ? 5 : -5; if (cl.rojo || va) traza(css(cl.rojo ? P.peligro : P.paja), cl.rojo ? 4.5 : 3.2, () => { c.moveTo(x, 22); c.lineTo(x, 30); }); else traza('rgba(205,233,243,.45)', 1.4, () => { c.moveTo(x, 25); c.lineTo(x, 30); }); } /* los dos caños: llenos, vacíos o al rojo */ if (cl.rojo) traza(css(P.peligro), 2.6, () => { for (const m of [0, Math.PI]) { c.moveTo(Math.cos(m - 0.7) * 27, Math.sin(m - 0.7) * 27); c.arc(0, 0, 27, m - 0.7, m - 0.7 + 1.4 * Math.max(0, cl.tRojo / N.contra.dura)); } }); if (cl.planea) traza(css(P.gancho), 2.5, () => { c.arc(0, 0, 32, 0.6, 0.6 + (Math.PI - 1.2) * (cl.combustible / N.planeo.combustible)); }); }
     else if (cl instanceof Veladora) { // tres velas alrededor de la mira; con las tres, el círculo se cierra
       for (let i = 0; i < 3; i++) { const a = -Math.PI / 2 + i * 2.094, x = Math.cos(a) * 17, y = Math.sin(a) * 17, v = cl.velas[i]; traza(v ? css(P.paja) : tx, v ? 3 : 1.4, () => { c.moveTo(x, y - 3); c.lineTo(x, y + 3); }); } if (cl.cerrado) traza(css(P.paja), 1.4, () => { c.arc(0, 0, 17, 0, 6.284); }); }
     else if (cl instanceof Hilandera) { // dos agujas cruzadas; abajo, una puntada por hebra; en el hilo, el arco que se tensa

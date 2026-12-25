@@ -1,4 +1,4 @@
-// La patada, igual para los cuatro: empuja, interrumpe, devuelve y remata. Lo que sale volando sigue siendo un cuerpo:
+// La patada, igual para cuatro de los cinco (la Artillera tiene la escopeta en su lugar): empuja, interrumpe, devuelve y remata. Lo que sale volando sigue siendo un cuerpo:
 // se estampa contra la piedra, voltea a otros como bolos o termina en el metal fundido. Acá vive también el pisotón; lo que se golpea sin pelear está en `objetos.ts`.
 import { mover, type Contacto } from './colision.ts';
 import { VOLADOR, type Bola, type Clave, type Enemigo } from './enemigos.ts';
@@ -62,7 +62,7 @@ export class Patada {
     if (!neutro) { g.mania.patada += 1; if (!solo && (en.estado === 'golpe' || (en.estado === 'prepara' && en.aviso > N.patada.interrumpe))) g.parry(en.estado === 'golpe' || en.aviso > 0.8, p); } en.planta = 0; // a esta no hay quien le agarre el pie
     g.ev('voladora', { que: 'cuerpo', p, dir, k: q.k, r: V.onda * q.k * j.mods.radio }); g.congelar(N.peso.parry); g.estilo.sumar(g, 'voladora', 70);
     const alla = (e: Enemigo, d: V3, s: number, alza: number, vez: number): void => { if (e.vida <= 0 || clavado(e)) return; if (e.k === 'guardian') { e.firme = N.patada.firme; e.aturdir(); e.t = -0.8; e.vel = mas(e.vel, unidadH(d), s * 0.35); } else { const w = s / ((PESO[e.k] ?? 1) * (e.elite ? 1.2 : 1)); despedir(e, v3(d.x * w, Math.max(d.y * w, 0) + alza, d.z * w), vez); } };
-    if (en.rendido > 0) this.ejecutar(g, en, dir); else { if (!neutro) g.golpear(en, V.dano * fuerza * (clavado(en) ? 1.6 : 1), 'patada', dir); const otro = this.blanco(g, p, dir, N.patada.bolos, 0.3, en); alla(en, otro ? unidad(resta(otro.centro, p)) : dir, V.empuje * fuerza + 0.4 * largoH(q.antes), V.alza, 0); }
+    if (en.rendido > 0) ejecutar(g, en, dir); else { if (!neutro) g.golpear(en, V.dano * fuerza * (clavado(en) ? 1.6 : 1), 'patada', dir); const otro = this.blanco(g, p, dir, N.patada.bolos, 0.3, en); alla(en, otro ? unidad(resta(otro.centro, p)) : dir, V.empuje * fuerza + 0.4 * largoH(q.antes), V.alza, 0); }
     for (const o of g.cercanosA(p, V.onda * q.k * j.mods.radio, 14)) { if (o === en) continue; const u = unidad(resta(o.centro, p)); if (o.neutro) { if (!clavado(o)) alla(o, u, V.ondaEmpuje * q.k, V.alza, 1); continue; } g.golpear(o, V.ondaDano * fuerza, 'bolos', u); alla(o, unidadH(u), V.ondaEmpuje * q.k, V.alza, 1); }
     for (const b of g.bolas) if (b.de === 'enemigo' && dist(b.pos, p) < V.onda * q.k) b.t = 99;
     if (j.riel || j.barra) return; j.lanzar(this.envion(q.antes, dir, V.retro, q.k, dir.y > 0.3 ? 0 : V.sube)); j.recargarAire();
@@ -90,25 +90,31 @@ export class Patada {
   }
   private dar(g: Partida, en: Enemigo, dir: V3): void {
     const j = g.jugador, K = N.patada, fuerza = 1 + 0.25 * j.mods.patada, p = en.centro, atras = (): void => { if (!j.riel) j.vel = mas(j.vel, unidadH(dir), -K.retro); }; g.congelar(N.peso.golpe);
-    if (en.rendido > 0) { this.ejecutar(g, en, dir); return; }
+    if (en.rendido > 0) { ejecutar(g, en, dir); return; }
     if (!en.neutro) g.mania.patada += 1; if (en.planta > 0) { en.planta = 0; this.t = -N.instinto.descansa * 0.25; g.ev('agarra', { p, id: en.id }); j.gracia = Math.min(j.gracia, 0); g.herir(N.instinto.agarra, p, en.k); const h = unidadH(dir); j.lanzar(v3(-h.x * 11, 5, -h.z * 11)); en.pasa('sigue'); return; } // te estaba esperando el pie
     // el Afilador tiene con qué desviar: su patada empuja y nada más. A los demás les sirve también de escudo
     const solo = g.clase.id === 'cazador', pegaba = !en.neutro && (en.estado === 'golpe' || (en.estado === 'prepara' && en.aviso > K.interrumpe)); if (pegaba && !solo) g.parry(en.estado === 'golpe' || en.aviso > 0.8, p);
     g.ev('patada', { p, k: en.k, dir });
     if (clavado(en)) { g.golpear(en, K.dano * 3 * fuerza, 'patada', dir); atras(); return; }
     if (en.k === 'guardian' && en.estado !== 'aturdido') { // el portón no vuela: se abre
-      if (en.firme > 0 && !pegaba) { g.ev('escudo', { p: mas(p, dir, -1), id: en.id }); atras(); return; }
-      en.firme = K.firme; g.golpear(en, K.dano * fuerza, 'patada', dir); if (en.vida > 0 && en.rendido <= 0) { en.aturdir(); en.t = -0.8; } en.vel = mas(en.vel, unidadH(dir), 5); g.estilo.sumar(g, 'abre', 40); return;
+      if (!abrir(g, en, dir, pegaba, K.dano * fuerza, 'patada')) atras(); return;
     }
     if (!en.neutro) g.golpear(en, K.dano * fuerza, 'patada', dir); if (en.vida <= 0) return;
     const otro = this.blanco(g, p, dir, K.bolos, 0.38, en), u = otro ? unidad(resta(otro.centro, p)) : dir, s = (K.empuje * fuerza + 0.5 * j.rapidez) / ((PESO[en.k] ?? 1) * (en.elite ? 1.2 : 1)); // si hay otro cerca de la línea, va hacia él
     despedir(en, v3(u.x * s, Math.max(u.y * s, 0) + K.alza, u.z * s));
   }
-  /** Rematar a uno rendido: lo parte, y lo que sale de él golpea a los de atrás. */
-  private ejecutar(g: Partida, en: Enemigo, dir: V3): void {
+}
+/** El portón se abre de un golpe seco y de cerca; después queda firme un rato. */
+export function abrir(g: Partida, en: Enemigo, dir: V3, pegaba: boolean, dano: number, tipo: string): boolean {
+  if (en.firme > 0 && !pegaba) { g.ev('escudo', { p: mas(en.centro, dir, -1), id: en.id }); return false; }
+  en.firme = N.patada.firme; g.golpear(en, dano, tipo, dir); if (en.vida > 0 && en.rendido <= 0) { en.aturdir(); en.t = -0.8; } en.vel = mas(en.vel, unidadH(dir), 5); g.estilo.sumar(g, 'abre', 40); return true;
+}
+/** Lo que cuesta mover a este cuerpo. */
+export const pesoDe = (e: Enemigo): number => (PESO[e.k] ?? 1) * (e.elite ? 1.2 : 1);
+/** Rematar a uno rendido: lo parte, y lo que sale de él golpea a los de atrás. */
+export function ejecutar(g: Partida, en: Enemigo, dir: V3): void {
     const j = g.jugador, K = N.patada, p = en.centro; g.ev('ejecuta', { p, k: en.k, dir }); g.golpear(en, 1e6, 'ejecuta', dir); g.curar(K.cura); g.sumarReloj(K.tiempo); j.aguante = Math.min(j.cargas, j.aguante + 1); g.congelar(N.peso.parry);
     for (const o of g.cercanosA(mas(p, dir, 2.5), 3.4, 6)) { if (o === en) continue; g.golpear(o, K.esquirla, 'bolos', dir); if (o.vida > 0 && !clavado(o) && o.k !== 'guardian') despedir(o, v3(dir.x * 13, 5, dir.z * 13), 1); }
-  }
 }
 /** Suelta a un enemigo por el aire. `vez` cuenta cuántos choques lleva la cadena. */
 export function despedir(en: Enemigo, vel: V3, vez = 0): void { en.vel = vel; en.lanzado = N.patada.dura; en.vuela = 0; en.vez = vez; en.enSuelo = false; en.aviso = 0; en.rayo = null; if (!en.neutro) { en.estado = 'aturdido'; en.t = 0; } }

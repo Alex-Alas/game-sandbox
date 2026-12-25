@@ -1,7 +1,7 @@
 // Las clases (la Hilandera vive en hilandera.ts). Cada una manda sobre su arma y, mientras `ocupa` es cierto, también sobre el movimiento.
 import { cabe } from './colision.ts';
 import { VOLADOR, type Enemigo } from './enemigos.ts';
-import { despedir } from './patada.ts';
+import { abrir, clavado, despedir, ejecutar, pesoDe } from './patada.ts';
 import { Hilandera } from './hilandera.ts';
 import { Veladora } from './veladora.ts';
 import type { Entrada } from './jugador.ts';
@@ -11,6 +11,7 @@ import { aSegmento } from './peligros.ts';
 import { adelante, copia, derecha, dist, largo, largoH, lim, mas, mirada, por, punto, resta, suma, unidad, unidadH, v3, type V3 } from './vec.ts';
 
 export type ClaseId = 'cazador' | 'artillera' | 'pendulo' | 'hilandera' | 'veladora';
+/** Quién patea: a la Artillera le alcanza con la escopeta. */ export const PATEA: Record<ClaseId, boolean> = { cazador: true, artillera: false, pendulo: true, hilandera: true, veladora: true };
 export const CLASES: ClaseId[] = ['cazador', 'artillera', 'pendulo', 'hilandera', 'veladora'];
 /** Las dos armas de cada clase: la 0 viene de entrada, la 1 se desbloquea. Todo multiplica sobre `numeros.ts`. */
 export interface Hierro { id: string; dano: number; ritmo: number; alcance: number; radio: number; vel: number; cae: number }
@@ -123,11 +124,14 @@ export class Cazador implements Clase {
 }
 
 export interface Cohete { id: number; pos: V3; vel: V3; t: number; guia: Enemigo | null; /** Carga que se queda pegada hasta que se la detona. */ pega?: boolean; quieto?: boolean; en?: Enemigo | null; /** Cuánto de más pega. */ k?: number }
+/** Cuánto le falta para pegar (1: ya está pegando), o 0 si no hay nada que cortarle. */
+const pegando = (e: Enemigo): number => (e.neutro || e.vida <= 0 ? 0 : e.estado === 'golpe' ? 1 : e.estado === 'prepara' && e.aviso >= N.contra.desde ? e.aviso : 0);
 export class Artillera implements Clase {
   id: ClaseId = 'artillera'; kit: readonly number[] = [0, 0]; tEspecial = 9; get esperaE(): number { return this.kit[1] ? N.sifon.espera : N.caldera.espera; } get esperaAlt(): number { return [N.escopeta, N.pegote, N.fuelle][this.kit[0]].espera; } arma = HIERROS.artillera[0]; ocupa = false; cohetes: Cohete[] = [];
   tCohete = 9; tEscopeta = 9; combustible = N.planeo.combustible; planea = false; salva: { n: number; t: number } | null = null; private ids = 0;
+  /** Retrocesos enteros que quedan en este vuelo. */ canos: number = N.escopeta.canos; /** Tiros al rojo que dejó un parry, y cuánto les queda. */ rojo = 0; tRojo = 0; /** El parry sigue abierto: hacia dónde, y si ya contó. */ private contra = { t: 9, dir: v3(0, 0, 1), dio: true };
   tick(g: Partida, e: Entrada, dt: number): void {
-    const j = g.jugador, dir = mirada(j.yaw, j.pitch), P = N.planeo; this.tCohete += dt; this.tEscopeta += dt; this.tEspecial += dt;
+    const j = g.jugador, dir = mirada(j.yaw, j.pitch), P = N.planeo; this.tCohete += dt; this.tEscopeta += dt; this.tEspecial += dt; this.contra.t += dt; if (this.rojo && (this.tRojo -= dt) <= 0) this.rojo = 0; if (j.enSuelo || j.pared || j.riel || j.barra) this.canos = N.escopeta.canos;
     if (j.enSuelo || j.pared) this.combustible = Math.min(P.combustible * (1 + j.mods.planeo), this.combustible + dt * 4 * (1 + j.mods.planeo));
     const planea = e.salto && !j.enSuelo && !j.pared && j.vel.y < 1.5 && j.tAire > 0.25 && this.combustible > 0; if (planea !== this.planea) g.ev(planea ? 'planeo' : 'planeo-fin'); this.planea = planea; if (planea) this.combustible -= dt;
     j.tick(g.mundo, e, dt, g.ev, planea ? { caida: P.caida, giro: P.giro, empuje: P.empuje * (1 + j.mods.planeo * 0.5) } : null);
@@ -136,37 +140,71 @@ export class Artillera implements Clase {
     if (this.salva) { this.salva.t -= dt; if (this.salva.t <= 0) { this.salva.t = 0.09; const k = this.salva.n--, r = derecha(j.yaw), d = unidad(suma(suma(dir, por(r, (k % 2 ? 0.5 : -0.5) * (0.4 + k * 0.12))), v3(0, 0.45, 0))), cerca = g.rivales.filter((q) => q.estado !== 'nace').sort((a, b) => dist(a.pos, j.pos) - dist(b.pos, j.pos)); this.lanzar(g, d, cerca.length ? cerca[k % cerca.length] : null); g.ev('cohete'); if (this.salva.n <= 0) this.salva = null; } }
     if (j.pulso.alt && this.tEscopeta > this.esperaAlt / j.cadencia) { j.pulso.alt = false; this.tEscopeta = 0; if (this.kit[0] === 1) this.pegar(g, dir); else if (this.kit[0] === 2) this.soplar(g, dir); else this.perdigonada(g, dir); }
     if (this.tEspecial > this.esperaE && (this.kit[1] === 1 || this.combustible > 0.3) && j.toma('especial')) { this.tEspecial = 0; if (this.kit[1] === 1) this.chupar(g, dir); else this.hervir(g, dir); }
-    this.volar(g, dt);
+    if (this.contra.t < N.contra.ventana) this.rebatir(g); this.volar(g, dt);
   }
   private lanzar(g: Partida, d: V3, guia: Enemigo | null): void { const j = g.jugador; this.cohetes.push({ id: ++this.ids, pos: mas(j.ojo, d, 0.5), vel: suma(por(d, N.cohete.velocidad * this.arma.vel), por(j.vel, 0.15)), t: 0, guia }); }
   /** Lleno: el cohete queda listo y vuelve algo de planeo. Es lo que une una cosa con la otra. */
   private recarga(g: Partida): void { this.tCohete = 9; this.combustible = Math.min(N.planeo.combustible * (1 + g.jugador.mods.planeo), this.combustible + N.escopeta.combustible); g.ev('recarga'); }
   /** Cargas que se pegan a lo que tocan, aunque camine. Con alguna pegada, el mismo botón las revienta todas. */
   private pegar(g: Partida, dir: V3): void {
-    const K = N.pegote, j = g.jugador, l = this.cohetes.filter((c) => c.quieto); if (l.length) { this.cohetes = this.cohetes.filter((c) => !c.quieto); for (const c of l) g.explotar(c.pos, K.radio * j.mods.radio, K.dano * this.arma.dano); return; }
-    if (this.cohetes.filter((c) => c.pega).length >= K.max) return; this.cohetes.push({ id: ++this.ids, pos: mas(j.ojo, dir, 0.5), vel: suma(por(dir, K.velocidad), por(j.vel, 0.4)), t: 0, guia: null, pega: true }); g.ev('patea');
+    const K = N.pegote, j = g.jugador, l = this.cohetes.filter((c) => c.quieto); if (l.length) { this.cohetes = this.cohetes.filter((c) => !c.quieto); for (const c of l) this.revienta(g, c); return; }
+    if (this.cohetes.filter((c) => c.pega).length >= K.max) return; this.cohetes.push({ id: ++this.ids, pos: mas(j.ojo, dir, 0.5), vel: suma(por(dir, K.velocidad), por(j.vel, 0.4)), t: 0, guia: null, pega: true }); g.ev('pegote');
+  }
+  /** Una carga que estalla remata a los que están de rodillas; al que la lleva encima le corta el golpe o le abre el portón. */
+  private revienta(g: Partida, c: Cohete): void {
+    const K = N.pegote, r = K.radio * g.jugador.mods.radio, en = c.en; if (en && en.vida > 0 && !en.neutro) { const pega = pegando(en); if (pega && !en.jefe) { g.parry(pega > N.contra.perfecto, en.centro); en.aturdir(); en.abierto = Math.max(en.abierto, N.desvio.abre); } if (en.k === 'guardian' && en.rendido <= 0) abrir(g, en, unidadH(resta(en.pos, g.jugador.pos)), pega > 0, 1, 'explosion'); }
+    for (const o of g.cercanosA(c.pos, r, 12)) if (o.rendido > 0) ejecutar(g, o, unidadH(resta(o.pos, g.jugador.pos))); g.explotar(c.pos, r, K.dano * this.arma.dano);
   }
   /** Un soplido de fuelle: manda a volar, devuelve lo que venía y apura los cohetes propios. */
   private soplar(g: Partida, dir: V3): void {
-    const F = N.fuelle, j = g.jugador, o = j.ojo; let dio = 0; for (const en of g.cercanosA(o, F.alcance, 12)) { if (punto(unidad(resta(en.centro, o)), dir) < F.cono || !g.mundo.libre(o, en.centro)) continue; dio++; const r = g.golpear(en, F.dano, 'patada', dir, j.pos); if (r !== 'escudo' && !en.jefe && en.vida > 0) despedir(en, mas(por(dir, F.empuje), v3(0, 1, 0), F.alza)); }
+    const F = N.fuelle, j = g.jugador, o = j.ojo; let dio = 0, paro = 0; for (const en of g.cercanosA(o, F.alcance, 12)) { if (punto(unidad(resta(en.centro, o)), dir) < F.cono || !g.mundo.libre(o, en.centro)) continue; dio++; const cerca = dist(en.centro, o) < N.escopeta.quema + en.radio, pega = pegando(en); if (cerca && en.rendido > 0) { ejecutar(g, en, dir); continue; } if (cerca && pega && !en.jefe) { paro = Math.max(paro, pega); en.aturdir(); } if (cerca && en.k === 'guardian' && en.estado !== 'aturdido') { abrir(g, en, dir, pega > 0, F.dano, 'fuelle'); continue; }
+      const r = g.golpear(en, F.dano, 'fuelle', dir, j.pos); if (r !== 'escudo' && !clavado(en) && en.vida > 0) despedir(en, mas(por(dir, F.empuje), v3(0, 1, 0), F.alza)); }
     for (const b of g.bolas) if (b.de === 'enemigo' && dist(b.pos, o) < F.alcance && punto(unidad(resta(b.pos, o)), dir) > F.cono) { b.de = 'jugador'; b.vel = por(dir, largo(b.vel) * 1.6); b.dano = N.desvio.dano; g.estilo.sumar(g, 'bola', 80); g.ev('desvia', { p: b.pos }); }
     for (const c of this.cohetes) if (!c.quieto && dist(c.pos, o) < 16 && punto(unidad(resta(c.pos, o)), dir) > 0.4) { c.vel = por(dir, N.cohete.velocidad * F.cohete); c.k = 1.4; }
-    if (!j.enSuelo) { j.vel = mas(j.vel, dir, -F.retro); if (dir.y < -0.5) j.vel.y = Math.max(j.vel.y, 6); } if (dio) this.recarga(g); g.ev('fuelle', { p: mas(o, dir, 2), dir }); g.ev('revienta', { p: mas(o, dir, 3), r: 2.6, tipo: 'choque' });
+    if (paro) g.parry(paro > N.contra.perfecto, mas(o, dir, 2)); this.empujon(g, dir, F.retro); if (dio) this.recarga(g); g.ev('fuelle', { p: mas(o, dir, 2), dir }); g.ev('revienta', { p: mas(o, dir, 3), r: 2.6, tipo: 'choque' });
   }
   /** La caldera de la espalda, de un golpe: arriba y hacia donde se mira, y quema lo que quede debajo. */
   private hervir(g: Partida, dir: V3): void { const C = N.caldera, j = g.jugador; this.combustible = Math.max(0, this.combustible - C.gasta); g.reventar(j.centro, C.radio, C.dano, 'choque'); if (j.riel) j.soltarRiel('cae', v3(), g.ev); j.lanzar(v3(j.vel.x * 0.45 + dir.x * C.avanza, Math.max(C.sube, dir.y * C.avanza), j.vel.z * 0.45 + dir.z * C.avanza)); g.ev('bota', { p: copia(j.pos) }); }
   /** Junta a los que tenga delante en un solo montón, a la distancia justa para un cohete. */
   private chupar(g: Partida, dir: V3): void { const S = N.sifon, o = g.jugador.ojo, m = mas(o, dir, S.lejos); for (const en of g.cercanosA(o, S.alcance, 14)) { const u = resta(en.centro, o); if (en.jefe || punto(unidad(u), dir) < Math.cos(S.cono) || !g.mundo.libre(o, en.centro)) continue; const q = resta(m, en.centro), l = largo(q); en.aturdir(); en.vel = mas(por(q, Math.min(S.vel, l * 2.2) / Math.max(l, 0.1)), v3(0, 1, 0), 4.5); en.enSuelo = false; } g.ev('jala', { p: m, de: [], n: 1 }); }
   private perdigonada(g: Partida, dir: V3): void {
-    const E = N.escopeta, j = g.jugador, o = j.ojo, r = derecha(j.yaw), u = v3(dir.y * -Math.sin(j.yaw), Math.cos(j.pitch), dir.y * -Math.cos(j.yaw)), heridas = new Map<Enemigo, number>(), trazos: V3[] = [], plomo = E.perdigones + 3 * j.mods.culata;
+    const E = N.escopeta, C = N.contra, j = g.jugador, o = j.ojo, r = derecha(j.yaw), u = v3(dir.y * -Math.sin(j.yaw), Math.cos(j.pitch), dir.y * -Math.cos(j.yaw)), heridas = new Map<Enemigo, { d: number; n: number }>(), trazos: V3[] = [], plomo = E.perdigones + 3 * j.mods.culata, rojo = this.rojo > 0; if (rojo) this.rojo--;
+    this.contra = { t: 0, dir, dio: false }; // antes que el plomo: quien muere de este tiro también estaba pegando
+    for (const en of g.cercanosA(o, C.alcance, 8)) { const p = pegando(en); if (!p || en.jefe || !this.adelante(g, en.centro) || !g.mundo.libre(o, en.centro)) continue; en.aturdir(); en.abierto = Math.max(en.abierto, N.desvio.abre); this.parada(g, p > C.perfecto, en.centro); }
+    this.rebatir(g);
     for (let i = 0; i < plomo; i++) {
       const a = i * 2.4, k = E.abre * Math.sqrt(i / plomo), d = unidad(suma(dir, suma(por(r, Math.cos(a) * k), por(u, Math.sin(a) * k)))), h = g.mundo.rayo(o, d, E.alcance); let l = h ? h.t : E.alcance, en: Enemigo | null = null;
-      for (const q of g.enemigos) { if (q.estado === 'nace') continue; const s = punto(resta(q.centro, o), d); if (s < 0 || s > l) continue; const c = mas(o, d, s), y = lim(c.y, q.pos.y + 0.2, q.pos.y + q.alto); if (Math.hypot(c.x - q.pos.x, c.y - y, c.z - q.pos.z) < q.radio + 0.12) { l = s; en = q; } }
-      if (en) heridas.set(en, (heridas.get(en) ?? 0) + E.dano * (l < 8 ? 1 : 1 - ((l - 8) / E.alcance) * 0.7)); trazos.push(mas(o, d, l));
+      for (const q of g.enemigos) { if (q.estado === 'nace' || q.vida <= 0) continue; const s = punto(resta(q.centro, o), d); if (s < 0 || s > l) continue; const c = mas(o, d, s), y = lim(c.y, q.pos.y + 0.2, q.pos.y + q.alto); if (Math.hypot(c.x - q.pos.x, c.y - y, c.z - q.pos.z) < q.radio + 0.12) { l = s; en = q; } }
+      if (en) { const w = heridas.get(en) ?? { d: 0, n: 0 }; w.d += E.dano * (l < 8 ? 1 : 1 - ((l - 8) / E.alcance) * 0.7); w.n++; heridas.set(en, w); } trazos.push(mas(o, d, l));
     }
-    for (const b of g.bolas) if (b.de === 'enemigo' && dist(b.pos, o) < 6 && punto(unidad(resta(b.pos, o)), dir) > 0.9) { b.t = 99; g.estilo.sumar(g, 'bola', 60); }
-    for (const [en, d0] of heridas) { const d = d0 * (en.lanzado > 0 || (!en.enSuelo && !VOLADOR.has(en.k)) ? E.vuela : 1) * (dist(en.centro, o) < 6 ? E.cerca : 1), s = g.golpear(en, d, 'escopeta', dir, j.pos); if (s !== 'escudo') en.vel = mas(en.vel, dir, d * 0.12); } if (heridas.size) { g.congelar(N.peso.golpe * 0.6); this.recarga(g); }
-    j.vel = mas(j.vel, dir, -E.retro * (1 + 0.35 * j.mods.culata) * (j.enSuelo ? 0.45 : 1)); if (!j.enSuelo && dir.y < -0.5) j.vel.y = Math.max(j.vel.y, 5); g.ev('escopeta', { trazos });
+    for (const [en, w] of heridas) {
+      const l = dist(en.centro, o) - en.radio, cerca = l < E.quema; if (cerca && !en.neutro && this.canos < E.canos) this.canos++; if (cerca && en.rendido > 0) { ejecutar(g, en, dir); continue; }
+      const d = w.d * (rojo ? C.rojo : 1) * (en.lanzado > 0 || (!en.enSuelo && !VOLADOR.has(en.k)) ? E.vuela : 1) * (l < 6 ? E.cerca : 1); if (cerca && en.k === 'guardian' && en.cubre(j.pos) && !abrir(g, en, dir, false, 1, 'escopeta')) continue;
+      if (g.golpear(en, d, 'escopeta', dir, j.pos) === 'escudo' || en.vida <= 0) continue; if (l < 3.4 && w.n > plomo * 0.55 && !clavado(en) && en.k !== 'guardian' && en.rendido <= 0) { const s = E.manda / pesoDe(en); despedir(en, v3(dir.x * s, Math.max(dir.y * s, 0) + 4, dir.z * s)); } else en.vel = mas(en.vel, dir, d * 0.12);
+    }
+    if (rojo) { const h = [...heridas.keys()].sort((a, b) => dist(a.centro, o) - dist(b.centro, o))[0], q = g.mundo.rayo(o, dir, E.alcance); if (h || q) g.reventar(h ? h.centro : mas(q!.p, dir, -0.2), C.rojoRadio, C.rojoDano, 'contra'); }
+    if (heridas.size) { g.congelar(N.peso.golpe * (rojo ? 1.2 : 0.6)); this.recarga(g); }
+    this.empujon(g, dir, E.retro * (1 + 0.25 * j.mods.culata) * (rojo ? C.rojoRetro : 1)); g.ev('escopeta', { trazos, rojo, dir });
+  }
+  /** El retroceso se suma a lo que se traía. Dos por vuelo empujan enteros; pisar, tocar una pared o pegarle a alguien de cerca los devuelve. Apuntando al piso, despega. */
+  private empujon(g: Partida, dir: V3, fuerza: number): void {
+    const j = g.jugador, E = N.escopeta, abajo = dir.y < -0.5; if (j.riel || j.barra) return; if (j.enSuelo && !abajo) { j.vel = mas(j.vel, v3(dir.x, 0, dir.z), -fuerza * 0.45); return; }
+    const lleno = this.canos > 0; if (lleno) this.canos--; const v = mas(j.vel, dir, -fuerza * (lleno ? 1 : E.vacio)); if (lleno && abajo) v.y = Math.max(v.y, E.alza); v.y = Math.min(v.y, Math.max(E.tope, j.vel.y)); if (j.enSuelo) j.lanzar(v); else j.vel = v;
+  }
+  private adelante(g: Partida, p: V3): boolean { const j = g.jugador; return punto(unidad(resta(p, j.ojo)), mirada(j.yaw, j.pitch)) > Math.cos(N.contra.arco); }
+  /** Los disparos que entran en el tiro vuelven más grandes, más rápidos y revientan donde peguen. */
+  private rebatir(g: Partida): void {
+    const C = N.contra, j = g.jugador, o = j.ojo; let m: Enemigo | null | undefined;
+    for (const b of g.bolas) {
+      const l = dist(b.pos, o); if (b.de !== 'enemigo' || b.t > 90 || l > C.bolas || !this.adelante(g, b.pos)) continue; if (b.filo) { b.t = 99; this.parada(g, l < C.justo, copia(b.pos)); continue; }
+      if (m === undefined) m = g.objetivo(o, this.contra.dir, 70, 0.4); const s = Math.max(32, largo(b.vel) * C.vuelve); b.de = 'jugador'; b.t = 0; b.sigue = b.gira = undefined; b.r = Math.max(1.7, (b.r ?? 1) * 1.3); b.dano = C.bolaDano; b.vel = por(m ? unidad(resta(m.centro, b.pos)) : this.contra.dir, s); b.estalla = { r: C.radio, dano: C.estalla }; g.ev('desvia', { p: copia(b.pos) }); this.parada(g, l < C.justo, copia(b.pos));
+    }
+  }
+  /** El parry de la escopeta, una vez por tiro: recarga todo, barre lo de adelante y deja el próximo tiro al rojo. */
+  private parada(g: Partida, perfecto: boolean, p: V3): void {
+    if (this.contra.dio) return; this.contra.dio = true; const C = N.contra, E = N.escopeta, j = g.jugador, dir = this.contra.dir, o = j.ojo; g.parry(perfecto, p); this.tEscopeta = 9; this.canos = E.canos; this.recarga(g); this.rojo = 1 + j.mods.contrafuego + (perfecto ? 1 : 0); this.tRojo = C.dura; j.aguante = Math.min(j.cargas, j.aguante + 1); j.gracia = Math.max(j.gracia, 0.25);
+    for (const en of g.cercanosA(o, C.onda, 12)) { if (en.neutro || !this.adelante(g, en.centro) || !g.mundo.libre(o, en.centro)) continue; if (en.rendido > 0) { ejecutar(g, en, dir); continue; } g.golpear(en, C.dano * (perfecto ? 1.5 : 1), 'contra', dir); if (en.vida <= 0 || clavado(en) || en.rendido > 0) continue; if (en.k === 'guardian') { en.firme = N.patada.firme; en.aturdir(); en.t = -0.8; continue; } const u = unidadH(resta(en.pos, j.pos)), s = C.manda / pesoDe(en); despedir(en, v3(u.x * s, 5, u.z * s)); }
+    if (!j.enSuelo && !j.riel && !j.barra) j.vel = mas(j.vel, dir, -C.retro); g.ev('contra', { p: mas(o, dir, 1.6), dir, perfecto, r: C.onda });
   }
   private volar(g: Partida, dt: number): void {
     const C = N.cohete, j = g.jugador;
@@ -178,7 +216,9 @@ export class Artillera implements Clase {
       if (fin) { g.explotar(mas(fin, d, -0.12), C.radio * this.arma.radio * j.mods.radio, C.dano * this.arma.dano * (c.k ?? 1)); return false; } c.pos = mas(c.pos, c.vel, dt); return c.t < 4;
     });
   }
-  para(): boolean { return false; } desvia(): boolean { return false; }
+  /** El golpe que llega con el humo todavía en el aire también se para. */
+  para(g: Partida, e: Enemigo): boolean { const C = N.contra; if (this.contra.t > C.ventana || dist(e.centro, g.jugador.ojo) > C.alcance + e.radio || !this.adelante(g, e.centro)) return false; e.aturdir(); e.abierto = Math.max(e.abierto, N.desvio.abre); this.parada(g, this.contra.t < C.ventana * 0.6, e.centro); return true; }
+  desvia(): boolean { return false; }
 }
 
 export class Pendulo implements Clase {

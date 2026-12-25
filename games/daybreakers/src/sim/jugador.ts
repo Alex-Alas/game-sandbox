@@ -17,7 +17,7 @@ export const modsBase = () => ({
   /** Los tratos: cuánto más duelen los golpes, cuánto más corre el reloj, y lo que crece o se paga según cómo se juegue. */ fragil: 1, gasto: 0, apuesta: 0, hambre: 0, reliquia: 0, coleccion: 0, sonambulo: 0, sinSala: 0,
   velocidad: 1, salto: 1, dano: 1, cadencia: 1, cura: 1, radio: 1, reloj: 1, estilo: 1, gravedad: 1, saltosAereos: 1, cargas: 0, vidaMax: 0, curaBaja: 0, aguanteAire: 0, slide: 0, pared: 0,
   critico: 0, verdugo: 0, meteoro: 0, estela: 0, rayo: 0, brasa: 0, altura: 0, vertigo: 0, frenesi: 0, escudo: 0, ladron: 0, detona: 0, vidas: 0,
-  gancho: 0, desvio: 0, latigazo: 0, embiste: 0, espejo: 0, onda: 0, empuje: 0, planeo: 0, culata: 0, colchon: 0, guia: 0, racimo: 0, disco: 0, rebotes: 0, pinball: 0, eslabon: 0, remolino: 0, orbita: 0, hebra: 0, hilo: 0, corte: 0, nudo: 0, telar: 0, honda: 0, puntada: 0, nube: 0, cera: 0, circulo: 0, trueque: 0, responso: 0, riel: 0, agua: 0, chispero: 0, descarrile: 0, quiebre: 0, olla: 0, pleamar: 0, patada: 0, bolos: 0, suela: 0, alfarero: 0, badajo: 0, tormenta: 0, cometa: 0, derrumbe: 0, dorada: 0, guadana: 0, avispero: 0, planetario: 0,
+  gancho: 0, desvio: 0, latigazo: 0, embiste: 0, espejo: 0, onda: 0, empuje: 0, planeo: 0, culata: 0, contrafuego: 0, colchon: 0, guia: 0, racimo: 0, disco: 0, rebotes: 0, pinball: 0, eslabon: 0, remolino: 0, orbita: 0, hebra: 0, hilo: 0, corte: 0, nudo: 0, telar: 0, honda: 0, puntada: 0, nube: 0, cera: 0, circulo: 0, trueque: 0, responso: 0, riel: 0, agua: 0, chispero: 0, descarrile: 0, quiebre: 0, olla: 0, pleamar: 0, patada: 0, bolos: 0, suela: 0, alfarero: 0, badajo: 0, tormenta: 0, cometa: 0, derrumbe: 0, dorada: 0, guadana: 0, avispero: 0, planetario: 0,
 });
 export type Mods = ReturnType<typeof modsBase>;
 

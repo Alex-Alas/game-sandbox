@@ -1,6 +1,6 @@
 // Mejoras: cada nivel ofrece tres. Se acumulan y solo tocan números de `Mods`; quien los usa es el jugador, su clase o la partida.
 import type { Azar } from './azar.ts';
-import type { ClaseId } from './clases.ts';
+import { PATEA, type ClaseId } from './clases.ts';
 import { modsBase, type Mods } from './jugador.ts';
 
 export type Rareza = 0 | 1 | 2 | 3; // común, rara, épica, obra maestra
@@ -64,6 +64,7 @@ export const MEJORAS: Mejora[] = [
   m('polvora', 0, 3, 'El cohete te lanza más lejos', (q, n) => { q.empuje += 0.18 * n; }, 'artillera'),
   m('turbina', 0, 3, 'Planeo más largo y rápido', (q, n) => { q.planeo += 0.6 * n; }, 'artillera'),
   m('culata', 0, 3, 'Escopeta: más plomo y retroceso', (q, n) => { q.culata += n; }, 'artillera'),
+  m('contrafuego', 1, 2, 'Parry con la escopeta: un tiro al rojo más', (q, n) => { q.contrafuego += n; }, 'artillera'),
   m('colchon', 1, 1, 'Tus cohetes no te hieren y recargan', (q, n) => { q.colchon += n; }, 'artillera'),
   m('guia', 1, 2, 'Los cohetes buscan', (q, n) => { q.guia += n; }, 'artillera'),
   m('racimo', 2, 2, 'Cada explosión siembra otras', (q, n) => { q.racimo += n; }, 'artillera'),
@@ -103,7 +104,7 @@ export const MEJORAS: Mejora[] = [
   trato('sanguijuela', 1, 'Cada baja cura +10', 'Las salas ya no dan tiempo', (q) => { q.curaBaja += 10; q.sinSala = 1; }),
 ];
 /** Mejoras que solo tocan una habilidad: [0 secundaria o 1 especial, cuál]. Con otra puesta no harían nada, así que no salen. */
-export const USA: Record<string, [0 | 1, number]> = { cadena: [1, 0], latigazo: [1, 0], culata: [0, 0], remolino: [1, 0], ojal: [1, 0], 'nudo-ciego': [1, 0] };
+export const USA: Record<string, [0 | 1, number]> = { cadena: [1, 0], latigazo: [1, 0], culata: [0, 0], contrafuego: [0, 0], remolino: [1, 0], ojal: [1, 0], 'nudo-ciego': [1, 0] };
 /** Mejoras que no hacen nada sin otra que las encienda. */
 export const PIDE: Record<string, string> = { detona: 'brasa' };
 /** Obras maestras: aparecen al tener las dos mejoras que juntan, y cambian la forma de jugar. */
@@ -115,6 +116,7 @@ export const OBRAS: Mejora[] = [
   obra('mediodia', 'MEDIODÍA', ['vertigo', 'frenesi'], 'La hora dorada llega con rango A y dura más', (q) => { q.dorada = 1; }),
   obra('guadana', 'GUADAÑA', ['media-luna', 'pulso'], 'Todos los cortes vuelan, no solo el tercero', (q) => { q.guadana = 1; }, 'cazador'),
   obra('avispero', 'AVISPERO', ['racimo', 'guia'], 'Las explosiones que siembra cada cohete buscan enemigos', (q) => { q.avispero = 1; }, 'artillera'),
+  obra('avalancha', 'AVALANCHA', ['bolos', 'culata'], 'Lo que estampás explota como un caldero', (q) => { q.derrumbe = 1; }, 'artillera'),
   obra('planetario', 'PLANETARIO', ['orbita', 'nudillo'], 'Dos hojas más, más lejos y con casi el doble de filo', (q) => { q.planetario = 1; }, 'pendulo'),
   obra('velorio', 'VELORIO', ['tiza', 'nube'], 'Dos polillas más y el círculo quema el doble', (q) => { q.nube += 2; q.circulo = q.circulo * 2 + 1; }, 'veladora'),
   obra('mortaja', 'MORTAJA', ['puntada', 'nudo-ciego'], 'La aguja cose a dos más y el nudo revienta el doble', (q) => { q.puntada += 2; q.nudo *= 2; }, 'hilandera'),
@@ -138,7 +140,7 @@ export class Mejoras {
   /** Las obras maestras que ya se pueden forjar. */
   get obras(): Mejora[] { return OBRAS.filter((o) => (!o.clase || o.clase === this.clase) && !this.n(o.id) && o.de!.every((id) => this.n(id) > 0)); }
   /** Si esta mejora le haría algo a quien juega ahora. */
-  sirve(x: Mejora): boolean { const u = USA[x.id], p = PIDE[x.id]; return !this.vedadas.has(x.id) && (!u || (this.kit[u[0]] ?? 0) === u[1]) && (!p || this.n(p) > 0); }
+  sirve(x: Mejora): boolean { const u = USA[x.id], p = PIDE[x.id]; return !this.vedadas.has(x.id) && (x.id !== 'puntera' || PATEA[this.clase]) && (!u || (this.kit[u[0]] ?? 0) === u[1]) && (!p || this.n(p) > 0); }
   /** Tres mejoras distintas que todavía entran. Las de tu clase salen el doble. */
   ofrecer(az: Azar, motivo: Motivo): Oferta {
     const pool = MEJORAS.filter((x) => !x.contra && this.sirve(x) && (!x.clase || x.clase === this.clase) && (!x.candado || this.abiertas.has(x.id)) && this.n(x.id) < x.max), ops: Oferta['ops'] = [], P = PESO[motivo];

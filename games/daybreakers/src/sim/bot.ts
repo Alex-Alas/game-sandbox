@@ -118,9 +118,9 @@ export class Bot {
     const l = dist(en.centro, o); if (!cerrado && l > 16) return; const pulso = this.reloj % 24 < 12, T = resta(mas(en.centro, en.vel, g.clase.id === 'cazador' ? 0 : l / 40), o), id = g.clase.id;
     e.yaw = Math.atan2(T.x, T.z); e.pitch = Math.atan2(T.y, largoH(T));
     if (en.k === 'dia' && g.final?.fase === 1) { const nu = ens.find((x) => x.k === 'nucleo'); if (nu) { const q = resta(nu.centro, o); e.yaw = Math.atan2(q.x, q.z); e.pitch = Math.atan2(q.y, largoH(q)); } }
-    e.patada = l < en.radio + 2.8 && !en.jefe && (en.rendido > 0 || en.aviso > 0.7) && this.reloj % 16 < 5;
+    e.patada = id !== 'artillera' && l < en.radio + 2.8 && !en.jefe && (en.rendido > 0 || en.aviso > 0.7) && this.reloj % 16 < 5;
     if (id === 'cazador') { e.fuego = l < 7 && pulso; e.impulso = l > 4 && l < 22 && this.reloj % 50 < 6 && !en.cubre(j.pos); e.alt = g.bolas.some((b) => b.de === 'enemigo' && dist(b.pos, o) < 5) && pulso; e.final = ens.length >= 3 && pulso; }
-    else if (id === 'artillera') { if (l > 5) e.pitch -= VOLADOR.has(en.k) || en.jefe ? 0 : 0.6 / l; e.fuego = l > 3.5; e.alt = l < 9 && pulso; e.final = ens.length >= 3 && pulso; }
+    else if (id === 'artillera') { if (l > 5) e.pitch -= VOLADOR.has(en.k) || en.jefe ? 0 : 0.6 / l; e.fuego = l > 3.5; e.alt = (l < 9 && pulso) || (l < en.radio + 4 && (en.rendido > 0 || en.aviso > 0.85) && this.reloj % 6 < 3); e.final = ens.length >= 3 && pulso; }
     else if (id === 'veladora') { const k = g.clase as Veladora; e.fuego = l < 40; e.alt = l < 30 && this.reloj % 90 < 4 && !k.cerrado; e.especial = l < 6 && k.velas.length > 0 && pulso; e.final = (ens.length >= 3 || !!en.jefe) && pulso; }
     else if (id === 'hilandera') { const k = g.clase as Hilandera, n = [...k.cosidos.values()].reduce((a, c) => a + c.n, 0); e.fuego = l < 34; e.especial = (k.cosidos.size > 1 ? n >= 6 : n >= 5) && pulso; e.alt = l > 5 && l < 30 && this.reloj % 200 < 6; e.final = (ens.length >= 3 || !!en.jefe) && pulso; }
     else { const k = (g.clase as Pendulo).disco; e.fuego = pulso && l < 28 && (k.modo === 'mano' || k.modo === 'quieto' && k.t > 1.8); e.especial = k.modo === 'va' && dist(k.pos, en.centro) < en.radio + 1.4 && en.vida > 90; e.alt = en.jefe && k.modo === 'quieto' && k.t > 1.2 && l > 7 && pulso; e.final = ens.length >= 3 && pulso; }

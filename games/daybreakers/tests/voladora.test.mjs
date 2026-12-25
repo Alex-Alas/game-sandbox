@@ -1,12 +1,12 @@
 // La patada cargada: con los dos pies, contra cuerpos, disparos, piedra o nada. Y los disparos de distinto tamaño y dibujo.
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { suelto } from '../src/sim/castillo.ts'; import { CLASES } from '../src/sim/clases.ts'; import { conjurar, conjuro } from '../src/sim/disparos.ts'; import { quieto } from '../src/sim/jugador.ts'; import { N } from '../src/sim/numeros.ts'; import { DT, Partida } from '../src/sim/partida.ts'; import { largo, v3 } from '../src/sim/vec.ts';
+import { suelto } from '../src/sim/castillo.ts'; import { CLASES, PATEA } from '../src/sim/clases.ts'; import { conjurar, conjuro } from '../src/sim/disparos.ts'; import { quieto } from '../src/sim/jugador.ts'; import { N } from '../src/sim/numeros.ts'; import { DT, Partida } from '../src/sim/partida.ts'; import { largo, v3 } from '../src/sim/vec.ts';
 const V = N.voladora, sala = (clase, k, d = 2.6) => { const g = new Partida({ semilla: 1, clase, castillo: suelto('raiz'), conEnemigos: false }); g.conReloj = false; for (let i = 0; i < 60; i++) g.tick(quieto()); const p = g.jugador.pos, e = k && g.nacer(k, v3(p.x, p.y, p.z + d)); if (e) e.estado = 'sigue'; g.vaciar(); return { g, e, j: g.jugador }; };
 const anda = (g, s, f = {}) => { const ev = []; for (let i = 0; i < Math.round(s / DT); i++) { if (g.oferta) g.elegir(0); g.tick({ ...quieto(), ...(typeof f === 'function' ? f(i) : f) }); ev.push(...g.vaciar()); } return ev; };
 const LLENA = Math.ceil((V.toque + V.llena + 0.03) / DT), carga = (g, x = {}, n = LLENA) => { const fijo = g.enemigos.map((e) => [e, { ...e.pos }]), ev = []; for (let i = 0; i < n; i++) { g.tick({ ...quieto(), ...x, patada: true }); for (const [e, p] of fijo) { e.pos = { ...p }; e.vel = v3(); e.estado = 'sigue'; } g.jugador.vida = 100; ev.push(...g.vaciar()); } return ev; };
 const cual = (ev) => ev.find((s) => s.t === 'voladora')?.d.que;
 
-for (const c of CLASES) test(`${c}: cargada contra un cuerpo lo manda lejísimos, barre a los de al lado y empuja para atrás`, () => {
+for (const c of CLASES.filter((x) => PATEA[x])) test(`${c}: cargada contra un cuerpo lo manda lejísimos, barre a los de al lado y empuja para atrás`, () => {
   const { g, e, j } = sala(c, 'tirador'), o = g.nacer('tirador', v3(e.pos.x + 2.5, e.pos.y, e.pos.z + 1)); o.estado = 'sigue'; const z = e.pos.z, zj = j.pos.z; carga(g); assert.equal(g.patada.carga, 1); const vo = o.vida, ev = anda(g, 0.35);
   assert.equal(cual(ev), 'cuerpo'); assert.ok(e.pos.z - z > 6 || e.vida <= 0, String(e.pos.z - z)); assert.ok(o.vida < vo && o.pos.x > e.pos.x - 9, 'la onda'); assert.ok(j.pos.z < zj && !j.enSuelo, 'el envión');
   g.enemigos.length = g.bolas.length = 0; for (let i = 0; i < 4 / DT && g.patada.t < 4; i++) { if (g.oferta) g.elegir(0); g.tick(quieto()); } assert.ok(g.patada.lista < 1, 'cinco segundos'); anda(g, 1.2); assert.equal(g.patada.lista, 1);

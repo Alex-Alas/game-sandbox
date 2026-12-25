@@ -3,6 +3,7 @@ import type { Accion } from '../progreso.ts';
 import type { Partida, Sucedido } from '../sim/partida.ts';
 import { cercaDe, roza } from '../sim/rieles.ts';
 import { dist } from '../sim/vec.ts';
+import { KIT, PATEA } from '../sim/clases.ts';
 
 interface Leccion { id: string; icono: string; teclas: Accion[]; veces: number; /** Sucesos que cuentan como hecho. */ hecho: string[]; cuando: (g: Partida) => boolean; tope?: number; /** La tecla se sostiene. */ sosten?: boolean }
 const cerca = (g: Partida, d: number): boolean => g.rivales.some((e) => e.estado !== 'nace' && dist(e.pos, g.jugador.pos) < d), z = (g: Partida): number => { const c = g.castillo.tramos[g.tramo], p = g.jugador.pos; return Math.abs(c.q % 2 ? p.x - c.o.x : p.z - c.o.z); };
@@ -17,11 +18,12 @@ export class Lecciones {
       { id: `fuego-${c}`, icono: K.fuego[0], teclas: ['fuego'], veces: 2, hecho: [K.fuego[1]], cuando: (q) => cerca(q, 22) }, { id: 'pared', icono: 'pared', teclas: ['salto', 'adelante'], veces: 1, hecho: ['pared'], cuando: (q) => q.lev.mundo.solidos.some((s) => s.mat === 'correr' && Math.hypot(s.c.x - q.jugador.pos.x, s.c.z - q.jugador.pos.z) < 13 && Math.abs(s.c.y - q.jugador.pos.y) < 7), tope: 6 },
       { id: 'riel', icono: 'riel', teclas: ['salto'], veces: 1, hecho: ['riel'], cuando: (q) => q.jugador.rieles.some((r) => roza(r, q.jugador.pos, 11) && cercaDe(r, q.jugador.pos).d < 11), tope: 6 }, { id: 'barra', icono: 'trapecio', teclas: ['salto'], veces: 1, hecho: ['barra-fin'], cuando: (q) => !!q.jugador.barra, tope: 6 }, { id: 'slide', icono: 'slide', teclas: ['slide'], veces: 1, hecho: ['slide'], cuando: (q) => (q.paso === 0 && z(q) > 38) || q.paso > 0 }, { id: 'impulso', icono: 'impulso', teclas: ['impulso'], veces: 1, hecho: ['impulso', 'embiste'], cuando: (q) => q.paso > 0 },
       { id: 'patada', icono: 'patada', teclas: ['patada'], veces: 1, hecho: ['patada', 'ejecuta'], cuando: (q) => q.enemigos.some((e) => (e.rendido > 0 || q.paso > 0) && e.estado !== 'nace' && dist(e.pos, q.jugador.pos) < 6) }, { id: 'voladora', icono: 'patada', teclas: ['patada'], veces: 1, sosten: true, hecho: ['voladora'], cuando: (q) => q.paso > 0 && q.patada.lista >= 1 && cerca(q, 11), tope: 6 }, { id: 'pisoton', icono: 'suela', teclas: ['salto', 'slide'], veces: 1, hecho: ['pisoton'], cuando: (q) => q.paso > 1 && !q.jugador.enSuelo && cerca(q, 14), tope: 5 },
-      { id: `alt-${c}`, icono: K.alt[0], teclas: ['alt'], veces: 1, hecho: [K.alt[1]], cuando: (q) => q.paso > 0 && cerca(q, 26) },
+      { id: `alt-${c}`, icono: c === 'artillera' ? KIT.artillera.alt[g.clase.kit[0]] : K.alt[0], teclas: ['alt'], veces: 1, hecho: [c === 'artillera' ? KIT.artillera.alt[g.clase.kit[0]] : K.alt[1]], cuando: (q) => q.paso > 0 && cerca(q, 26) },
       { id: `especial-${c}`, icono: K.especial[0], teclas: [c === 'artillera' ? 'salto' : 'especial'], veces: 1, hecho: [K.especial[1], 'cruza-fin'], cuando: (q) => { const k = q.clase as any; return c === 'cazador' ? (k.kit[1] === 1 ? cerca(q, 26) : !!k.mira.gancho) : c === 'artillera' ? !q.jugador.enSuelo && q.jugador.vel.y < -2 : c === 'hilandera' ? k.cosidos.size > 1 : c === 'veladora' ? k.velas.length > 0 : k.disco?.modo === 'va'; } },
       ...(c === 'hilandera' ? [{ id: 'honda', icono: 'honda', teclas: ['salto'] as Accion[], veces: 1, hecho: ['honda'], cuando: (q: Partida) => q.jugador.riel?.r.k === 'hilo' }] : []),
       { id: `final-${c}`, icono: K.final[0], teclas: ['final'], veces: 1, hecho: [K.final[1]], cuando: (q) => q.estilo.carga >= 1 && cerca(q, 40) }, { id: 'mapa', icono: 'mapa', teclas: [], veces: 1, hecho: [], cuando: (q) => q.castillo.tramos[q.tramo].id === 'horqueta', tope: 5 },
-    ]; this.l = l.filter((x) => !this.aprendido.includes(x.id));
+          ...(c === 'artillera' && g.clase.kit[0] !== 1 ? [{ id: `parry-${c}`, icono: g.clase.kit[0] ? 'fuelle' : 'escopeta', teclas: ['alt'] as Accion[], veces: 1, hecho: ['parry'], cuando: (q: Partida) => q.enemigos.some((e) => !e.neutro && e.estado === 'prepara' && e.aviso > 0.2 && dist(e.pos, q.jugador.pos) < 5), tope: 2 }] : []),
+    ]; this.l = l.filter((x) => !this.aprendido.includes(x.id) && (PATEA[c] || (x.id !== 'patada' && x.id !== 'voladora')));
   }
   quitar(): void { this.va = null; this.el.hidden = true; }
   private sabe(v: Leccion): void { this.aprendido.push(v.id); this.l = this.l.filter((x) => x !== v); if (this.va === v) { this.el.classList.add('hecha'); this.va = null; this.descanso = 0.7; } this.alAprender(); }
