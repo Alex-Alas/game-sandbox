@@ -27,13 +27,14 @@ export type PeligroDato =
 export interface Puesto { k: 'suelo' | 'percha' | 'aire' | 'agua' | 'riel'; p: V3; /** Desde qué acto existe: está sobre un andamio. */ acto?: number }
 export interface Hito { p: V3; a?: 'espera' }
 export interface Adorno { t: 'cadena' | 'aguja' | 'brasa' | 'ventana' | 'hoja' | 'marca' | 'altar'; p: V3; e: V3; yaw?: number; d?: string }
+/** Un rombo de luz que hay que cruzar, en orden, y los segundos que hay para llegar desde el anterior. */ export interface Rombo { p: V3; s: number }
 export interface Disco { t: 'tiempo' | 'vida' | /** Una mejora a elegir: solo afuera. */ 'carta'; p: V3 }
 export interface TramoDato {
   id: string; tipo: Tipo; exterior: boolean;
   volumenes: Caja3[]; entradas: Conector[]; salidas: Conector[];
   solidos: SolidoDato[]; peligros: PeligroDato[]; puestos: Puesto[]; adornos: Adorno[]; discos: Disco[]; anclas: V3[]; rieles: RielDato[]; barras: BarraDato[]; /** Pasos de barra en barra, con dónde empiezan y dónde terminan. */ columpios: Columpio[];
   /** Un camino hecho con el kit común, por cada par entrada/salida (casi siempre uno). */
-  rutas: Hito[][];
+  rutas: Hito[][]; /** Los rombos de una sala sellada; el último queda sobre el altar. */ rombos?: Rombo[];
   cierre: boolean; premio?: string; /** Por dónde se sale al techo: centro y lado del hueco. Por ahí entra la luz. */ boca?: { p: V3; s: number }; /** Torre redonda: por fuera se viste distinto. */ redondo?: boolean; /** Planta dibujada a mano: los muros siguen este polígono y miran hacia adentro. */ planta?: V3[]; /** Planta torcida, sin un centro desde donde se vea todo. */ quiebra?: boolean; /** Puertas y ventanas del cascarón, para no taparlas. */ huecos: { lado: Hueco['lado']; c: number; w: number; y: number; h: number }[]; /** Caminos por fuera del muro, de ventana a ventana. */ desvios: Desvio[]; /** Se armó sin exterior: no había lugar. */ encerrada?: boolean;
 }
 export interface Hueco { lado: 'n' | 's' | 'e' | 'o'; c: number; y: number; w?: number; h?: number }
@@ -134,5 +135,6 @@ export class Obra {
   barra(x: number, y: number, z: number, largo = 4, yaw = Math.PI / 2): this { this.d.barras.push({ p: v3(x, y, z), yaw, largo }); return this; }
   /** Riel que se muerde la cola. */
   anillo(k: ClaseRiel, ps: [number, number, number][]): this { this.d.rieles.push({ ps: curvar(ps.map((p) => v3(...p)), true), k, cerrado: true }); return this; }
+  /** Rombos de luz: x, y, z y los segundos que da para llegar. */ rombo(...l: [number, number, number, number][]): this { this.d.rombos = l.map(([x, y, z, s]) => ({ p: v3(x, y, z), s })); return this; }
   cierra(): this { this.d.cierre = true; return this; }
 }

@@ -1,26 +1,28 @@
-// Las tres salas selladas: lava abajo y dos caminos arriba, tres rieles contra el reloj, y un ruedo para matar sin pausa.
+// Las tres salas selladas. En las de moverse no hay camino seguro: rombos de luz que se cruzan en orden, cada uno con sus segundos, y un golpe o una caída apaga una vela.
 import { Obra } from './obra.ts';
 
 const altar = (o: Obra, y: number, z: number): Obra => { for (const s of [-1, 1]) o.prisma(s * 4.6, y, z + 2, 1.5, 1.5, 0.5, 0.5, 6.5); return o.adorno('brasa', 0, y + 0.1, z + 3.4, 5, 0.2, 0.5); };
-/** Losas que se quiebran al pisarlas; quien sabe, va por la pared y el riel sin tocarlas. */
+/** De pared en pared sobre la lava: dos losas que se quiebran, tres muros para correr, otra losa y una hoja que guarda la llegada. */
 export function selloAire(): Obra {
   const o = new Obra('selloAire', 'sala');
-  o.cascaron(26, -2, 24, 66, [], 'reja').fundido(0, 0.4, 33, 24, 64).losa(0, 6, 4.6, 14, 7.2, 1.2);
-  for (const [x, y, z] of [[-3.4, 6.6, 13.6], [3, 7.2, 20.8], [-3, 7.9, 28.2], [2.8, 8.6, 35.8], [-2.4, 9.3, 43.4]]) o.fragil(x, y, z, 4.4, 4.4);
-  o.correr(11.6, 5.5, 22, 22, 6).correr(-11.6, 7, 40, 18, 6).riel('cadena', [[8, 8.4, 33], [9.4, 9, 39], [7, 9.6, 46], [3, 10.4, 51]]).losa(0, 10, 56, 16, 14, 1.4).adorno('ventana', 0, 17, 64.6, 8, 6, 0.3);
-  return altar(o, 10, 58).disco('tiempo', [-9.5, 11, 40]).ruta([0, 6, 4], [0, 6, 7.6], [-3.4, 6.6, 13.6], [3, 7.2, 20.8], [-3, 7.9, 28.2], [2.8, 8.6, 35.8], [-2.4, 9.3, 43.4], [0, 10, 51], [0, 10, 58]);
+  o.cascaron(26, -2, 30, 104, [], 'reja').fundido(0, 0.4, 52, 24, 102).losa(0, 6, 4.6, 14, 7.2, 1.2);
+  o.fragil(-4, 7, 15.5, 3.4, 3.4).fragil(3.5, 8.6, 23, 3.4, 3.4);
+  o.correr(11.6, 7, 34, 18, 7).correr(0, 9.5, 51, 14, 8).correr(11.6, 11, 66, 16, 8).fragil(3, 14.5, 79, 3.6, 3.6);
+  o.cuchilla(0, 23.5, 85.5, 'z', 7.6, 2.1, 0, 1.05).losa(0, 15, 95, 16, 12, 1.4);
+  return altar(o, 15, 97).rombo([3.5, 10, 23, 3.2], [10.7, 11.5, 36, 2.4], [0.9, 14, 51, 2.2], [10.7, 15.5, 66, 2.1], [3, 16, 79, 2.7], [0, 16.4, 96, 2.7]).ruta([0, 6, 4], [0, 6, 7.6], [-4, 7, 15.5], [3.5, 8.6, 23], [3, 14.5, 79], [0, 15, 90], [0, 15, 97]);
 }
-/** Tres rieles con dos descansos. La hoja no espera. */
+/** Cuatro rieles que se cortan antes de llegar: hay que saltar del uno al otro, cruzar un vacío a toda carrera y pasar entre dos hojas. */
 export function selloRiel(): Obra {
   const o = new Obra('selloRiel', 'sala');
-  o.cascaron(30, -2, 26, 98, [], 'reja').fundido(0, 0.4, 49, 28, 96).losa(0, 6, 4.6, 14, 7.2, 1.2).losa(-4, 8, 38, 6, 6, 1).losa(4, 10, 67, 6, 6, 1);
-  o.riel('cadena', [[0, 6.4, 7.4], [4, 7.4, 14], [6.4, 8.6, 22], [1, 8.8, 30], [-4, 8.4, 35.6]], 1, 2).riel('canaleta', [[-4, 8.4, 40.4], [-9, 9.4, 47], [-7, 10.6, 55], [0, 10.8, 61], [4, 10.4, 64.6]], 2, 3).riel('filo', [[4, 10.4, 69.4], [9, 11.4, 74], [5, 12.4, 80], [0, 12.2, 85]], 3, 4);
-  for (const [x, z] of [[-9, 20], [9, 34], [9, 52], [-9, 66], [-8, 82]]) o.prisma(x, -2, z, 3.4, 3.4, 1.4, 1.4, 21);
-  return altar(o.losa(0, 11, 89, 16, 12, 1.4).adorno('ventana', 0, 18, 96.6, 8, 6, 0.3), 11, 90).ruta([0, 6, 4], [0, 6, 7], [-4, 8, 38], [4, 10, 67], [0, 11, 85], [0, 11, 90]);
+  o.cascaron(30, -2, 34, 126, [], 'reja').fundido(0, 0.4, 63, 28, 124).losa(0, 6, 4.6, 14, 7.2, 1.2);
+  o.riel('cadena', [[0, 6.4, 7.6], [-0.4, 6.9, 13], [-3.6, 7.7, 20], [-5.5, 8, 27], [-5.5, 8.2, 35]]).riel('canaleta', [[0.5, 8.6, 27], [0.5, 9, 38], [0.5, 9.4, 51]]).riel('cadena', [[6.5, 9.8, 43], [6.8, 10.2, 54], [4, 10.6, 62], [1.5, 10.8, 68]]).riel('filo', [[0, 10.4, 78], [-1.5, 11, 86], [-6, 12.4, 94], [-6.5, 14, 101], [-2, 15.6, 107], [1, 16.4, 111]]);
+  for (const [x, z] of [[-10, 24], [10, 34], [-9, 50], [11, 70], [9, 92]]) o.prisma(x, -2, z, 3.4, 3.4, 1.4, 1.4, 24);
+  o.cuchilla(-2, 21.6, 88, 'z', 9.4, 2.3, 0, 1.1).cuchilla(-5.6, 25, 103, 'z', 9.6, 2.3, 1.9, 1.1);
+  return altar(o.losa(0, 16, 117.5, 16, 12, 1.4), 16, 119).rombo([-5.5, 9.4, 25, 2.4], [0.5, 10.4, 42, 1.8], [6.6, 11.4, 56, 1.5], [0.4, 13, 74.5, 1.7], [-6.3, 14, 96, 2.2], [0, 17.4, 118, 3.2]).ruta([0, 6, 4], [0, 6, 7], [0, 16, 113], [0, 16, 119]);
 }
-/** Un ruedo con pilares y repechos: entran de a cuatro. */
+/** Un ruedo con pilares y repechos: entran de a cuatro, y cada vez hay que llegar antes al que sigue. */
 export function selloCadena(): Obra {
   const o = new Obra('selloCadena', 'sala');
   o.cascaron(44, -1, 20, 48, [], 'reja'); for (const s of [-1, 1]) { o.prisma(s * 9, 0, 17, 3.4, 3.4, 2, 2, 12).prisma(s * 9, 0, 33, 3.4, 3.4, 2, 2, 12).losa(s * 17.5, 5, 25, 7, 20, 0.9).rampa(s * 17.5, 0, 6, s * 17.5, 5, 15.2, 5).correr(s * 20.6, 6.5, 25, 20, 5); o.puesto('suelo', [s * 14, 0, 38], [s * 5, 0, 41], [s * 4, 0, 27], [s * 14, 0, 26]); }
-  return o.adorno('ventana', 0, 12, 46.6, 10, 5, 0.3).adorno('brasa', 0, 0.1, 45.4, 10, 0.2, 0.6).disco('vida', [0, 1.2, 40]).ruta([0, 0, 4.5], [0, 0, 12], [0, 0, 25], [0, 0, 38]);
+  return o.adorno('brasa', 0, 0.1, 45.4, 10, 0.2, 0.6).ruta([0, 0, 4.5], [0, 0, 12], [0, 0, 25], [0, 0, 38]);
 }

@@ -147,7 +147,7 @@ h1, h2, h3, nav.izq b, .region, .cab, #letra, #jefe h3 { font-weight: 400 !impor
 /* Obras maestras y hora dorada */
 .mej.r3 { box-shadow: 0 0 46px rgba(255, 179, 107, .5), inset 0 0 60px rgba(255, 179, 107, .13); } .mej h4 { margin: -6px 0 0; font: 400 25px/1 var(--serif); letter-spacing: .06em; color: var(--r); text-align: center; } .junta { display: flex; align-items: center; gap: 9px; font-size: 26px; color: var(--texto); opacity: .85; } .junta i { font: 700 18px/1 var(--cond); }
 #hud.dorada #cifra { color: #ffe08a; text-shadow: 0 0 22px rgba(255, 190, 70, .85), 0 2px 0 var(--hierro); } #hud.dorada #hoja { filter: drop-shadow(0 0 12px rgba(255, 196, 80, .8)); } .nuevas li kbd { font-size: 13px; padding: 1px 6px; }
-#jefe .prueba { display: flex; justify-content: center; align-items: center; gap: 7px; font-size: 34px; } #jefe .prueba b { width: 9px; height: 9px; border: 1px solid var(--hilo); transform: rotate(45deg); } #jefe .prueba b.va { background: var(--hilo); }
+#jefe .prueba { display: flex; justify-content: center; align-items: center; gap: 7px; font-size: 34px; } #jefe .prueba b { width: 9px; height: 9px; border: 1px solid var(--hilo); transform: rotate(45deg); } #jefe .prueba b.va { background: var(--hilo); } #jefe .velas { display: flex; justify-content: center; gap: 2px; margin: 4px 0 7px; font-size: 30px; } #jefe .velas .no { filter: grayscale(1) brightness(.4); }
 
 /* ── Placas de mejora ── */
 #menu[data-v="oferta"] { background: radial-gradient(ellipse at 50% 46%, rgba(17, 18, 31, .3), rgba(9, 9, 18, .86) 78%); } .oferta { gap: 40px; } .cartas { gap: 30px; perspective: 1300px; }
