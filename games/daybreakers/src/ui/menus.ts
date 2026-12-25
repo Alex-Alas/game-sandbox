@@ -81,7 +81,7 @@ export class Menus {
   }
 
   // ── Antes de subir ──
-  private lucir(c: ClaseId, arma = 0, corre = 0): void { if (this.luce !== c + arma) { this.luce = c + arma; this.alLucir(c, arma, corre); } }
+  private lucir(c: ClaseId, arma = 0, corre = 0): void { const k = `${c}${arma}${this.p.kits[c][0]}`; if (this.luce !== k) { this.luce = k; this.alLucir(c, arma, corre); } }
   private elegirClase(c: ClaseId): void { const u = this.p.ultima; if (u.clase !== c) u.arma = 0; u.clase = c; this.verClase(); }
   private kit(c: ClaseId, cambia = false): string { return `<ul class="kit">${habilidades(c, cambia ? this.p.kits[c] : [0, 0]).map(([g, a]) => { const i = a === 'alt' ? 0 : 1, l = a === 'alt' ? KIT[c].alt : a === 'especial' ? KIT[c].especial : [], otra = cambia && l.length > 1, d = `${icono(g)}<span>${HAB[g]}${otra && EXPLICA[g] ? `<em>${EXPLICA[g]}</em>` : ''}</span>${otra ? `<i class="pips">${l.map((x) => `<b class="${x === g ? 'si' : ''}"></b>`).join('')}</i>` : ''}<kbd>${nombreTecla(this.p.teclas[a])}</kbd>`; return otra ? `<li class="otra"><button data-kit="${i}">${d}</button></li>` : `<li>${d}</li>`; }).join('')}</ul>`; }
   /** El castillo del día: el mismo para todos, con clase y reglas puestas. */
