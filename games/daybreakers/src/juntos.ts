@@ -3,6 +3,7 @@ import { Socio, type Pose } from './sim/pareja.ts';
 import { acatar, ECOS, fotografiar, GESTOS, leerPose, limpio, posar, punto3, Replica, texto, type Suelto } from './sim/replica.ts';
 import { cortarAjenos } from './sim/hilandera.ts';
 import { N } from './sim/numeros.ts';
+import { mote } from './sim/motes.ts';
 import { MEJORA_IDS } from './sim/mejoras.ts';
 import { TALLA, type Clave, type Enemigo } from './sim/enemigos.ts';
 import type { ClaseId } from './sim/clases.ts';
@@ -11,8 +12,8 @@ import { largo, mas, mirada, punto, resta, unidad, unidadH, v3, type V3 } from '
 import { tramoEn } from './sim/castillo.ts';
 import type { Canal } from './red.ts';
 /** Lo que el otro hizo y hay que mostrar de este lado. */
-export interface Oidos { hace(t: string, d: Record<string, unknown>): void; senal(p: V3, k: string): void; saludo(): void; carta(id: string): void }
-const SORDO: Oidos = { hace: () => {}, senal: () => {}, saludo: () => {}, carta: () => {} };
+export interface Oidos { hace(t: string, d: Record<string, unknown>): void; senal(p: V3, k: string): void; saludo(): void; carta(id: string): void; mote(id: string): void }
+const SORDO: Oidos = { hace: () => {}, senal: () => {}, saludo: () => {}, carta: () => {}, mote: () => {} };
 interface Hebra { manda(c: Canal, m: unknown): void }
 /** Pasos de 120 por segundo entre una foto y otra. */
 const CADA = 4, JEFES: ReadonlySet<string> = new Set(['fraguador', 'veleta', 'campana', 'astro']);
@@ -21,8 +22,9 @@ export class Juntos {
   constructor(g: Partida, hilo: Hebra, anfitrion: boolean, clase: ClaseId) {
     this.g = g; this.hilo = hilo; this.anfitrion = anfitrion; g.socio = new Socio(clase, g.jugador.pos);
     { const j = g.jugador, lado = anfitrion ? -1 : 1, d = v3(-Math.cos(j.yaw), 0, Math.sin(j.yaw)), a = j.centro, cabe = (s: number): boolean => g.mundo.libre(a, mas(a, d, s * 1.7)); if (cabe(1) && cabe(-1)) { g.socio.j.pos = mas(j.pos, d, -lado); j.pos = mas(j.pos, d, lado); } } // uno al lado del otro, no uno adentro del otro
-    if (!anfitrion) { g.enemigos = []; g.director.encuentro = null; g.eco = { mover: (p, dt) => this.replica.mover(p, dt), golpe: (e: Enemigo, d: number, tipo: string, dir: V3) => this.di({ q: 'golpe', id: e.id, d, tipo, dir }) }; }
+    if (!anfitrion) { g.enemigos = []; g.director.encuentro = null; g.eco = { mover: (p, dt) => this.replica.mover(p, dt), golpe: (e: Enemigo, d: number, tipo: string, dir: V3) => this.di({ q: 'golpe', id: e.id, d: Math.min(d, 5000), tipo, dir }) }; }
   }
+  /** Cuando termina, cada uno le cuenta al otro cómo le dicen. */ suMote = ''; contarMote(id: string): void { this.di({ q: 'mote', id }); }
   private di(m: Suelto): void { this.hilo.manda('fijo', m); }
   /** Después de cada paso de la simulación, y antes de vaciar los sucesos. */
   despues(sucesos: readonly { t: string; d: Record<string, unknown> }[]): void {
@@ -62,6 +64,7 @@ export class Juntos {
       case 'hace': if (!GESTOS.has(s.t)) return false; this.oidos.hace(s.t, limpio(s.d ?? {}) as Record<string, unknown>); return true;
       case 'senal': this.oidos.senal(punto3(s.p), texto(s.k)); return true; case 'saludo': this.oidos.saludo(); return true;
       case 'carta': if (!MEJORA_IDS.has(s.id)) return false; this.oidos.carta(s.id); return true;
+      case 'mote': if (!mote(s.id)) return false; this.suMote = s.id; this.oidos.mote(s.id); return true;
       case 'cuentas': if (this.anfitrion || [s.mias, s.suyas, s.duos].some((x) => !Number.isInteger(x) || x < 0 || x > 1e6)) return false; this.cuentas = { mias: s.mias, suyas: s.suyas, duos: s.duos }; return true;
     } } catch { return false; }
     return acatar(this.g, m, this.anfitrion);

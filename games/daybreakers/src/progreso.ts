@@ -1,6 +1,7 @@
 // Lo que queda entre partidas: opciones, teclas, récords y desbloqueos. Puro: recibe y devuelve datos; quien toca el disco es `abrir`.
 // Todo lo que se lee puede venir roto o de otra versión: cada campo se valida por separado y lo malo vuelve a su valor inicial.
 import { AYUDA_TOPE, DESPENSA, ayudaDe, casaDe, ceraDe, sinCasa } from './sim/casa.ts';
+import { mote } from './sim/motes.ts';
 import { KIT, type ClaseId } from './sim/clases.ts';
 import { JURAMENTOS, jurar, type JuramentoId } from './sim/juramentos.ts';
 import { APUNTES } from './historia.ts';
@@ -8,7 +9,7 @@ import type { Resumen } from './sim/partida.ts';
 
 export const VERSION = 4, LLAVE = 'daybreakers';
 /** Número de la última actualización con novedades que contar en el título. */
-export const NOVEDADES = 16;
+export const NOVEDADES = 17;
 export type Accion = 'adelante' | 'atras' | 'izquierda' | 'derecha' | 'salto' | 'slide' | 'fuego' | 'alt' | 'impulso' | 'patada' | 'especial' | 'final' | 'senal';
 /** Se evita Ctrl a propósito: Ctrl+W cierra la pestaña. */
 export const TECLAS: Record<Accion, string> = { adelante: 'KeyW', atras: 'KeyS', izquierda: 'KeyA', derecha: 'KeyD', salto: 'Space', slide: 'ControlLeft', fuego: 'Mouse0', alt: 'Mouse2', impulso: 'KeyQ', patada: 'KeyV', especial: 'KeyE', final: 'KeyF', senal: 'KeyT' };
@@ -18,11 +19,11 @@ export const RANGOS: Record<keyof Opciones, [number, number, number, number]> = 
 export interface Marca { altura: number; puntos: number; victorias: number; tiempo: number }
 /** El castillo del día: lo mejor de la última fecha jugada y los días seguidos. */
 export interface MarcaDia { fecha: string; puntos: number; altura: number; gano: boolean; veces: number; racha: number; mejor: number }
-export interface Progreso { v: number; opciones: Opciones; teclas: Record<Accion, string>; normal: Record<ClaseId, Marca>; infinito: Record<ClaseId, Marca>; presagio: Record<ClaseId, Marca>; /** Habilidades cambiadas, por clase: secundaria y especial. */ kits: Record<ClaseId, number[]>; armas: ClaseId[]; mejoras: string[]; /** Cuántas dificultades hay abiertas. */ dificultades: number; aprendido: string[]; ultima: { clase: ClaseId; arma: number; dificultad: number; infinito: boolean; presagio: boolean; juramentos: JuramentoId[] }; partidas: number; diario: MarcaDia; /** Juramentos con los que ya se mató el día. */ jurados: JuramentoId[]; /** Última actualización que el título ya contó. */ novedad: number; /** Lo anotado en el cuaderno: ver APUNTES en historia.ts. */ cuaderno: string[]; /** Cera juntada y niveles de la despensa: ver sim/casa.ts. */ cera: number; casa: number[]; /** Derrotas seguidas en BRASA sin apagar a un jefe. */ tropiezos: number }
+export interface Progreso { v: number; opciones: Opciones; teclas: Record<Accion, string>; normal: Record<ClaseId, Marca>; infinito: Record<ClaseId, Marca>; presagio: Record<ClaseId, Marca>; /** Habilidades cambiadas, por clase: secundaria y especial. */ kits: Record<ClaseId, number[]>; armas: ClaseId[]; mejoras: string[]; /** Cuántas dificultades hay abiertas. */ dificultades: number; /** Los motes que ya le puso el castillo. */ motes: string[]; aprendido: string[]; ultima: { clase: ClaseId; arma: number; dificultad: number; infinito: boolean; presagio: boolean; juramentos: JuramentoId[] }; partidas: number; diario: MarcaDia; /** Juramentos con los que ya se mató el día. */ jurados: JuramentoId[]; /** Última actualización que el título ya contó. */ novedad: number; /** Lo anotado en el cuaderno: ver APUNTES en historia.ts. */ cuaderno: string[]; /** Cera juntada y niveles de la despensa: ver sim/casa.ts. */ cera: number; casa: number[]; /** Derrotas seguidas en BRASA sin apagar a un jefe. */ tropiezos: number }
 
 const IDS: ClaseId[] = ['cazador', 'artillera', 'pendulo', 'hilandera', 'veladora'], CANDADOS = ['ladron', 'eclipse'];
 const vacia = (): Marca => ({ altura: 0, puntos: 0, victorias: 0, tiempo: 0 }), porClase = <T>(f: (c: ClaseId) => T): Record<ClaseId, T> => ({ cazador: f('cazador'), artillera: f('artillera'), pendulo: f('pendulo'), hilandera: f('hilandera'), veladora: f('veladora') });
-export const nuevo = (): Progreso => ({ v: VERSION, opciones: Object.fromEntries(Object.entries(RANGOS).map(([k, r]) => [k, r[3]])) as unknown as Opciones, teclas: { ...TECLAS }, normal: porClase(vacia), infinito: porClase(vacia), presagio: porClase(vacia), kits: porClase(() => [0, 0]), armas: [], mejoras: [], dificultades: 2, aprendido: [], ultima: { clase: 'cazador', arma: 0, dificultad: 0, infinito: false, presagio: false, juramentos: [] }, partidas: 0, diario: { fecha: '', puntos: 0, altura: 0, gano: false, veces: 0, racha: 0, mejor: 0 }, jurados: [], novedad: NOVEDADES, cuaderno: [], cera: 0, casa: sinCasa(), tropiezos: 0 });
+export const nuevo = (): Progreso => ({ v: VERSION, opciones: Object.fromEntries(Object.entries(RANGOS).map(([k, r]) => [k, r[3]])) as unknown as Opciones, teclas: { ...TECLAS }, normal: porClase(vacia), infinito: porClase(vacia), presagio: porClase(vacia), kits: porClase(() => [0, 0]), armas: [], mejoras: [], dificultades: 2, motes: [], aprendido: [], ultima: { clase: 'cazador', arma: 0, dificultad: 0, infinito: false, presagio: false, juramentos: [] }, partidas: 0, diario: { fecha: '', puntos: 0, altura: 0, gano: false, veces: 0, racha: 0, mejor: 0 }, jurados: [], novedad: NOVEDADES, cuaderno: [], cera: 0, casa: sinCasa(), tropiezos: 0 });
 
 const obj = (x: unknown): Record<string, any> => (x && typeof x === 'object' && !Array.isArray(x) ? (x as Record<string, any>) : {});
 const num = (x: unknown, a: number, b: number, si: number): number => (typeof x === 'number' && Number.isFinite(x) ? Math.min(b, Math.max(a, x)) : si);
@@ -44,7 +45,7 @@ export function leer(texto: string | null): Progreso {
   if (typeof t.senal !== 'string') { const usa = new Set((Object.keys(TECLAS) as Accion[]).filter((k) => k !== 'senal').map((k) => p.teclas[k])); p.teclas.senal = ['KeyT', 'KeyG', 'KeyX', 'KeyZ', 'KeyB', 'KeyH', 'KeyY', 'KeyN', 'KeyU', 'KeyR', 'KeyV', 'KeyM', 'KeyJ'].find((c) => !usa.has(c))!; }
   if (new Set(Object.values(p.teclas)).size < Object.keys(TECLAS).length) p.teclas = { ...TECLAS };
   for (const modo of ['normal', 'infinito', 'presagio'] as const) for (const c of IDS) { const m = obj(obj(d[modo])[c]); for (const k of ['altura', 'puntos', 'victorias', 'tiempo'] as const) p[modo][c][k] = num(m[k], 0, 1e12, 0); }
-  p.armas = lista(d.armas, (s) => IDS.includes(s as ClaseId)) as ClaseId[]; p.mejoras = lista(d.mejoras, (s) => CANDADOS.includes(s)); p.dificultades = Math.round(num(d.dificultades, 2, 4, 2)); p.aprendido = lista(d.aprendido, (s) => s.length < 20).slice(0, 40); p.partidas = Math.round(num(d.partidas, 0, 1e9, 0));
+  p.armas = lista(d.armas, (s) => IDS.includes(s as ClaseId)) as ClaseId[]; p.mejoras = lista(d.mejoras, (s) => CANDADOS.includes(s)); p.dificultades = Math.round(num(d.dificultades, 2, 4, 2)); p.motes = lista(d.motes, (s) => !!mote(s)); p.aprendido = lista(d.aprendido, (s) => s.length < 20).slice(0, 40); p.partidas = Math.round(num(d.partidas, 0, 1e9, 0));
   for (const c of IDS) { const k = obj(d.kits)[c]; if (Array.isArray(k)) p.kits[c] = [KIT[c].alt[k[0]] ? k[0] : 0, KIT[c].especial[k[1]] ? k[1] : 0]; }
   p.cera = Math.round(num(d.cera, 0, 1e7, 0)); p.casa = casaDe(d.casa); p.tropiezos = ayudaDe(d.tropiezos);
   p.cuaderno = lista(d.cuaderno, (s) => APUNTES.has(s));
@@ -60,6 +61,8 @@ export const rachaDe = (p: Progreso, hoy: string): number => (p.diario.fecha ===
 export function comprar(p: Progreso, i: number): boolean { const d = DESPENSA[i], c = d?.costos[p.casa[i]]; if (c === undefined || p.cera < c) return false; p.cera -= c; p.casa[i]++; return true; }
 /** Lo que la casa presta en la próxima subida: solo a quien juega en BRASA. */
 export const prestadas = (p: Progreso): number => (p.ultima.dificultad === 0 && !p.ultima.infinito && !p.ultima.presagio ? p.tropiezos : 0);
+/** Guarda el mote de esta subida. Devuelve si es la primera vez. */
+export function apodar(p: Progreso, id: string): boolean { if (p.motes.includes(id)) return false; p.motes.push(id); return true; }
 export interface Novedad { t: 'arma' | 'mejora' | 'dificultad' | 'record' | 'diario' | 'juramento'; id: string }
 /** Anota una partida terminada y devuelve lo que se ganó con ella. */
 export function anotar(p: Progreso, r: Resumen): Novedad[] {

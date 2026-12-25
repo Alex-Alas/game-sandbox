@@ -91,6 +91,8 @@ export const REGLAS: [string, string, string][] = [
   ['caldero', 'Hotpot', 'Colada que nadie llegó a verter. Sigue hirviendo: no hay noche que la enfríe. Pateásela a otro.'],
   ['e-tinaja', 'Sunjar', 'Tinajas donde guardaban la luz que sobraba. Alguien pensaba usarla.'],
   ['e-gong', 'Ceasefire', 'El gong del descanso. Es lo más parecido a dormir que les queda: se quedan quietas, aunque sea un momento.'],
+  ['e-guardian', 'Overgrown', 'Algunos llevan tanto sin dormir que siguieron creciendo. Se ganaron un nombre propio. Si los acostás, dejan una mejora.'],
+  ['castillo', 'Room Service', 'A veces el castillo cambia más que los cuartos: les quita el peso, les apaga la luz o los llena de invitados.'],
   ['patada', 'Kickstart', 'Lo primero que se aprende en un taller: si algo se traba, una patada.'],
   ['riel', 'Railways', 'Por ahí subían la leña del sol. Aguantan tu peso.'],
   ['marea', 'High Tide', 'En Undertoll todo está al rojo hasta que sube el agua. Lo que arde y se moja, se quiebra.'],

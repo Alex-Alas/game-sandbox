@@ -22,6 +22,7 @@ import { buscarSello, eslabonar, probar, type Prueba } from './sellos.ts';
 import { atropellar, NEUTRO, sembrar, tocar } from './objetos.ts';
 import { peso, type Evento } from './raros.ts';
 import { despedir, Patada, pisar, rendir } from './patada.ts';
+import { clave } from './motes.ts';
 import { cobrar, despertar, entrarSala, rearmar, sonar, type Presagio } from './presagio.ts';
 import type { Riel } from './rieles.ts';
 import { copia, dist, largo, lim, mas, por, punto, resta, unidad, v3, type V3 } from './vec.ts';
@@ -65,7 +66,8 @@ export class Partida {
     const r = this.lev.rutas[0][0], a = r[0].p, b = r[1].p; this.jugador = new Jugador(v3(a.x, a.y + 0.05, a.z)); this.jugador.yaw = Math.atan2(b.x - a.x, b.z - a.z); this.mejoras = new Mejoras(o.clase, o.abiertas, o.kit, this.jura.has('ayuno') ? ['sangria', 'sanguijuela'] : []);
     this.seguro = { p: copia(this.jugador.pos), yaw: this.jugador.yaw }; this.clase = nuevaClase(o.clase, o.arma, o.kit); this.director = new Director(o.semilla); this.cerca(); if (o.presagio) { this.reloj = N.presagio.inicio; entrarSala(this, 0, this.seguro); } if (casa.chispa) this.porOfrecer.push('nivel'); this.director.entrar(this, 0);
   }
-  ev: Suceso = (t, d = {}) => { this.sucesos.push({ t, d }); if (MOVIMIENTOS.has(t)) this.estilo.mover(t); };
+  /** Cuántas veces pasó cada cosa en esta subida, sin lo que hizo el compañero. De acá sale el mote. */ cuenta: Record<string, number> = {}; private deOtro = false;
+  ev: Suceso = (t, d = {}) => { this.sucesos.push({ t, d }); if (!d.eco && !this.deOtro) { const k = clave(t, d); this.cuenta[k] = (this.cuenta[k] ?? 0) + 1; if (t === 'muerte' && d.elite === 4) this.cuenta.capo = (this.cuenta.capo ?? 0) + 1; } if (MOVIMIENTOS.has(t)) this.estilo.mover(t); };
   /** Saca y vacía los sucesos acumulados. */
   vaciar(): Sucedido[] { const s = this.sucesos; this.sucesos = []; return s; }
 
@@ -220,7 +222,7 @@ export class Partida {
   golpear(en: Enemigo, dano: number, tipo: string, dir: V3, desde?: V3): 'muerto' | 'golpe' | 'escudo' {
     const J0 = this.jefe?.en === en ? this.jefe : null; if (J0 && J0.muda > 0 && en.vida > 0) { this.ev('escudo', { p: mas(en.centro, dir, -en.radio), id: en.id }); return 'escudo'; }
     if (!en.neutro && (tipo === 'corte' || tipo === 'remate')) this.mania.corte += 1; if (J0 && (tipo === 'corte' || tipo === 'remate' || tipo === 'patada' || tipo === 'embiste' || tipo === 'explosion' || tipo === 'escopeta' || tipo === 'fuelle') && dist(this.jugador.centro, en.centro) < en.radio + 5.5) J0.acoso += tipo === 'patada' ? 2 : 1;
-    if (en.vida <= 0) return 'muerto'; if (en.neutro) { tocar(this, en, tipo); return en.vida > 0 ? 'golpe' : 'muerto'; } en.toco = this.t; const p = en.centro, q = this.jugador.mods; if (en.k === 'dia' && this.final?.fase === 1) { this.ev('escudo', { p: mas(p, dir, -3), id: en.id }); return 'escudo'; }
+    if (en.vida <= 0) return 'muerto'; if (en.neutro) { if (this.eco) { if (en.golpeado > 0.2) { en.golpeado = 0; this.eco.golpe(en, 1, tipo, dir); if (en.k === 'tinaja') this.jugador.aguante = Math.min(this.jugador.cargas, this.jugador.aguante + N.tinaja.aguante); } return 'golpe'; } /* las cosas del castillo son una sola para los dos: decide el anfitrión */ tocar(this, en, tipo); return en.vida > 0 ? 'golpe' : 'muerto'; } en.toco = this.t; const p = en.centro, q = this.jugador.mods; if (en.k === 'dia' && this.final?.fase === 1) { this.ev('escudo', { p: mas(p, dir, -3), id: en.id }); return 'escudo'; }
     const alma = tipo === 'peligro' || tipo === 'tajo' || tipo === 'brasa' || tipo === 'rayo'; if (!alma && tipo !== 'explosion' && desde && en.cubre(desde)) { this.ev('escudo', { p: mas(p, en.frente, 1), id: en.id }); return 'escudo'; }
     if (tipo === 'explosion' && desde && en.cubre(desde)) dano *= 0.4; dano = this.potencia(en, dano, tipo) * (tipo === 'patada' || tipo === 'ejecuta' ? 1 : N.deLejos[this.clase.id]) * (en.jefe && (tipo === 'tajo' || tipo === 'cierre') ? 0.7 : 1); if (this.eco) { this.eco.golpe(en, dano, tipo, dir); en.golpeado = 0; this.ev('golpe', { p, id: en.id, tipo, dir, d: dano }); this.estilo.sumar(this, `roce-${tipo}`, 6); return 'golpe'; } const antes = en.vida; en.vida -= dano; if (J0) { const f = N.jefe.fases[J0.fase]; if (f && en.vida < en.vidaMax * f) { en.vida = en.vidaMax * f - 1; dano = antes - en.vida; J0.muda = N.jefe.muda; } } /* un golpe enorme termina la fase, no la pelea */ en.golpeado = 0; if ((tipo === 'corte' || tipo === 'remate') && !this.jugador.enSuelo) this.jugador.vel.y = Math.max(this.jugador.vel.y, 2.4); /* cortar en el aire sostiene en el aire */ if (q.brasa && !alma) { en.arde = N.mejora.dura; en.ardeDano = N.mejora.brasa * q.brasa * q.dano; }
     if (en.vida > 0 && !en.rindio && !en.jefe && en.k !== 'nucleo' && en.k !== 'dia' && en.estado !== 'nace' && en.vida < en.vidaMax * N.patada.umbral) rendir(this, en);
@@ -230,7 +232,7 @@ export class Partida {
   /** Un golpe del compañero, que ya viene con sus mejoras sumadas. */
   golpeAjeno(en: Enemigo, d: number, tipo: string, dir: V3): void {
     const J = this.jefe?.en === en ? this.jefe : null; if (en.vida <= 0 || (J && J.muda > 0)) return; if (en.neutro) { tocar(this, en, tipo); return; } en.vida -= d; en.golpeado = 0; en.tocoAmigo = this.t; if (J) { const f = N.jefe.fases[J.fase]; if (f && en.vida < en.vidaMax * f) { en.vida = en.vidaMax * f - 1; J.muda = N.jefe.muda; } }
-    if (en.vida > 0) this.ev('golpe', { p: en.centro, id: en.id, tipo, dir, d }); else { this.ajenas++; this.morir(en, tipo, dir); }
+    if (en.vida > 0) this.ev('golpe', { p: en.centro, id: en.id, tipo, dir, d }); else { this.ajenas++; this.deOtro = true; try { this.morir(en, tipo, dir); } finally { this.deOtro = false; } }
   }
   /** Choque térmico: lo que venía al rojo toca el agua y queda frágil. */
   quebrar(en: Enemigo): void { if (en.estado === 'nace' || en.neutro) return; en.rojo = false; en.arde = 0; en.quiebre = en.jefe ? N.quiebre.jefe : N.quiebre.dura; if (!en.jefe) { en.aturdir(); this.estilo.sumar(this, 'quiebre', 30); } this.ev('quiebre', { p: en.centro, id: en.id, k: en.k }); if (this.jugador.mods.olla) this.reventar(en.centro, 5.5, 110, 'olla'); }

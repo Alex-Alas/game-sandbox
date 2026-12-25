@@ -13,7 +13,7 @@ import { CONTORNO } from './render/figuras.ts';
 import { Bot } from './sim/bot.ts';
 import type { Enemigo } from './sim/enemigos.ts';
 import { suelto } from './sim/castillo.ts';
-import { abrir, anotar, prestadas } from './progreso.ts';
+import { abrir, anotar, apodar, prestadas } from './progreso.ts';
 import { Sonido } from './sonido.ts';
 import { icono } from './ui/iconos.ts';
 import { Lecciones } from './ui/lecciones.ts';
@@ -21,6 +21,7 @@ import type { ClaseId } from './sim/clases.ts';
 import { diario } from './sim/juramentos.ts';
 import { N } from './sim/numeros.ts';
 import { DT, Partida, type Opciones } from './sim/partida.ts';
+import { ponerMote } from './sim/motes.ts';
 import { copia, type V3 } from './sim/vec.ts';
 import { TODOS } from './sim/tramos.ts';
 import { Hud } from './ui/hud.ts';
@@ -57,7 +58,7 @@ function subirJuntos(): void { const a = acuerdo!, u = progreso.ultima; delDia =
 function escuchar(j: Juntos, otro: ClaseId): void {
   const vivo = (): boolean => juntos === j && !!partida.socio; j.oidos = {
     hace: (t, d) => { if (!vivo()) return; const s = { t, d }; cuida(() => { vista.ajeno(s); }); cuida(() => { sonido.suceso(s, partida, partida.socio!.j.centro); }); amigo?.gesto(t); },
-    senal: (p, k) => { if (!vivo()) return; par.senal(p, k, otro, false); vista.senal(p, 0x7fe8ff); sonido.suceso({ t: 'senal', d: {} }, partida); }, saludo: () => { if (!vivo()) return; par.saludo(); amigo?.gesto('saludo'); sonido.suceso({ t: 'senal', d: {} }, partida); }, carta: (id) => { if (vivo()) hud.llevo(otro, id); } };
+    senal: (p, k) => { if (!vivo()) return; par.senal(p, k, otro, false); vista.senal(p, 0x7fe8ff); sonido.suceso({ t: 'senal', d: {} }, partida); }, saludo: () => { if (!vivo()) return; par.saludo(); amigo?.gesto('saludo'); sonido.suceso({ t: 'senal', d: {} }, partida); }, carta: (id) => { if (vivo()) hud.llevo(otro, id); }, mote: (id) => { if (juntos === j) menus.moteAjeno(id); } };
 }
 function senalar(): void { const s = juntos?.senalar(); if (!s) return; lecciones.suceso({ t: 'senal', d: {} }); sonido.suceso({ t: 'senal', d: {} }, partida); if (s === 'saludo') return; par.senal(s.p, s.k, progreso.ultima.clase, true); vista.senal(s.p, 0xffd66b); }
 function empezarJuntos(): void { ajena = true; oido = performance.now(); mando.tomar(); void cargar(subirJuntos); }
@@ -127,7 +128,7 @@ addEventListener('beforeunload', (e) => { if (progreso.opciones.atajo && pantall
 addEventListener('keyup', (e) => { if (e.code === 'Tab') hud.mapaVer(false); });
 
 function paso(): void { antes = copia(partida.jugador.pos); if (museo?.vuela) { museo.pasoLibre(DT); return; } const e = bot ? bot.piensa(partida) : mando.leer(); if (bot) { mando.yaw = e.yaw; mando.pitch = e.pitch; } partida.tick(e); }
-function terminar(p: Partida): void { if (pantalla !== 'juego' || partida !== p) return; pantalla = 'fin'; mando.soltar(); sonido.callar(); lecciones.quitar(); hud.mostrar(false); const r = p.resumen(), n = anotar(progreso, r); guardar(); menus.verFin(p, n, apuntes, { cera: ceraDe(r), duelo: duelo ? compara({ gano: r.fin === 'gano', t: r.t, paso: r.paso, puntos: r.puntaje }, duelo) : null, enlace: () => enlace(p), dos: juntos?.cuentas ? { yo: p.clase.id, el: acuerdo!.otro, ...juntos.cuentas } : undefined }); }
+function terminar(p: Partida): void { if (pantalla !== 'juego' || partida !== p) return; pantalla = 'fin'; mando.soltar(); sonido.callar(); lecciones.quitar(); hud.mostrar(false); const r = p.resumen(), n = anotar(progreso, r), m = ponerMote(p, progreso.motes), estreno = apodar(progreso, m.id); guardar(); juntos?.contarMote(m.id); menus.verFin(p, n, apuntes, { mote: m.id, estreno, cera: ceraDe(r), duelo: duelo ? compara({ gano: r.fin === 'gano', t: r.t, paso: r.paso, puntos: r.puntaje }, duelo) : null, enlace: () => enlace(p), dos: juntos?.cuentas ? { yo: p.clase.id, el: acuerdo!.otro, ...juntos.cuentas, mote: juntos.suMote } : undefined }); }
 /** Un oyente que falla no puede congelar el juego: se anota una vez y el cuadro sigue. */ const quejas = new Set<string>();
 function cuida(f: () => void): void { try { f(); } catch (e) { const m = String((e as Error)?.stack ?? e); if (!quejas.has(m)) { quejas.add(m); console.error(e); } } }
 function repartir(): void {
