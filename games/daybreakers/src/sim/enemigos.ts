@@ -16,7 +16,8 @@ export type Clave = 'enjambre' | 'tirador' | 'guardian' | 'vigia' | 'plomada' | 
 export type Jefazo = 'fraguador' | 'veleta' | 'campana' | 'astro';
 export const VOLADOR = new Set<Clave>(['vigia', 'plomada', 'arpia', 'anguila', 'rondana', 'devana', 'guiverno', 'veleta', 'campana', 'astro', 'nucleo', 'dia']);
 /** Marca de élite: 1 ígneo (deja fuego), 2 veloz, 3 acorazado. */
-export type Elite = 0 | 1 | 2 | 3;
+/** 4 es un capo: uno solo, enorme y con nombre. */
+export type Elite = 0 | 1 | 2 | 3 | 4;
 export type Estado = 'nace' | 'sigue' | 'prepara' | 'golpe' | 'recupera' | 'salta' | 'aturdido';
 export interface Bola { id: number; pos: V3; vel: V3; de: 'enemigo' | 'jugador'; dano: number; t: number; /** Hoja: atraviesa y no se devuelve. */ filo?: boolean; /** Tamaño; 1 si falta. */ r?: number; /** Radianes por segundo que se corrige hacia quien juega. */ sigue?: number; /** Radianes por segundo que dobla sola. */ gira?: number; /** Revienta donde pegue. */ estalla?: { r: number; dano: number } }
 export interface Onda { c: V3; r: number; dio: boolean; dano?: number; hasta?: number }
@@ -37,8 +38,8 @@ export class Enemigo {
   /** Instinto: por dónde huye, si ve al jugador, cuánto hace que no lo ve ni logra pegarle, su último recurso y cuánto le queda plantado. */ huye: V3 | null = null; ve = true; ciego = 0; harto = 0; ultimo = 0; planta = 0; tPlanta = 0; tOlfato = 0;
   meta: V3 | null = null; /** Al rojo: tocar el agua lo quiebra, y pasado el quiebre se vuelve a calentar. */ rojo = false; ardiente = false; /** Segundos que queda frágil. */ quiebre = 0; /** El riel por el que anda (rondana). */ via: { r: Riel; s: number; dir: 1 | -1 } | null = null;
   /** No pelea ni cuenta como enemigo: un caldero, una tinaja, un gong. */ neutro = false; /** Cuánto se deja ver antes de moverse, al entrar en escena. */ saluda = 0; /** Segundos que defiende su andamio antes de bajarse a buscar pelea. */ guarda = 0; /** Desde qué altura entra en escena; solo se ve, el cuerpo ya está en su lugar. */ cae = 0; /** Segundos que lo sigue cubriendo el hilo de una devanadera. */ hilado = 0; /** A quiénes tiene atados (devanadera). */ atados: number[] = []; /** Vuelo que le queda después de una patada, cuánto lleva y cuántos choques tiene la cadena. */ lanzado = 0; vuela = 0; vez = 0; /** Segundos que queda de rodillas, y si ya le pasó. */ rendido = 0; rindio = false; /** Cuánto falta para que se deje abrir otra vez. */ firme = 0; /** El Día: 0..1, cuántas pesas le sostienen todavía los párpados. */ traba = 1;
-  constructor(id: number, k: Clave, pos: V3, tramo: number, vida = 1, elite: Elite = 0) { this.elite = elite; if (elite) vida *= elite === 3 ? 3.2 : 1.9; this.id = id; this.k = k; this.pos = copia(pos); this.tramo = tramo; const T = TALLA[k]; this.radio = T.radio; this.alto = T.alto; this.vida = this.vidaMax = N[k].vida * vida; this.lado = id % 2 ? 1 : -1; }
-  get centro(): V3 { return v3(this.pos.x, this.pos.y + TALLA[this.k].mira, this.pos.z); }
+  constructor(id: number, k: Clave, pos: V3, tramo: number, vida = 1, elite: Elite = 0) { this.elite = elite; if (elite) vida *= elite === 4 ? N.elite.capoVida[k] ?? 6 : elite === 3 ? 3.2 : 1.9; this.id = id; this.k = k; this.pos = copia(pos); this.tramo = tramo; const T = TALLA[k]; const s = elite === 4 ? N.elite.capo : 1; this.radio = T.radio * s; this.alto = T.alto * s; this.vida = this.vidaMax = N[k].vida * vida; this.lado = id % 2 ? 1 : -1; }
+  get centro(): V3 { return v3(this.pos.x, this.pos.y + TALLA[this.k].mira * (this.elite === 4 ? N.elite.capo : 1), this.pos.z); }
   get frente(): V3 { return v3(Math.sin(this.yaw), 0, Math.cos(this.yaw)); }
   pasa(e: Estado): void { this.estado = e; this.t = 0; }
   aturdir(): void { if (this.jefe) { this.abierto = Math.max(this.abierto, 0.8); return; } this.pasa('aturdido'); this.aviso = 0; this.rayo = null; }

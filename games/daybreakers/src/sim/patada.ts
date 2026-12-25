@@ -101,7 +101,7 @@ export class Patada {
       if (!abrir(g, en, dir, pegaba, K.dano * fuerza, 'patada')) atras(); return;
     }
     if (!en.neutro) g.golpear(en, K.dano * fuerza, 'patada', dir); if (en.vida <= 0) return;
-    const otro = this.blanco(g, p, dir, K.bolos, 0.38, en), u = otro ? unidad(resta(otro.centro, p)) : dir, s = (K.empuje * fuerza + 0.5 * j.rapidez) / ((PESO[en.k] ?? 1) * (en.elite ? 1.2 : 1)); // si hay otro cerca de la línea, va hacia él
+    const otro = this.blanco(g, p, dir, K.bolos, 0.38, en), u = otro ? unidad(resta(otro.centro, p)) : dir, s = (K.empuje * fuerza + 0.5 * j.rapidez) / pesoDe(en); // si hay otro cerca de la línea, va hacia él
     despedir(en, v3(u.x * s, Math.max(u.y * s, 0) + K.alza, u.z * s));
   }
 }
@@ -111,7 +111,7 @@ export function abrir(g: Partida, en: Enemigo, dir: V3, pegaba: boolean, dano: n
   en.firme = N.patada.firme; g.golpear(en, dano, tipo, dir); if (en.vida > 0 && en.rendido <= 0) { en.aturdir(); en.t = -0.8; } en.vel = mas(en.vel, unidadH(dir), 5); g.estilo.sumar(g, 'abre', 40); return true;
 }
 /** Lo que cuesta mover a este cuerpo. */
-export const pesoDe = (e: Enemigo): number => (PESO[e.k] ?? 1) * (e.elite ? 1.2 : 1);
+export const pesoDe = (e: Enemigo): number => (PESO[e.k] ?? 1) * (e.elite === 4 ? 2 : e.elite ? 1.2 : 1);
 /** Rematar a uno rendido: lo parte, y lo que sale de él golpea a los de atrás. */
 export function ejecutar(g: Partida, en: Enemigo, dir: V3): void {
     const j = g.jugador, K = N.patada, p = en.centro; g.ev('ejecuta', { p, k: en.k, dir }); g.golpear(en, 1e6, 'ejecuta', dir); g.curar(K.cura); g.sumarReloj(K.tiempo); j.aguante = Math.min(j.cargas, j.aguante + 1); g.congelar(N.peso.parry);

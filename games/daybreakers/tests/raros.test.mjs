@@ -6,7 +6,10 @@ import { suelto } from '../src/sim/castillo.ts';
 import { N } from '../src/sim/numeros.ts';
 import { sembrar } from '../src/sim/objetos.ts';
 import { Partida } from '../src/sim/partida.ts';
-import { EVENTOS, soltarRatero } from '../src/sim/raros.ts';
+import { CAPOS, EVENTOS, soltarRatero } from '../src/sim/raros.ts';
+import { HERRAMIENTAS } from '../src/historia.ts';
+import { APODO } from '../src/sim/apodos.ts';
+import { JURAMENTOS } from '../src/sim/juramentos.ts';
 import { dist, v3 } from '../src/sim/vec.ts';
 const quieto = () => ({ x: 0, z: 0, yaw: 0, pitch: 0, salto: false, agacha: false, impulso: false, fuego: false, alterno: false, especial: false });
 const llano = (id = 'organo') => { const g = new Partida({ semilla: 3, clase: 'cazador', castillo: suelto(id), conEnemigos: false }); g.enemigos = []; return { g, j: g.jugador }; };
@@ -31,5 +34,9 @@ test('no cuentan como enemigos y salen de vez en cuando en un castillo', () => {
 });
 test('las salas raras cambian algo y se terminan', () => {
   const { g, j } = llano(), alto = () => { j.pos = v3(-14, 1.05, 4); j.vel = v3(0, 9, 0); j.enSuelo = false; let m = 0; corre(g, 1.2, () => { m = Math.max(m, j.pos.y); }); return m; }; g.conReloj = false; const a = alto(); g.rareza = 'nube'; const b = alto(); assert.ok(b > a + 0.8, `${a} ${b}`); g.rareza = null; assert.ok(Math.abs(alto() - a) < 0.05);
-  const paga = (r) => { const q = llano(), e = q.g.nacer('enjambre', v3(q.j.pos.x, q.j.pos.y, q.j.pos.z + 4)); e.estado = 'sigue'; q.g.reloj = 40; q.g.rareza = r; q.g.golpear(e, 1e6, 'corte', v3(0, 0, 1)); return q.g.reloj; }; assert.ok(paga('feliz') > paga(null) + 0.8); assert.equal(EVENTOS.length, 6);
+  const paga = (r) => { const q = llano(), e = q.g.nacer('enjambre', v3(q.j.pos.x, q.j.pos.y, q.j.pos.z + 4)); e.estado = 'sigue'; q.g.reloj = 40; q.g.rareza = r; q.g.golpear(e, 1e6, 'corte', v3(0, 0, 1)); return q.g.reloj; }; assert.ok(paga('feliz') > paga(null) + 0.8); assert.equal(EVENTOS.length, 7);
+});
+test('un capo es enorme, tiene nombre, pelea sin trabarse y al vencerlo da una mejora', () => {
+  const nombres = Object.values(CAPOS); assert.equal(new Set(nombres).size, nombres.length); for (const n of nombres) assert.ok(!/^(THE|A|AN) /.test(n) && !HERRAMIENTAS.some((h) => h.nombre === n) && !Object.values(APODO).includes(n) && !JURAMENTOS.some((j) => j.nombre === n), n);
+  for (const k of Object.keys(CAPOS)) { const mira = k === 'desvelado'; /* de frente se queda piedra, sea del tamaño que sea */ const { g, j } = llano('crisol'), a = g.nacer(k, v3(j.pos.x, j.pos.y, j.pos.z + 9), 0, 4), b = g.nacer(k, v3(j.pos.x + 60, j.pos.y, j.pos.z)); assert.ok(a.alto > b.alto * 1.5 && a.vida > b.vida * 3.5 && a.centro.y - a.pos.y > (b.centro.y - b.pos.y) * 1.5, k); g.conReloj = false; g.enemigos = [a]; const p = { ...a.pos }; let v = 0, pega = 0; corre(g, 9, () => { v = Math.max(v, dist(p, a.pos)); if (a.estado === 'prepara' || g.zonas.length || g.bolas.length) pega++; }); assert.ok(a.vida > 0 && Number.isFinite(a.pos.y) && (mira || v > 1 || pega), `${k} quieto`); assert.ok(mira || pega, `${k} nunca atacó`); }
 });

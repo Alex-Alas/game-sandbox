@@ -1,14 +1,16 @@
 // Lo raro que a veces hay en una sala y no pelea: el ratero que se lleva los segundos de otros y el gato, lo único del castillo que sigue dormido.
 import type { Azar } from './azar.ts';
-import type { Enemigo } from './enemigos.ts';
+import type { Clave, Enemigo } from './enemigos.ts';
 import { N } from './numeros.ts';
 import type { Partida } from './partida.ts';
 import { copia, dist, distH, lim, mas, resta, unidadH, v3, type V3 } from './vec.ts';
 
 /** Una sala cerrada distinta: muchos flojos, dos élites solas, el piso lleno de calderos, casi sin peso, bajas que pagan doble o las cortinas corridas. */
-export type Evento = 'horda' | 'duelo' | 'polvorin' | 'nube' | 'feliz' | 'noche';
-export const EVENTOS: readonly Evento[] = ['horda', 'duelo', 'polvorin', 'nube', 'feliz', 'noche'];
-export const NOMBRE_EVENTO: Record<Evento, string> = { horda: 'FULL HOUSE', duelo: 'DOUBLE DATE', polvorin: 'POWDER ROOM', nube: 'CLOUD NINE', feliz: 'HAPPY HOUR', noche: 'BLACKOUT' };
+export type Evento = 'horda' | 'duelo' | 'polvorin' | 'nube' | 'feliz' | 'noche' | 'capo';
+export const EVENTOS: readonly Evento[] = ['horda', 'duelo', 'polvorin', 'nube', 'feliz', 'noche', 'capo'];
+export const NOMBRE_EVENTO: Record<Evento, string> = { horda: 'FULL HOUSE', duelo: 'DOUBLE DATE', polvorin: 'POWDER ROOM', nube: 'CLOUD NINE', feliz: 'HAPPY HOUR', noche: 'BLACKOUT', capo: '' };
+/** Los que se quedaron despiertos tanto tiempo que siguieron creciendo. Cada uno con su nombre. */
+export const CAPOS: Partial<Record<Clave, string>> = { enjambre: 'BIG MISTAKE', tirador: 'SPELLCHECK', guardian: 'KNIGHT SHIFT', mortero: 'TROLLEY PROBLEM', zarza: 'ROSE TO POWER', plomada: 'DEADLINE', muela: 'BULLDOZER', desvelado: 'ROCK BOTTOM' };
 
 /** Qué le toca a este tramo. Usa su propio azar: así no cambia ninguna otra cosa de la semilla. */
 export function toca(g: Partida, az: Azar, i: number): 'ratero' | 'gato' | null {

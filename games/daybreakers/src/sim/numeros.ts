@@ -76,7 +76,7 @@ export const N = {
   tinaja: { vida: 1, tiempo: 0.5, aguante: 0.25, rapidez: 6 }, gong: { vida: 1, radio: 21, aturde: 1.3, cada: 11 },
   fraguador: { vida: 6200 }, veleta: { vida: 11000 }, campana: { vida: 9500, coraza: 0.3, altura: 11, cadena: 17, vaiven: 1.05, hundida: 6.2, dano: 20 }, astro: { vida: 17000 }, nucleo: { vida: 700 }, dia: { vida: 2200 },
   jefe: { tajadas: 10, porTajada: 3, abierto: 1.6, dano: 1.3, /** Cuánto entra cuando no está abierto; respira después de cada ataque, y si lo acosan se sacude. */ cerrado: 0.4, descanso: 1.5, acoso: 9, fases: [0.66, 0.33], /** Segundos en que nada lo hiere al pasar de fase. */ muda: 1.5, /** Tiempo dentro de la pelea. `piso`: con cuánto se llega como mínimo en OMEN; `fase`: lo que da quebrarle una; `calma`: segundos de reloj quieto después; `pedazos` de sol que se le caen y lo que `vale` cada uno. */ luz: { piso: 45, fase: 12, calma: 4, pedazos: 3, vale: 4 } },
-  elite: { desde: 5, prob: 0.1, porPaso: 0.012, max: 0.5, tiempo: 4, xp: 2.5 },
+  elite: { desde: 5, prob: 0.1, porPaso: 0.012, max: 0.5, tiempo: 4, xp: 2.5, /** Cuánto más grande es un capo y cuánta vida lleva. */ capo: 1.6, capoVida: { enjambre: 14, guardian: 4, mortero: 6, muela: 6 } as Partial<Record<string, number>>, escolta: 5 },
   mejora: { nivel: 0.085, rayo: 12, rayoDano: 34, brasa: 9, dura: 3, detona: 55, detonaR: 4.5, meteoro: 30, estela: 38, escudo: 13, critico: 2.5 },
   /** Un golpe y se despierta en la puerta. El tiempo solo entra al terminar cada sala. */ presagio: { inicio: 60, minimo: 25, sala: 9, paso: 5, max: 24, escala: 1100, gracia: 1, rebobina: 0.8, vida: 0.4, jefe: 0.4 },
   infinito: { golpe: 0.26, cura: 0.12, gasto: 0.022, vuelta: 0.055, castigo: 0.35, sube: 0.035, multMax: 3 },

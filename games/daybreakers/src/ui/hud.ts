@@ -15,7 +15,7 @@ import { hayIcono, icono } from './iconos.ts';
 /** El icono de lo que dio tiempo. */ const DE: Record<string, string> = { parry: 'parry', jefe: 'jefe', sol: 'sol' };
 import type { Region } from '../sim/obra.ts';
 import type { V3 } from '../sim/vec.ts';
-import { NOMBRE_EVENTO, type Evento } from '../sim/raros.ts';
+import { CAPOS, NOMBRE_EVENTO, type Evento } from '../sim/raros.ts';
 import { vale } from '../sim/presagio.ts';
 import { dibujarCerca, nombreRegion } from './mapa.ts';
 
@@ -38,10 +38,11 @@ export class Hud {
   private raiz = $('#hud'); private hoja = $<HTMLCanvasElement>('#hoja'); private mira = $<HTMLCanvasElement>('#mira'); private cifra = $('#cifra'); private deltas = $('#deltas'); private vida = $('#vida'); private tajo = $('#tajo'); private letra = $('#letra'); private barraE = $('#barra-e'); private lista = $('#lista'); private avisos = $('#avisos'); private habs = $('#habs'); private olas = $('#olas'); private mapa = $<HTMLCanvasElement>('#mapa');
   private tictac = 0; private gana = 0; private marca = 0; private mata = 0; private golpes: { a: number; t: number }[] = []; private verMapa = false; private jefe = $('#jefe'); private nivel = $('#nivel'); private mejoras = $('#mejoras'); private puntos = $('#puntos'); private pura = 0;
   teclas: Record<Accion, string> | null = null; /** Por dónde pasó: lo dibuja el mapa. */ private huella: V3[] = []; private heridas = 0; private herida = 0;
+  /** El capo de la sala: su nombre y lo que le queda. */ private capo = (() => { const e = document.createElement('div'); e.id = 'capo'; e.className = 'barra-jefe'; e.hidden = true; $('#reloj').append(e); return e; })(); private capoId = 0;
   /** Qué lo golpeó: su cara al lado de la mira, un instante. */
   private culpar(causa: string, s = 0, largo = false): void { const k = DE_CAUSA[causa] ?? `e-${causa}`; if (!hayIcono(k)) return; this.culpa.querySelectorAll('div').forEach((e) => { e.remove(); }); this.flota(this.culpa, `${icono(k)}${s >= 1 ? `<b>−${Math.round(s)}</b>` : ''}`, largo ? 'quien largo' : 'quien', largo ? 2600 : 1500); }
   private culpa = (() => { const e = document.createElement('div'); e.id = 'culpa'; $('#hud').append(e); return e; })();
-  empezar(g: Partida): void { this.habs.innerHTML = habilidades(g.clase.id, g.clase.kit).map(([i, t]) => `<div class="hab"><i></i>${icono(i)}<kbd>${nombreTecla(this.teclas![t])}</kbd></div>`).join(''); this.raiz.classList.toggle('sin-vida', g.conReloj); this.huella = []; this.llega = null; this.caras.clear(); this.acecho.innerHTML = ''; this.cine(false); this.raiz.classList.remove('dorada'); this.jefe.hidden = true; this.pintarMejoras(g); this.vida.innerHTML = '<b></b>'.repeat(5); this.lista.innerHTML = this.avisos.innerHTML = this.olas.innerHTML = ''; this.golpes = []; this.mostrar(true); this.region(g.castillo.tramos[0].region); }
+  empezar(g: Partida): void { this.capoId = 0; this.capo.hidden = true; this.habs.innerHTML = habilidades(g.clase.id, g.clase.kit).map(([i, t]) => `<div class="hab"><i></i>${icono(i)}<kbd>${nombreTecla(this.teclas![t])}</kbd></div>`).join(''); this.raiz.classList.toggle('sin-vida', g.conReloj); this.huella = []; this.llega = null; this.caras.clear(); this.acecho.innerHTML = ''; this.cine(false); this.raiz.classList.remove('dorada'); this.jefe.hidden = true; this.pintarMejoras(g); this.vida.innerHTML = '<b></b>'.repeat(5); this.lista.innerHTML = this.avisos.innerHTML = this.olas.innerHTML = ''; this.golpes = []; this.mostrar(true); this.region(g.castillo.tramos[0].region); }
   /** Las mejoras juntadas, con el número de copias. */
   /** Solo las que mandan: las seis más raras, y a igual rareza las últimas. La lista entera está en la pausa. */
   private pintarMejoras(g: Partida): void { const l = [...g.mejoras.tiene].map(([id, n], i) => ({ id, n, i, r: mejora(id).r })), q = [...l].sort((a, b) => b.r - a.r || b.i - a.i).slice(0, 6), mas = l.length - q.length; this.mejoras.innerHTML = q.map(({ id, n, r }) => `<span class="r${r}">${icono(id)}${n > 1 ? `<b>${n}</b>` : ''}</span>`).join('') + (mas > 0 ? `<small>+${mas}</small>` : ''); }
@@ -89,7 +90,7 @@ export class Hud {
       case 'premio': this.flota(this.avisos, icono(d.p === 'tiempo' ? 'reloj' : d.p === 'vida' ? 'temple' : 'filo'), 'libre', 1600); break;
       case 'golpe': this.marca = 1; break;
       case 'muerte': this.marca = 1; this.mata = 1; break;
-      case 'region': this.region(d.region); break; case 'evento': if (d.k in NOMBRE_EVENTO) this.flota(this.avisos, NOMBRE_EVENTO[d.k as Evento], 'region evento', 2000); break;
+      case 'region': this.region(d.region); break; case 'evento': if (NOMBRE_EVENTO[d.k as Evento]) this.flota(this.avisos, NOMBRE_EVENTO[d.k as Evento], 'region evento', 2000); break;
       case 'despierta': this.culpar(d.causa, 0, true); this.repite(this.raiz, 'suena'); break; case 'presagio-cobra': this.repite(this.puntos, 'pega'); break;
       case 'herido': if (d.causa) this.culpar(d.causa, d.s); if (d.desde) this.golpes.push({ a: Math.atan2(d.desde.x - g.jugador.pos.x, d.desde.z - g.jugador.pos.z), t: 1 }); this.repite(this.vida, 'pega'); break;
       case 'duo': this.flota(this.lista, `${icono('eslabon')}<span>DÚO${d.n > 1 ? ` ×${d.n}` : ''}</span>`, 'ent combo', 1700); break;
@@ -110,6 +111,7 @@ export class Hud {
     [...this.vida.children].forEach((e, i) => { const k = Math.max(0, Math.min(1, (j.vida / j.vidaMax) * 5 - i)); (e as HTMLElement).style.setProperty('--k', String(k)); e.classList.toggle('rota', k <= 0); }); this.vida.classList.toggle('baja', j.vida < 30); this.vida.classList.toggle('canto', j.mods.escudo > 0 && g.canto >= 1);
     this.nivel.style.setProperty('--k', String(g.xp / g.pide)); this.nivel.dataset.n = String(g.nivel);
     if (this.llega && !this.raiz.classList.contains('cine') && (this.llega.t -= dt) <= 0) { this.jefe.innerHTML = this.llega.barra; this.jefe.hidden = false; this.repite(this.jefe, 'nace'); this.llega = null; }
+    { const c = g.enemigos.find((e) => e.elite === 4 && e.vida > 0 && e.estado !== 'nace') ?? null, id = c?.id ?? 0; if (id !== this.capoId) { this.capoId = id; this.capo.hidden = !c; if (c) { this.capo.innerHTML = `<h3>${CAPOS[c.k] ?? ''}</h3><div><i></i></div>`; this.repite(this.capo, 'nace'); } } if (c) this.capo.style.setProperty('--k', String(c.vida / c.vidaMax)); }
     const q0 = g.prueba; if (q0 && !this.jefe.hidden) { this.jefe.classList.remove('abierto'); this.jefe.style.setProperty('--k', String(q0.fase === 'va' ? Math.max(0, Math.min(1, q0.queda / q0.limite)) : 1)); this.jefe.querySelectorAll('h3 b').forEach((e, i) => { e.classList.toggle('va', i < q0.n); }); }
     else if (!this.jefe.hidden) { const e = g.jefe?.en ?? g.final?.dia, nu = g.final?.fase === 1 ? g.enemigos.filter((x) => x.k === 'nucleo') : null, k = nu ? nu.reduce((a, x) => a + x.vida / x.vidaMax, 0) / 3 : e ? e.vida / e.vidaMax : 0; this.jefe.style.setProperty('--k', String(Math.max(0, k))); this.jefe.classList.toggle('abierto', !!e && e.abierto > 0); }
     if (g.infinito) { const p = g.estilo.pureza; this.puntos.innerHTML = `<b>${g.puntaje.toLocaleString('es')}</b><span>${icono('sube')}${Math.round(g.alturaMax)} m${g.record > 5 ? ` / ${Math.round(g.record)}` : ''}</span><em>×${p.toFixed(1)}</em>`; if (this.pura - p > 0.3) this.repite(this.puntos, 'pega'); this.pura = p; } else if (g.pres) { const s = g.pres.hecha ? 0 : vale(g, g.pres); this.puntos.innerHTML = s ? `<b class="junta-t">${icono('ojo')}+${s.toFixed(1)}</b>` : ''; } else this.puntos.textContent = '';

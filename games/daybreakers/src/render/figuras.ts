@@ -1,5 +1,6 @@
 // Las criaturas puestas en escena: arma las piezas de cada una, las viste con su material y su línea de tinta, y las mueve a quince dibujos por segundo.
 import { BackSide, BufferAttribute, type BufferGeometry, Color, GreaterDepth, Group, Mesh, ShaderMaterial, type Texture, Vector2, Vector4 } from 'three';
+import { N } from '../sim/numeros.ts';
 import { VOLADOR, type Clave, type Enemigo } from '../sim/enemigos.ts';
 import { ELENCO } from './bestiario.ts';
 import { matEnemigo, U } from './materiales.ts';
@@ -24,9 +25,9 @@ export function suavizar(g: BufferGeometry): BufferGeometry {
   for (let i = 0; i < p.count; i++) { const k = ll(i), v = m.get(k) ?? [0, 0, 0]; v[0] += n.getX(i); v[1] += n.getY(i); v[2] += n.getZ(i); m.set(k, v); }
   for (let i = 0; i < p.count; i++) { const v = m.get(ll(i))!; let l = Math.hypot(...v); if (l < 1e-3) { v[0] = n.getX(i); v[1] = n.getY(i); v[2] = n.getZ(i); l = 1; } a[i * 3] = v[0] / l; a[i * 3 + 1] = v[1] / l; a[i * 3 + 2] = v[2] / l; } g.setAttribute('suave', new BufferAttribute(a, 3)); return g;
 }
-const SIN_LINEA = new Set<Clave>(['caldero', 'tinaja', 'gong', 'gato', 'dia']), LINEA = [P.tinta, P.peligro, P.correr, P.tiempo].map((h, i) => new Color(h).multiplyScalar(i ? 1.5 : 1)), AVISO = new Color(P.aviso).multiplyScalar(1.25), RENDIDO = new Color(P.solCima).multiplyScalar(1.6);
+const SIN_LINEA = new Set<Clave>(['caldero', 'tinaja', 'gong', 'gato', 'dia']), LINEA = [P.tinta, P.peligro, P.correr, P.tiempo, P.solCima].map((h, i) => new Color(h).multiplyScalar(i ? 1.5 : 1)), AVISO = new Color(P.aviso).multiplyScalar(1.25), RENDIDO = new Color(P.solCima).multiplyScalar(1.6);
 const LINEA_VE = new Color(P.peligro).multiplyScalar(1.5);
-const ELITE = [P.canto, P.peligro, P.correr, P.tiempo];
+const ELITE = [P.canto, P.peligro, P.correr, P.tiempo, P.solCima];
 const CLASICOS = new Set<Clave>(['enjambre', 'tirador', 'guardian', 'vigia']);
 
 /** Mancha del cuerpo que solo se pinta donde algo lo tapa: así se sabe quién llegó detrás de una columna. */
@@ -41,7 +42,7 @@ export class Figura {
   /** Ya terminó de forjarse: no vuelve a aparecer. */ hecha = false;
   /** Cuánto se ve plantado, de 0 a 1. */ private firme = 0; raiz = new Group(); mat: ShaderMaterial; k: Clave; p: Record<string, Mesh> = {}; private fase = Math.random() * 6; private golpe = 0; private nace = 0; private talla: number; private elite: number; private linea: ShaderMaterial | null = null; private lineas: Mesh[] = [];
   constructor(k: Clave, elite = 0) {
-    this.elite = elite; this.talla = (k === 'vigia' ? 1.15 : k === 'devana' ? 1.15 : CLASICOS.has(k) ? 1.08 : 1) * (elite ? 1.22 : 1);
+    this.elite = elite; this.talla = (k === 'vigia' ? 1.15 : k === 'devana' ? 1.15 : CLASICOS.has(k) ? 1.08 : 1) * (elite === 4 ? N.elite.capo : elite ? 1.22 : 1);
     const c = ELENCO[k], m = (hechas[k] ??= c.partes()), piel = c.piel ? (pieles[k] ??= pintar(m, c.piel)) : null; this.k = k; this.mat = matEnemigo(ALTO[k], piel); if (!SIN_LINEA.has(k)) this.linea = matContorno(P.canto, piel); this.mat.uniforms.uCanto.value = new Color(ELITE[elite]).multiplyScalar(elite ? 1.9 : 1); const mk = (n: string, g = n): Mesh => { const x = new Mesh(m[g], this.mat); x.castShadow = true; this.p[n] = x; this.raiz.add(x); x.renderOrder = 3; { const s = new Mesh(m[g], this.silueta); s.renderOrder = 2; s.visible = false; this.tapadas.push(s); x.add(s); } if (this.linea) { const l = new Mesh(suavizar(m[g]), this.linea); this.lineas.push(l); x.add(l); } return x; };
     for (const n of Object.keys(m)) { mk(n); if (c.pares?.includes(n)) mk(`${n}S`, n).scale.x = -1; } for (const n in c.cuelga) this.p[c.cuelga[n]].add(this.p[n]);
     this.raiz.scale.setScalar(this.talla); this.raiz.rotation.order = 'YXZ'; if (k === 'caldero' || k === 'tinaja' || k === 'gong') this.mat.uniforms.uAlto.value = -1; // encendida la colada, no la olla
