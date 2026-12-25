@@ -83,7 +83,7 @@ export function acatar(g: Partida, m: unknown, anfitrion: boolean): boolean {
       case 'muere': { // la foto ya pudo haberlo borrado: el aviso trae todo lo que hace falta
         const k = texto(s.k) as Clave, tipo = texto(s.tipo), dir = punto3(s.dir, 2), p = punto3(s.p), jefe = s.jefe === true; if (!Object.hasOwn(TALLA, k)) return false; g.enemigos = g.enemigos.filter((x) => x.id !== s.id); g.ev('muerte', { p, id: num(s.id, 0, 1e9), k, tipo, dir, yaw: num(s.yaw, -1e4, 1e4), elite: num(s.elite, 0, 4) as Elite });
         if (NEUTRO.has(k)) return true; g.bajas++; g.jugador.recargarAire(); g.estilo.sumar(g, tipo, num(s.v, 0, 5000)); if (jefe && k !== 'dia') { g.jefes++; g.ofrecer('jefe'); } return true; }
-      case 'ven': g.traerA(num(s.tramo, 0, 1e5)); return true; case 'fin': g.cerrarAjeno(s.f === 'gano' ? 'gano' : 'tiempo'); return true;
+      case 'ven': g.traerA(num(s.tramo, 0, 1e5)); return true; case 'fin': g.cerrarAjeno(s.f === 'gano' || s.f === 'murio' ? s.f : 'tiempo'); return true;
       case 'suceso': { if (!ECOS.has(s.t)) return false; if (s.t === 'evento') { const k = (s.d as { k?: Evento })?.k; g.rareza = k && EVENTOS.includes(k) ? k : null; } else if (s.t === 'sala-limpia') g.rareza = null; g.ev(s.t as 'fase', { ...(limpio(s.d) as object), eco: true } as never); return true; }
       case 'aviso': { const a = s.a; g.herir(num(a.d, 0, 500), a.desde && punto3(a.desde), texto(a.causa), a.aunque === true); return true; }
       default: return false;
