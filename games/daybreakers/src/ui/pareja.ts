@@ -22,7 +22,7 @@ export class PanelPareja {
   }
   /** Lo pone sobre su punto, o contra el borde con una flecha si no se ve. Devuelve si quedó a la vista. */
   private poner(e: HTMLElement, p: V3, ve: Ve): boolean {
-    const v = ve(p), atras = v.z > 1; let x = atras ? -v.x : v.x, y = atras ? -v.y : v.y; const dentro = !atras && Math.abs(x) < 0.9 && y < 0.78 && y > -0.68; if (!dentro) { const q = 1 / Math.max(Math.abs(x) / 0.9, Math.abs(y) / 0.72, 1e-3); x *= q; y *= q; }
+    const v = ve(p), atras = v.z > 1; let x = atras ? -v.x : v.x, y = atras ? -v.y : v.y; const dentro = !atras && Math.abs(x) < 0.9 && y < 0.6 && y > -0.62; if (!dentro) { const q = 1 / Math.max(Math.abs(x) / 0.9, Math.abs(y) / (y > 0 ? 0.56 : 0.62), 1e-3); x *= q; y *= q; }
     e.style.left = `${((x + 1) * 50).toFixed(2)}%`; e.style.top = `${((1 - y) * 50).toFixed(2)}%`; e.classList.toggle('fuera', !dentro); if (!dentro) e.style.setProperty('--a', `${Math.atan2(-y, x)}rad`); return dentro;
   }
 }

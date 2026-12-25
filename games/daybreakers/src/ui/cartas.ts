@@ -36,8 +36,8 @@ export function carta(q: Oferta['ops'][number], i: number, g: Partida): string {
 <span class="lomo"></span><span class="chapa"></span>
 <svg class="obra" viewBox="0 0 ${W} ${H}" aria-hidden="true">${remate(m.r)}${canto()}${hundido()}${[[34, 34], [W - 34, 34], [34, H - 34], [W - 34, H - 34]].map(([x, y]) => remache(x, y)).join('')}</svg>
 <span class="brasa">${chispas}</span><span class="figura">${icono(m.id)}</span>
-<small>${RAREZA[m.r]}</small><svg class="temple" viewBox="0 0 240 20" preserveAspectRatio="none" aria-hidden="true"><path d="${temple}"/></svg>
-<span class="dice">${m.de ? `<h4>${m.nombre}</h4><span class="junta">${icono(m.de[0])}<i>+</i>${icono(m.de[1])}</span>` : ''}<span class="texto">${cifra(m.texto)}</span>${m.contra ? `<span class="contra">${m.contra}</span>` : ''}</span>
+<small title="${RAREZA[m.r]}">${m.nombre}</small><svg class="temple" viewBox="0 0 240 20" preserveAspectRatio="none" aria-hidden="true"><path d="${temple}"/></svg>
+<span class="dice">${m.de ? `<span class="junta">${icono(m.de[0])}<i>+</i>${icono(m.de[1])}</span>` : ''}<span class="texto">${cifra(m.texto)}</span>${m.contra ? `<span class="contra">${m.contra}</span>` : ''}</span>
 <span class="muescas">${muescas}</span><span class="brillo"></span></span><kbd>${i + 1}</kbd>${q.costo ? `<em>${icono('reloj')}−${q.costo}</em>` : ''}</button>`;
 }
 /** Lo elegido se templa de golpe y lo demás se suelta de la cadena. Se dibuja aparte para no frenar el juego. */

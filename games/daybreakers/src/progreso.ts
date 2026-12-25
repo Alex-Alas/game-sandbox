@@ -8,7 +8,7 @@ import type { Resumen } from './sim/partida.ts';
 
 export const VERSION = 4, LLAVE = 'daybreakers';
 /** Número de la última actualización con novedades que contar en el título. */
-export const NOVEDADES = 15;
+export const NOVEDADES = 16;
 export type Accion = 'adelante' | 'atras' | 'izquierda' | 'derecha' | 'salto' | 'slide' | 'fuego' | 'alt' | 'impulso' | 'patada' | 'especial' | 'final' | 'senal';
 /** Se evita Ctrl a propósito: Ctrl+W cierra la pestaña. */
 export const TECLAS: Record<Accion, string> = { adelante: 'KeyW', atras: 'KeyS', izquierda: 'KeyA', derecha: 'KeyD', salto: 'Space', slide: 'ControlLeft', fuego: 'Mouse0', alt: 'Mouse2', impulso: 'KeyQ', patada: 'KeyV', especial: 'KeyE', final: 'KeyF', senal: 'KeyT' };

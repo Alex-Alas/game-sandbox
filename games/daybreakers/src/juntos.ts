@@ -37,8 +37,8 @@ export class Juntos {
   }
   /** Cuenta lo que se acaba de hacer. Lo que ya vino del otro lado no se devuelve. */
   private gestos(sucesos: readonly { t: string; d: Record<string, unknown> }[]): void {
-    const g = this.g, j = g.jugador, dir = mirada(j.yaw, j.pitch), D = N.duo; for (const { t, d = {} } of sucesos) {
-      if (GESTOS.has(t) && !d.eco && !(this.anfitrion && ECOS.has(t))) this.di({ q: 'hace', t, d: limpio(d) }); if (t === 'hilo') this.di({ q: 'hilo', a: d.a as V3, b: d.b as V3 }); if (t === 'mejora') this.di({ q: 'carta', id: d.id as string });
+    const g = this.g, j = g.jugador, dir = mirada(j.yaw, j.pitch), D = N.duo; for (const { t, d = {} } of sucesos) { if (d.eco) continue;
+      if (GESTOS.has(t) && !(this.anfitrion && ECOS.has(t))) this.di({ q: 'hace', t, d: limpio(d) }); if (t === 'hilo') this.di({ q: 'hilo', a: d.a as V3, b: d.b as V3 }); if (t === 'mejora') this.di({ q: 'carta', id: d.id as string });
       const [s, alza] = t === 'patea' || t === 'escopeta' ? D.patada : t === 'voladora' && d.que === 'nada' ? D.voladora : [0, 0]; if (!s) continue; const u = resta(g.socio!.j.centro, j.ojo), l = largo(u); // al compañero no se lo lastima, pero sale volando igual
       if (l < D.alcance && (l < 0.8 || punto(unidad(u), dir) > 0.55)) { const h = unidadH(dir), k = Math.max(0.35, Math.hypot(dir.x, dir.z)); this.di({ q: 'empujon', v: v3(h.x * s * k, alza + Math.max(0, dir.y) * s * 0.6, h.z * s * k) }); g.ev('patada', { p: g.socio!.j.centro, dir, k: 'socio' }); }
     }

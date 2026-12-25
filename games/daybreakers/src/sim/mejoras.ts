@@ -1,12 +1,13 @@
 // Mejoras: cada nivel ofrece tres. Se acumulan y solo tocan números de `Mods`; quien los usa es el jugador, su clase o la partida.
+import { APODO } from './apodos.ts';
 import type { Azar } from './azar.ts';
 import { PATEA, type ClaseId } from './clases.ts';
 import { modsBase, type Mods } from './jugador.ts';
 
 export type Rareza = 0 | 1 | 2 | 3; // común, rara, épica, obra maestra
-export interface Mejora { id: string; r: Rareza; max: number; texto: string; clase?: ClaseId; /** Hay que ganársela: ver progreso. */ candado?: boolean; /** Un trato: lo que cuesta llevarla. */ contra?: string; /** Solo las obras maestras: su nombre y las dos mejoras que junta. */ nombre?: string; de?: [string, string]; pon: (m: Mods, n: number) => void }
-const m = (id: string, r: Rareza, max: number, texto: string, pon: Mejora['pon'], clase?: ClaseId, candado = false): Mejora => ({ id, r, max, texto, pon, clase, candado });
-const trato = (id: string, max: number, texto: string, contra: string, pon: Mejora['pon']): Mejora => ({ id, r: 1, max, texto, contra, pon });
+export interface Mejora { id: string; r: Rareza; max: number; texto: string; clase?: ClaseId; /** Hay que ganársela: ver progreso. */ candado?: boolean; /** Un trato: lo que cuesta llevarla. */ contra?: string; /** Nombre propio. */ nombre: string; /** Solo las obras maestras: las dos mejoras que junta. */ de?: [string, string]; pon: (m: Mods, n: number) => void }
+const m = (id: string, r: Rareza, max: number, texto: string, pon: Mejora['pon'], clase?: ClaseId, candado = false): Mejora => ({ id, nombre: APODO[id], r, max, texto, pon, clase, candado });
+const trato = (id: string, max: number, texto: string, contra: string, pon: Mejora['pon']): Mejora => ({ id, nombre: APODO[id], r: 1, max, texto, contra, pon });
 
 export const MEJORAS: Mejora[] = [
   // ── Comunes a todas las clases ──
@@ -108,18 +109,18 @@ export const USA: Record<string, [0 | 1, number]> = { cadena: [1, 0], latigazo: 
 /** Mejoras que no hacen nada sin otra que las encienda. */
 export const PIDE: Record<string, string> = { detona: 'brasa' };
 /** Obras maestras: aparecen al tener las dos mejoras que juntan, y cambian la forma de jugar. */
-const obra = (id: string, nombre: string, de: [string, string], texto: string, pon: (m: Mods) => void, clase?: ClaseId): Mejora => ({ id, r: 3, max: 1, texto, pon, clase, nombre, de });
+const obra = (id: string, de: [string, string], texto: string, pon: (m: Mods) => void, clase?: ClaseId): Mejora => ({ id, r: 3, max: 1, texto, pon, clase, nombre: APODO[id], de });
 export const OBRAS: Mejora[] = [
-  obra('tormenta', 'TORMENTA SECA', ['rayo', 'brasa'], 'Cada baja salta a dos más y los prende', (q) => { q.tormenta = 1; }),
-  obra('cometa', 'COMETA', ['meteoro', 'suela'], 'Pisotón: doble daño, recarga el aguante y rebota más alto', (q) => { q.cometa = 1; }),
-  obra('derrumbe', 'DERRUMBE', ['bolos', 'puntera'], 'Lo que estampás explota como un caldero', (q) => { q.derrumbe = 1; }),
-  obra('mediodia', 'MEDIODÍA', ['vertigo', 'frenesi'], 'La hora dorada llega con rango A y dura más', (q) => { q.dorada = 1; }),
-  obra('guadana', 'GUADAÑA', ['media-luna', 'pulso'], 'Todos los cortes vuelan, no solo el tercero', (q) => { q.guadana = 1; }, 'cazador'),
-  obra('avispero', 'AVISPERO', ['racimo', 'guia'], 'Las explosiones que siembra cada cohete buscan enemigos', (q) => { q.avispero = 1; }, 'artillera'),
-  obra('avalancha', 'AVALANCHA', ['bolos', 'culata'], 'Lo que estampás explota como un caldero', (q) => { q.derrumbe = 1; }, 'artillera'),
-  obra('planetario', 'PLANETARIO', ['orbita', 'nudillo'], 'Dos hojas más, más lejos y con casi el doble de filo', (q) => { q.planetario = 1; }, 'pendulo'),
-  obra('velorio', 'VELORIO', ['tiza', 'nube'], 'Dos polillas más y el círculo quema el doble', (q) => { q.nube += 2; q.circulo = q.circulo * 2 + 1; }, 'veladora'),
-  obra('mortaja', 'MORTAJA', ['puntada', 'nudo-ciego'], 'La aguja cose a dos más y el nudo revienta el doble', (q) => { q.puntada += 2; q.nudo *= 2; }, 'hilandera'),
+  obra('tormenta', ['rayo', 'brasa'], 'Cada baja salta a dos más y los prende', (q) => { q.tormenta = 1; }),
+  obra('cometa', ['meteoro', 'suela'], 'Pisotón: doble daño, recarga el aguante y rebota más alto', (q) => { q.cometa = 1; }),
+  obra('derrumbe', ['bolos', 'puntera'], 'Lo que estampás explota como un caldero', (q) => { q.derrumbe = 1; }),
+  obra('mediodia', ['vertigo', 'frenesi'], 'La hora dorada llega con rango A y dura más', (q) => { q.dorada = 1; }),
+  obra('guadana', ['media-luna', 'pulso'], 'Todos los cortes vuelan, no solo el tercero', (q) => { q.guadana = 1; }, 'cazador'),
+  obra('avispero', ['racimo', 'guia'], 'Las explosiones que siembra cada cohete buscan enemigos', (q) => { q.avispero = 1; }, 'artillera'),
+  obra('avalancha', ['bolos', 'culata'], 'Lo que estampás explota como un caldero', (q) => { q.derrumbe = 1; }, 'artillera'),
+  obra('planetario', ['orbita', 'nudillo'], 'Dos hojas más, más lejos y con casi el doble de filo', (q) => { q.planetario = 1; }, 'pendulo'),
+  obra('velorio', ['tiza', 'nube'], 'Dos polillas más y el círculo quema el doble', (q) => { q.nube += 2; q.circulo = q.circulo * 2 + 1; }, 'veladora'),
+  obra('mortaja', ['puntada', 'nudo-ciego'], 'La aguja cose a dos más y el nudo revienta el doble', (q) => { q.puntada += 2; q.nudo *= 2; }, 'hilandera'),
 ];
 const TODAS = [...MEJORAS, ...OBRAS];
 export const MEJORA_IDS: ReadonlySet<string> = new Set(TODAS.map((x) => x.id));

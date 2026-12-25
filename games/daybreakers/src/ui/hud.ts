@@ -52,7 +52,7 @@ export class Hud {
   }
   mostrar(si: boolean): void { this.raiz.hidden = !si; if (!si) this.mapaVer(false); }
   mapaVer(si: boolean): void { this.verMapa = si; this.mapa.hidden = !si; }
-  /** El compañero se llevó una carta. */ llevo(c: ClaseId, id: string): void { this.flota(this.avisos, `${icono(`k-${c}`)}${icono(id)}`, 'libre', 2400); }
+  /** El compañero se llevó una carta. */ llevo(c: ClaseId, id: string): void { this.flota(this.avisos, `${icono(`k-${c}`)}${icono(id)}<b>${mejora(id).nombre}</b>`, 'libre llevo', 2600); }
   private flota(donde: HTMLElement, html: string, cls: string, ms: number): void { const e = document.createElement('div'); e.className = cls; e.innerHTML = html; donde.append(e); setTimeout(() => { e.remove(); }, ms); while (donde.children.length > 5) donde.firstElementChild!.remove(); }
   private repite(e: HTMLElement, cls: string): void { e.classList.remove(cls); void e.offsetWidth; e.classList.add(cls); }
   /** El jefe que está entrando: su nombre espera a que se plante, y su barra a que termine la escena. */
