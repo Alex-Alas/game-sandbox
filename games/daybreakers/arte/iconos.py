@@ -111,6 +111,7 @@ I = {
  'c-bola': (lambda: (S(.35, -.1, 0, .5, 'fuego'), S(.42, -.05, .32, .25, 'luz'), [W([(0, y), (-1.2, y * 1.3 + .15)], .14, 'fuego', .15) for y in (.2, -.1, -.4)]), 0), 'c-onda': (lambda: [T(0, -.3, 0, r, .1, m, 'y') for r, m in ((.35, 'luz'), (.75, 'fuego'), (1.15, 'cobre'))], 0), 'c-rayo': (lambda: (S(-.75, .5, 0, .42, 'hierro'), S(-.6, .4, .25, .2, 'fuego'), W([(-.6, .4, .1), (1.1, -.7, .1)], .12, 'luz')), 0),
  'k-cazador': (lambda: (sol(False, 'cobre'), mueve(lambda: sable(.4), 1.05, -.55, -.5, 0, -48)), 0), 'k-artillera': (tobera, -35), 'k-pendulo': (lambda: (rueda(.8, 14), mueve(lambda: (C(0, -.75, .25, .05, 1.3, 'acero'), C(0, -1.4, .25, .3, .14, 'cobre', 'z')), 1, g=22)), 0), 'k-hilandera': (lambda: (mueve(carrete, 1.1, -.25, -.1), mueve(aguja, 1.1, .5, .1, .5, -24), W([(.05, .2, .4), (.7, .4, .5), (.98, 1.05, .5)], .045, 'rojo')), 0), 'k-veladora': (lambda: (farol(), mueve(polilla, .75, .85, .7, .3, -20)), 0),
 }
+exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'mejoras.py'), encoding='utf-8').read(), 'mejoras.py', 'exec')) # las mejoras viven aparte
 # ── estudio
 sc.render.film_transparent = True; sc.render.resolution_x = sc.render.resolution_y = 256; sc.render.image_settings.file_format = 'PNG'; sc.render.image_settings.color_mode = 'RGBA'; sc.view_settings.view_transform = 'Standard'
 cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.type = 'ORTHO'; cam.rotation_euler = (pi / 2, 0, 0)
