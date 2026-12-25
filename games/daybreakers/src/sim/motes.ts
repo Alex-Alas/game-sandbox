@@ -47,3 +47,17 @@ export function ponerMote(g: Partida, tiene: readonly string[] = []): Mote {
   const c: Cuenta = g.cuenta, min = Math.max(1, g.t / 60), de = (k: string): number => c[k] ?? 0; let mejor = MOTES[MOTES.length - 1], n = 0;
   for (const m of MOTES) { const x = m.mide(g, de, min), y = x < 1 ? 0 : x * (tiene.includes(m.id) ? 1 : 1.6) * (m.id === 'paseo' ? 0.5 : 1); if (y > n) { n = y; mejor = m; } } return mejor;
 }
+
+/** Cómo les dicen a los dos juntos. Sale solo del reparto que cuenta el anfitrión, así los dos leen lo mismo. */
+export interface Dupla { nombre: string; texto: string; va: (total: number, menos: number, mas: number, duos: number, gano: boolean) => boolean }
+export const DUPLAS: readonly Dupla[] = [
+  { nombre: 'DAY OFF', texto: 'Entre los dos lograron que por fin anocheciera.', va: (_t, _a, _b, _d, gano) => gano },
+  { nombre: 'HELLO GOODBYE', texto: 'Duraron lo que dura un saludo.', va: (t) => t < 10 },
+  { nombre: 'CARRY ON LUGGAGE', texto: 'Uno subió el castillo. El otro fue de equipaje.', va: (_t, a, b) => b >= 4 * (a + 1) },
+  { nombre: 'DOUBLE TAKE', texto: 'Casi todo lo que cayó, cayó por los dos.', va: (t, _a, _b, d) => d >= t * 0.5 },
+  { nombre: 'PARALLEL LINES', texto: 'Subieron el mismo castillo y casi no se cruzaron.', va: (t, _a, _b, d) => d <= t * 0.08 },
+  { nombre: 'EVEN STEVEN', texto: 'Mitad y mitad, sin discutir la cuenta.', va: (t, a, b) => b - a <= t * 0.08 },
+  { nombre: 'MASS PRODUCTION', texto: 'Entre los dos vaciaron medio castillo.', va: (t) => t >= 180 },
+  { nombre: 'PARTNERS IN CLIMB', texto: 'Dos velas, un castillo y ninguna buena idea.', va: () => true },
+];
+export function ponerDupla(c: { mias: number; suyas: number; duos: number }, gano: boolean): Dupla { return DUPLAS.find((d) => d.va(c.mias + c.suyas, Math.min(c.mias, c.suyas), Math.max(c.mias, c.suyas), c.duos, gano))!; }
