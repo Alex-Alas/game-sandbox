@@ -345,5 +345,147 @@ function alcantarilla(): Obra {
   return o.ruta([0, 1, 2], T(0, 0.6, 3.8, 1), T(1, 0.5, 3.8, 1), T(1, 0.92, 3.9, 1), T(2, 0.15, 3.9, 2.5), T(2, 0.9, 3.9, 2.5), T(3, 0.12, 3.9, 4), T(3, 0.9, 3.9, 4), T(4, 0.12, 3.9, 5.5), T(4, 0.9, 3.9, 5.5), T(5, 0.12, 3.9, 7), T(5, 0.9, 3.9, 7), T(6, 0.4, 2, 7), [-6, 7, 68.6]);
 }
 
-export const SALAS: Ficha[] = [{ id: 'bajamar', regiones: ['temple'], hacer: bajamar }, { id: 'fuente', regiones: ['temple'], hacer: fuente }, { id: 'astillero', regiones: ['temple'], hacer: astillero }, { id: 'alcantarilla', regiones: ['temple'], hacer: alcantarilla }];
-export const NOMBRES: Record<string, string> = { bajamar: 'LOW TIDE', fuente: 'WISHING WELL', astillero: 'DRY DOCK', alcantarilla: 'DOWN THE DRAIN' };
+// ── WASHED UP ──
+/** La planta del lavadero: los dos costados dentados, del portón al fondo. */
+const L_ESTE: P2[] = [[6, 0], [15, 7], [12, 12], [19, 20], [16, 25], [21, 33], [18, 38], [22, 46], [19, 51], [23, 58], [23, 72]];
+const L_OESTE: P2[] = [[-6, 0], [-14, 9], [-11, 18], [-17, 22], [-14, 32], [-19, 36], [-15, 46], [-21, 50], [-17, 60], [-22, 64], [-18, 72]];
+/** El costado de la planta a la altura `z`. */
+const costado = (l: P2[], z: number): number => { for (let i = 0; i + 1 < l.length; i++) if (z <= l[i + 1][1]) return l[i][0] + ((l[i + 1][0] - l[i][0]) * (z - l[i][1])) / (l[i + 1][1] - l[i][1]); return l[l.length - 1][0]; };
+/** Una franja del piso de pared a pared, maciza hasta abajo. */
+function franja(o: Obra, z0: number, z1: number, y1: number, y0: number, mat: Mat = 'piso'): void {
+  const zs = [z0, ...[...L_ESTE, ...L_OESTE].map((p) => p[1]).filter((z) => z > z0 && z < z1), z1].sort((a, b) => a - b);
+  for (let i = 0; i + 1 < zs.length; i++) { const a = zs[i], b = zs[i + 1]; if (b - a < 0.05) continue; o.casco([y0, y1].flatMap((y): P3[] => [[costado(L_OESTE, a) + 0.4, y, a], [costado(L_ESTE, a) - 0.4, y, a], [costado(L_OESTE, b) + 0.4, y, b], [costado(L_ESTE, b) - 0.4, y, b]]), mat); }
+}
+/** Una pileta de piedra con su brocal y el agua adentro; `boca` y `entra` son las x donde se abre para volcar (adelante) y recibir (atrás). */
+function pileta(o: Obra, x0: number, x1: number, z0: number, z1: number, y: number, boca?: number, entra?: number): void {
+  const g = 0.9, muro = (a: number, b: number, c: number, d: number): void => { if (b - a < 0.2 || d - c < 0.2) return; o.caja((a + b) / 2, y, (c + d) / 2, b - a, 0.85, d - c, 'pieza').caja((a + b) / 2, y + 0.85, (c + d) / 2, b - a + (b - a < 1 ? 0.24 : 0), 0.25, d - c + (d - c < 1 ? 0.24 : 0), 'viga'); };
+  for (const [z, hueco] of [[z0 + g / 2, boca], [z1 - g / 2, entra]] as const) { if (hueco === undefined) muro(x0, x1, z - g / 2, z + g / 2); else { muro(x0, hueco - 1.2, z - g / 2, z + g / 2); muro(hueco + 1.2, x1, z - g / 2, z + g / 2); } }
+  muro(x0, x0 + g, z0 + g, z1 - g); muro(x1 - g, x1, z0 + g, z1 - g);
+  o.agua((x0 + x1) / 2, y, (z0 + z1) / 2, x1 - x0 - 2 * g, z1 - z0 - 2 * g, y + 0.8, y + 0.8);
+}
+/** El derrame de una pileta en la de abajo: un canal que sale de la de arriba hasta el filo `zf` del escalón y, desde ahí, el agua que baja
+ * peldaño a peldaño (cinco saltos entre dos mejillas) hasta quedar a ras de la pileta de abajo. `y` es el piso de arriba. */
+function vertedero(o: Obra, x: number, zf: number, za: number, y: number): void {
+  const z = (za + zf) / 2, l = za - zf;
+  o.caja(x, y, z, 1.7, 0.6, l, 'pieza'); for (const s of [-1, 1]) o.caja(x + s * 1.025, y, z, 0.35, 1.15, l, 'viga');
+  o.agua(x, y + 0.6, z, 1.7, l, y + 0.8, y + 0.8, 7, -1);
+  for (let i = 0; i < 5; i++) { const alto = y - 0.6 * i, zc = zf - 0.7 * i - 0.35; o.caja(x, y - 3, zc, 1.7, alto - y + 3, 0.7, 'pieza'); o.agua(x, alto, zc, 1.7, 0.7, alto + 0.2, alto + 0.2, 5, -1); }
+  for (const s of [-1, 1]) o.casco([0.85, 1.2].flatMap((d): P3[] => [[x + s * d, y - 3, zf], [x + s * d, y + 1.1, zf], [x + s * d, y - 3, zf - 3.6], [x + s * d, y - 1.95, zf - 3.6]]), 'viga');
+}
+/** La tabla de lavar gigante, que sirve de rampa: dos largueros de madera, los lomos redondos seguidos y, arriba, a un costado (`s`),
+ * el cabecero macizo con su pan de jabón. Los largueros asoman por debajo del último lomo como las patas de la tabla. */
+function tablaDeLavar(o: Obra, x: number, z0: number, y0: number, z1: number, y1: number, s: number): void {
+  const a = Math.atan2(y1 - y0, z1 - z0), l = Math.hypot(y1 - y0, z1 - z0), c = Math.cos(a), se = Math.sin(a), baja = 0.12 / c;
+  o.rampa(x, y0 - baja, z0, x, y1 - baja, z1, 3.6, 0.45, 'viga');
+  for (const k of [-1, 1]) o.rampa(x + k * 2.05, y0 + 0.45, z0, x + k * 2.05, y1 + 0.45, z1, 0.5, 0.95, 'viga');
+  /** Punto del fondo de la tabla a `d` metros de la pata, `h` por encima. */
+  const P = (d: number, h: number, u: number): P3 => [x + u, y0 - baja + se * d + c * h, z0 + c * d - se * h];
+  for (let d = 1.15; d < l - 0.15; d += 0.45) o.casco([-1.8, 1.8].flatMap((u): P3[] => [P(d - 0.17, 0, u), P(d + 0.17, 0, u), P(d - 0.12, 0.13, u), P(d + 0.12, 0.13, u), P(d, 0.18, u)]), 'viga');
+  // el cabecero macizo, de un solo lado para no tapar el paso, con su canto y el pan de jabón encima
+  const cx = x + s * 1.2;
+  o.caja(cx, y1, z1 + 0.45, 2.2, 1.3, 0.8, 'viga').caja(cx, y1 + 1.3, z1 + 0.45, 2.6, 0.22, 1.15, 'viga');
+  jabon(o, cx, y1 + 1.52, z1 + 0.45, 2, 0.75, 1);
+}
+/** Un pan de jabón, con los cantos de arriba biselados. */
+function jabon(o: Obra, x: number, y: number, z: number, sx: number, sy: number, sz: number): void {
+  const v: P3[] = []; for (const i of [-1, 1]) for (const k of [-1, 1]) v.push([x + (i * sx) / 2, y, z + (k * sz) / 2], [x + (i * sx) / 2, y + sy * 0.65, z + (k * sz) / 2], [x + i * (sx / 2 - 0.22), y + sy, z + k * (sz / 2 - 0.22)]);
+  o.casco(v, 'pieza');
+}
+/** Una bomba de mano de hierro, `k` veces su tamaño: el cuerpo zunchado, la copa ancha, el pico que sale derecho hacia `d` y dobla
+ * para abrirse en campana, y del otro lado la palanca levantada, con el travesaño de madera a la altura `punta`. */
+function bomba(o: Obra, x: number, z: number, y: number, k: number, d: [number, number], punta: number): void {
+  const l = Math.hypot(d[0], d[1]), dx = d[0] / l, dz = d[1] / l;
+  /** Punto en el perfil de la bomba: `a` hacia el pico, `h` de alto, `c` al costado. */
+  const P = (a: number, h: number, c = 0): P3 => [x + dx * a * k - dz * c * k, y + h * k, z + dz * a * k + dx * c * k];
+  const T = (perfil: P2[], n: number, mat: Mat): void => torno(o, x, z, perfil.map(([r, h]): P2 => [r * k, y + h * k]), n, mat, 180 / n);
+  T([[3, 0], [3, 0.6]], 8, 'pieza'); T([[2.4, 0.6], [2.4, 1.4]], 8, 'pieza'); // el pedestal, en dos gradas
+  T([[2.1, 1.4], [2, 1.9], [1.35, 2.7], [1.3, 9.4], [2.5, 11], [2.5, 12.9]], 12, 'viga'); // el pie, el cuerpo y la copa
+  for (const h of [3.6, 6, 8.4]) T([[1.62, h], [1.62, h + 0.45]], 12, 'pieza'); // los flejes
+  T([[2.75, 12.9], [2.75, 13.5]], 12, 'pieza'); T([[2.2, 13.5], [1.2, 14.3]], 12, 'viga');
+  // el pico
+  curva(o, [P(2, 11.6), P(6.1, 11.6), P(7.05, 11.2), P(7.4, 10.3), P(7.4, 9.6)], 0.9 * k, 0.9 * k, 'viga', 8);
+  for (let i = 0; i < 8; i++) { const v: P3[] = []; for (const q of [i, i + 1]) { const u = (q / 8) * Math.PI * 2; for (const [r, h] of [[0.66, 9.8], [0.96, 9.8], [0.9, 9], [1.2, 9]]) v.push(P(7.4 + Math.cos(u) * r, h, Math.sin(u) * r)); } o.casco(v, 'viga'); } // la campana, hueca
+  // el vástago, la horquilla, el perno y la palanca
+  palo(o, P(0, 14.2), P(0, 17.3), 0.32 * k, 0.32 * k, 'pieza', 8);
+  for (const c of [-0.6, 0.6]) palo(o, P(-1.9, 13.4, c), P(-3, 16.6, c), 0.34 * k, 0.28 * k, 'viga', 4);
+  palo(o, P(-3, 16.55, -1.05), P(-3, 16.55, 1.05), 0.3 * k, 0.3 * k, 'pieza', 8);
+  curva(o, [P(0.6, 17.2), P(-3, 16.7), P(-9, punta)], 0.45 * k, 0.35 * k, 'viga', 6);
+  palo(o, P(-9, punta, -1.2), P(-9, punta, 1.2), 0.3 * k, 0.3 * k, 'piso', 8);
+}
+/** Una tina de duelas, con el fleje de abajo y el aro de arriba; `llena`, con su agua. */
+function tina(o: Obra, x: number, z: number, y: number, r: number, h: number, llena = false): void {
+  torno(o, x, z, [[r * 0.9, y], [r * 0.93, y + h * 0.35]], 8, 'viga');
+  aro(o, x, z, r * 0.74, r, y + h * 0.35, y + h, 8, 'viga'); aro(o, x, z, r * 0.98, r * 1.09, y + h * 0.72, y + h * 0.86, 8, 'pieza');
+  if (llena) o.agua(x, y + h * 0.35, z, r, r, y + h * 0.8, y + h * 0.8);
+}
+/** El lavadero: cuatro piletas en escalera que se vuelcan una en otra, y las bombas de mano que las llenan. Se sube por las tablas de lavar, de un lado y del otro. */
+function lavadero(): Obra {
+  const o = new Obra('lavadero', 'pasillo'), ps: P2[] = [...L_ESTE, ...L_OESTE.slice().reverse()];
+  // el lado 21 es el del portón de entrada y el 9 el de la salida; los otros tres son ventanas
+  recinto(o, ps, -2, 32, [[21, 1, 6.5], [9, 10, 15.5, 7], [5, 9, 16, 6], [15, 13, 20, 7], [3, 8, 14, 6]]); o.d.entradas[0].p = v3(0, 1, 0); o.salida(23, 10, 65, 1); o.d.quiebra = true;
+  // los cuatro escalones del piso
+  franja(o, 0.4, 18, 1, -2); franja(o, 18, 34, 4, -2); franja(o, 34, 50, 7, -2); franja(o, 50, 71.6, 10, -2);
+  // el techo, con el lucernario en el medio
+  for (const [a, b] of [[0.4, 14], [62, 71.6]] as const) franja(o, a, b, 32, 31, 'muro');
+  { const zs = [14, ...[...L_ESTE, ...L_OESTE].map((p) => p[1]).filter((z) => z > 14 && z < 62), 62].sort((a, b) => a - b);
+    for (let i = 0; i + 1 < zs.length; i++) { const a = zs[i], b = zs[i + 1]; if (b - a < 0.05) continue; for (const [l, s] of [[L_ESTE, 1], [L_OESTE, -1]] as const) o.casco([31, 32].flatMap((y): P3[] => [[s * 8, y, a], [costado(l, a) - s * 0.4, y, a], [s * 8, y, b], [costado(l, b) - s * 0.4, y, b]]), 'muro'); }
+    for (const z of [26, 38, 50]) o.caja(0, 31.1, z, 16, 0.9, 0.8, 'viga'); }
+
+  // ── las piletas y los derrames, de abajo hacia arriba
+  pileta(o, -5.5, 5.5, 8, 16.5, 1, undefined, -1);
+  pileta(o, -6, 7.5, 22, 33, 4, -1, 1);
+  pileta(o, -4, 8.5, 38, 49, 7, 1, -2);
+  pileta(o, -10, 0, 54, 67, 10, -2);
+  vertedero(o, -1, 18, 22.9, 4); vertedero(o, 1, 34, 38.9, 7); vertedero(o, -2, 50, 54.9, 10);
+
+  // ── las bombas: una vuelca en la segunda pileta, a la vista del portón; la mayor, en la de arriba
+  bomba(o, 11.5, 28, 4, 1, [-0.853, -0.522], 18.5);
+  bomba(o, 5, 65.6, 10, 1.2, [-1, -0.28], 17);
+
+  // ── las tablas de lavar, por donde se sube
+  tablaDeLavar(o, 10, 10.5, 1, 18, 4, 1);
+  tablaDeLavar(o, -9.5, 26.5, 4, 34, 7, -1);
+  tablaDeLavar(o, 13, 42.5, 7, 50, 10, 1);
+
+  // ── la lejía al fuego: el caldero sobre sus tres piedras, con la leña debajo y la pala de revolver
+  { const x = -11.5, z = 41; for (let i = 0; i < 3; i++) { const u = (i * 120 + 60) * G; o.prisma(x + Math.sin(u) * 1.7, 7, z + Math.cos(u) * 1.7, 1.1, 1.1, 0.8, 0.8, 1.1, 'pieza'); }
+    for (let i = 0; i < 4; i++) { const u = (i * 90 + 15) * G; o.girada(x + Math.sin(u) * 0.95, 7.15 + (i % 2) * 0.02, z + Math.cos(u) * 0.95, 0.3, 0.3, 1.6, u, 0, 'viga'); }
+    torno(o, x, z, [[1.3, 8.1], [2.3, 9], [2.4, 10], [2, 10.8]], 12, 'viga'); aro(o, x, z, 1.85, 2.3, 10.8, 11.2, 12, 'viga'); o.adorno('brasa', x, 7.06, z, 2.4, 0.1, 2.4); o.agua(x, 10.4, z, 2.5, 2.5, 10.95, 10.95);
+    palo(o, [x - 0.6, 10.6, z + 0.3], [x + 1.9, 13.4, z - 0.4], 0.22, 0.22, 'piso', 6); palo(o, [x + 1.8, 13.3, z - 0.37], [x + 2.6, 14.2, z - 0.6], 0.42, 0.36, 'piso', 4); }
+  tina(o, -13.2, 45.6, 7, 1.3, 1.5, true); tina(o, -8, 45.8, 7, 1.2, 1.3);
+
+  // ── el puesto de enjuague: la batea larga, el caño que la alimenta desde el pie de la bomba y la tarima para alcanzar arriba
+  for (const x of [16.3, 18.7]) o.caja(x, 10, 56, 0.4, 1.1, 7, 'pieza'); for (const z of [52.7, 59.3]) o.caja(17.5, 10, z, 2, 1.1, 0.4, 'pieza'); o.agua(17.5, 10, 56, 2, 6.2, 10.85, 10.85);
+  curva(o, [[8, 10.25, 65.6], [17.5, 10.25, 65.6], [17.5, 10.25, 59.9]], 0.24, 0.24, 'viga', 6); curva(o, [[17.5, 10.1, 59.9], [17.5, 11.45, 59.9], [17.5, 11.45, 58.6]], 0.22, 0.22, 'viga', 6);
+  o.caja(8, 12.15, 59, 6, 0.35, 4, 'piso'); for (const x of [5.4, 10.6]) for (const z of [57.4, 60.6]) o.caja(x, 10, z, 0.45, 2.15, 0.45, 'viga');
+  o.caja(4.1, 11, 59, 1.8, 0.3, 3, 'piso'); for (const z of [57.8, 60.2]) o.caja(4.1, 10, z, 1.4, 1, 0.4, 'viga');
+  tina(o, 20.2, 55.3, 10, 1.2, 1.4, true); tina(o, 20.8, 58.7, 10, 1.2, 1.3);
+  // del otro lado, el poyo donde se secan los panes de jabón
+  o.caja(-14, 10.7, 62, 2.2, 0.35, 8, 'pieza'); for (const z of [58.6, 65.4]) o.caja(-14, 10, z, 1.8, 0.7, 0.8, 'pieza');
+  for (let i = 0; i < 4; i++) jabon(o, -14 + (i % 2) * 0.15, 11.05, 59.2 + i * 1.85, 1.6, 0.6, 1.1);
+
+  // ── lo alto: las galerías sobre sus canes y el puente roto
+  const can = (x: number, y: number, z: number, s: number): void => { o.casco([-0.35, 0.35].flatMap((d): P3[] => [[x, y - 0.5, z + d], [x - s * 3.2, y - 0.5, z + d], [x, y - 3, z + d]]), 'viga'); };
+  const galeria = (z0: number, z1: number, y: number, s: number, ancho: number): void => {
+    const l = s > 0 ? L_ESTE : L_OESTE, x = (z: number): number => costado(l, z) - s * 0.6;
+    o.casco([y - 0.5, y].flatMap((h): P3[] => [[x(z0), h, z0], [x(z0) - s * ancho, h, z0], [x(z1), h, z1], [x(z1) - s * ancho, h, z1]]), 'viga');
+    for (const t of [0.15, 0.85]) { const z = z0 + (z1 - z0) * t; can(x(z) + s * 0.3, y, z, s); }
+  };
+  galeria(23, 31, 10, -1, 3.6); galeria(39, 45.5, 13, 1, 3.8); galeria(56, 62, 15, -1, 3.6);
+  // el puente: queda el tramo del oeste, con su ménsula en el muro y colgado de una cadena
+  { const x0 = costado(L_OESTE, 35.6) + 0.4; for (const d of [-1.05, 1.05]) o.caja((x0 - 4) / 2, 11.7, 35.6 + d, -4 - x0, 0.6, 0.5, 'viga');
+    for (let i = 0; i < 5; i++) o.caja(-16.4 + i * 2.9, 12.3, 35.6 + (i % 2) * 0.12, 2.6, 0.3, 2.9, 'piso');
+    can(x0 - 0.2, 12.2, 35.6, -1); o.adorno('cadena', -10.6, 12.6, 36.5, 0, 18.5, 0); }
+
+  o.viento(-12.4, 4, 24.5, 2.6, 11.6, 2.6, 13).viento(14.4, 7, 37.6, 2.6, 15, 2.6, 13);
+  o.riel('canaleta', [[-13, 16.4, 57], [-12, 15, 46], [-11.6, 14.4, 36], [-12.8, 11.6, 29], [-13, 10.4, 25]]);
+  azul(o, ps, 5, 10); rebote(o, ps, 5, 0.5, 4, 'carta');
+  secar(o);
+
+  o.puesto('suelo', [9, 1, 5], [-13, 4, 28], [10, 4, 20.5], [13, 7, 37], [-6.5, 7, 38], [12, 10, 62], [6, 10, 53]).puesto('percha', [-13, 10, 27], [17.4, 13, 42], [-8.4, 13, 35.6]).puesto('aire', [0, 11, 20], [3, 15, 43], [-4, 19, 56]);
+  o.disco('tiempo', [-12.4, 14.6, 24.5], [-5.5, 14.2, 35.6]).disco('vida', [-14.5, 16.4, 59]).ancla([0, 24, 30], [-2, 25, 52], [16, 22, 60]);
+  return o.ruta([0, 1, 2], [8.9, 1, 6], [8.9, 1, 10], [8.9, 4, 18.8], [8.9, 4, 20.8], [-8.4, 4, 20.8], [-8.4, 4, 25.6], [-8.4, 7, 34.8], [-8, 7, 36], [11.9, 7, 36], [11.9, 7, 41.6], [11.9, 10, 50.8], [11.2, 10, 53], [15, 10, 62], [21.4, 10, 65]);
+}
+
+export const SALAS: Ficha[] = [{ id: 'bajamar', regiones: ['temple'], hacer: bajamar }, { id: 'fuente', regiones: ['temple'], hacer: fuente }, { id: 'astillero', regiones: ['temple'], hacer: astillero }, { id: 'alcantarilla', regiones: ['temple'], hacer: alcantarilla }, { id: 'lavadero', regiones: ['temple'], hacer: lavadero }];
+export const NOMBRES: Record<string, string> = { bajamar: 'LOW TIDE', fuente: 'WISHING WELL', astillero: 'DRY DOCK', alcantarilla: 'DOWN THE DRAIN', lavadero: 'WASHED UP' };

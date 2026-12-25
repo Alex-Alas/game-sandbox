@@ -3,7 +3,7 @@ import type { Ficha } from '../tramos.ts';
 import { Obra } from '../obra.ts';
 import { v3 } from '../vec.ts';
 import { cuna, losa, recinto } from '../formas.ts';
-import { borde } from '../fuera.ts';
+import { borde, rebote, rodeo } from '../fuera.ts';
 
 type P2 = [number, number];
 type P3 = [number, number, number];
@@ -403,10 +403,173 @@ function pedernal(): Obra {
   return o.cierra().ruta([0, 1, 2], [-6, 1, 12], [-17, 1, 24], [a[0][0] - 1.6, 1, a[0][2]], ...a, [tl[0] + 0.8, 16, tl[2] + 4], [-2, 16, 44], [-1, 16, 50], [0, 16, 54.6]);
 }
 
+// ── GOLD STANDARD: la lingotera ──
+/** Qué se ve de una barra: la cara de arriba y los costados que dan afuera. */
+interface Ve { arriba?: boolean; oeste?: boolean; este?: boolean; sur?: boolean; norte?: boolean }
+/** Una barra de oro: oscura de flanco y más ancha abajo, para que cada una se cuente; el oro es el filo de luz a lo largo
+ *  del lomo y el canto de los costados que asoman. */
+const lingote = (o: Obra, x: number, y: number, z: number, sx: number, sz: number, alto: number, ve: Ve): void => {
+  o.prisma(x, y, z, sx - 0.12, sz - 0.12, sx - 0.5, sz - 0.5, alto, 'viga');
+  if (ve.arriba) o.adorno('ventana', x, y + alto + 0.015, z, sx > sz ? sx - 0.8 : 0.28, 0.035, sx > sz ? 0.28 : sz - 0.8);
+  const hx = (sx - 0.5) / 2 + 0.025, hz = (sz - 0.5) / 2 + 0.025, h = y + alto - 0.09;
+  for (const [hay, k] of [[ve.oeste, -1], [ve.este, 1]] as const) if (hay) o.adorno('ventana', x + k * hx, h, z, 0.06, 0.11, sz - 0.6);
+  for (const [hay, k] of [[ve.sur, -1], [ve.norte, 1]] as const) if (hay) o.adorno('ventana', x, h, z + k * hz, sx - 0.6, 0.11, 0.06);
+};
+/** Pirámide escalonada de lingotes sobre su tarima: cada grada es [ancho, hondo, hiladas], y las hiladas se cruzan. Lo que tapa la de arriba no se pone. */
+const pila = (o: Obra, x: number, z: number, y: number, gradas: [number, number, number][]): void => {
+  const [W, D] = gradas[0];
+  for (const k of [-1, 0, 1]) o.caja(x + k * (W / 2 - 0.3), y, z, 1, 0.16, D + 0.5, 'viga'); // los durmientes
+  o.caja(x, y + 0.16, z, W + 0.8, 0.14, D + 0.8, 'viga');
+  const hiladas = gradas.flatMap(([w, d, n]) => Array.from({ length: n }, (): P2 => [w, d]));
+  hiladas.forEach(([w, d], k) => {
+    const enX = k % 2 === 0, nx = Math.max(1, Math.round(w / (enX ? 3.5 : 1.75))), nz = Math.max(1, Math.round(d / (enX ? 1.75 : 3.5))), a = w / nx, b = d / nz, sobre = hiladas[k + 1];
+    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
+      const u = -w / 2 + a * (i + 0.5), v = -d / 2 + b * (j + 0.5);
+      if (sobre && Math.abs(u) + a / 2 < sobre[0] / 2 - 0.4 && Math.abs(v) + b / 2 < sobre[1] / 2 - 0.4) continue;
+      const tapada = !!sobre && sobre[0] === w && sobre[1] === d;
+      lingote(o, x + u, y + 0.3 + k * 0.75, z + v, a, b, 0.75, { arriba: !tapada, oeste: i === 0, este: i === nx - 1, sur: j === 0, norte: j === nz - 1 });
+    }
+  });
+};
+/** Pesa de balanza: zócalo, cuerpo ancho, hombro y asa de herradura. `h` es lo que mide el cuerpo y `yaw` hacia dónde se abre el asa. */
+const pesa = (o: Obra, x: number, z: number, y: number, h: number, yaw = 0): void => {
+  poli(o, x, z, y, y + h * 0.18, h * 0.74, h * 0.74, 10, 'viga'); poli(o, x, z, y + h * 0.18, y + h * 0.92, h * 0.66, h * 0.6, 10, 'viga'); poli(o, x, z, y + h * 0.92, y + h * 1.1, h * 0.6, h * 0.44, 10, 'viga');
+  const c = Math.cos(yaw), sn = Math.sin(yaw);
+  for (const k of [-1, 1]) o.girada(x + k * h * 0.32 * c, y + h * 1.34, z - k * h * 0.32 * sn, h * 0.16, h * 0.5, h * 0.18, yaw, 0, 'viga');
+  o.girada(x, y + h * 1.66, z, h * 0.8, h * 0.16, h * 0.2, yaw, 0, 'viga');
+};
+/** Un plato de la balanza: se pisa en `y`. Cuatro cadenas lo llevan al yugo, y el yugo cuelga de la punta de la cruz. */
+const plato = (o: Obra, x: number, z: number, y: number, punta: number): void => {
+  poli(o, x, z, y - 1.5, y - 0.45, 2.4, 4.8, 12, 'viga'); poli(o, x, z, y - 0.45, y, 4.9, 5, 12, 'piso');
+  const p = (k: number, r: number, h: number): P3 => [x + Math.sin((k / 12) * Math.PI * 2) * r, h, z + Math.cos((k / 12) * Math.PI * 2) * r];
+  for (let k = 0; k < 12; k++) o.casco([k + 0.5, k + 1.5].flatMap((q) => [p(q, 4.6, y), p(q, 5.15, y), p(q, 4.75, y + 0.3), p(q, 5.3, y + 0.3)]), 'viga');
+  const yy = y + 6.6;
+  o.girada(x, yy + 0.25, z, 0.5, 0.5, 10, Math.PI / 4, 0, 'viga').girada(x, yy + 0.27, z, 0.5, 0.5, 10, -Math.PI / 4, 0, 'viga');
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) o.adorno('cadena', x + sx * 3.36, y, z + sz * 3.36, 0, 6.7, 0);
+  o.caja(x, yy + 0.4, z, 0.4, punta - yy - 0.4, 0.4, 'viga'); poli(o, x, z, yy, yy + 1, 0.8, 0.45, 8, 'pieza');
+};
+
+function lingotera(): Obra {
+  const o = new Obra('lingotera', 'sala'), H = 31;
+  const ps: P2[] = [[-9, 0], [9, 0], [18, 7], [27, 52], [19, 62], [-19, 62], [-27, 52], [-18, 7]];
+  recinto(o, ps, 0, H, [[0, 1, 6.5], [4, 13, 18.5], [6, 8, 16, 8], [5, 11.6, 18, 7]]); o.d.entradas[0].p = v3(0, 1, 0); o.salida(0, 13, 62);
+  losa(o, ps, [0, 32], 1, 1); losa(o, ps, [0, 32], H, 1, 0.52);
+
+  // la balanza del tesorero: peana de tres gradas, fuste, cruz torcida por el peso, fiel y arco graduado
+  const Z = 30;
+  poli(o, 0, Z, 1, 2.2, 4.4, 4.2, 8, 'pieza'); poli(o, 0, Z, 2.2, 3.4, 3.2, 3, 8, 'pieza'); poli(o, 0, Z, 3.4, 4.6, 2.3, 1.7, 8, 'viga');
+  poli(o, 0, Z, 4.5, 15.2, 1.35, 0.85, 8, 'viga'); o.prisma(0, 15, Z, 1.8, 1.8, 3, 2.4, 1.4, 'pieza');
+  const cruzY = (x: number): number => 17 + x * 0.24;
+  for (const s of [-1, 1]) {
+    o.casco([0, s * 12.9].flatMap((x): P3[] => { const h = x ? 0.45 : 0.95, d = x ? 0.4 : 0.8; return [[x, cruzY(x) - h, Z - d], [x, cruzY(x) + h, Z - d], [x, cruzY(x) - h, Z + d], [x, cruzY(x) + h, Z + d]]; }), 'viga');
+    tubo(o, s * 12.7, cruzY(s * 12.7), Z - 0.55, Z + 0.55, 0.75, 0.75, 8, 'pieza');
+  }
+  tubo(o, 0, 17, Z - 1.15, Z + 1.15, 1.15, 1.15, 8, 'pieza');
+  tubo(o, 0, 17, Z - 1.8, Z - 1.1, 0.5, 0.5, 8, 'viga'); // el eje, que sale del buje y lleva el fiel
+  o.casco([-0.35, 0.35].flatMap((d): P3[] => [[d, 17.4 + d * 0.3, Z - 1.75], [d * 0.2 - 1.5, 23.2, Z - 1.75], [d, 17.4 + d * 0.3, Z - 1.45], [d * 0.2 - 1.5, 23.2, Z - 1.45]]), 'pieza');
+  o.caja(0, 15.2, Z - 0.25, 3.2, 0.8, 2.3, 'pieza'); // el collar de donde nacen las patas del arco
+  { const p = (a: number, r: number, z: number): P3 => [Math.sin(a * G) * r, 17 + Math.cos(a * G) * r, z];
+    o.casco([-0.14, 0.14].flatMap((d) => [p(d * 10, 7, Z - 1.3), p(d * 3, 7.7, Z - 1.3), p(d * 10, 7, Z - 0.95), p(d * 3, 7.7, Z - 0.95)]), 'pieza'); // la marca del justo medio
+    for (let k = 0; k < 10; k++) o.casco([-45 + k * 9, -45 + (k + 1) * 9].flatMap((a) => [p(a, 6, Z - 1.3), p(a, 7, Z - 1.3), p(a, 6, Z - 0.95), p(a, 7, Z - 0.95)]), k % 2 ? 'viga' : 'pieza');
+    for (const a of [-42, 42]) o.casco([Z - 1.3, Z - 0.95].flatMap((z): P3[] => [[Math.sign(a) * 0.5, 15.6, z], [Math.sign(a) * 1.3, 15.9, z], p(a - 1.6, 6.3, z), p(a + 1.6, 6.3, z)]), 'viga'); }
+  plato(o, -12.5, Z, 5.2, cruzY(-12.5));
+  plato(o, 12.5, Z, 10.4, cruzY(12.5));
+  // lo que se está pesando: lingotes en el plato que bajó, una pesa sola en el que subió
+  for (const [x, y, z] of [[-15, 5.2, 28.6], [-15, 5.2, 30], [-15, 5.2, 31.4], [-15, 5.95, 29.3], [-15, 5.95, 30.7], [-15, 6.7, 30]]) lingote(o, x, y, z, 2.6, 1.35, 0.75, { arriba: true, oeste: true, este: true });
+  pesa(o, 14.6, Z, 10.4, 1.7);
+  // el pesero, contra el muro del este: las pesas guardadas de mayor a menor, cada una en su calce
+  { const b = borde(ps, 2, 0.6), u = Math.atan2(9, 45), en = (l: number, d: number): P2 => [b.x + Math.sin(u) * l - b.n[0] * d, b.z + Math.cos(u) * l - b.n[1] * d];
+    const tabla = (l: number, d: number, y: number, ancho: number, alto: number, largo: number): void => { const [x, z] = en(l, d); o.girada(x, y + alto / 2, z, ancho, alto, largo, u, 0, 'viga'); };
+    tabla(0, 2.35, 1, 2.6, 0.6, 8.4);
+    for (const d of [1.17, 3.53]) tabla(0, d, 1.6, 0.24, 0.26, 8.4);
+    for (const l of [-4.08, -0.9, 1.75, 4.08]) tabla(l, 2.35, 1.6, 2.12, 0.26, 0.24);
+    for (const [l, h] of [[-2.5, 1.9], [0.45, 1.45], [2.9, 1.05]]) { const [x, z] = en(l, 2.35); pesa(o, x, z, 1.6, h, u + Math.PI / 2); }
+  }
+  // el carro de moldes vacíos: cuatro cavidades huecas, camino de la prensa a la pila
+  { const x = 13, z = 37.5;
+    o.caja(x, 1.62, z, 4.4, 0.24, 2.2, 'pieza');
+    for (const d of [-0.98, 0.98]) o.caja(x, 1.86, z + d, 4.4, 0.44, 0.24, 'viga');
+    for (let i = 0; i <= 4; i++) o.caja(x - 2.08 + i * 1.04, 1.86, z, 0.24, 0.4, 1.72, 'viga');
+    for (const sx of [-1.5, 1.5]) { tubo(o, x + sx, 1.55, z - 1.45, z - 1.12, 0.55, 0.55, 10, 'viga'); tubo(o, x + sx, 1.55, z + 1.12, z + 1.45, 0.55, 0.55, 10, 'viga'); o.caja(x + sx, 1.43, z, 0.26, 0.24, 2.4, 'viga'); }
+    for (const d of [-0.8, 0.8]) o.caja(x - 3, 1.7, z + d, 1.8, 0.2, 0.2, 'viga'); o.caja(x - 3.85, 1.7, z, 0.2, 0.2, 1.8, 'viga');
+  }
+
+  // las pirámides de lingotes: tres tamaños
+  pila(o, -11, 19.5, 1, [[12, 9, 1], [9.6, 6.6, 1], [7.2, 4.2, 1], [4.8, 1.8, 1]]);
+  pila(o, -15, 42, 1, [[12.8, 11, 2], [10.2, 8.4, 2], [7.6, 5.8, 2], [5, 3.2, 2]]);
+  pila(o, 12.5, 18.5, 1, [[9, 9, 1], [6.6, 6.6, 1], [4.2, 4.2, 1], [1.5, 3, 1]]);
+
+  // la galería del oeste, por donde se sube; la del este, más larga, para bajar a tirarle al plato alto
+  galeria(o, ps, 6, 0, 0.26, 11, 8.2, 4, 2);
+  galeria(o, ps, 5, 0, 1, 13, 11, 4, 2);
+  galeria(o, ps, 2, 0.2, 0.54, 5.2, 9.6, 4, 2);
+  galeria(o, ps, 2, 0.54, 0.76, 9.6, 9.6, 4, 2);
+  galeria(o, ps, 2, 0.76, 1, 9.6, 11.4, 4, 1);
+  galeria(o, ps, 3, 0, 1, 11.4, 13, 4, 1);
+  // el andén de la puerta, sobre dos pilares
+  cuna(o, [[-19.4, 13, 53], [19.4, 13, 53], [-18.8, 13, 61.4], [18.8, 13, 61.4]], 1, 'piso');
+  for (const s of [-1, 1]) { o.prisma(s * 7.6, 1, 54.4, 2.2, 2.2, 1.6, 1.6, 9.6, 'pieza').prisma(s * 7.6, 10.5, 54.4, 1.6, 1.6, 3.4, 2.6, 1.6, 'pieza'); o.prisma(s * 16.6, 1, 54.4, 2.2, 2.2, 1.6, 1.6, 9.6, 'pieza').prisma(s * 16.6, 10.5, 54.4, 1.6, 1.6, 3.4, 2.6, 1.6, 'pieza'); }
+
+  // la colada: el crisol volcado en sus muñones, la canaleta y la lingotera con sus cinco moldes llenos
+  { // hueco de verdad: doce duelas, el fondo, el labio y el oro quieto adentro (el líquido queda a nivel aunque el vaso esté volcado)
+    const en = (y: number, z: number, r: number, k: number): P3 => { const a = (k / 12) * Math.PI * 2, u = Math.cos(a) * r; return [Math.sin(a) * r, y + u * 0.55, z + u * 0.83]; };
+    const anillo = (a: [number, number, number], b: [number, number, number], g: number, mat: Mat): void => { for (let k = 0; k < 12; k++) o.casco([k, k + 1].flatMap((q) => [en(a[0], a[1], a[2], q), en(a[0], a[1], a[2] - g, q), en(b[0], b[1], b[2], q), en(b[0], b[1], b[2] - g, q)]), mat); };
+    o.casco(Array.from({ length: 12 }, (_, k) => [en(3.6, 58.6, 1.7, k), en(4.1, 58.05, 2.05, k)]).flat(), 'viga');
+    anillo([4.1, 58.05, 2.05], [6.2, 55.8, 2.55], 0.45, 'viga');
+    anillo([6.1, 55.9, 2.78], [6.45, 55.5, 2.82], 0.75, 'pieza');
+    o.adorno('brasa', 0, 4.95, 56.2, 2.5, 0.12, 2.4, 0, 'horno').adorno('brasa', 0, 4.92, 54.7, 1.1, 0.12, 0.9);
+    for (const s of [-1, 1]) { o.prisma(s * 3.7, 1, 57, 2, 3.4, 1.3, 1.6, 4.4, 'pieza'); o.caja(s * 3, 4.7, 57, 2, 0.6, 0.6, 'viga'); }
+    o.casco([-0.6, 0.6].flatMap((x): P3[] => [[x, 4.9, 54.4], [x, 5.3, 55], [x, 4.3, 54], [x, 4.6, 55]]), 'pieza'); }
+  o.casco([-0.9, 0.9].flatMap((x): P3[] => [[x, 3.4, 54.4], [x, 3, 54.4], [x, 2.3, 48.7], [x, 1.9, 48.7]]), 'viga');
+  for (const s of [-1, 1]) o.casco([s * 0.6, s * 0.9].flatMap((x): P3[] => [[x, 3.85, 54.4], [x, 3.3, 54.4], [x, 2.7, 48.7], [x, 2.2, 48.7]]), 'pieza');
+  o.caja(0, 1, 52, 1.2, 1.6, 0.8, 'pieza');
+  for (let k = 0; k < 14; k++) { const f = (k + 0.5) / 14; o.adorno('brasa', 0, 3.46 - f * 1.1, 54.4 - f * 5.7, 0.7, 0.12, 0.44); }
+  for (let k = 0; k < 6; k++) o.adorno('brasa', 0, 4.8 - k * 0.25, 54.45 - k * 0.02, 0.35, 0.28, 0.25);
+  o.caja(0, 1, 46.9, 12, 0.7, 3.8, 'pieza');
+  for (const z of [45.25, 48.55]) o.caja(0, 1.7, z, 12, 0.5, 0.5, 'viga');
+  for (let i = 0; i <= 5; i++) o.caja(-5.75 + i * 2.3, 1.7, 46.9, 0.5, 0.48, 2.8, 'viga');
+  for (let i = 0; i < 5; i++) o.adorno('brasa', -4.6 + i * 2.3, 1.82, 46.9, 1.7, 0.16, 2.7, 0, 'horno');
+
+  // el cuño: la prensa que le marca la corona a cada barra
+  o.prisma(15, 1, 46, 4.6, 4.6, 3.8, 3.8, 1.2, 'pieza'); lingote(o, 15, 2.2, 46, 2.8, 1.5, 0.6, { arriba: true, sur: true, oeste: true, este: true });
+  for (const s of [-1, 1]) o.prisma(15 + s * 2.9, 1, 46, 1.4, 2.4, 1, 2.2, 9, 'viga');
+  for (const d of [-0.8, 0.8]) o.caja(15, 9.9, 46 + d, 7.6, 1.2, 0.5, 'viga'); // dos largueros: por el medio pasa el mástil
+  o.prensa(15, 2.85, 46, 3, 2.4, 4, 3.4, 0, 1.8);
+  // la guía del mástil: un brazo desde el muro del este, con su collar y su jabalcón
+  for (const x of [14.3, 15.7]) o.caja(x, 20, 46, 0.24, 0.6, 1.4, 'viga');
+  for (const z of [45.4, 46.6]) o.caja(15, 20, z, 1.16, 0.6, 0.2, 'viga');
+  o.caja(20.6, 20, 46, 9.6, 0.6, 0.7, 'viga');
+  o.casco([45.75, 46.25].flatMap((z): P3[] => [[25.4, 15.6, z], [25.4, 16.6, z], [19, 20.05, z], [20.2, 20.05, z]]), 'viga');
+
+  // la carretilla a medio cargar
+  { const x = 5.4, z = 12.5;
+    o.caja(x, 1.75, z, 2.4, 0.25, 3.6, 'viga');
+    for (const s of [-1, 1]) {
+      for (let q = 0; q < 10; q++) { const p = (k: number, rr: number, d: number): P3 => [x + s * d, 1.8 + Math.cos((k / 10) * Math.PI * 2) * rr, z + 0.5 + Math.sin((k / 10) * Math.PI * 2) * rr]; o.casco([q, q + 1].flatMap((k) => [p(k, 0.62, 1.2), p(k, 0.85, 1.2), p(k, 0.62, 1.5), p(k, 0.85, 1.5)]), 'viga'); }
+      o.caja(x + s * 1.33, 1.71, z + 0.5, 0.16, 0.18, 1.3, 'pieza').caja(x + s * 1.33, 1.15, z + 0.5, 0.14, 1.3, 0.18, 'pieza'); o.caja(x + s * 0.9, 1.8, z - 2.7, 0.22, 0.22, 2, 'viga'); }
+    o.caja(x, 1, z - 1.3, 2, 0.8, 0.3, 'viga');
+    for (const [dx, y, dz] of [[-0.55, 2, 0.2], [0.55, 2, 0.2], [0, 2.6, 0.2]]) lingote(o, x + dx, y, z + dz, 1.1, 2.6, 0.6, { arriba: true, sur: true }); }
+  // los cucharones de colada colgados de su barral, en la pared del oeste
+  { const q = (f: number, d: number, y: number): P3 => { const b = borde(ps, 6, f); return [b.x - b.n[0] * d, y, b.z - b.n[1] * d]; };
+    o.casco([0.7, 0.93].flatMap((f) => [q(f, 0.4, 7), q(f, 1, 7), q(f, 0.4, 7.4), q(f, 1, 7.4)]), 'viga');
+    for (const [f, l] of [[0.74, 3.6], [0.81, 4.4], [0.88, 3]]) { o.casco([f - 0.003, f + 0.003].flatMap((g) => [q(g, 0.85, 7.1), q(g, 1.15, 7.1), q(g, 0.85, 7 - l), q(g, 1.15, 7 - l)]), 'pieza'); const [x, , z] = q(f, 1.1, 0); poli(o, x, z, 6.2 - l, 7.05 - l, 0.45, 0.85, 8, 'viga'); } }
+
+  o.viento(10.6, 1, 50.4, 3.4, 16, 3.4, 14).barra(-12, 10.4, 50.2, 3.6);
+  o.riel('cadena', [[20.6, 12.2, 36], [17.6, 14.2, 42], [12.4, 15.3, 47], [9, 16.5, 53], [4.4, 15.6, 55.8]]);
+  o.caja(20.6, 9.6, 36, 0.4, 2.55, 0.4, 'viga').caja(4.4, 13, 55.8, 0.4, 2.55, 0.4, 'viga'); // los dos postes que lo tienen
+  // por fuera, al oeste: de la ventana a la de la galería por tres cornisas y la del alféizar; abajo, el tambor ataja
+  rodeo(o, ps, 7, 12, [[6, 0.5, 8, 4.4], [6, 0.3, 10, 4.4], [6, 0.1, 12, 4.4], [5, 0.72, 11.8, 4.4]], [[-17, 5.2, 30], [-22, 8, 29.6]], [[-22.6, 12, 55.6]]);
+  rebote(o, ps, 6, 0.21, 4, 'carta');
+  o.puesto('suelo', [0, 1, 9], [18, 1, 38], [-6, 1, 51], [5, 1, 23], [10, 13, 57], [-10, 13, 57]).puesto('percha', [-10.5, 5.2, 32], [10.5, 10.4, 28], [-15, 7.3, 42]).puesto('aire', [0, 14, 17], [-12, 20, 44], [10, 19, 45]);
+  o.disco('tiempo', [11, 11.8, 32], [10.6, 14, 50.4]).disco('vida', [-13, 2.2, 56]).ancla([0, 27, 30], [-14, 23, 46], [14, 24, 14]);
+  return o.cierra().ruta([0, 1, 2], [-6, 1, 12], [-9.6, 2.05, 15.6], [-10.4, 2.8, 16.8], [-11, 3.55, 18], [-11.4, 4.3, 19.4], [-11.8, 5.2, 27], [-13, 5.2, 33], [-13.6, 5.8, 39.6], [-14.6, 7.3, 42], [-22.6, 8.65, 42.6], [-24.2, 11, 51], [-21.2, 12, 55.8], [-15, 13, 58], [-2, 13, 58], [0, 13, 60.8]);
+}
+
 export const SALAS: Ficha[] = [
   { id: 'fuelle', regiones: ['fragua'], hacer: fuelle },
   { id: 'carbonera', regiones: ['fragua'], hacer: carbonera },
   { id: 'herrador', regiones: ['fragua'], hacer: herrador },
   { id: 'pedernal', regiones: ['fragua', 'filo'], hacer: pedernal },
+  { id: 'lingotera', regiones: ['fragua'], hacer: lingotera },
 ];
-export const NOMBRES: Record<string, string> = { fuelle: 'BELLOWS', carbonera: 'COAL COMFORT', herrador: 'HORSEPLAY', pedernal: 'SPARK PLUG' };
+export const NOMBRES: Record<string, string> = { fuelle: 'BELLOWS', carbonera: 'COAL COMFORT', herrador: 'HORSEPLAY', pedernal: 'SPARK PLUG', lingotera: 'GOLD STANDARD' };

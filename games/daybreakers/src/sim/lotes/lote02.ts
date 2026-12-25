@@ -403,9 +403,275 @@ function calabozo(): Obra {
   return o.ruta([0, 1, 2], [-4, 1, 6], P(4, 38.6, 7.6, 1), P(4, 23, 7.6, 7), P(4, 20, 5, 7), P(4, 6, 5, 7), P(3, 22, 4, 7), P(3, 4, 3.6, 7), P(2, 16, 5, 7), P(2, 2, 5, 7), P(1, 24, 5, 7), P(1, 10, 5, 7), P(1, 4.6, 7.6, 7), P(1, 20, 7.6, 13), P(1, 22, 5, 13), [9.4, 13, 31], [-9.6, 13, 31], P(4, 17, 5, 13), P(4, 28, 7.6, 13), P(4, 13, 7.6, 19), P(4, 12, 5, 19), P(4, 5, 5, 19), P(3, 22, 4, 19), P(3, 4, 3.6, 19), P(2, 16, 5, 19), P(2, 6, 7.6, 19), P(2, 21.5, 7.6, 25), [-2, 25, 42], [-6, 25, 44.5]);
 }
 
+// ── ARMS RACE: la armería de los gigantes ──
+/** Banda elíptica alrededor del eje vertical: radios `a0`,`b0` abajo y `a1`,`b1` arriba. */
+const elip = (o: Obra, x: number, z: number, y0: number, y1: number, a0: number, b0: number, a1: number, b1: number, mat: Mat = 'pieza', n = 12): void => {
+  const v: P3[] = [];
+  for (let k = 0; k < n; k++) { const t = ((k + 0.5) / n) * PI * 2; v.push([x + Math.cos(t) * a0, y0, z + Math.sin(t) * b0], [x + Math.cos(t) * a1, y1, z + Math.sin(t) * b1]); }
+  o.casco(v, mat);
+};
+/** Escudo de cometa acostado como rampa: la punta en `a`, el borde de arriba, combado, en `b`. */
+const escudo = (o: Obra, a: P3, b: P3, medio: number): void => {
+  const u = uni(sum(b, a, -1)), e = base(u)[0], n0 = uni(cruz(u, e)), n: P3 = n0[1] < 0 ? [-n0[0], -n0[1], -n0[2]] : n0, L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+  const q = (s: number, lado: number, k: number): P3 => sum(sum(sum(a, u, s * L), e, lado), n, k);
+  const perfil: [number, number][] = [[0, 0.3], [0.2, medio * 0.53], [0.45, medio * 0.85], [0.72, medio], [0.9, medio * 0.96], [1, medio * 0.78]];
+  // el campo de madera, en dos mitades
+  for (let i = 0; i + 1 < perfil.length; i++) { const [s0, w0] = perfil[i], [s1, w1] = perfil[i + 1]; for (const k of [-1, 1]) o.casco([[s0, w0], [s1, w1]].flatMap(([t, w]) => [q(t, 0, 0), q(t, k * w, 0), q(t, 0, -0.55), q(t, k * w, -0.55)]), 'viga'); }
+  // el ribete ancho
+  for (const k of [-1, 1]) for (let i = 0; i + 1 < perfil.length; i++) { const [s0, w0] = perfil[i], [s1, w1] = perfil[i + 1]; o.casco([[s0, w0], [s1, w1]].flatMap(([t, w]) => [q(t, k * (w + 0.3), 0.16), q(t, k * (w - 0.25), 0.16), q(t, k * (w + 0.3), -0.7), q(t, k * (w - 0.25), -0.7)]), 'pieza'); }
+  // el cheurón
+  for (const k of [-1, 1]) o.casco([q(0.62, 0, 0.08), q(0.46, 0, 0.08), q(0.3, k * medio * 0.64, 0.08), q(0.46, k * medio * 0.83, 0.08), q(0.62, 0, -0.1), q(0.46, 0, -0.1), q(0.3, k * medio * 0.64, -0.1), q(0.46, k * medio * 0.83, -0.1)], 'pieza');
+};
+/** Lanza de justa tendida de `a` (la cola, con su guardamano) a `b`, donde descansa la moharra. */
+const lanza = (o: Obra, a: P3, b: P3): void => {
+  const u = uni(sum(b, a, -1)), h = uni([u[0], 0, u[2]]), e: P3 = [h[2], 0, -h[0]];
+  o.rampa(...a, ...b, 1.7, 0.45, 'piso');
+  for (let i = 0; i < 9; i++) { const en = (k: number): P3 => sum(sum(a, sum(b, a, -1), k), [0, -0.55, 0]); cil(o, en(i / 9), en((i + 1) / 9), 0.78 - i * 0.05, 0.73 - i * 0.05, 8, i % 2 ? 'viga' : 'pieza'); }
+  // el guardamano: medio cono por debajo, para que no estorbe el paso
+  const g = sum(sum(a, u, 4.2), [0, -0.6, 0]);
+  cil(o, sum(g, u, -1), sum(g, u, 1.3), 1.9, 0.7, 12, 'pieza'); cil(o, sum(g, u, -1.25), sum(g, u, -1), 2.05, 2.05, 12, 'viga');
+  for (const k of [-1, 1]) { const f = (s: number, l: number, y: number): P3 => sum(sum(sum(g, u, s), e, k * l), [0, y, 0]); o.casco([f(-1.2, 0.95, -0.2), f(-1.2, 1.95, -0.2), f(-1, 0.95, 1.3), f(-1, 1.5, 1.1), f(0.6, 0.95, -0.2), f(0.6, 1.25, -0.2)], 'pieza'); }
+  // la moharra, en hoja, apoyada de plano
+  const q = (s: number, l: number, y: number): P3 => sum(sum(sum(b, h, s), e, l), [0, y, 0]);
+  o.casco([[-0.3, 0.55], [1.3, 1.25], [4.2, 0], [1.3, -1.25], [-0.3, -0.55]].flatMap(([s, l]) => [q(s, l, 0.12), q(s, l, -0.12)]), 'pieza');
+  o.casco([q(0, 0.16, 0.2), q(0, -0.16, 0.2), q(3.4, 0, 0.16), q(0, 0.16, 0), q(0, -0.16, 0)], 'viga');
+  cil(o, q(-1, 0, -0.2), q(0.2, 0, -0.2), 0.45, 0.6, 8, 'viga');
+};
+/** El maniquí del coloso: una armadura vacía sobre su percha, de cara a la puerta. */
+const coloso = (o: Obra, z: number): void => {
+  cil(o, [0, 1, z], [0, 2.2, z], 6, 5.8, 8, 'pieza'); cil(o, [0, 2.2, z], [0, 3, z], 5, 4.8, 8, 'piso');
+  o.caja(0, 3, z, 9, 0.5, 0.9, 'viga').caja(0, 3, z, 0.9, 0.52, 8, 'viga');
+  cil(o, [0, 3, z + 0.3], [0, 15, z + 0.3], 0.6, 0.55, 8, 'viga');
+  for (const s of [-1, 1]) {
+    const x = s * 2.3;
+    o.prisma(x, 3, z - 0.9, 2, 1.2, 1.6, 0.9, 0.8, 'pieza', 0, 0.3).prisma(x, 3, z, 2.2, 2.2, 1.7, 1.8, 1.4, 'pieza');
+    cil(o, [x, 4.3, z], [x, 6.6, z], 0.85, 1.25, 9); cil(o, [x, 6.6, z], [x, 8.3, z], 1.25, 0.95, 9);
+    cil(o, [x, 8.2, z], [x, 8.8, z], 1.05, 1.45, 8, 'viga'); cil(o, [x, 8.8, z], [x, 9.5, z], 1.45, 1.05, 8, 'viga');
+    o.casco([[x - 0.6, 8.3, z - 1.1], [x + 0.6, 8.3, z - 1.1], [x, 8.9, z - 2.1], [x - 0.6, 9.4, z - 1.1], [x + 0.6, 9.4, z - 1.1]], 'pieza');
+    cil(o, [x, 9.4, z], [x * 0.95, 13.2, z], 1.1, 1.5, 9);
+  }
+  // la falda de launas, la cintura, el peto y la gola
+  elip(o, 0, z, 12.4, 13.6, 4.4, 3, 3.9, 2.7); elip(o, 0, z, 13.6, 14.7, 3.8, 2.6, 3.2, 2.2); elip(o, 0, z, 14.7, 15.4, 3.1, 2.3, 3.1, 2.3, 'viga');
+  elip(o, 0, z, 15.4, 18.2, 3, 2.1, 4.3, 2.9); elip(o, 0, z, 18.2, 20, 4.3, 2.9, 3.6, 2.3); elip(o, 0, z, 20, 20.9, 3.6, 2.3, 2, 1.6);
+  o.casco([[-0.3, 15.5, z - 2], [0.3, 15.5, z - 2], [0, 15.5, z - 2.45], [-0.3, 18.2, z - 2.75], [0.3, 18.2, z - 2.75], [0, 18.2, z - 3.3], [-0.3, 20, z - 2.2], [0.3, 20, z - 2.2], [0, 20, z - 2.6]], 'piso');
+  elip(o, 0, z, 20.8, 21.7, 1.9, 1.8, 1.5, 1.4, 'viga'); elip(o, 0, z, 18.05, 18.4, 4.45, 3.05, 4.45, 3.05, 'viga'); elip(o, 0, z, 13.45, 13.75, 4.1, 2.85, 4.1, 2.85, 'viga'); elip(o, 0, z, 12.25, 12.55, 4.55, 3.15, 4.55, 3.15, 'viga');
+  // el yelmo cerrado: una sola ranura, el refuerzo de la cara y la cresta
+  elip(o, 0, z, 21.6, 24.9, 1.7, 1.75, 1.95, 2, 'pieza', 10); elip(o, 0, z, 24.9, 25.9, 1.95, 2, 0.8, 0.9, 'pieza', 10);
+  o.caja(0, 23.55, z - 1.9, 2.5, 0.34, 0.5, 'viga').caja(0, 21.8, z - 1.88, 0.3, 1.75, 0.4, 'piso').caja(0, 23.9, z - 1.93, 0.3, 1.2, 0.4, 'piso');
+  o.casco([-0.14, 0.14].flatMap((x): P3[] => [[x, 25.4, z - 1.7], [x, 26.6, z - 1], [x, 27.2, z + 0.5], [x, 26.6, z + 1.8], [x, 25, z + 2]]), 'viga');
+  // hombreras planas, brazos y manoplas
+  for (const s of [-1, 1]) {
+    const hombrera = (y0: number, y1: number, x0: number, x1: number, d: number, mat: Mat): void => { o.casco([-1, 1].flatMap((k): P3[] => [[s * x0, y0, z + k * d], [s * x1, y0, z + k * d * 0.8], [s * x0, y1, z + k * d * 0.95], [s * (x1 - 0.4), y1, z + k * d * 0.75]]), mat); };
+    hombrera(19, 19.9, 2.9, 7.6, 2.5, 'pieza'); hombrera(18.2, 19.05, 3.6, 8.1, 2.8, 'viga'); hombrera(17.4, 18.25, 4, 8.3, 2.5, 'pieza');
+    cil(o, [s * 5.6, 17.8, z], [s * 7.1, 15, z], 1.15, 0.95, 8);
+    cil(o, [s * 7.1, 15.6, z], [s * 7.1, 14.2, z], 1.2, 1.2, 8, 'viga');
+    cil(o, [s * 7.1, 14.8, z], [s * 8, 12.4, z - 1.6], 0.9, 1.15, 8);
+    cil(o, [s * 8, 12, z - 1.7], [s * 8, 12.9, z - 1.7], 0.9, 1.45, 10, 'viga'); cil(o, [s * 8, 11.4, z - 1.7], [s * 8, 12, z - 1.7], 0.95, 0.9, 8, 'pieza'); cil(o, [s * 8, 10.9, z - 1.7], [s * 8, 11.4, z - 1.7], 0.65, 0.95, 8, 'pieza');
+  }
+  // en la derecha, la alabarda plantada en el piso
+  const hz = z - 1.7;
+  cil(o, [8, 1, hz], [8, 26, hz], 0.36, 0.36, 8, 'viga'); cil(o, [8, 1, hz], [8, 2, hz], 0.7, 0.55, 8, 'viga'); cil(o, [8, 23.4, hz], [8, 24.2, hz], 0.6, 0.6, 8, 'viga');
+  cil(o, [8, 26, hz], [8, 28.4, hz], 0.5, 0, 6, 'pieza');
+  o.casco([-0.15, 0.15].flatMap((d): P3[] => [[8.3, 24.2, hz + d], [10.6, 23.2, hz + d], [11.1, 24.9, hz + d], [10.6, 26.6, hz + d], [8.3, 25.6, hz + d]]), 'pieza');
+  o.casco([-0.12, 0.12].flatMap((d): P3[] => [[7.7, 24.4, hz + d], [7.7, 25.5, hz + d], [6, 25.2, hz + d]]), 'pieza');
+  // en la izquierda, el mandoble de punta
+  o.casco([-0.18, 0.18].flatMap((d): P3[] => [[-8, 1, hz + d], [-8.75, 2.6, hz + d], [-7.25, 2.6, hz + d], [-8.75, 10.2, hz + d], [-7.25, 10.2, hz + d]]), 'pieza');
+  o.caja(-8, 2.4, hz, 0.28, 7.6, 0.5, 'viga').caja(-8, 10.1, hz, 4.2, 0.7, 0.8, 'viga');
+  cil(o, [-8, 10.7, hz], [-8, 13.6, hz], 0.4, 0.4, 8, 'piso'); cil(o, [-8, 13.5, hz], [-8, 14.6, hz], 0.75, 0.55, 8, 'viga');
+};
+/** Lancero: dos pies, dos travesaños y las lanzas paradas, con moharra. Corre a lo largo de Z. */
+const lancero = (o: Obra, x: number, y: number, z: number, alto = 5.4): void => {
+  for (const dz of [-1.9, 1.9]) o.caja(x, y, z + dz, 0.5, 2.9, 0.35, 'viga');
+  o.caja(x, y, z, 0.9, 0.35, 3.8, 'viga').caja(x, y + 2.4, z, 0.6, 0.3, 3.8, 'viga');
+  for (const [i, dz] of [-1.2, -0.4, 0.4, 1.2].entries()) { const h = alto - (i % 2) * 0.5; cil(o, [x, y + 0.3, z + dz], [x, y + h, z + dz], 0.11, 0.11, 6, 'piso'); o.casco([[x, y + h - 0.1, z + dz], [x - 0.07, y + h + 0.4, z + dz - 0.24], [x + 0.07, y + h + 0.4, z + dz + 0.24], [x - 0.07, y + h + 0.4, z + dz + 0.24], [x + 0.07, y + h + 0.4, z + dz - 0.24], [x, y + h + 1.2, z + dz]], 'pieza'); }
+};
+/** Armadura chica en su percha, mirando hacia `d` sobre X. */
+const armadura = (o: Obra, x: number, y: number, z: number, d: 1 | -1): void => {
+  o.prisma(x, y, z, 1.8, 1.8, 1.5, 1.5, 0.4, 'viga');
+  for (const k of [-0.36, 0.36]) { o.prisma(x + d * 0.12, y + 0.4, z + k, 0.8, 0.45, 0.45, 0.45, 0.35, 'viga'); cil(o, [x, y + 0.6, z + k], [x, y + 1.9, z + k], 0.22, 0.32, 7); }
+  elip(o, x, z, y + 1.8, y + 2.3, 0.55, 0.85, 0.42, 0.65, 'viga', 10); elip(o, x, z, y + 2.3, y + 3.4, 0.42, 0.62, 0.62, 0.95, 'pieza', 10);
+  for (const k of [-1, 1]) { o.prisma(x, y + 3.05, z + k, 0.9, 0.7, 0.6, 0.5, 0.55, 'viga'); cil(o, [x, y + 3.1, z + k * 1.05], [x + d * 0.2, y + 1.9, z + k * 1.2], 0.22, 0.2, 6); }
+  cil(o, [x, y + 3.4, z], [x, y + 3.7, z], 0.3, 0.3, 8, 'viga'); cil(o, [x, y + 3.65, z], [x, y + 4.45, z], 0.45, 0.5, 9); cil(o, [x, y + 4.45, z], [x, y + 4.85, z], 0.5, 0.12, 9);
+  o.caja(x + d * 0.45, y + 4.1, z, 0.16, 0.12, 0.66, 'viga');
+};
+
+function armeria(): Obra {
+  const o = new Obra('armeria', 'pasillo'), Y = 30;
+  const der: P2[] = [[7, 0], [10, 4], [10, 9], [13, 9], [13, 15], [10, 15], [10, 20], [26, 22], [26, 26], [29, 28], [29, 34], [26, 36], [26, 40], [10, 42], [10, 49], [13, 49], [13, 55], [10, 55], [10, 60], [7, 66]];
+  const ps: P2[] = [[-7, 0], ...der, ...der.slice(1).reverse().map(([x, z]): P2 => [-x, z])];
+  o.d.quiebra = true;
+  recinto(o, ps, 0, Y, [[0, 1, 6.5], [20, 14, 19.5]]);
+  o.d.entradas[0].p.y = 1; o.salida(0, 14, 66);
+  // piso y techo por paños
+  const panos: P2[][] = [[[-7, 0], [7, 0], [10, 4], [-10, 4]], [[-10, 4], [10, 4], [10, 20], [-10, 20]], [[-10, 20], [10, 20], [26, 22], [26, 40], [10, 42], [-10, 42], [-26, 40], [-26, 22]], [[-10, 42], [10, 42], [10, 60], [-10, 60]], [[-10, 60], [10, 60], [7, 66], [-7, 66]]];
+  for (const s of [-1, 1]) panos.push([[s * 10, 9], [s * 13, 9], [s * 13, 15], [s * 10, 15]], [[s * 26, 26], [s * 29, 28], [s * 29, 34], [s * 26, 36]], [[s * 10, 49], [s * 13, 49], [s * 13, 55], [s * 10, 55]]);
+  for (const p of panos) for (const y of [1, Y]) cuna(o, p.map(([x, z]): P3 => [x, y, z]), 1, y === 1 ? 'piso' : 'muro');
+  // las vigas maestras del techo
+  for (const z of [10, 46, 56]) o.caja(0, Y - 2.2, z, 19, 1.2, 1, 'viga');
+
+  coloso(o, 31);
+
+  for (const s of [-1, 1]) {
+    // el escudo tendido que sube a la tarima, sobre su caballete
+    escudo(o, [s * 7.2, 1, 24.6], [s * 18.2, 7, 24.6], 2.7);
+    o.prisma(s * 13, 1, 24.6, 1.4, 4.4, 0.8, 3.6, 2.5, 'viga').caja(s * 13, 3.4, 24.6, 1.2, 0.4, 4.6, 'viga');
+    // la tarima del fondo del crucero, en dos pilares
+    cuna(o, ([[25.4, 22], [18, 22], [18, 39], [25.4, 39.4], [28.4, 34], [28.4, 28]] as P2[]).map(([x, z]): P3 => [s * x, 7, z]), 0.8, 'piso');
+    for (const z of [28.4, 38]) o.prisma(s * 18.8, 1, z, 1.8, 1.8, 1.3, 1.3, 4.4, 'pieza').prisma(s * 18.8, 5.4, z, 1.3, 1.3, 2.2, 2.2, 0.8, 'pieza');
+    o.caja(s * 18.8, 5.6, 33.2, 0.9, 0.6, 9.6, 'viga');
+    // la lanza grande: de la tarima a la tribuna, cruzada con la otra
+    lanza(o, [s * 19.4, 7, 29], [s * -5, 14, 55.4]);
+    lancero(o, s * 26.6, 7, 31);
+    // bajo la tarima: armaduras en fila de guardia y el barril de flechas
+    armadura(o, s * 24, 1, 28.6, s > 0 ? -1 : 1); armadura(o, s * 24, 1, 33.6, s > 0 ? -1 : 1);
+    barril(o, s * 22.6, 1, 38, 1.1, 2.1); for (const [dx, dz] of [[-0.4, -0.3], [0.3, 0.2], [-0.1, 0.45], [0.45, -0.35], [0, 0]]) { cil(o, [s * 22.6 + dx, 3, 38 + dz], [s * 22.6 + dx * 1.8, 4.5, 38 + dz * 1.8], 0.06, 0.06, 5, 'piso'); cil(o, [s * 22.6 + dx * 1.7, 4.2, 38 + dz * 1.7], [s * 22.6 + dx * 2, 4.7, 38 + dz * 2], 0.18, 0.05, 4, 'pieza'); }
+    lancero(o, s * 11.4, 1, 52, 6.4);
+  }
+  // el atado de las dos lanzas y la horquilla que las recibe
+  o.caja(0, 12.56, 49.3, 2, 0.1, 2, 'viga').caja(0, 11.2, 49.3, 2.4, 1, 2.4, 'viga');
+  o.prisma(0, 1, 49.3, 2.6, 2.6, 1.2, 1.2, 1, 'pieza').prisma(0, 2, 49.3, 0.9, 0.9, 0.8, 0.8, 9.2, 'viga');
+  for (const s of [-1, 1]) o.prisma(s * 0.4, 8.4, 49.3, 0.4, 0.6, 0.4, 0.6, 2.8, 'viga', s * 0.7);
+
+  // la tribuna del maestro armero, sobre su arco
+  o.losa(0, 14, 60.2, 18, 9.8, 1.2, 'piso');
+  for (const s of [-1, 1]) o.prisma(s * 7.8, 1, 60.4, 2.6, 8.6, 2.4, 8.4, 11.8, 'pieza').prisma(s * 7.8, 6, 60.4, 2.9, 9, 2.9, 9, 0.5, 'viga');
+  for (let k = 0; k < 9; k++) dovela(o, [0, 6.4, 56.6], [1, 0, 0], [0, 1, 0], [0, 0, 1], 5.1, k === 4 ? 6.6 : 6.4, (k / 9) * PI + 0.008, ((k + 1) / 9) * PI - 0.008, 1.2, k % 2 ? 'pieza' : 'muro');
+  for (const s of [-1, 1]) o.casco([56, 57.2].flatMap((z): P3[] => [[s * 6.6, 6.4, z], [s * 6.6, 12.8, z], [s * 0.4, 12.8, z], [s * 4.5, 10.9, z], [s * 6.3, 8.4, z]]), 'muro');
+  o.caja(0, 14.85, 55.6, 4.4, 0.22, 0.3, 'viga'); for (const x of [-2, 0, 2]) o.caja(x, 14, 55.6, 0.26, 0.9, 0.26, 'viga');
+
+  // el tambor de guerra, en el nicho del oeste
+  cil(o, [-11, 1, 12], [-11, 1.4, 12], 2, 2, 10, 'viga'); zuncho(o, [-11, 1.9, 12], [0, 1, 0], 1.65, 2.05, 1.2, 12, 'piso'); o.tambor(-11, 2.55, 12, 1.65);
+  // el yunque en su tocón, con el martillo, en el del este
+  cil(o, [11, 1, 12], [11, 2.2, 12], 1.15, 1, 9, 'piso'); o.prisma(11, 2.2, 12, 1.1, 2, 0.8, 1.2, 0.5, 'viga').prisma(11, 2.7, 12, 0.8, 1.2, 1.3, 2.4, 0.5, 'viga').prisma(11, 3.2, 12, 1.3, 2.4, 1.3, 2.4, 0.3, 'viga');
+  o.casco([[10.5, 3.2, 10.8], [11.5, 3.2, 10.8], [10.5, 3.5, 10.8], [11.5, 3.5, 10.8], [11, 3.35, 9.5]], 'viga');
+  cil(o, [9.2, 1, 9.9], [9.9, 3.6, 10.4], 0.12, 0.12, 6, 'piso'); o.girada(9.95, 3.75, 10.45, 1.1, 0.55, 0.6, 0.9, 0, 'viga');
+  // la muela de afilar y el mandoble que están templando
+  cil(o, [-6.2, 2.7, 46], [-5.4, 2.7, 46], 1.7, 1.7, 14, 'pieza'); cil(o, [-6.6, 2.7, 46], [-5, 2.7, 46], 0.25, 0.25, 8, 'viga'); cil(o, [-5, 2.7, 46], [-4.6, 3.3, 46], 0.12, 0.12, 6, 'viga');
+  for (const x of [-6.5, -5.1]) o.prisma(x, 1, 46, 0.35, 2.4, 0.35, 0.6, 1.9, 'viga'); o.caja(-5.8, 1, 46, 2.2, 0.35, 3, 'viga');
+  for (const z of [45, 50]) o.prisma(5.6, 1, z, 1.8, 0.7, 1.2, 0.5, 1.4, 'viga');
+  o.casco([2.4, 2.65].flatMap((y): P3[] => [[5.6, y, 42.6], [6.3, y, 44], [4.9, y, 44], [6.3, y, 51.4], [4.9, y, 51.4]]), 'pieza');
+  o.caja(5.6, 2.62, 47.6, 0.25, 0.1, 7.2, 'viga').caja(5.6, 2.25, 51.7, 3.4, 0.55, 0.6, 'viga'); cil(o, [5.6, 2.52, 51.9], [5.6, 2.52, 53.8], 0.3, 0.3, 8, 'piso'); cil(o, [5.6, 2.52, 53.7], [5.6, 2.52, 54.4], 0.55, 0.4, 8, 'viga');
+  // los braseros de la puerta de salida
+  for (const x of [-4.6, 4.6]) o.prisma(x, 14, 63.6, 0.9, 0.9, 0.5, 0.5, 1.4, 'viga').prisma(x, 15.4, 63.6, 0.8, 0.8, 1.5, 1.5, 0.5, 'viga').adorno('brasa', x, 16, 63.6, 0.9, 0.35, 0.9, 0, 'horno');
+
+  // las corrientes suben hasta las hombreras; la cadena baja de la derecha a la tribuna
+  o.viento(-10.8, 1, 34.2, 3.6, 21, 3.6, 15).viento(10.8, 1, 34.2, 3.6, 21, 3.6, 15);
+  o.riel('cadena', [[5.6, 20.2, 34], [7, 19, 40], [6.6, 17, 48], [4, 15, 56]], undefined, undefined);
+  o.puesto('suelo', [0, 1, 10], [-3, 1, 19], [15, 1, 33], [-15, 1, 33], [0, 1, 40], [0, 14, 62]);
+  o.puesto('percha', [-5.6, 19.9, 31], [5.6, 19.9, 31], [-24, 7, 36], [24, 7, 36]);
+  o.puesto('aire', [-12, 14, 22], [12, 15, 30], [0, 19, 45]);
+  o.disco('tiempo', [0, 13.8, 49.3], [5.6, 21.2, 31]).disco('vida', [-23.4, 2.3, 24.6]);
+  o.ancla([-12, 22, 40], [12, 24, 50]);
+  return o.ruta([0, 1, 2], [0, 1, 14], [-4, 1, 22], [-6.6, 1, 24.6], [-18.8, 7, 24.6], [-20.6, 7, 28.4], [-19.4, 7, 29], [-13.4, 8.75, 35.5], [-7.3, 10.5, 42], [-2, 12, 47.5], [0, 12.6, 49.6], [2.4, 13.3, 52], [5, 14, 55.6], [1, 14, 61], [0, 14, 64.6]);
+}
+
+// ── BEDROCK: la gruta bajo los cimientos ──
+/** Ruido fijo entre −1 y 1, para que la roca salga siempre igual. */
+const ruido = (n: number): number => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return (v - Math.floor(v)) * 2 - 1; };
+/** Contorno irregular de roca a la altura `y`. */
+const contorno = (x: number, y: number, z: number, r: number, n: number, semilla: number, j = 0.18): P3[] => Array.from({ length: n }, (_, k): P3 => { const t = ((k + ruido(semilla + k) * 0.3) / n) * PI * 2, q = r * (1 + ruido(semilla * 3 + k * 7) * j); return [x + Math.cos(t) * q, y + ruido(semilla * 5 + k) * 0.25 * j, z + Math.sin(t) * q]; });
+/** Terraza de roca viva: el cuerpo metido y, arriba, la laja que vuela. La planta tiene que ser convexa. */
+const terraza = (o: Obra, ps: P2[], y: number): void => {
+  const cx = ps.reduce((a, p) => a + p[0], 0) / ps.length, cz = ps.reduce((a, p) => a + p[1], 0) / ps.length, en = (p: P2, k: number, h: number): P3 => [cx + (p[0] - cx) * k, h, cz + (p[1] - cz) * k];
+  cuna(o, ps.map((p) => en(p, 1, y)), 0.7, 'piso');
+  o.casco(ps.flatMap((p) => [en(p, 0.93, y - 0.6), en(p, 0.86, 1)]), 'muro');
+  // un estrato que asoma a media altura
+  if (y > 5) o.casco(ps.flatMap((p) => [en(p, 0.965, y * 0.55), en(p, 0.94, y * 0.55 - 0.7)]), 'pieza');
+};
+/** Cristal: prisma de seis caras con punta, desde `a` hacia `dir`. Los grandes se corren como pared azul. */
+const cristal = (o: Obra, a: P3, dir: P3, r: number, largo: number): void => {
+  const u = uni(dir), b = sum(a, u, largo * 0.4), lado = uni([u[1], -u[0] + 0.3, u[2] + 0.2]);
+  o.casco([...aro(sum(a, u, -0.4), u, r * 0.66, 6), ...aro(b, u, r, 6), sum(sum(a, u, largo * 1.12), lado, r * 0.35), sum(sum(a, u, largo * 1.02), lado, -r * 0.12)], 'correr');
+  // sin medias: así el juego no le pone marco de pared
+  o.d.solidos[o.d.solidos.length - 1].h = { x: 0, y: 0, z: 0 };
+};
+const racimo = (o: Obra, x: number, y: number, z: number, k: number, semilla: number): void => {
+  cil(o, [x, y - 0.1, z], [x, y + 0.5 * k, z], 2 * k, 1.2 * k, 7, 'pieza');
+  cristal(o, [x, y + 0.2, z], [ruido(semilla) * 0.18, 1, ruido(semilla + 1) * 0.18], 0.75 * k, 5.2 * k);
+  for (let i = 0; i < 6; i++) { const t = (i / 6) * PI * 2 + ruido(semilla + 2 + i) * 0.5, c = Math.cos(t), s = Math.sin(t); cristal(o, [x + c * 0.8 * k, y + 0.2, z + s * 0.8 * k], [c * (0.5 + 0.2 * ruido(semilla + i)), 1, s * 0.55], (0.34 + 0.1 * ruido(semilla + 9 + i)) * k, (2.6 + ruido(semilla + 5 + i)) * k); }
+};
+/** Estalactita (o estalagmita, con `l` positivo): dos tramos facetados y la punta corrida. */
+const estalactita = (o: Obra, x: number, y: number, z: number, r: number, l: number, semilla: number): void => {
+  const dx = ruido(semilla) * r * 0.4, dz = ruido(semilla + 1) * r * 0.4;
+  const a = contorno(x, y, z, r, 7, semilla), b = contorno(x + dx * 0.4, y + l * 0.45, z + dz * 0.4, r * 0.48, 7, semilla + 2);
+  o.casco([...a, ...b], 'pieza'); o.casco([...b, [x + dx, y + l, z + dz]], 'pieza');
+};
+/** Lengua de roca de `a` a `b`: la cara de arriba plana y la panza en arco. */
+const puente = (o: Obra, a: P3, b: P3, ancho: number, semilla: number): void => {
+  const u = uni([b[0] - a[0], 0, b[2] - a[2]]), e: P3 = [u[2], 0, -u[0]], N = 5;
+  const corte = (i: number): P3[] => { const k = i / N, c = sum(a, sum(b, a, -1), k), w = (ancho / 2) * (1 + 0.35 * Math.abs(k - 0.5) * 2 + ruido(semilla + i) * 0.1), g = 0.9 + 2.4 * (2 * k - 1) ** 2; return [sum(c, e, w), sum(c, e, -w), sum(sum(c, e, w * 0.55), [0, -g, 0]), sum(sum(c, e, -w * 0.55), [0, -g, 0])]; };
+  for (let i = 0; i < N; i++) o.casco([...corte(i), ...corte(i + 1)], 'piso');
+};
+
+function gruta(): Obra {
+  const o = new Obra('gruta', 'sala'), Y = 32, C: P2 = [1, 30];
+  const ps: P2[] = [[-7, 0], [7, 0], [20, 7], [28, 21], [25, 35], [27, 47], [10, 60], [-6, 60], [-22, 51], [-28, 35], [-20, 12]];
+  recinto(o, ps, 0, Y, [[0, 1, 6.5], [6, 12.5, 18]]);
+  o.d.entradas[0].p.y = 1; o.salida(2, 12.5, 60);
+  losa(o, ps, C, 1, 1); losa(o, ps, C, Y, 1, 0.42);
+
+  // la columna: estalagmita y estalactita que se juntaron, y el castillo apoyado encima
+  const anillos: [number, number, number, number][] = [[1, 5.6, 1, 30], [3.4, 3.7, 1.2, 30.2], [8, 2.9, 0.7, 30.4], [14.5, 2.2, 1, 30], [20, 2.7, 1.5, 29.6], [25.5, 3.8, 1, 30], [28.6, 5, 1, 30]];
+  const corona = anillos.map(([y, r, x, z], i) => contorno(x, y, z, r, 9, 11 + i * 13, 0.36));
+  for (let i = 0; i + 1 < corona.length; i++) o.casco([...corona[i], ...corona[i + 1]], 'pieza');
+  // costillas de roca que la recorren, para que no sea un torno
+  for (const [t, y0, y1] of [[0.4, 1, 9], [2.6, 1, 6.5], [4.4, 9, 20], [1.5, 17, 28], [5.5, 20, 28.5]] as const) { const rr = (y: number): number => (y < 8 ? 5.6 - (y - 1) * 0.42 : y < 20 ? 2.5 : 2.5 + (y - 20) * 0.28), en = (y: number, k: number, g: number): P3 => [1 + Math.cos(t + g) * rr(y) * k, y, 30 + Math.sin(t + g) * rr(y) * k]; o.casco([en(y0, 1.2, -0.12), en(y0, 1.2, 0.12), en(y0, 0.6, 0), en(y1, 0.95, -0.08), en(y1, 0.95, 0.08), en(y1, 0.5, 0), en((y0 + y1) / 2, 1.3, 0)], 'muro'); }
+  // el capitel tallado y los cuatro nervios de los cimientos
+  cil(o, [1, 28.4, 30], [1, 29.4, 30], 5.2, 6.4, 8, 'muro'); cil(o, [1, 29.4, 30], [1, 31.2, 30], 6.6, 6.6, 8, 'pieza');
+  for (const [x, z] of [[-27, 35], [27, 30], [-14, 6], [18, 53.5]] as const) { const dx = x - 1, dz = z - 30, l = Math.hypot(dx, dz), yaw = Math.atan2(dx, dz); o.girada(1 + dx / 2, 30.2, 30 + dz / 2, 1.6, 1.5, l, yaw, 0, 'muro'); o.girada(1 + (dx / l) * (l - 2.2), 28.6, 30 + (dz / l) * (l - 2.2), 1.6, 1.8, 3, yaw, 0, 'pieza'); }
+  // el anaquel de roca que la abraza, y los dos puentes que llegan
+  o.casco([...contorno(1, 8.5, 30, 6, 10, 77, 0.12).map(([x, , z]): P3 => [x, 8.5, z]), ...contorno(1, 5.6, 30, 3, 8, 78)], 'piso');
+  puente(o, [-18, 8, 38.5], [-3, 8.5, 31.5], 3, 5);
+  puente(o, [19.5, 6.5, 28], [5.2, 8.5, 30], 3, 9);
+
+  // las terrazas: por el este se sale subiendo; el oeste es el otro frente
+  terraza(o, [[20.4, 8.4], [27.8, 21.4], [19, 24.6], [14.4, 14.6]], 3.5);
+  terraza(o, [[28, 21], [25.4, 35], [17, 34.6], [17.6, 22.6]], 6.5);
+  terraza(o, [[25.4, 34.6], [26.9, 46.6], [17.6, 45.4], [15.6, 35.4]], 9.5);
+  terraza(o, [[27, 46], [10.6, 59.6], [8.8, 51.6], [18, 44]], 12.5);
+  terraza(o, [[10.6, 59.6], [-6.4, 59.6], [-6.4, 51.8], [8.8, 51.6]], 12.5);
+  terraza(o, [[-21, 13], [-27.8, 34], [-18, 32], [-13.4, 19]], 4);
+  terraza(o, [[-27.8, 34.4], [-22, 50.6], [-14, 44], [-16.6, 34]], 8);
+  terraza(o, [[-22, 50.6], [-6.4, 59.6], [-6.4, 52], [-14, 43.6]], 10.5);
+
+  // cristales
+  racimo(o, 11, 1, 23, 1.25, 3); racimo(o, -12.6, 1, 10.6, 0.95, 21); racimo(o, -23.6, 8, 43, 1.1, 33); racimo(o, 23.4, 12.5, 46.6, 0.9, 47); racimo(o, -1.5, 1, 46.5, 1.6, 52); racimo(o, -23.4, 4, 27, 0.8, 61);
+  // los que le brotan a la columna: un penacho en el anaquel y otro a media altura
+  for (const [t, r, l, sube] of [[1.15, 0.7, 4.6, 1.5], [1.6, 0.45, 3, 2.4], [2.05, 0.55, 3.6, 1.1]] as const) cristal(o, [1 + Math.cos(t) * 3.2, 8.4, 30 + Math.sin(t) * 3.2], [Math.cos(t), sube, Math.sin(t)], r, l);
+  for (const [t, r, l, y] of [[4.1, 0.75, 4.4, 15], [4.55, 0.45, 2.8, 14], [3.7, 0.4, 2.4, 16.2]] as const) cristal(o, [1 + Math.cos(t) * 1.5, y, 30 + Math.sin(t) * 1.5], [Math.cos(t), 0.9, Math.sin(t)], r, l);
+
+  // estalactitas bajo la bóveda y estalagmitas en los rincones
+  for (const [x, z, r, l, s] of [[-18, 20, 2.2, 9, 1], [-15.6, 17.6, 1.1, 4.5, 2], [-22, 40, 1.9, 7.5, 3], [-13, 51, 2.4, 10, 4], [-10.4, 49.6, 1, 4, 5], [16, 12, 2, 8, 6], [23, 30, 1.7, 6, 7], [21, 33, 0.9, 3.4, 8], [20, 47, 2.3, 9.5, 9], [3, 54, 1.8, 6.5, 10], [-9, 7, 1.5, 5.5, 11], [8, 5, 1, 3.6, 12]] as const) estalactita(o, x, Y - 0.8, z, r * 1.25, -l * 1.35, s * 7);
+  for (const [x, z, r, l, s] of [[-16.6, 12, 1.5, 4.6, 31], [-14.6, 10.6, 0.8, 2.4, 32], [15, 8, 1.3, 3.8, 33], [-25, 46, 1.2, 4, 34]] as const) estalactita(o, x, s === 34 ? 7.9 : 0.9, z, r, l, s);
+
+  // el pozo del castillo: brocal, agua y el balde colgado
+  zuncho(o, [-10, 1.35, 22], [0, 1, 0], 2.3, 3, 0.7, 11, 'muro'); o.agua(-10, 1, 22, 3.6, 3.6, 1.4, 1.4);
+  cil(o, [-10, 5.4, 22], [-10, 7.4, 22], 0.8, 1, 10, 'piso'); for (const y of [5.7, 7.1]) cil(o, [-10, y - 0.12, 22], [-10, y + 0.12, 22], y < 6 ? 0.92 : 1.06, y < 6 ? 0.95 : 1.09, 10, 'viga');
+  for (const s of [-1, 1]) cil(o, [-10 + s * 0.95, 7.3, 22], [-10, 8.4, 22], 0.08, 0.08, 6, 'viga'); o.adorno('cadena', -10, 8.3, 22, 0, Y - 9, 0);
+  // la vagoneta de los canteros, cargada de cristal
+  o.casco([-1, 1].flatMap((s): P3[] => [[8 + s * 0.9, 1.7, 14], [8 + s * 0.9, 1.7, 17], [8 + s * 1.35, 3.1, 13.4], [8 + s * 1.35, 3.1, 17.6]]), 'viga');
+  for (const s of [-1, 1]) for (const z of [14.5, 16.5]) cil(o, [8 + s * 0.95, 1.55, z], [8 + s * 1.25, 1.55, z], 0.55, 0.55, 10, 'pieza');
+  for (const [dx, z, s] of [[-0.4, 14.6, 1], [0.45, 15.7, 2], [-0.2, 16.7, 3]] as const) cristal(o, [8 + dx, 3, z], [ruido(s) * 0.8, 1, ruido(s + 4) * 0.8], 0.38, 1.7);
+  for (const x of [7, 9]) o.caja(x, 1, 16, 0.2, 0.16, 12, 'viga'); for (let i = 0; i < 6; i++) o.caja(8, 1, 11 + i * 2, 3, 0.1, 0.5, 'piso');
+  // los braseros de los canteros
+  for (const [x, z] of [[-7, 38], [11, 49]] as const) { for (let k = 0; k < 3; k++) { const t = (k / 3) * PI * 2; cil(o, [x + Math.cos(t) * 0.9, 1, z + Math.sin(t) * 0.9], [x, 3, z], 0.12, 0.12, 5, 'viga'); } o.prisma(x, 2.8, z, 0.7, 0.7, 1.6, 1.6, 0.6, 'viga').adorno('brasa', x, 3.5, z, 1, 0.35, 1, 0, 'horno'); }
+
+  // la grieta que sopla
+  zuncho(o, [12, 1.1, 40], [0, 1, 0], 2.2, 2.7, 0.3, 9, 'viga'); o.viento(12, 1, 40, 3.8, 13, 3.8, 14);
+  o.riel('cadena', [[-12, 11, 49], [-7, 13, 41], [0, 14.6, 37.4], [8, 13.6, 37], [17, 10, 39]], undefined, undefined);
+  o.puesto('suelo', [0, 1, 14], [8, 1, 33], [-9, 1, 40], [-12, 1, 28], [22, 6.5, 28], [-21, 8, 40], [2, 12.5, 55]);
+  o.puesto('percha', [-1, 8.5, 25.4], [21, 9.5, 40], [-12, 10.5, 50]);
+  o.puesto('aire', [-12, 15, 24], [12, 16, 30], [2, 18, 45]);
+  o.disco('tiempo', [-9, 9.6, 34.4], [12, 12, 40]).disco('vida', [-21, 5.2, 22]);
+  o.ancla([-9, 22, 33], [12, 23, 41]);
+  return o.cierra().ruta([0, 1, 2], [4, 1, 10], [13.4, 1, 17], [18.4, 3.5, 18], [21, 3.5, 21.4], [22, 6.5, 26], [21.6, 6.5, 32], [21, 9.5, 37.4], [21, 9.5, 43.4], [20, 12.5, 47.6], [11, 12.5, 54], [2, 12.5, 57.6]);
+}
+
 export const SALAS: Ficha[] = [
   { id: 'bodega', regiones: ['fragua', 'temple'], hacer: bodega },
   { id: 'tahona', regiones: ['fragua'], hacer: tahona },
   { id: 'calabozo', regiones: ['fragua', 'filo'], hacer: calabozo },
+  { id: 'armeria', regiones: ['filo', 'fragua'], hacer: armeria },
+  { id: 'gruta', regiones: ['fragua', 'temple'], hacer: gruta },
 ];
-export const NOMBRES: Record<string, string> = { bodega: 'LAST CALL', tahona: 'UPPER CRUST', calabozo: 'CELLMATES' };
+export const NOMBRES: Record<string, string> = { bodega: 'LAST CALL', tahona: 'UPPER CRUST', calabozo: 'CELLMATES', armeria: 'ARMS RACE', gruta: 'BEDROCK' };

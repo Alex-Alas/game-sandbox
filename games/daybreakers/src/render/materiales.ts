@@ -44,7 +44,7 @@ export function matCastillo(): MeshLambertMaterial {
           if (arriba > .5) capa = ce > .7 ? 32.+reg : R6+2.; else if (abajo > .5) capa = R6+3.;
           else { float cae = (3.+floor(h21(vec2(floor(u*8.),7.+reg))*(reg > .5 && reg < 1.5 ? 6. : 1.)))*px; capa = alto1 < cae && vCara.w > .3 ? R6+2. : R6+4.; } // el piso asoma por el canto
         } else if (mat < 2.5) capa = R6+4.; else if (mat < 3.5) capa = R6+5.;
-        else if (mat < 4.5) { capa = 24.; cl = vec2(vCara.x - uT*1.5*0., vCara.y/max(.1,vCara.w)*4.); dX = dFdx(cl)*.25; dY = dFdy(cl)*.25; }
+        else if (mat < 4.5) { capa = 24.; cl = vCara.z > .01 ? vec2(vCara.x, vCara.y/max(.1,vCara.w)*4.) : vec2(u, 1.+mod(vMundo.y,2.)); dX = dFdx(cl)*.25; dY = dFdy(cl)*.25; }
         else if (mat < 5.5) { capa = 25.; liso = .5; } else if (mat < 6.5) { capa = 26.; cl = vCara.xy; } else liso = 1.;
         vec3 base = textureGrad(uPint, vec3(cl*.25, capa), dX, dY).rgb; if (liso > .75) base *= diffuseColor.rgb;
         if (vDato.x > 9000.) { vec3 dc = diffuseColor.rgb; float mx = max(dc.r,max(dc.g,dc.b)), mn = min(dc.r,min(dc.g,dc.b)), v = dot(base,vec3(.35,.5,.15)) / max(.01,dot(textureLod(uPint,vec3(.5,.5,capa),12.).rgb,vec3(.35,.5,.15))); base = mix(base, dc*clamp(v,.62,1.35), smoothstep(.3,.36,(mx-mn)/max(mx,.0001))); } // en los muebles, la cera, el paño, la madera y el hueso van de su color; la losa, del de la región
