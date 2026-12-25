@@ -6,3 +6,7 @@ test('el enemigo pegado al compañero le pega a él y no al de acá', () => { co
 test('no duda entre los dos: solo cambia si el otro está bastante más cerca', () => { const g = mesa(), e = junto(g, 4.6), s = g.socio; assert.equal(s.persigue(g, e), true); e.pos.z -= 0.3; assert.equal(s.persigue(g, e), true); e.pos.z -= 2; assert.equal(s.persigue(g, e), false); e.pos.z += 2.1; assert.equal(s.persigue(g, e), false); });
 test('nadie persigue a un compañero caído', () => { const g = mesa(), e = junto(g, 9); g.socio.caido = true; assert.equal(g.socio.persigue(g, e), false); });
 test('si algo falla en el turno del enemigo, el jugador vuelve a su lugar', () => { const g = mesa(), yo = g.jugador; assert.throws(() => g.socio.delante(g, () => { throw new Error('x'); })); assert.equal(g.jugador, yo); assert.equal(g.ajeno, null); });
+test('en la cima alcanza con que llegue cualquiera de los dos, pero no un caído', () => {
+  const arma = (caido) => { const g = new Partida({ semilla: 3, clase: 'cazador', castillo: suelto('cima') }); g.enemigos = []; g.director.encuentro = null; g.final = { fase: 0, tramo: 0, t: 0, n: 0, dia: null }; const al = g.lev.adornos.find((x) => x.a.t === 'altar').a.p; g.socio = new Socio('hilandera', { x: al.x, y: al.y + 1, z: al.z }); g.socio.caido = caido; assert.ok(Math.hypot(g.jugador.pos.x - al.x, g.jugador.pos.y - al.y, g.jugador.pos.z - al.z) > 30, 'el anfitrión está lejos'); g.enemigos = []; g.tick(quieto()); return g.final.fase; };
+  assert.equal(arma(false), 1); assert.equal(arma(true), 0);
+});
