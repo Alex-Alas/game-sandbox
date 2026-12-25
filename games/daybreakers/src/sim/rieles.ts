@@ -8,7 +8,7 @@ export interface RielDato { ps: V3[]; k: ClaseRiel; cerrado: boolean; /** Corre 
 export interface Riel {
   id: number; tramo: number; k: ClaseRiel; ps: V3[]; /** Largo acumulado hasta cada punto. */ l: number[]; largo: number; cerrado: boolean; de?: number; a?: number; min: V3; max: V3;
   /** Quién lo hace vibrar: dónde (metros), a qué velocidad y a qué hora. */ vibra: { s: number; v: number; t: number };
-  /** Hilo de la Hilandera: hora en que se corta. */ vence?: number;
+  /** Hilo de la Hilandera: hora en que se corta. */ vence?: number; /** Lo tendió el compañero. */ ajeno?: boolean;
 }
 /** Curva suave por los puntos dados (Catmull-Rom), en pasos de más o menos `paso` metros. */
 export function curvar(ps: V3[], cerrado: boolean, paso = 1.5): V3[] {

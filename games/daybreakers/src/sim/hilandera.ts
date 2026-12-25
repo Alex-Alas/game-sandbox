@@ -10,6 +10,12 @@ import { aSegmento } from './peligros.ts';
 import { entreSegmentos, tender } from './rieles.ts';
 import { copia, dist, largo, lim, mas, mirada, por, resta, suma, unidad, v3, type V3 } from './vec.ts';
 
+/** La panza que hace un hilo tendido entre dos puntos. */
+const colgar = (a: V3, u: V3, l: number): V3[] => { const n = Math.max(4, Math.round(l / 2)); return Array.from({ length: n + 1 }, (_, i) => { const k = i / n, p = mas(a, u, l * k); p.y -= Math.min(0.5, l * 0.014) * 4 * k * (1 - k); return p; }); };
+/** El hilo que tendió el compañero: de este lado también se puede correr por él. */
+let ajenos = 0; export function tenderAjeno(g: Partida, a: V3, b: V3): void { const l = dist(a, b); if (l < 2 || l > 200) return; const r = tender(-1e6 - ++ajenos, g.tramo, { ps: colgar(a, por(resta(b, a), 1 / l), l), k: 'hilo', cerrado: false }); r.vence = g.t + N.hilo.dura; r.ajeno = true; r.vibra = { s: l, v: 20, t: g.t }; g.tejido = [...g.tejido, r].slice(-12); g.aMano(); }
+/** Los que ya se gastaron se sueltan solos, juegue con quien juegue. */
+export function cortarAjenos(g: Partida): void { const van = g.tejido.filter((r) => r.ajeno && r.vence! < g.t); if (!van.length) return; for (const r of van) { g.ev('hilo-fin', { id: r.id }); if (g.jugador.riel?.r === r) g.jugador.soltarRiel('cae', v3(), g.ev); } g.tejido = g.tejido.filter((r) => !van.includes(r)); g.aMano(); }
 export interface Aguja { id: number; pos: V3; vel: V3; t: number; dio: Set<number> }
 interface Jalon { en: Enemigo; meta: V3; n: number; t: number; antes: V3; junto: boolean }
 export class Hilandera implements Clase {
@@ -75,14 +81,14 @@ export class Hilandera implements Clase {
   private tensar(g: Partida, a: V3, b: V3): boolean {
     const H = N.hilo, j = g.jugador; let l = dist(a, b); const u = por(resta(b, a), 1 / l), h = g.mundo.rayo(mas(a, u, 0.3), u, l - 0.6); if (h) { l = h.t - 0.15; b = mas(a, u, l); } // si algo se cruza, el hilo se clava ahí
     if (Math.abs(u.y) > 0.96 || l < 3) return false;
-    const n = Math.max(4, Math.round(l / 2)), ps = Array.from({ length: n + 1 }, (_, i) => { const k = i / n, p = mas(a, u, l * k); p.y -= Math.min(0.5, l * 0.014) * 4 * k * (1 - k); return p; }), r = tender(-++this.ids, g.tramo, { ps, k: 'hilo', cerrado: false }); r.vence = g.t + H.dura * (1 + 0.35 * j.mods.hilo); r.vibra = { s: l, v: 20, t: g.t };
-    g.tejido = [...g.tejido, r].slice(-(H.max + j.mods.telar)); g.aMano(); g.ev('hilo', { a, b, id: r.id }); if (!j.enSuelo && !j.riel && dist(a, j.pos) < 1.2) j.montar(r, 1.3, g.ev); return true;
+    const ps = colgar(a, u, l), r = tender(-++this.ids, g.tramo, { ps, k: 'hilo', cerrado: false }); r.vence = g.t + H.dura * (1 + 0.35 * j.mods.hilo); r.vibra = { s: l, v: 20, t: g.t };
+    g.tejido = [...g.tejido.filter((q) => q.ajeno), ...[...g.tejido.filter((q) => !q.ajeno), r].slice(-(H.max + j.mods.telar))]; g.aMano(); g.ev('hilo', { a, b, id: r.id }); if (!j.enSuelo && !j.riel && dist(a, j.pos) < 1.2) j.montar(r, 1.3, g.ev); return true;
   }
   /** Los hilos vencen, y mientras tanto cortan a quien los cruza. Una bola enemiga también se parte. */
   private cortar(g: Partida, dt: number): void {
     const H = N.hilo, m = g.jugador.mods; for (const [id, t] of this.heridas) if (t <= dt) this.heridas.delete(id); else this.heridas.set(id, t - dt); if (!g.tejido.length) return;
     if (g.tejido.some((r) => r.vence! < g.t)) { for (const r of g.tejido) if (r.vence! < g.t) { g.ev('hilo-fin', { id: r.id }); if (g.jugador.riel?.r === r) g.jugador.soltarRiel('cae', v3(), g.ev); } g.tejido = g.tejido.filter((r) => r.vence! >= g.t); g.aMano(); }
-    for (const r of g.tejido) { const a = r.ps[0], b = r.ps[r.ps.length - 1]; for (const en of g.enemigos) if (en.estado !== 'nace' && en.vida > 0 && !this.heridas.has(en.id) && entreSegmentos(a, b, v3(en.pos.x, en.pos.y + 0.2, en.pos.z), v3(en.pos.x, en.pos.y + en.alto, en.pos.z)) < en.radio + 0.3) { this.heridas.set(en.id, H.cadencia); const va = this.jalones.some((q) => q.en === en); g.ev('hilo-corta', { p: en.centro }); g.golpear(en, H.dano * (1 + 0.45 * m.corte) * (va ? 2 : 1), 'hilo', unidad(resta(en.centro, g.jugador.centro))); if (!en.jefe) en.vel = por(en.vel, 0.35); }
+    for (const r of g.tejido) { if (r.ajeno) continue; const a = r.ps[0], b = r.ps[r.ps.length - 1]; for (const en of g.enemigos) if (en.estado !== 'nace' && en.vida > 0 && !this.heridas.has(en.id) && entreSegmentos(a, b, v3(en.pos.x, en.pos.y + 0.2, en.pos.z), v3(en.pos.x, en.pos.y + en.alto, en.pos.z)) < en.radio + 0.3) { this.heridas.set(en.id, H.cadencia); const va = this.jalones.some((q) => q.en === en); g.ev('hilo-corta', { p: en.centro }); g.golpear(en, H.dano * (1 + 0.45 * m.corte) * (va ? 2 : 1), 'hilo', unidad(resta(en.centro, g.jugador.centro))); if (!en.jefe) en.vel = por(en.vel, 0.35); }
       for (const o of g.bolas) if (o.de === 'enemigo' && aSegmento(o.pos, a, b).d < 0.55) { o.t = 99; g.ev('hilo-corta', { p: copia(o.pos) }); g.estilo.sumar(g, 'bola', 40); } }
   }
   private honda(g: Partida, dir: V3): void {

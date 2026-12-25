@@ -56,6 +56,11 @@ export class Vista {
   vitrina(c: ClaseId | null, cual = 0, corre = 0, menu = false, alt = 0): void { this.mostrar(null); this.arma?.liberar(); this.arma = c ? new Arma(c, cual, alt) : null; if (this.arma) { this.arma.camara.aspect = innerWidth / innerHeight; if (menu && innerWidth < 600) { this.arma.camara.fov *= 1.4; this.arma.camara.setViewOffset(innerWidth, innerHeight, innerWidth * 0.12, innerHeight * 0.24, innerWidth, innerHeight); } else if (corre) { this.arma.camara.setViewOffset(innerWidth, innerHeight, -innerWidth * corre, 0, innerWidth, innerHeight); } this.arma.camara.updateProjectionMatrix(); } }
   /** Lo que el cuaderno tiene abierto; null lo guarda. */ private pieza: Muestra | null = null;
   mostrar(k: Clave | `heroe:${ClaseId}` | null): void { this.pieza?.liberar(); this.pieza = k ? new Muestra(k) : null; this.pieza?.medir(innerWidth, innerHeight); }
+  /** Lo que hizo el compañero: se dibuja donde él está y sin sacudir esta cámara. */
+  ajeno(s: Sucedido): void { const g = this.partida; if (g?.socio) g.socio.delante(g, () => { this.efectos!.suceso(s, g); }); }
+  senal(p: V3, h: number): void { this.efectos?.senal(p, h); }
+  /** Un punto del castillo en la pantalla, de -1 a 1. `z` mayor que 1 es que quedó atrás. */
+  proyecta(p: V3): { x: number; y: number; z: number } { const v = this.ayuda.set(p.x, p.y, p.z).project(this.camara); return { x: v.x, y: v.y, z: v.z }; } private ayuda = new Vector3();
   suceso(s: Sucedido): void {
     const g = this.partida!; this.efectos!.suceso(s, g); this.arma?.suceso(s); const d = s.d, S = (x: number): void => { this.temblor = Math.min(1.4, this.temblor + x * N.camara.sacude * (this.calma ? 0 : this.ajustes.sacudida)); };
     switch (s.t) {

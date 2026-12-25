@@ -52,6 +52,7 @@ export class Hud {
   }
   mostrar(si: boolean): void { this.raiz.hidden = !si; if (!si) this.mapaVer(false); }
   mapaVer(si: boolean): void { this.verMapa = si; this.mapa.hidden = !si; }
+  /** El compañero se llevó una carta. */ llevo(c: ClaseId, id: string): void { this.flota(this.avisos, `${icono(`k-${c}`)}${icono(id)}`, 'libre', 2400); }
   private flota(donde: HTMLElement, html: string, cls: string, ms: number): void { const e = document.createElement('div'); e.className = cls; e.innerHTML = html; donde.append(e); setTimeout(() => { e.remove(); }, ms); while (donde.children.length > 5) donde.firstElementChild!.remove(); }
   private repite(e: HTMLElement, cls: string): void { e.classList.remove(cls); void e.offsetWidth; e.classList.add(cls); }
   /** El jefe que está entrando: su nombre espera a que se plante, y su barra a que termine la escena. */
@@ -90,6 +91,7 @@ export class Hud {
       case 'region': this.region(d.region); break;
       case 'despierta': this.culpar(d.causa, 0, true); this.repite(this.raiz, 'suena'); break; case 'presagio-cobra': this.repite(this.puntos, 'pega'); break;
       case 'herido': if (d.causa) this.culpar(d.causa, d.s); if (d.desde) this.golpes.push({ a: Math.atan2(d.desde.x - g.jugador.pos.x, d.desde.z - g.jugador.pos.z), t: 1 }); this.repite(this.vida, 'pega'); break;
+      case 'duo': this.flota(this.lista, `${icono('eslabon')}<span>DÚO${d.n > 1 ? ` ×${d.n}` : ''}</span>`, 'ent combo', 1700); break;
       case 'combo': this.flota(this.lista, `${icono(DE_MOV[d.mov] ?? 'impulso')}<i>+</i>${icono(DE_TIPO[d.tipo] ?? 'puntos')}<span>COMBO${d.n > 1 ? ` ×${d.n}` : ''}</span>`, 'ent combo', 1700); break;
       case 'estilo': if (!String(d.tipo).startsWith('roce') && !String(d.tipo).startsWith('combo')) this.flota(this.lista, `${icono(DE_TIPO[d.tipo] ?? 'puntos')}<span>${d.p}</span>`, `ent${d.tipo === 'peligro' ? ' pel' : ''}`, 1700); break;
       case 'rango': if (d.sube) this.repite(this.letra, 'sube'); break;

@@ -30,7 +30,7 @@ export class Enemigo {
   id: number; k: Clave; pos: V3; vel = v3(); yaw = 0; vida: number; vidaMax: number; radio: number; alto: number; tramo: number;
   estado: Estado = 'nace'; t = 0; quema = 0; enSuelo = false; pisado: Solido | null = null;
   /** 0..1: cuánto lleva cargado el ataque. Lo dibuja el relleno de aviso. */
-  aviso = 0; golpeado = 9; lado = 1; tSalto = 0; sinVer = 0; tiros = 0; arriba = 0; blanco = v3();
+  aviso = 0; /** Cuándo le pegó por última vez cada uno de los dos. */ toco = -9; tocoAmigo = -9; golpeado = 9; lado = 1; tSalto = 0; sinVer = 0; tiros = 0; arriba = 0; blanco = v3();
   elite: Elite = 0; jefe = false; /** Segundos que queda abierto: recibe más daño. */ abierto = 0; /** Fuego encima (mejora brasa). */ arde = 0; ardeDano = 0; tArde = 0;
   rayo: { hasta: V3; quema: boolean; dentro: number } | null = null;
   /** Instinto: por dónde huye, si ve al jugador, cuánto hace que no lo ve ni logra pegarle, su último recurso y cuánto le queda plantado. */ huye: V3 | null = null; ve = true; ciego = 0; harto = 0; ultimo = 0; planta = 0; tPlanta = 0; tOlfato = 0;

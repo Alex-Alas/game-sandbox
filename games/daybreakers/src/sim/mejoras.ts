@@ -122,6 +122,7 @@ export const OBRAS: Mejora[] = [
   obra('mortaja', 'MORTAJA', ['puntada', 'nudo-ciego'], 'La aguja cose a dos más y el nudo revienta el doble', (q) => { q.puntada += 2; q.nudo *= 2; }, 'hilandera'),
 ];
 const TODAS = [...MEJORAS, ...OBRAS];
+export const MEJORA_IDS: ReadonlySet<string> = new Set(TODAS.map((x) => x.id));
 export const mejora = (id: string): Mejora => TODAS.find((x) => x.id === id)!;
 export type Motivo = 'nivel' | 'altar' | 'jefe' | 'rama' | 'sello';
 export interface Oferta { motivo: Motivo; ops: { id: string; costo: number }[] }

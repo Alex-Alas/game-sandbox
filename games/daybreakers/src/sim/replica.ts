@@ -6,7 +6,10 @@ import { despedir } from './patada.ts';
 import { NEUTRO } from './objetos.ts';
 import { abrirActo } from './actos.ts';
 import type { ZonaNueva } from './zonas.ts';
-import type { Pose, Aviso } from './pareja.ts';
+import type { Pose, Aviso, Tiro } from './pareja.ts';
+import { Artillera, Pendulo } from './clases.ts';
+import { Hilandera, tenderAjeno } from './hilandera.ts';
+import { Veladora } from './veladora.ts';
 import type { Partida } from './partida.ts';
 
 type N3 = [number, number, number];
@@ -16,16 +19,24 @@ export interface Foto { q: 'foto'; n: number; reloj: number; marea: number; paso
 export type Suelto =
   | { q: 'zona'; z: ZonaNueva } | { q: 'onda'; o: Onda } | { q: 'bola'; b: Pick<Bola, 'pos' | 'vel' | 'dano' | 'filo' | 'r' | 'sigue' | 'gira'> }
   | { q: 'puertas'; on: number[] } | { q: 'acto'; tramo: number; n: number } | { q: 'muere'; id: number; tipo: string; dir: V3; v: number; k: string; p: V3; yaw: number; elite: number; jefe: boolean }
-  | { q: 'aviso'; a: Aviso } | { q: 'golpe'; id: number; d: number; tipo: string; dir: V3 } | { q: 'empuja'; id: number; v: V3; lanza: boolean } | { q: 'reloj'; s: number } | { q: 'ven'; tramo: number } | { q: 'suceso'; t: string; d: unknown } | { q: 'fin'; f: string };
+  | { q: 'aviso'; a: Aviso } | { q: 'golpe'; id: number; d: number; tipo: string; dir: V3 } | { q: 'empuja'; id: number; v: V3; lanza: boolean } | { q: 'reloj'; s: number } | { q: 'ven'; tramo: number } | { q: 'suceso'; t: string; d: unknown } | { q: 'fin'; f: string }
+  | { q: 'hace'; t: string; d: unknown } | { q: 'senal'; p: V3; k: string } | { q: 'saludo' } | { q: 'carta'; id: string } | { q: 'empujon'; v: V3 } | { q: 'hilo'; a: V3; b: V3 } | { q: 'cuentas'; mias: number; suyas: number; duos: number };
 
 const r2 = (x: number): number => Math.round(x * 100) / 100, num = (x: unknown, a: number, b: number): number => { if (typeof x !== 'number' || !(x >= a && x <= b)) throw new Error('fuera de rango'); return x; };
 /** Sucesos del anfitrión que el invitado también ve y oye. */
-export const ECOS: ReadonlySet<string> = new Set(['encierro', 'evento', 'oleada', 'sala-limpia', 'remate', 'region', 'jefe', 'fase', 'jefe-muere', 'dia', 'dia-cae', 'sacude', 'campana', 'misa', 'misa-fin', 'nana', 'coro', 'mortero', 'explosion', 'rinde', 'quiebre', 'chilla']);
+export const ECOS: ReadonlySet<string> = new Set(['encierro', 'evento', 'oleada', 'sala-limpia', 'remate', 'region', 'jefe', 'fase', 'jefe-muere', 'dia', 'dia-cae', 'sacude', 'campana', 'misa', 'misa-fin', 'nana', 'coro', 'mortero', 'explosion', 'rinde', 'quiebre', 'chilla', 'duo']);
+/** Gestos de cada quien que el otro tiene que ver: con qué pega, cómo se mueve, qué le salió. */
+export const GESTOS: ReadonlySet<string> = new Set('corte tajo tajo-paso embiste cruza-fin patea suelta-pie patada voladora pisoton parry desvia contra escopeta fuelle cohete salva pegote explosion revienta disco caza rebote clava aguja aguja-clava honda jala hebra-choca cierre cierre-fin polilla polilla-muerde vela vela-fin circulo circulo-quema trueque misa misa-fin estampa bolos ejecuta critico salto-aire salto-pared impulso bota trepa riel surca salpica aterriza'.split(' '));
 /** Copia de un dato ajeno con solo números, letras simples y listas cortas: nada que pueda volverse código en pantalla. */
-const limpio = (x: unknown, h = 0): unknown => { if (typeof x === 'number' && Number.isFinite(x) || typeof x === 'boolean' || x === null || x === undefined) return x; if (typeof x === 'string') return x.replace(/[^\p{L}\p{N} _.-]/gu, '').slice(0, 40); if (h > 3 || typeof x !== 'object') return null; if (Array.isArray(x)) return x.slice(0, 40).map((y) => limpio(y, h + 1)); return Object.fromEntries(Object.entries(x).slice(0, 20).filter(([k]) => /^[a-z]{1,12}$/i.test(k)).map(([k, y]) => [k, limpio(y, h + 1)])); };
-const LEJOS = 1e5, TOPE = 80, punto3 = (p: unknown, m = LEJOS): V3 => { const q = p as V3; return v3(num(q?.x, -m, m), num(q?.y, -m, m), num(q?.z, -m, m)); }, texto = (s: unknown): string => { if (typeof s !== 'string' || !/^[\w-]{1,24}$/.test(s)) throw new Error('texto raro'); return s; };
-export const posar = (g: Partida): Pose => { const j = g.jugador; return { p: v3(r2(j.pos.x), r2(j.pos.y), r2(j.pos.z)), v: v3(r2(j.vel.x), r2(j.vel.y), r2(j.vel.z)), yaw: r2(j.yaw), pitch: r2(j.pitch), suelo: j.enSuelo, slide: j.slide }; };
-export function leerPose(m: unknown): Pose | null { try { const q = m as Pose; return { p: punto3(q.p), v: punto3(q.v, 400), yaw: num(q.yaw, -1e4, 1e4), pitch: num(q.pitch, -4, 4), suelo: q.suelo === true, slide: q.slide === true }; } catch { return null; } }
+export const limpio = (x: unknown, h = 0): unknown => { if (typeof x === 'number' && Number.isFinite(x) || typeof x === 'boolean' || x === null || x === undefined) return x; if (typeof x === 'string') return x.replace(/[^\p{L}\p{N} _.-]/gu, '').slice(0, 40); if (h > 3 || typeof x !== 'object') return null; if (Array.isArray(x)) return x.slice(0, 40).map((y) => limpio(y, h + 1)); return Object.fromEntries(Object.entries(x).slice(0, 20).filter(([k]) => /^[a-z]{1,12}$/i.test(k)).map(([k, y]) => [k, limpio(y, h + 1)])); };
+const LEJOS = 1e5, TOPE = 80; export const punto3 = (p: unknown, m = LEJOS): V3 => { const q = p as V3; return v3(num(q?.x, -m, m), num(q?.y, -m, m), num(q?.z, -m, m)); }; export const texto = (s: unknown): string => { if (typeof s !== 'string' || !/^[\w-]{1,24}$/.test(s)) throw new Error('texto raro'); return s; };
+/** Lo que cada oficio tiene en el aire, para que el otro lo vea pasar. */
+function volando(g: Partida): Tiro[] {
+  const c = g.clase, f = (k: number, id: number, p: V3, v: V3 = v3()): Tiro => [k, Math.abs(id) % 1e6, r2(p.x), r2(p.y), r2(p.z), r2(v.x), r2(v.y), r2(v.z)];
+  return (c instanceof Artillera ? c.cohetes.map((q) => f(q.pega ? 1 : 0, q.id, q.pos, q.quieto ? v3() : q.vel)) : c instanceof Pendulo ? (c.disco.modo === 'mano' ? [] : [f(2, 1, c.disco.pos, c.disco.modo === 'quieto' ? v3() : c.disco.vel)]) : c instanceof Hilandera ? c.agujas.map((q) => f(3, q.id, q.pos, q.vel)) : c instanceof Veladora ? [...c.velas.map((q) => f(5, q.id, q.p)), ...c.polillas.map((q) => f(4, q.id, q.pos, q.vel))] : []).slice(0, 16);
+}
+export const posar = (g: Partida): Pose => { const j = g.jugador; return { p: v3(r2(j.pos.x), r2(j.pos.y), r2(j.pos.z)), v: v3(r2(j.vel.x), r2(j.vel.y), r2(j.vel.z)), yaw: r2(j.yaw), pitch: r2(j.pitch), suelo: j.enSuelo, slide: j.slide, ts: volando(g) }; };
+export function leerPose(m: unknown): Pose | null { try { const q = m as Pose; return { p: punto3(q.p), v: punto3(q.v, 400), yaw: num(q.yaw, -1e4, 1e4), pitch: num(q.pitch, -4, 4), suelo: q.suelo === true, slide: q.slide === true, ts: Array.isArray(q.ts) ? q.ts.slice(0, 16).filter((t) => Array.isArray(t) && t.length === 8).map((t) => t.map((x, i) => (i ? num(x, -LEJOS * 10, LEJOS * 10) : num(x, 0, 5))) as Tiro) : [] }; } catch { return null; } }
 
 export function fotografiar(g: Partida, n: number): Foto {
   return { q: 'foto', n, reloj: r2(g.reloj), marea: r2(g.marea), paso: g.paso, yo: posar(g), jefe: g.jefe && [g.jefe.en.id, g.jefe.fase, r2(g.jefe.muda)], es: g.enemigos.slice(0, TOPE).map((e): Ficha => [e.id, e.k, r2(e.pos.x), r2(e.pos.y), r2(e.pos.z), r2(e.yaw), r2(e.vida), r2(e.vidaMax), e.estado, r2(e.t), r2(e.aviso), r2(e.arriba), e.elite, r2(e.abierto), r2(e.quiebre), (e.jefe ? 1 : 0) | (e.neutro ? 2 : 0) | (e.rojo ? 4 : 0) | (e.enSuelo ? 8 : 0)]) };
@@ -53,7 +64,11 @@ export class Replica {
 /** Aplica un aviso suelto. `anfitrion` dice de qué lado estamos: cada lado acepta solo lo que le toca oír. */
 export function acatar(g: Partida, m: unknown, anfitrion: boolean): boolean {
   try {
-    const s = m as Suelto; if (anfitrion) switch (s.q) {
+    const s = m as Suelto; switch (s.q) { // esto vale para los dos lados
+      case 'empujon': { const j = g.jugador, v = punto3(s.v, 60); if (g.fin || g.rescate) return true; j.lanzar(v); j.recargarAire(); j.gracia = Math.max(j.gracia, 0.45); g.ev('salto-aire', { p: copia(j.pos) }); return true; }
+      case 'hilo': tenderAjeno(g, punto3(s.a), punto3(s.b)); return true;
+    }
+    if (anfitrion) switch (s.q) {
       case 'golpe': { const e = g.enemigos.find((x) => x.id === s.id); if (e) g.golpeAjeno(e, num(s.d, 0, 5000), texto(s.tipo), punto3(s.dir, 2)); return true; }
       case 'empuja': { const e = g.enemigos.find((x) => x.id === s.id), v = punto3(s.v, 90); if (!e || e.jefe || e.vida <= 0 || e.estado === 'nace') return true; if (s.lanza === true) despedir(e, v); else { if (!e.neutro) e.aturdir(); e.vel = v; } return true; }
       case 'reloj': g.reloj += num(s.s, -120, 60); return true; default: return false;
@@ -68,7 +83,7 @@ export function acatar(g: Partida, m: unknown, anfitrion: boolean): boolean {
         const k = texto(s.k) as Clave, tipo = texto(s.tipo), dir = punto3(s.dir, 2), p = punto3(s.p), jefe = s.jefe === true; if (!Object.hasOwn(TALLA, k)) return false; g.enemigos = g.enemigos.filter((x) => x.id !== s.id); g.ev('muerte', { p, id: num(s.id, 0, 1e9), k, tipo, dir, yaw: num(s.yaw, -1e4, 1e4), elite: num(s.elite, 0, 3) as Elite });
         if (NEUTRO.has(k)) return true; g.bajas++; g.jugador.recargarAire(); g.estilo.sumar(g, tipo, num(s.v, 0, 5000)); if (jefe && k !== 'dia') { g.jefes++; g.ofrecer('jefe'); } return true; }
       case 'ven': g.traerA(num(s.tramo, 0, 1e5)); return true; case 'fin': g.cerrarAjeno(s.f === 'gano' ? 'gano' : 'tiempo'); return true;
-      case 'suceso': { if (!ECOS.has(s.t)) return false; g.ev(s.t as 'fase', limpio(s.d) as never); return true; }
+      case 'suceso': { if (!ECOS.has(s.t)) return false; g.ev(s.t as 'fase', { ...(limpio(s.d) as object), eco: true } as never); return true; }
       case 'aviso': { const a = s.a; g.herir(num(a.d, 0, 500), a.desde && punto3(a.desde), texto(a.causa), a.aunque === true); return true; }
       default: return false;
     }

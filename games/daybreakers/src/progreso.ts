@@ -9,9 +9,9 @@ import type { Resumen } from './sim/partida.ts';
 export const VERSION = 4, LLAVE = 'daybreakers';
 /** Número de la última actualización con novedades que contar en el título. */
 export const NOVEDADES = 15;
-export type Accion = 'adelante' | 'atras' | 'izquierda' | 'derecha' | 'salto' | 'slide' | 'fuego' | 'alt' | 'impulso' | 'patada' | 'especial' | 'final';
+export type Accion = 'adelante' | 'atras' | 'izquierda' | 'derecha' | 'salto' | 'slide' | 'fuego' | 'alt' | 'impulso' | 'patada' | 'especial' | 'final' | 'senal';
 /** Se evita Ctrl a propósito: Ctrl+W cierra la pestaña. */
-export const TECLAS: Record<Accion, string> = { adelante: 'KeyW', atras: 'KeyS', izquierda: 'KeyA', derecha: 'KeyD', salto: 'Space', slide: 'ControlLeft', fuego: 'Mouse0', alt: 'Mouse2', impulso: 'KeyQ', patada: 'KeyV', especial: 'KeyE', final: 'KeyF' };
+export const TECLAS: Record<Accion, string> = { adelante: 'KeyW', atras: 'KeyS', izquierda: 'KeyA', derecha: 'KeyD', salto: 'Space', slide: 'ControlLeft', fuego: 'Mouse0', alt: 'Mouse2', impulso: 'KeyQ', patada: 'KeyV', especial: 'KeyE', final: 'KeyF', senal: 'KeyT' };
 export interface Opciones { sensibilidad: number; fov: number; volumen: number; musica: number; efectos: number; calidad: number; retro: number; contorno: number; sacudida: number; destellos: number; /** Cómo se ve un golpe fuerte: 0 mixto (velo en el parry, viñeta en remates y jefes), 1 viñeta de manga, 2 velo blanco. */ impacto: number; invertir: number; /** Pantalla completa con el teclado capturado, para que Ctrl+W no cierre la pestaña. */ atajo: number }
 /** Rango permitido y valor de fábrica: [mínimo, máximo, paso, inicial]. */
 export const RANGOS: Record<keyof Opciones, [number, number, number, number]> = { sensibilidad: [0.2, 3, 0.05, 1], fov: [80, 120, 1, 100], volumen: [0, 1, 0.05, 0.8], musica: [0, 1, 0.05, 0.7], efectos: [0, 1, 0.05, 0.9], calidad: [0, 3, 1, 3], retro: [0, 2, 1, 0], contorno: [0, 1, 1, 1], sacudida: [0, 1, 0.05, 1], destellos: [0, 1, 0.05, 1], impacto: [0, 2, 1, 0], invertir: [0, 1, 1, 0], atajo: [0, 1, 1, 1] };
@@ -41,6 +41,7 @@ export function leer(texto: string | null): Progreso {
   const o = obj(d.opciones); for (const k of Object.keys(RANGOS) as (keyof Opciones)[]) p.opciones[k] = num(o[k], RANGOS[k][0], RANGOS[k][1], RANGOS[k][3]); p.opciones.calidad = Math.round(p.opciones.calidad);
   const t = obj(d.teclas); for (const k of Object.keys(TECLAS) as Accion[]) if (typeof t[k] === 'string' && /^[A-Za-z0-9]{2,20}$/.test(t[k])) p.teclas[k] = t[k];
   if (typeof t.patada !== 'string') { const usa = new Set((Object.keys(TECLAS) as Accion[]).filter((k) => k !== 'patada').map((k) => p.teclas[k])); p.teclas.patada = ['KeyV', 'KeyR', 'KeyX', 'KeyG', 'Mouse1', 'KeyB', 'KeyT', 'KeyZ', 'KeyH', 'KeyN', 'KeyY', 'KeyU'].find((c) => !usa.has(c))!; } // quien guardó antes de que existiera la patada no pierde sus teclas
+  if (typeof t.senal !== 'string') { const usa = new Set((Object.keys(TECLAS) as Accion[]).filter((k) => k !== 'senal').map((k) => p.teclas[k])); p.teclas.senal = ['KeyT', 'KeyG', 'KeyX', 'KeyZ', 'KeyB', 'KeyH', 'KeyY', 'KeyN', 'KeyU', 'KeyR', 'KeyV', 'KeyM', 'KeyJ'].find((c) => !usa.has(c))!; }
   if (new Set(Object.values(p.teclas)).size < Object.keys(TECLAS).length) p.teclas = { ...TECLAS };
   for (const modo of ['normal', 'infinito', 'presagio'] as const) for (const c of IDS) { const m = obj(obj(d[modo])[c]); for (const k of ['altura', 'puntos', 'victorias', 'tiempo'] as const) p[modo][c][k] = num(m[k], 0, 1e12, 0); }
   p.armas = lista(d.armas, (s) => IDS.includes(s as ClaseId)) as ClaseId[]; p.mejoras = lista(d.mejoras, (s) => CANDADOS.includes(s)); p.dificultades = Math.round(num(d.dificultades, 2, 4, 2)); p.aprendido = lista(d.aprendido, (s) => s.length < 20).slice(0, 40); p.partidas = Math.round(num(d.partidas, 0, 1e9, 0));
