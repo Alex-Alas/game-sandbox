@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<title>SARNA: LA PERRERA</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#07060f" />
+<link rel="stylesheet" href="./src/estilo.css" />
+</head>
+<body data-modo="carga">
+<canvas id="lienzo" aria-label="La sala del juego"></canvas>
+<div id="carga">Abriendo la perrera…</div>
+
+<header id="hud">
+  <div id="vidas" role="img"></div>
+  <button id="pausar" aria-label="Pausa"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3h4v14H5zM11 3h4v14h-4z" /></svg></button>
+</header>
+<div id="cartel" role="status"></div>
+<div id="gritos" aria-hidden="true"></div>
+<div id="jefe"><span>La Mano</span><div id="barra"></div></div>
+<div id="tacto">
+  <div id="palanca"><i></i></div>
+  <button data-accion="dash" id="b-dash">Dash</button>
+  <button data-accion="muerde" id="b-muerde">Morder</button>
+  <button data-accion="tajo" id="b-tajo">Tajo</button>
+</div>
+
+<main id="titulo" class="capa">
+  <h1>Sarna<small>La Perrera</small></h1>
+  <p>Una perra callejera, un imperdible y la mano que la encerró.</p>
+  <button id="jugar" class="gordo">Jugar</button>
+  <div class="vars" role="group" aria-label="Estilo visual"></div>
+  <p id="lema"></p>
+  <p class="teclas">WASD moverse, J tajo, K morder, espacio dash. 1, 2 y 3 cambian el estilo.</p>
+  <p class="toque">Arrastra a la izquierda para moverte. Los golpes están a la derecha.</p>
+  <button class="mudo"></button>
+</main>
+<section id="pausa" class="capa" aria-label="Pausa">
+  <h2>Pausa</h2>
+  <button id="seguir" class="gordo">Seguir</button>
+  <div class="vars" role="group" aria-label="Estilo visual"></div>
+  <p class="teclas">WASD o flechas: moverse. J o clic: tajo. K o clic derecho: morder. Espacio: dash. R: reiniciar.</p>
+  <button class="mudo"></button><button id="salir">Salir al título</button>
+</section>
+<section id="fin" class="capa" aria-label="Resultado">
+  <h2 id="f-t"></h2><p id="f-x"></p>
+  <button id="otra" class="gordo">Otra vez</button><button id="salir2">Salir al título</button>
+</section>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

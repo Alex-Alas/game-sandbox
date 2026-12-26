@@ -1,0 +1,11 @@
+// Hoja de contactos de un juego en marcha, para revisar cuadro a cuadro (regla: ≥ 90 % de los cuadros de un clip, mirados).
+//   node fabrica/herramientas/tira.cjs <id> salida.jpg [--desde s] [--cada s] [--n cuadros] [--cols 4] [--estilo maqueta] [--talla 1280x720] [--url http://localhost:5173] [--global __id]
+// El juego expone window.__<id> = { motor, avanza(seg), pinta(dt) } y, si tiene piloto, auto().
+let pw; try { pw = require('playwright'); } catch { pw = require('/opt/node22/lib/node_modules/playwright'); }
+const [id, salida, ...r] = process.argv.slice(2), o = { desde: 1, cada: 1 / 12, n: 24, cols: 4, estilo: '', talla: '1280x720', url: 'http://localhost:5173', global: '__' + id }; for (let i = 0; i < r.length; i += 2) o[r[i].slice(2)] = r[i + 1];
+if (!salida) { console.error('Uso: node fabrica/herramientas/tira.cjs <id> salida.jpg [opciones]'); process.exit(1); }
+(async () => { const [w, h] = o.talla.split('x').map(Number), b = await pw.chromium.launch(), p = await (await b.newContext({ viewport: { width: w, height: h } })).newPage(); p.on('pageerror', e => console.error(e.stack)); p.on('console', m => m.type() === 'error' && console.error(m.text().slice(0, 1200)));
+  await p.goto(`${o.url}/games/${id}/?quieto=1&jugar=1${o.estilo && '&estilo=' + o.estilo}`); await p.waitForFunction(g => window[g], o.global, { timeout: 60000 });
+  const d = await p.evaluate(([g, o]) => { const J = window[g], L = J.motor.R.domElement, W = 640, c = document.createElement('canvas'), x = c.getContext('2d'); J.auto?.(); J.avanza(+o.desde); J.pinta(1); const H = Math.round(W * J.motor.H / J.motor.W); c.width = W * o.cols; c.height = H * Math.ceil(o.n / o.cols); x.imageSmoothingEnabled = false; x.font = 'bold 20px sans-serif'; x.fillStyle = '#fff';
+    for (let i = 0; i < o.n; i++) { J.avanza(+o.cada); if (J.app) J.app.negro = 0; J.pinta(+o.cada); const a = i % o.cols * W, e = (i / o.cols | 0) * H; x.drawImage(L, a, e, W, H); x.fillText((+o.desde + (i + 1) * o.cada).toFixed(2), a + 8, e + 22); } return c.toDataURL('image/jpeg', .86); }, [o.global, o]);
+  require('fs').writeFileSync(salida, Buffer.from(d.split(',')[1], 'base64')); await b.close(); console.log(salida); })().catch(e => { console.error(e.message); process.exit(1); });

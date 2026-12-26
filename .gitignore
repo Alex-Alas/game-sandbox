@@ -10,3 +10,4 @@ assets/packs/
 
 .vite-salas/
 games/daybreakers/tools/salida/
+__pycache__/

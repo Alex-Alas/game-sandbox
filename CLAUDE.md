@@ -6,9 +6,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ```bash
 npm install
-npm run dev      # Vite en :5173 (hub en / ; ELYTRA en /games/elytra/ ; DOWNCASTLE en /games/downcastle/ ; VÓRTICE en /games/vortice/ ; LUCERO en /games/lucero/ ; HYPERFLOWGEON en /games/hyperflowgeon/ ; CATAPUM en /games/catapum/ ; BANANAZO en /games/bananazo/ ; FLECHAZO en /games/flechazo/ ; FILO en /games/filo/ ; GRISÚ en /games/grisu/ ; CHIBOLAZO en /games/chibolazo/ ; ABISMO en /games/abismo/ ; CHISPAZO en /games/chispazo/ ; BLUNDER! en /games/blunder/ ; ASCENSO en /games/ascenso/ ; DAYBREAKERS en /games/daybreakers/)
+npm run dev      # Vite en :5173 (hub en / ; ELYTRA en /games/elytra/ ; DOWNCASTLE en /games/downcastle/ ; VÓRTICE en /games/vortice/ ; LUCERO en /games/lucero/ ; HYPERFLOWGEON en /games/hyperflowgeon/ ; CATAPUM en /games/catapum/ ; BANANAZO en /games/bananazo/ ; FLECHAZO en /games/flechazo/ ; FILO en /games/filo/ ; GRISÚ en /games/grisu/ ; CHIBOLAZO en /games/chibolazo/ ; ABISMO en /games/abismo/ ; CHISPAZO en /games/chispazo/ ; BLUNDER! en /games/blunder/ ; ASCENSO en /games/ascenso/ ; DAYBREAKERS en /games/daybreakers/ ; SARNA en /games/sarna/)
 npm run build    # salida en dist/
-npm test         # tests de HYPERFLOWGEON, CATAPUM, BANANAZO, FLECHAZO, GRISÚ, ABISMO, BLUNDER!, ASCENSO y DAYBREAKERS (node --test, sin dependencias)
+npm test         # tests de HYPERFLOWGEON, CATAPUM, BANANAZO, FLECHAZO, GRISÚ, ABISMO, BLUNDER!, ASCENSO, DAYBREAKERS y SARNA (node --test, sin dependencias)
 npm run typecheck  # tsc sobre games/hyperflowgeon, games/catapum, games/bananazo, games/flechazo, games/filo, games/grisu, games/blunder, games/ascenso y games/daybreakers (TypeScript 7)
 ```
 
@@ -322,3 +322,16 @@ Versión alternativa de ASCENSO, copiada de él y con vida propia: un arreglo en
 - Criaturas en `src/render/bestiario.ts`, `bestias.ts` y `difuntos.ts` (piel pintada con `pellejos.ts` y `pintor.ts`); jefes y objetos en `criaturas.ts`, `reliquias.ts`, `nocturnas.ts` y `colosos.ts`. Ayudantes en `oficio.ts`. El tercer valor que decide cómo se pinta una pieza es `dato`: 1 punto débil, 2 lo que daña, 3 encendido, 4 alma.
 - Vitrinas: `arte/hoja.html` (criaturas; con `?revisa=1` busca piezas sueltas y ojos tapados) y `arte/muebles.html` (muebles); no entran en el build.
 - Guardado en localStorage `daybreakers`; depuración en `window.__daybreakers`, con las mismas funciones que `__ascenso`.
+
+### Fábrica de juegos (`fabrica/`) y SARNA (`games/sarna/`)
+
+Base común para juegos 3D estilizados, pedida por el usuario: un motor y tres variantes que son solo datos (`fabrica/kit/variantes.js`: Maqueta gótica, Tinta callejera, Pesadilla PS1). `fabrica/` es a la vez la skill `fabrica-de-juegos` (enlace en `.claude/skills/`): el flujo está en `SKILL.md`, las reglas de estilo, medidas y síntomas en `ESTILO.md`, y `PROYECTO.md` tiene lo que el usuario pega en su Proyecto de claude.ai. Juego nuevo: `node fabrica/nuevo.mjs <id> "<Nombre>"`.
+
+- El kit es JS sin compilar que solo importa `three`: así corre igual en Vite y en un artefacto (`node fabrica/herramientas/artefacto.mjs`). No le metas TypeScript ni dependencias.
+- `motor.js`: sombra del sol → escena en baja a dos texturas (color + identidad en el alfa; normal + brillo) → bloom → composición. La tinta sale de comparar identidades (`dat.y`; ≥ 300 = personaje) y profundidad, no de la geometría. La geometría fija lleva `position, normal, col, dat(material, id, brillo, variación)`; lo que tiene `userData.sinSombra` no tapa el sol, y `tapaSol` solo lo ve el sol. Los colores van como se ven, sin sRGB, y las luces pasan de 1: comprimí antes del contraste o el fuego sale verde.
+- `Maqueta` funde la sala en una malla; las losas quedan con el tope en y ≤ 0 para no comerse alfombras y avisos.
+- `Actor`: poses horneadas (formato en `ESTILO.md`), claves `[pose, cuadros a 24/s]`, sin intermedios a propósito («trabada»). `tapado` dibuja la silueta roja solo si lo que tapa está a más de ~1 m.
+- SARNA: LA PERRERA es el ejemplo jugable. `src/sim.js` es pura (medidas, obstáculos, claves de cuadros, La Mano y `piloto`, que gana solo); `sala.js` la dibuja con las mismas medidas; `main.js` traduce los sucesos `s.ev` en efectos. Las teclas 1/2/3 cambian la variante. La Mano se para en las yemas: en `trabada` se acuesta con `ladeo`/`hunde`.
+- Los modelos salen de `games/sarna/arte/v3/exporta.py` (con el `bpy` de pip; escribe `arte/v3/web/modelos.json`, que se copia a `public/sarna/`). Para un `.blend` cualquiera, `fabrica/herramientas/exporta_blender.py`.
+- `window.__sarna`: `empieza()`, `auto()`, `avanza(seg, f?)`, `pinta(dt)`, `variante(id)`, `mira(x, y, z, zoom)`, `s`, `app`, `motor`. `?estilo=maqueta|tinta|ps1`, `?jugar=1`, `?quieto=1` (sin rAF). Revisar con `fabrica/herramientas/tira.cjs` y `mide.py`. Por software, no encoles decenas de `pinta` seguidos: la captura se cuelga.
+- Dificultad sin calibrar con gente: vida de La Mano, avisos y aturdido están en `sim.js`.

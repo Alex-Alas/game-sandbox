@@ -33,6 +33,7 @@ export default defineConfig({
         blunder: resolve(import.meta.dirname, 'games/blunder/index.html'),
         daybreakers: resolve(import.meta.dirname, 'games/daybreakers/index.html'),
         ascenso: resolve(import.meta.dirname, 'games/ascenso/index.html'),
+        sarna: resolve(import.meta.dirname, 'games/sarna/index.html'),
         atlasDemo: resolve(import.meta.dirname, 'games/atlas-demo/index.html'),
       },
     },
