@@ -1,5 +1,5 @@
-# Modela los iconos del menú y del HUD y suelta sus mallas, de caras contadas. Uso: BLENDER_USER_RESOURCES=<carpeta vacía> uv run --with bpy python iconos.py mallas.json [nombre…]
-# Las dibuja arte/iconos.ts con el pintor de las criaturas (así comparten estilo) y las mete en el atlas arte/agrega.py. La receta entera está en ARTE.md.
+# Modela los iconos del menú y del HUD y suelta sus mallas: curvas limpias y cantos vivos, que son los que después se entintan. Uso: BLENDER_USER_RESOURCES=<carpeta vacía> uv run --with bpy python iconos.py mallas.json [nombre…]
+# Las entinta y recorta en papel arte/iconos.ts y las mete en el atlas arte/agrega.py. La receta entera está en ARTE.md.
 # Cada icono son unas piezas: x a la derecha, y arriba, z hacia quien mira. El encuadre se ajusta solo.
 import bpy, bmesh, sys, os, math, json
 from mathutils import Vector, Matrix, Euler
@@ -9,20 +9,19 @@ M = {n: bpy.data.materials.new(n) for n in 'laton hierro negro acero hueso cera 
 O = []; V = lambda x, y, z=0: Vector((x, -z, y))
 def pon(o, m, x=0, y=0, z=0, rot=(0, 0, 0), bev=0):
     o.data.materials.clear(); o.data.materials.append(M[m]); rx, ry, rz = [rad(a) for a in rot]; o.matrix_world = Matrix.Translation(V(x, y, z)) @ Euler((rx, -rz, ry), 'XYZ').to_matrix().to_4x4()
-    if bev: q = o.modifiers.new('b', 'BEVEL'); q.width = bev; q.segments = 1; q.limit_method = 'ANGLE'
     O.append(o); return o
 def nuevo(vs, fs): me = bpy.data.meshes.new('m'); me.from_pydata(vs, [], fs); me.update(); o = bpy.data.objects.new('o', me); sc.collection.objects.link(o); return o
 def B(x, y, z, a, b, c, m, rot=(0, 0, 0), bev=.04): bpy.ops.mesh.primitive_cube_add(size=1); o = bpy.context.object; o.data.transform(Matrix.Diagonal((a, c, b, 1))); return pon(o, m, x, y, z, rot, min(bev, a / 3, b / 3, c / 3))
-def C(x, y, z, r, h, m, eje='y', r2=None, bev=.025, rot=None): bpy.ops.mesh.primitive_cone_add(vertices=6 if r < .09 else 8 if r < .3 else 10 if r < .6 else 12, radius1=r, radius2=r if r2 is None else r2, depth=h); return pon(bpy.context.object, m, x, y, z, rot or {'y': (0, 0, 0), 'x': (0, 0, -90), 'z': (90, 0, 0)}[eje], bev)
-def S(x, y, z, r, m, e=(1, 1, 1), rot=(0, 0, 0)): bpy.ops.mesh.primitive_uv_sphere_add(segments=6 if r < .12 else 8 if r < .4 else 10, ring_count=4 if r < .12 else 5 if r < .4 else 7, radius=r); o = bpy.context.object; o.data.transform(Matrix.Diagonal((e[0], e[2], e[1], 1))); return pon(o, m, x, y, z, rot)
-def T(x, y, z, R, r, m, eje='z', rot=None): bpy.ops.mesh.primitive_torus_add(major_radius=R, minor_radius=r, major_segments=8 if R < .25 else 12 if R < .6 else 16, minor_segments=5); return pon(bpy.context.object, m, x, y, z, rot or {'y': (0, 0, 0), 'x': (0, 0, 90), 'z': (90, 0, 0)}[eje])
+def C(x, y, z, r, h, m, eje='y', r2=None, bev=.025, rot=None): bpy.ops.mesh.primitive_cone_add(vertices=14 if r < .09 else 24 if r < .3 else 36, radius1=r, radius2=r if r2 is None else r2, depth=h); return pon(bpy.context.object, m, x, y, z, rot or {'y': (0, 0, 0), 'x': (0, 0, -90), 'z': (90, 0, 0)}[eje], bev)
+def S(x, y, z, r, m, e=(1, 1, 1), rot=(0, 0, 0)): bpy.ops.mesh.primitive_uv_sphere_add(segments=16 if r < .12 else 32, ring_count=10 if r < .12 else 18, radius=r); o = bpy.context.object; o.data.transform(Matrix.Diagonal((e[0], e[2], e[1], 1))); return pon(o, m, x, y, z, rot)
+def T(x, y, z, R, r, m, eje='z', rot=None): bpy.ops.mesh.primitive_torus_add(major_radius=R, minor_radius=r, major_segments=24 if R < .25 else 40, minor_segments=12); return pon(bpy.context.object, m, x, y, z, rot or {'y': (0, 0, 0), 'x': (0, 0, 90), 'z': (90, 0, 0)}[eje])
 def L(perfil, m, x=0, y=0, z=0, rot=(0, 0, 0), n=40): # torno: [(radio, altura)…]
-    n = 6 if max(r for r, _ in perfil) < .2 else 8 if max(r for r, _ in perfil) < .5 else 10; k = len(perfil); return pon(nuevo([(r * math.cos(2 * pi * i / n), r * math.sin(2 * pi * i / n), h) for r, h in perfil for i in range(n)], [(a * n + i, a * n + (i + 1) % n, (a + 1) * n + (i + 1) % n, (a + 1) * n + i) for a in range(k - 1) for i in range(n)] + [tuple(range(n))[::-1], tuple((k - 1) * n + i for i in range(n))]), m, x, y, z, rot)
+    n = 16 if max(r for r, _ in perfil) < .2 else 32; k = len(perfil); return pon(nuevo([(r * math.cos(2 * pi * i / n), r * math.sin(2 * pi * i / n), h) for r, h in perfil for i in range(n)], [(a * n + i, a * n + (i + 1) % n, (a + 1) * n + (i + 1) % n, (a + 1) * n + i) for a in range(k - 1) for i in range(n)] + [tuple(range(n))[::-1], tuple((k - 1) * n + i for i in range(n))]), m, x, y, z, rot)
 def P(ps, m, z=0, g=.16, bev=.045, x=0, y=0, rz=0): # silueta con grosor
     n = len(ps); o = nuevo([(a, -g / 2, b) for a, b in ps] + [(a, g / 2, b) for a, b in ps], [tuple(range(n)), tuple(range(2 * n - 1, n - 1, -1))] + [(i, i + n, (i + 1) % n + n, (i + 1) % n) for i in range(n)]); bpy.context.view_layer.objects.active = o; o.select_set(True)
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.normals_make_consistent(inside=False); bpy.ops.object.mode_set(mode='OBJECT'); o.select_set(False); return pon(o, m, x, y, z, (0, 0, rz), bev)
 def W(ps, r, m, fin=None, cerrado=False): # tubo por unos puntos (x, y[, z]); `fin` afina la punta
-    c = bpy.data.curves.new('c', 'CURVE'); c.dimensions = '3D'; c.bevel_depth = r; c.bevel_resolution = 1; c.resolution_u = 3; c.use_fill_caps = True; s = c.splines.new('NURBS'); s.points.add(len(ps) - 1); s.use_endpoint_u = not cerrado; s.use_cyclic_u = cerrado; s.order_u = min(4, len(ps))
+    c = bpy.data.curves.new('c', 'CURVE'); c.dimensions = '3D'; c.bevel_depth = r; c.bevel_resolution = 3; c.resolution_u = 8; c.use_fill_caps = True; s = c.splines.new('NURBS'); s.points.add(len(ps) - 1); s.use_endpoint_u = not cerrado; s.use_cyclic_u = cerrado; s.order_u = min(4, len(ps))
     for i, p in enumerate(ps): s.points[i].co = (*V(*p), 1); s.points[i].radius = 1 if fin is None else 1 + (fin - 1) * i / (len(ps) - 1)
     o = bpy.data.objects.new('c', c); sc.collection.objects.link(o); c.materials.append(M[m]); O.append(o); return o
 def mueve(f, s=1, x=0, y=0, z=0, g=0): # escala, gira y corre lo que arme `f`

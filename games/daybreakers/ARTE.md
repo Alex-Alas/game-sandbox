@@ -83,12 +83,22 @@ Lo que más se nota cuando falla:
 
 Megabonk: contorno, texturas en cuadros, color sin miedo. Mario 64 y sus herederos: mundo de juguete y volumen claro. ULTRAKILL: el estilo como espectáculo. Hades: tinta y paleta con giro de tono. Solo se toman principios: ningún personaje, dibujo ni nombre ajeno.
 
+## Interfaz
+
+El mundo era un dibujo y se rompió: **la interfaz es lo que quedó del papel.** Hojas crema para leer, tiras violeta para apretar, amarillo para lo que sigue, naranja para lo elegido entre papeles. Los bordes son de papel rasgado (`--rasga`), la fibra es `--fibra`, y todo se mueve a saltos (`steps`), como los personajes. Nada de pizarra gris, degradés suaves ni bordes redondeados.
+
+- **Título.** El dibujo roto son capturas del propio juego que corta `arte/portada.py` (los pedazos comparten la línea rota, así que calzan). Se vuelve a correr si cambian esas salas. El pedazo del mundo que «sueña» el fondo se levanta con su letra.
+- **Elegir personaje.** Cada uno espera en su reino (`CASA` en `main.ts`) y al cambiar se rasga la imagen con el borde del portal nuevo.
+- **HUD.** Es lo único que cambia de estilo con el mundo (`data-mundo`).
+
 ## Iconos
 
-Los iconos del menú, del HUD y de las cartas salen **de la misma mano que los enemigos**: el mismo pintor, el mismo material y la misma línea de tinta. No se renderizan en Blender: Blender solo modela.
+Son **recortes entintados**: tres tonos planos por material, línea de tinta en los cantos, trama en la sombra y borde de papel cortado a tijera. Sin manchas al azar: de chicas se leen como mugre. Blender solo modela.
 
-1. `arte/iconos.py` (piezas y objetos) y `arte/mejoras.py` (mejoras) arman cada icono con pocas caras y sueltan las mallas: `BLENDER_USER_RESOURCES=<carpeta vacía> uv run --with bpy python arte/iconos.py mallas.json [clave…]`.
-2. Con el servidor de desarrollo andando, `node arte/iconos.mjs mallas.json carpeta http://localhost:5173` las pinta con `arte/iconos.ts`. La rampa y la mano de cada material (veta, remache, raspón, renglón) están ahí.
+1. `arte/iconos.py` (piezas y objetos) y `arte/mejoras.py` (mejoras) sueltan las mallas, de curvas limpias y cantos vivos: `BLENDER_USER_RESOURCES=<carpeta vacía> uv run --with bpy python arte/iconos.py mallas.json [clave…]`.
+2. Con el servidor de desarrollo andando, `node arte/iconos.mjs mallas.json carpeta http://localhost:5173` las entinta con `arte/iconos.ts`. Los colores de cada material están en `TINTAS`.
 3. `python arte/agrega.py carpeta [clave,…]` los mete en `src/ui/iconos.webp` y `src/ui/atlas.ts`.
 
-Los retratos de enemigos salen de `arte/hoja.html?sinfondo=1&retrato=1&col=5&k=…` y entran con `arte/retratos.py`.
+Un icono nuevo se aprueba a 22 px sobre papel y sobre violeta, no en grande.
+
+Los retratos de enemigos salen de `arte/hoja.html?sinfondo=1&retrato=1&col=5&w=3000&h=<600 por fila>&k=…` y entran con `arte/retratos.py`, que los aplana y les hace el mismo recorte (`arte/recorte.py`).
