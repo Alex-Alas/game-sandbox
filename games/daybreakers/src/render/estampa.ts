@@ -1,6 +1,6 @@
 // Cómo se ve cada mundo. Son datos: el mismo castillo se repinta entero al cruzar una puerta y no se recarga nada.
 // Los parámetros del revelado salen de los estilos de la fábrica (fabrica/kit/variantes.js); la obra, la luz y el cielo se pensaron para este castillo.
-import { Color, Vector2, Vector3 } from 'three';
+import { Color, NoColorSpace, Vector2, Vector3 } from 'three';
 // @ts-ignore: el kit es JS puro a propósito
 import { VARIANTES } from '../../../../fabrica/kit/variantes.js';
 import type { LienzoId } from '../sim/lienzos.ts';
@@ -38,7 +38,10 @@ export const ESTAMPA: Record<LienzoId, Estampa> = {
 };
 
 /** Lo que comparten el castillo, los enemigos y el arma. */
+/** El agua de cada mundo: fondo, reflejo y espuma. */
+const AGUA: Record<LienzoId, [number, number, number]> = { alba: [0x0c80b8, 0x9efff2, 0xffffff], medianoche: [0x20249a, 0x6a86ff, 0xdcd8ff], cuento: [0x188a8e, 0x9af4cc, 0xf6ffe6], sol: [0x1678e4, 0x74e4ff, 0xffffff], tinta: [0x0b3d4a, 0x36a8a8, 0xe6fff6], crepusculo: [0x5c5a9c, 0xd0a0c4, 0xffeadc], roja: [0x34061a, 0x96183a, 0xffcbb8], verde: [0x2c5210, 0xa4d440, 0xeeffb8], ps1: [0x203c58, 0x5c90a8, 0xc0d0c8], maqueta: [0x1f88a4, 0x98e6dc, 0xfff8e8], damero: [0x5614b4, 0xff60d4, 0xfff0ff], taller: [0x143c58, 0x3c9cb4, 0xf4ecdc] };
 export const L = {
+  /** Agua del mundo: fondo, reflejo y espuma. */ uAgua: { value: [new Color(), new Color(), new Color()] },
   uMotivo: { value: 0 }, uTono: { value: 0 }, uRoca: { value: [new Color(), new Color(), new Color()] }, uPiso: { value: [new Color(), new Color(), new Color()] },
   uBan: { value: 0 }, uLustre: { value: 0 }, uFac: { value: 0 }, uTiembla: { value: new Vector2() }, uCie: { value: 0 }, uNeb: { value: new Color() }, uPuntos: { value: 6 },
 };
@@ -49,7 +52,7 @@ export const R = {
 export let actual: LienzoId = 'alba';
 /** Deja puesto un mundo. Lo que depende de la hora (luz, niebla, cielo) lo sigue llevando la escena. */
 export function vestir(id: LienzoId): Estampa {
-  const e = ESTAMPA[id]; actual = id; L.uMotivo.value = e.motivo; L.uTono.value = e.tono; e.roca.forEach((h, i) => L.uRoca.value[i].set(h)); e.piso.forEach((h, i) => L.uPiso.value[i].set(h));
+  const e = ESTAMPA[id]; actual = id; AGUA[id].forEach((h, i) => L.uAgua.value[i].setHex(h, NoColorSpace)); L.uMotivo.value = e.motivo; L.uTono.value = e.tono; e.roca.forEach((h, i) => L.uRoca.value[i].set(h)); e.piso.forEach((h, i) => L.uPiso.value[i].set(h));
   L.uBan.value = e.bandas; L.uLustre.value = e.lustre; L.uFac.value = e.facetas; L.uTiembla.value.set(e.tiembla ? 210 / e.tiembla : 0, e.tiembla ? 130 / e.tiembla : 0); L.uCie.value = e.cielo; L.uNeb.value.set(e.nebulosa);
   R.uEs.value = id === 'alba' ? 0 : 1; R.uGro.value = e.grosor; R.uTin.value.set(...e.tinta); R.uSat.value = e.sat; R.uCon.value = e.contraste; R.uExp.value = e.expo; R.uVin.value = e.vineta; R.uNiv.value = e.niveles; R.uGra.value = e.grano; R.uOle.value = e.oleo; R.uPez.value = e.pez; R.uCrt.value = e.crt; R.uTra.value = e.trama; R.uDuo.value = e.duo ? e.duo[3] : 0; if (e.duo) { R.uDA.value.set(...e.duo[0]); R.uDB.value.set(...e.duo[1]); R.uDC.value.set(...e.duo[2]); }
   R.uNP.value = e.paleta.length; e.paleta.forEach((h, i) => R.uPal.value[i].set(((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255)); return e;
