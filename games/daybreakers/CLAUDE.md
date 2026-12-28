@@ -11,3 +11,17 @@ Versión alternativa de ASCENSO, copiada de él y con vida propia: un arreglo en
 - Criaturas en `src/render/bestiario.ts`, `bestias.ts` y `difuntos.ts` (piel pintada con `pellejos.ts` y `pintor.ts`); jefes y objetos en `criaturas.ts`, `reliquias.ts`, `nocturnas.ts` y `colosos.ts`. Ayudantes en `oficio.ts`. El tercer valor que decide cómo se pinta una pieza es `dato`: 1 punto débil, 2 lo que daña, 3 encendido, 4 alma.
 - Vitrinas: `arte/hoja.html` (criaturas; con `?revisa=1` busca piezas sueltas y ojos tapados) y `arte/muebles.html` (muebles); no entran en el build.
 - Guardado en localStorage `daybreakers`; depuración en `window.__daybreakers`, con las mismas funciones que `__ascenso`.
+
+## Los reinos
+
+- Un «lienzo» (`src/sim/lienzos.ts`) es el mundo de una sala: sus reglas (`REGLA`) son simulación, y cómo se dibuja (`src/render/estampa.ts`) es solo vista. `Partida.pintar()` lo cambia al cruzar y suelta el suceso `portal`. `alba` es el castillo de siempre, sin útil ni reglas.
+- **Útiles prestados:** `src/sim/prestadas.ts`, uno por reino, tecla `prestado`. Se cargan con las bajas (`CARGA`). El daño va con tipo `p-<reino>` y lo que le hace al cuerpo está en `sacudir`, que también corre el anfitrión para los golpes del invitado. Lo que se ve está en `src/render/utiles.ts` (calcomanías del atlas de iconos).
+- **Lugares que no son salas:** `src/sim/reinos.ts` (aldeas, monumentos, cuevas, islas). `src/sim/retos.ts` le pone a cada sala su prueba de movimiento, y las pruebas verifican que se pueda llegar a la salida.
+- Criaturas de un solo reino: mentes en `src/sim/foraneos.ts`. Follaje en `src/render/follaje.ts`: hojas recortadas, nunca esferas.
+- **Interfaz:** papel rasgado e iconos entintados. Los iconos se modelan en `arte/iconos.py` y `arte/mejoras.py`, los entinta `arte/iconos.ts` y los pega en el atlas `arte/agrega.py`; `src/ui/atlas.ts` es generado, no se toca a mano.
+
+## De a dos
+
+- `src/red.ts` es el hilo directo entre navegadores (WebRTC); `src/sala.ts` solo los presenta con un código de cuatro letras, por el servidor de salas de DOWNCASTLE. Ese servidor tiene que estar desplegado para que el código sirva fuera del desarrollo; si no contesta, la pantalla ofrece la invitación por enlace.
+- Si el hilo se corta y la sala sigue viva, `cortado()` en `main.ts` ata otro durante 25 s con el juego en espera. `__daybreakers.cortar()` lo provoca.
+- El reloj es uno para los dos y manda el del anfitrión. Al llegar a cero quedan nueve segundos (`N.duo.rescoldo`) para juntarse y quedarse juntos segundo y medio; cada vez devuelve menos y a la cuarta se termina.

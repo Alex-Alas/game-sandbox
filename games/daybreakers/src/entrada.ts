@@ -38,5 +38,5 @@ export class Mando {
   /** Cuánto viene moviéndose el ratón por suceso: un salto suelto, muy por encima, es del navegador y no de la mano. */ private ritmo = 0; private brinco = false;
   soltar(): void { this.activo = false; this.mudo = false; this.alMover = null; this.abajo.clear(); if (document.pointerLockElement) document.exitPointerLock(); }
   /** La entrada de este paso. Un toque más corto que un cuadro igual cuenta una vez. */
-  leer(): Entrada { const e = quieto(), on = (k: Accion): boolean => this.abajo.has(k) || this.tocado.has(k); e.mz = Number(on('adelante')) - Number(on('atras')); e.mx = Number(on('derecha')) - Number(on('izquierda')); for (const b of ['salto', 'slide', 'fuego', 'alt', 'especial', 'impulso', 'patada', 'final'] as const) e[b] = on(b); e.yaw = this.yaw; e.pitch = this.pitch; this.tocado.clear(); return e; }
+  leer(): Entrada { const e = quieto(), on = (k: Accion): boolean => this.abajo.has(k) || this.tocado.has(k); e.mz = Number(on('adelante')) - Number(on('atras')); e.mx = Number(on('derecha')) - Number(on('izquierda')); for (const b of ['salto', 'slide', 'fuego', 'alt', 'especial', 'impulso', 'patada', 'final', 'prestado'] as const) e[b] = on(b); e.yaw = this.yaw; e.pitch = this.pitch; this.tocado.clear(); return e; }
 }

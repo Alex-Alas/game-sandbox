@@ -1,6 +1,6 @@
 // HUD: la hoja vista de canto. Trazos finos, casi sin palabras. Solo lee la partida y sus sucesos.
 import { aConector } from '../sim/castillo.ts';
-import { MUNDO } from '../historia.ts';
+import { MUNDO, UTILES } from '../historia.ts';
 import type { LienzoId } from '../sim/lienzos.ts';
 import { ESTAMPA } from '../render/estampa.ts';
 import { Artillera, Cazador, KIT, PATEA, Pendulo, type ClaseId } from '../sim/clases.ts';
@@ -46,7 +46,7 @@ export class Hud {
   /** Qué lo golpeó: su cara al lado de la mira, un instante. */
   private culpar(causa: string, s = 0, largo = false): void { const k = DE_CAUSA[causa] ?? `e-${causa}`; if (!hayIcono(k)) return; this.culpa.querySelectorAll('div').forEach((e) => { e.remove(); }); this.flota(this.culpa, `${icono(k)}${s >= 1 ? `<b>−${Math.round(s)}</b>` : ''}`, largo ? 'quien largo' : 'quien', largo ? 2600 : 1500); }
   private culpa = (() => { const e = document.createElement('div'); e.id = 'culpa'; $('#hud').append(e); return e; })();
-  empezar(g: Partida): void { this.capoId = 0; this.capo.hidden = true; this.habs.innerHTML = habilidades(g.clase.id, g.clase.kit).map(([i, t]) => `<div class="hab"><i></i>${icono(i)}<kbd>${nombreTecla(this.teclas![t])}</kbd></div>`).join(''); this.raiz.classList.toggle('sin-vida', g.conReloj); this.huella = []; this.llega = null; this.caras.clear(); this.acecho.innerHTML = ''; this.cine(false); this.raiz.classList.remove('dorada'); this.jefe.hidden = true; this.pintarMejoras(g); this.vida.innerHTML = '<b></b>'.repeat(5); this.lista.innerHTML = this.avisos.innerHTML = this.olas.innerHTML = ''; this.golpes = []; this.mostrar(true); this.region(g.castillo.tramos[0].region); }
+  empezar(g: Partida): void { this.capoId = 0; this.capo.hidden = true; this.habs.innerHTML = habilidades(g.clase.id, g.clase.kit).map(([i, t]) => `<div class="hab"><i></i>${icono(i)}<kbd>${nombreTecla(this.teclas![t])}</kbd></div>`).join('') + '<div class="hab util" hidden></div>'; this.utilDe = ''; this.raiz.classList.toggle('sin-vida', g.conReloj); this.huella = []; this.llega = null; this.caras.clear(); this.acecho.innerHTML = ''; this.cine(false); this.raiz.classList.remove('dorada'); this.jefe.hidden = true; this.pintarMejoras(g); this.vida.innerHTML = '<b></b>'.repeat(5); this.lista.innerHTML = this.avisos.innerHTML = this.olas.innerHTML = ''; this.golpes = []; this.mostrar(true); this.region(g.castillo.tramos[0].region); }
   /** Las mejoras juntadas, con el número de copias. */
   /** Solo las que mandan: las seis más raras, y a igual rareza las últimas. La lista entera está en la pausa. */
   private pintarMejoras(g: Partida): void { const l = [...g.mejoras.tiene].map(([id, n], i) => ({ id, n, i, r: mejora(id).r })), q = [...l].sort((a, b) => b.r - a.r || b.i - a.i).slice(0, 6), mas = l.length - q.length; this.mejoras.innerHTML = q.map(({ id, n, r }) => `<span class="r${r}">${icono(id)}${n > 1 ? `<b>${n}</b>` : ''}</span>`).join('') + (mas > 0 ? `<small>+${mas}</small>` : ''); }
@@ -70,9 +70,16 @@ export class Hud {
   private region(r: Region): void { this.avisos.querySelectorAll('.region').forEach((e) => { e.remove(); }); this.flota(this.avisos, nombreRegion[r], 'region', 2600); }
   /** Al cruzar: el nombre del mundo y su regla; la ayuda larga, solo la primera vez que se entra. */
   private conocidos = new Set<string>();
-  private mundo(l: LienzoId): void { const m = MUNDO[l]; this.avisos.querySelectorAll('.mundo').forEach((e) => { e.remove(); }); const nueva = !this.conocidos.has(l) && l !== 'alba'; this.conocidos.add(l); this.flota(this.avisos, `<b>${m.nombre}</b><i>${m.animo}</i>${l === 'alba' ? '' : `<span>${m.regla}</span>`}${nueva ? `<em>${m.ayuda}</em>` : ''}`, `mundo${nueva ? ' nueva' : ''}`, nueva ? 5600 : 2600); }
+  private mundo(l: LienzoId): void { const m = MUNDO[l]; this.avisos.querySelectorAll('.mundo').forEach((e) => { e.remove(); }); const nueva = !this.conocidos.has(l) && l !== 'alba'; this.conocidos.add(l); this.flota(this.avisos, `<b>${m.nombre}</b><i>${m.animo}</i>${l === 'alba' ? '' : `<span>${m.regla}</span>`}${l === 'alba' ? '' : `<span class="presta">${icono(`p-${l}`)}<b>${UTILES[l].nombre}</b> ${nueva ? UTILES[l].texto : ''}</span>`}${nueva ? `<em>${m.ayuda}</em>` : ''}`, `mundo${nueva ? ' nueva' : ''}`, nueva ? 5600 : 2600); }
   /** Los colores y la letra de la interfaz siguen al mundo. */
   private piel(g: Partida): void { if (this.raiz.dataset.mundo !== g.lienzo) { this.raiz.dataset.mundo = g.lienzo; const [a, b, c] = ESTAMPA[g.lienzo].portal.map((h) => `#${h.toString(16).padStart(6, '0')}`), s = this.raiz.style; s.setProperty('--m0', a); s.setProperty('--m1', b); s.setProperty('--m2', c); this.rotulo.textContent = g.lienzo === 'alba' ? '' : MUNDO[g.lienzo].nombre; } this.umbral(g); }
+  /** Lo prestado: cambia de dibujo al cruzar, y muestra sus dos cargas. */
+  private utilDe = '';
+  private util(g: Partida): void {
+    const e = this.habs.lastElementChild as HTMLElement, q = g.presta, k = q.k ?? ''; if (k !== this.utilDe) { this.utilDe = k; e.hidden = !k; if (k) { e.innerHTML = `<i></i>${icono(`p-${k}`)}<span class="usos"></span><kbd>${nombreTecla(this.teclas!.prestado)}</kbd>`; this.repite(e, 'llega'); } } if (!k) return;
+    const fila = e.querySelector('.usos'), n = Math.round(q.tope); if (fila && fila.childElementCount !== n) fila.innerHTML = '<u></u>'.repeat(n);
+    e.style.setProperty('--k', String(q.ficha ? 1 : Math.min(1, q.carga))); e.classList.toggle('no', q.carga < 0.999 && !q.ficha); e.classList.toggle('ficha', !!q.ficha); e.querySelectorAll('u').forEach((x, i) => { x.classList.toggle('va', q.carga >= i + 0.999); });
+  }
   /** Al acercarse a una puerta abierta dice qué hay del otro lado: en una horqueta se elige sabiendo. */
   private rotulo = $('#rotulo'); private cartel = $('#umbral'); private cartelDe = '';
   private umbral(g: Partida): void {
@@ -103,14 +110,14 @@ export class Hud {
       case 'dia': this.jefe.hidden = true; this.llega = { nombre: '', barra: '<div><i></i></div>', t: 9 }; break;
       case 'jefe-muere': this.jefe.hidden = true; this.llega = null; break; case 'record': this.flota(this.avisos, `${icono('copa')} RÉCORD`, 'libre', 2200); break; case 'alba': this.flota(this.avisos, icono('alba'), 'libre', 1800); break; case 'critico': this.mata = Math.max(this.mata, 0.5); break;
       case 'premio': this.flota(this.avisos, icono(d.p === 'tiempo' ? 'reloj' : d.p === 'vida' ? 'temple' : 'filo'), 'libre', 1600); break;
-      case 'golpe': this.marca = 1; break;
+      case 'golpe': this.marca = 1; break; case 'presta-falla': this.repite(this.habs.lastElementChild as HTMLElement, 'falla'); break;
       case 'muerte': this.marca = 1; this.mata = 1; break;
       case 'portal': this.mundo(d.a); break; case 'region': this.region(d.region); break; case 'evento': if (NOMBRE_EVENTO[d.k as Evento]) this.flota(this.avisos, NOMBRE_EVENTO[d.k as Evento], 'region evento', 2000); break;
       case 'despierta': this.culpar(d.causa, 0, true); this.repite(this.raiz, 'suena'); break; case 'presagio-cobra': this.repite(this.puntos, 'pega'); break;
       case 'herido': if (d.causa) this.culpar(d.causa, d.s); if (d.desde) this.golpes.push({ a: Math.atan2(d.desde.x - g.jugador.pos.x, d.desde.z - g.jugador.pos.z), t: 1 }); this.repite(this.vida, 'pega'); break;
       case 'duo': this.flota(this.lista, `${icono('eslabon')}<span>DÚO${d.n > 1 ? ` ×${d.n}` : ''}</span>`, 'ent combo', 1700); break;
-      case 'combo': this.flota(this.lista, `${icono(DE_MOV[d.mov] ?? 'impulso')}<i>+</i>${icono(DE_TIPO[d.tipo] ?? 'puntos')}<span>COMBO${d.n > 1 ? ` ×${d.n}` : ''}</span>`, 'ent combo', 1700); break;
-      case 'estilo': if (!String(d.tipo).startsWith('roce') && !String(d.tipo).startsWith('combo')) this.flota(this.lista, `${icono(DE_TIPO[d.tipo] ?? 'puntos')}<span>${d.p}</span>`, `ent${d.tipo === 'peligro' ? ' pel' : ''}`, 1700); break;
+      case 'combo': this.flota(this.lista, `${icono(DE_MOV[d.mov] ?? 'impulso')}<i>+</i>${icono(DE_TIPO[d.tipo] ?? (String(d.tipo).startsWith('p-') ? d.tipo : 'puntos'))}<span>COMBO${d.n > 1 ? ` ×${d.n}` : ''}</span>`, 'ent combo', 1700); break;
+      case 'estilo': if (!String(d.tipo).startsWith('roce') && !String(d.tipo).startsWith('combo')) this.flota(this.lista, `${icono(DE_TIPO[d.tipo] ?? (String(d.tipo).startsWith('p-') ? d.tipo : 'puntos'))}<span>${d.p}</span>`, `ent${d.tipo === 'peligro' ? ' pel' : ''}`, 1700); break;
       case 'rango': if (d.sube) this.repite(this.letra, 'sube'); break;
       case 'encierro': this.olas.innerHTML = '<b></b>'.repeat(d.olas); break;
       case 'oleada': [...this.olas.children].forEach((e, i) => e.classList.toggle('va', i < d.n)); break;
@@ -138,7 +145,7 @@ export class Hud {
     else if (cl instanceof Veladora) listo = [1, Math.min(1, cl.tVela / N.vela.espera), ag, cl.velas.length ? Math.min(1, cl.tTrueque / N.vela.trueque) : 0.3, c];
     else if (cl instanceof Hilandera) listo = [1, Math.min(1, cl.tHilo / N.hilo.espera), ag, cl.cosidos.size ? Math.min(1, cl.tJala / N.hebra.espera) : 0.3, c];
     else { const k = (cl as Pendulo).disco.modo; listo = [k === 'mano' ? 1 : 0.4, k === 'mano' ? 0.3 : 1, ag, k === 'va' || k === 'vuelve' ? 1 : 0.3, c]; }
-    if (PATEA[cl.id]) listo.splice(3, 0, g.patada.lista); [...this.habs.children].forEach((e, i) => { (e as HTMLElement).style.setProperty('--k', String(listo[i])); e.classList.toggle('no', listo[i] < 0.999); }); this.dibujarMira(g, dt, yaw); this.acechar(g, dt, yaw); this.agonizar(g); if (this.verMapa) dibujarCerca(this.mapa, g, yaw, this.huella);
+    if (PATEA[cl.id]) listo.splice(3, 0, g.patada.lista); this.util(g); [...this.habs.children].slice(0, listo.length).forEach((e, i) => { (e as HTMLElement).style.setProperty('--k', String(listo[i])); e.classList.toggle('no', listo[i] < 0.999); }); this.dibujarMira(g, dt, yaw); this.acechar(g, dt, yaw); this.agonizar(g); if (this.verMapa) dibujarCerca(this.mapa, g, yaw, this.huella);
   }
   /** El reloj es el eclipse: la luz de los costados se recoge hacia el sol y la luna se le va echando encima. */
   private dibujarHoja(r: number): void {

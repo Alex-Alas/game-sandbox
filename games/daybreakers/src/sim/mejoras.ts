@@ -46,6 +46,12 @@ export const MEJORAS: Mejora[] = [
   m('badajo', 1, 2, 'Gong: también golpea y suena más seguido', (q, n) => { q.badajo += n; }),
   m('suela', 0, 3, 'Pisotón: más ancho y más fuerte', (q, n) => { q.suela += n; }),
   m('bolos', 1, 3, 'Lo que estampás revienta alrededor', (q, n) => { q.bolos += n; }),
+  // ── El útil que presta cada reino ──
+  m('prestamo', 0, 3, 'El útil del reino se carga más con cada baja', (q, n) => { q.credito += 0.35 * n; }),
+  m('mano-ajena', 0, 4, '+40 % daño con el útil del reino', (q, n) => { q.util += n; }),
+  m('bolsillo', 1, 2, 'Guardás un uso más del útil del reino', (q, n) => { q.bolsillo += n; }),
+  m('recien-llegado', 1, 3, '+25 % daño los primeros 14 s en cada reino', (q, n) => { q.recien += n; }),
+  m('recuerdo', 2, 1, 'El útil también dispara el del reino anterior', (q) => { q.recuerdo = 1; }),
   // ── Rieles, agua y lo que pasa cuando se juntan ──
   m('engrase', 0, 3, 'Más velocidad en los rieles', (q, n) => { q.riel += n; }),
   m('aletas', 0, 3, 'El agua te lleva más rápido', (q, n) => { q.agua += n; }),
@@ -102,6 +108,7 @@ export const MEJORAS: Mejora[] = [
   trato('aguijon', 2, '+35 % cadencia', '−18 % daño', (q, n) => { q.cadencia += 0.35 * n; q.dano -= 0.18 * n; }),
   trato('una-carga', 1, 'El impulso corta hondo lo que cruza', '−1 carga de impulso', (q) => { q.estela += 3; q.cargas -= 1; }),
   trato('sonambulo', 1, '−25 % gravedad y +1 salto en el aire', '−25 % daño con los pies en el piso', (q) => { q.gravedad *= 0.75; q.saltosAereos += 1; q.sonambulo = 1; }),
+  trato('sin-devolver', 1, 'Llegás a cada reino con tres usos del útil', 'No se vuelve a cargar hasta la próxima puerta', (q) => { q.sinCarga = 1; }),
   trato('sanguijuela', 1, 'Cada baja cura +10', 'Las salas ya no dan tiempo', (q) => { q.curaBaja += 10; q.sinSala = 1; }),
 ];
 /** Mejoras que solo tocan una habilidad: [0 secundaria o 1 especial, cuál]. Con otra puesta no harían nada, así que no salen. */

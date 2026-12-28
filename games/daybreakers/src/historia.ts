@@ -149,3 +149,18 @@ export const MUNDO: Record<LienzoId, { nombre: string; animo: string; regla: str
   sol: { nombre: 'HIGH NOON', animo: 'euforia', regla: 'Todos van más rápido, vos también', ayuda: 'No frenes nunca. La velocidad es daño, estilo y distancia.' },
   taller: { nombre: 'WORKSHOP', animo: 'foco', regla: 'Golpes críticos sin mejora · te pegan un poco más', ayuda: 'Uno de cada cinco golpes entra de lleno. Elegí bien a quién.' },
 };
+
+/** Lo que presta cada reino mientras se está adentro. */
+export const UTILES: Record<Exclude<LienzoId, 'alba'>, { nombre: string; texto: string }> = {
+  maqueta: { nombre: 'SNIP', texto: 'Recorta lo que tenés enfrente, también los disparos.' },
+  tinta: { nombre: 'BROAD STROKE', texto: 'Una pincelada con vos adentro: atraviesa enemigos sin que te toquen.' },
+  ps1: { nombre: 'SAVE POINT', texto: 'Guardá el lugar. Usalo otra vez para volver: revientan los dos lados.' },
+  roja: { nombre: 'LAST ROUND', texto: 'Llama a todos a tu lado. Cada uno que venga te devuelve un poco.' },
+  medianoche: { nombre: 'NIGHTLIGHT', texto: 'Tres segundos de noche: todos van a paso de luna, vos no.' },
+  damero: { nombre: 'KNIGHT MOVE', texto: 'Arriba y en diagonal: caés encima del que estés mirando.' },
+  cuento: { nombre: 'GROWTH SPURT', texto: 'Una flor te sube de golpe y tira por el aire a los de al lado.' },
+  crepusculo: { nombre: 'SECOND WIND', texto: 'Una ráfaga: los empuja a ellos para adelante y a vos para atrás.' },
+  verde: { nombre: 'BAD MEDICINE', texto: 'Un frasco que se rompe donde mires y enferma el piso.' },
+  sol: { nombre: 'BURNING QUESTION', texto: 'Una lupa: quema en línea recta mientras apuntes.' },
+  taller: { nombre: 'RUBOUT', texto: 'Borra disparos, marcas y ondas. Lo borrado vuelve como tiempo.' },
+};
