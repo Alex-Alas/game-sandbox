@@ -6,7 +6,7 @@ import type { Barra } from '../sim/barras.ts';
 import type { Jugador } from '../sim/jugador.ts';
 import { cruz, lim, largo, v3, type V3 } from '../sim/vec.ts';
 import { CUERO, HUECO, LATON, METAL, TELA } from './arsenal.ts';
-import { MARFIL, en, mt } from './forja.ts';
+import { en, mt } from './forja.ts';
 import { Talla } from './talla.ts';
 
 /** Guantelete cerrado sobre un mango vertical: cuatro dedos articulados con sus placas, pulgar, dorso y puño. */
@@ -26,7 +26,8 @@ export function mano(t: Talla, x: number, y: number, z: number, lado: number): v
 export function antebrazo(): Talla {
   const t = new Talla(); t.extra = [0, 0, 0]; t.tinte(TELA, 1.3).torno([[0.04, 0], [0.052, 0.05], [0.06, 0.3], [0.076, 0.33], [0.07, 0.37], [0.086, 0.42], [0.079, 0.47], [0.1, 0.54], [0.092, 0.6], [0.115, 0.7], [0.11, 0.82]], 14, { sombra: [1, 1, 0.5, 1.1, 0.6, 1.1, 0.6, 1.1, 0.6, 1, 1] });
   t.tinte(METAL, 1.5).cuerpo([[0.05, 0.057, 0.054], [0.064, 0.063, 0.06], [0.17, 0.07, 0.066], [0.28, 0.077, 0.073], [0.3, 0.071, 0.067]], 2.5, 18, { cantos: [1, 3], tapas: false }); t.tinte(CUERO, 1.7); for (const y of [0.11, 0.235]) t.cuerpo([[y - 0.011, 0.066 + y * 0.04, 0.062 + y * 0.04], [y - 0.008, 0.07 + y * 0.04, 0.066 + y * 0.04], [y + 0.008, 0.071 + y * 0.04, 0.067 + y * 0.04], [y + 0.011, 0.066 + y * 0.04, 0.062 + y * 0.04]], 2.5, 16, { tapas: false });
-  for (const a of [0, Math.PI]) en(t, mt(0, 0, 0, 0, a, 0), () => t.tinte(MARFIL, 0.8).placa([[-0.012, 0.07], [0.012, 0.07], [0.02, 0.2], [0.03, 0.29], [0, 0.325], [-0.03, 0.29], [-0.02, 0.2]], 0.012, 0.004, 0.073));
+  for (const a of [0, Math.PI]) en(t, mt(0, 0, 0, 0, a, 0), () => t.tinte(0xffd51f, 0.95).placa([[-0.012, 0.07], [0.012, 0.07], [0.02, 0.2], [0.03, 0.29], [0, 0.325], [-0.03, 0.29], [-0.02, 0.2]], 0.012, 0.004, 0.073));
+  t.tinte(0xf4efe2); for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2 + 0.2, n = v3(Math.sin(a), Math.cos(a)); t.tubo([v3(n.x * 0.07, n.y * 0.066, 0), v3(n.x * 0.095, n.y * 0.091, 0)].map((p) => v3(p.x, 0.265, p.y)), [0.0125, 0.0004], 4, { pasos: 1, suave: false }); } // muñequera de púas
   t.tinte(LATON, 0.75).torno([[0.055, 0.012], [0.062, 0.018], [0.062, 0.034], [0.055, 0.04]], 16, { cantos: [1, 2], tapas: false }).torno([[0.072, 0.306], [0.079, 0.31], [0.079, 0.326], [0.072, 0.33]], 16, { cantos: [1, 2], tapas: false });
   return t;
 }

@@ -152,4 +152,5 @@ export function atalaya(): Obra {
   return o.ancla([0, 27, 41]).disco('tiempo', [-14.6, 1.4, 23], [6.4, 28.3, 23]).ruta([0, 0, 1], [6, 0, 5], ...ruta, [0, 20, 36], [0, 20, 47]);
 }
 
-export const REINOS: Ficha[] = [aldea, mercado, mano, zigurat, caverna, geoda, islas, loma, galeon, atalaya].map((hacer) => ({ id: hacer.name, regiones: T, hacer, reino: true }));
+/** Con la clave escrita: el nombre de una función cambia al compilar. */
+export const REINOS: Ficha[] = Object.entries({ aldea, mercado, mano, zigurat, caverna, geoda, islas, loma, galeon, atalaya }).map(([id, hacer]) => ({ id, regiones: T, hacer, reino: true }));

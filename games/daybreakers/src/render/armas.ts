@@ -4,12 +4,12 @@ import { Artillera, Cazador, Pendulo } from '../sim/clases.ts';
 import type { ClaseId } from '../sim/clases.ts';
 import { Hilandera } from '../sim/hilandera.ts';
 import { Veladora } from '../sim/veladora.ts';
-import { farol, incensario, vela } from './vigilia.ts';
 import { N } from '../sim/numeros.ts';
 import type { Partida, Sucedido } from '../sim/partida.ts';
 import { v3, type V3 } from '../sim/vec.ts';
-import { CUERO, HUECO, LATON, MADERA, METAL, NEGRO, TELA, agujon, bastidor, crisol, hebra, mango, mediaTijera, rueda, ruedaMayor, sable, tobera } from './arsenal.ts';
-import { MARFIL, cincho, en, hoz, mt, vuelta } from './forja.ts';
+import { alRojo, bastidor, bota, crisol, dosCanos, farol, incensario, mediaTijera, puntadora, rueda, ruedaMayor, sable, tobera, vela } from './rayadas.ts';
+import { CUERO, HUECO, LATON, MADERA, METAL, NEGRO, agujon, hebra, mango } from './arsenal.ts';
+import { en, mt, vuelta } from './forja.ts';
 import { matArma } from './materiales.ts';
 import { BISAGRA, barrilito, engrudo, fuelleBase, fuelleCuero, fuelleTapa } from './zurda.ts';
 import { Garra, antebrazo, mano } from './manos.ts';
@@ -20,47 +20,9 @@ type Pose = [number, number, number, number, number, number]; // x y z y giros x
 const entre = (a: Pose, b: Pose, k: number): Pose => a.map((v, i) => v + (b[i] - v) * k) as Pose;
 const sale = (k: number): number => 1 - Math.pow(1 - Math.min(1, Math.max(0, k)), 3);
 
-/** La bota de taller: suela claveteada, puntera de acero y caña con canillera. La pierna viene de +Z y pisa hacia −Z, con la punta arriba. */
-function bota(): Talla {
-  const t = new Talla(); t.extra = [0, 0, 0]; en(t, mt(0, 0, 0, Math.PI / 2), () => {
-    t.tinte(TELA, 1.35).torno([[0.05, 0.02], [0.066, 0.08], [0.07, 0.24], [0.094, 0.27], [0.088, 0.32], [0.106, 0.38], [0.1, 0.45], [0.122, 0.56], [0.13, 0.9]], 14, { sombra: [1, 1, 0.5, 1.1, 0.6, 1.1, 0.6, 1.1, 1] }); t.tinte(CUERO, 1.8).torno([[0.055, -0.03], [0.07, 0.03], [0.078, 0.13], [0.084, 0.235], [0.092, 0.24], [0.092, 0.262], [0.08, 0.265]], 16, { cantos: [3, 4, 5], tapas: false });
-    t.tinte(LATON, 0.75); for (const y of [0.055, 0.165]) t.torno([[0.074 + y * 0.05, y], [0.084 + y * 0.05, y + 0.004], [0.084 + y * 0.05, y + 0.018], [0.074 + y * 0.05, y + 0.022]], 16, { cantos: [1, 2], tapas: false });
-  });
-  en(t, mt(0, 0.078, 0.15, -Math.PI / 2 + 0.06), () => { t.tinte(METAL, 1.6).placa([[-0.036, -0.12], [0.036, -0.12], [0.052, 0.05], [0, 0.11], [-0.052, 0.05]], 0.014, 0.006); t.tinte(MARFIL, 0.85).placa([[-0.012, -0.09], [0.012, -0.09], [0.02, 0.03], [0, 0.07], [-0.02, 0.03]], 0.008, 0.003, 0.01); }); // canillera
-  t.tinte(CUERO, 1.7).tubo([v3(0, -0.045, -0.01), v3(0, 0.03, -0.03), v3(0, 0.11, -0.055), v3(0, 0.185, -0.075)], [[0.055, 0.05], [0.056, 0.052], [0.055, 0.04], [0.045, 0.026]], 14, { arriba: v3(0, 0, 1), pasos: 3 }); t.tinte(METAL, 1.7).tubo([v3(0, 0.135, -0.058), v3(0, 0.175, -0.066), v3(0, 0.212, -0.078)], [[0.056, 0.038], [0.053, 0.034], [0.03, 0.016]], 14, { arriba: v3(0, 0, 1), pasos: 3, cantos: [0] });
-  t.tinte(NEGRO, 1.5).placa([[-0.046, -0.1], [0.046, -0.1], [0.05, 0.02], [0.062, 0.13], [0.046, 0.215], [0, 0.236], [-0.046, 0.215], [-0.062, 0.13], [-0.05, 0.02]], 0.03, 0.007, -0.105); t.tinte(LATON, 0.8); for (const y of [0.045, 0.085]) t.tubo([v3(-0.056, y, -0.03), v3(-0.03, y + 0.004, 0.012 - y * 0.25), v3(0.03, y + 0.004, 0.012 - y * 0.25), v3(0.056, y, -0.03)], [0.006, 0.006], 6, { pasos: 3 }); // cordones de latón
-  return t;
-}
-/** Escopeta de dos caños para la otra mano, apuntando a −Z. */
-function dosCanos(i: Talla): void {
-  for (const s of [-1, 1]) en(i, mt(s * 0.0245, 0.026, 0, -Math.PI / 2), () => { i.tinte(METAL, 1.4).torno([[0.019, 0], [0.0225, 0.02], [0.0225, 0.1], [0.0195, 0.12], [0.018, 0.36], [0.021, 0.38], [0.0225, 0.405], [0.0175, 0.41], [0.0145, 0.39], [0.001, 0.36]], 14, { cantos: [2, 6, 7], sombra: [1, 1, 1, 1, 1, 1, 1, 0.8, 0.3, 0.15], tapas: false }); i.tinte(LATON, 0.8); for (const y of [0.125, 0.25, 0.352]) cincho(i, y, 0.0186, 0.014, 0.0035, 14); });
-  i.tinte(METAL, 1.2).tubo([v3(0, 0.024, 0.07), v3(0, 0.022, 0.0), v3(0, 0.022, -0.1)], [[0.026, 0.024], [0.041, 0.031], [0.043, 0.027]], 14, { e: 3.4, pasos: 2, arriba: v3(0, 1) }); i.tinte(LATON, 0.8); for (const s of [-1, 1]) { en(i, mt(s * 0.042, 0.022, -0.04, 0, s * (Math.PI / 2), 0), () => hoz(i, [[-s * 0.05, 0.004], [0, 0.012], [s * 0.045, -0.006]], [0, 0.018, 0], 0.006, 0.004)); i.tubo([v3(s * 0.018, 0.045, 0.045), v3(s * 0.02, 0.068, 0.056), v3(s * 0.02, 0.076, 0.078)], [0.006, 0.0055, 0.003], 6, { pasos: 3 }); }
-  i.tinte(0x5a3b2a, 1.1).tubo([v3(0, 0.016, 0.05), v3(0, -0.015, 0.045), v3(0, -0.07, 0.015), v3(0, -0.115, 0.012)], [[0.02, 0.026], [0.018, 0.024], [0.017, 0.022], [0.021, 0.027]], 10, { pasos: 3, arriba: v3(0, 0, 1) }).tubo([v3(0, 0.002, -0.12), v3(0, -0.004, -0.2), v3(0, 0.004, -0.27)], [[0.03, 0.014], [0.034, 0.019], [0.026, 0.01]], 10, { pasos: 3 });
-}
-/** La mitad de adelante de los dos caños, encendida: una vaina apenas más ancha que el hierro. */
-function alRojo(t: Talla): void { t.extra = [2, 0, 0]; for (const s of [-1, 1]) en(t, mt(s * 0.0245, 0.026, 0, -Math.PI / 2), () => { t.tinte(P.peligro, 1.15).torno([[0.0196, 0.268], [0.0192, 0.349]], 14, { tapas: false }).torno([[0.0193, 0.369], [0.0222, 0.381], [0.0238, 0.406], [0.0186, 0.4115], [0.0156, 0.39], [0.001, 0.362]], 14, { tapas: false }); }); }
+const zapato = (): Talla => { const t = new Talla(); bota(t); return t; };
 /** Una vuelta de hilo en una bobina: hebras mates con surcos y, cada tres, una encendida. */
-const devana = (t: Talla, y: number, R: number, k: number): void => { const viva = k % 3 === 1; t.extra = [viva ? 2 : 0, 0, 0]; t.tinte(viva ? P.solInicio : k % 3 ? 0xc9933f : 0xe0b257, viva ? 0.85 : 1).rosca(v3(0, y, 0), v3(1), v3(0, 0, 1), R - (k % 2) * 0.0012, 0.0046, 16, 6); t.extra = [0, 0, 0]; };
-/** LA PUNTADORA: el cabezal de una máquina de coser vuelto pistola. Empuñadura en Y, dispara hacia −Z. */
-function puntadora(t: Talla): void {
-  const Y = v3(0, 1), H = 0.122; mango(t, 0, HUECO, -0.085, 0.05); t.extra = [0, 0, 0];
-  t.tinte(NEGRO, 1.5).tubo([v3(0, 0.05, HUECO), v3(0, 0.075, HUECO + 0.004), v3(0, 0.1, HUECO + 0.012)], [[0.02, 0.024], [0.022, 0.032], [0.03, 0.05]], 14, { arriba: v3(0, 0, 1), pasos: 2 });
-  t.tubo([v3(0, 0.082, -0.05), v3(0, 0.03, -0.088), v3(0, 0.012, -0.066), v3(0, 0.012, -0.046)], [0.0055, 0.0055, 0.0055, 0.005], 7, { pasos: 4 }); // guardamonte
-  en(t, mt(0, H, 0, -Math.PI / 2), () => { // cuerpo esmaltado: panza atrás, cintura y cabezal
-    t.tinte(NEGRO, 1.5).cuerpo([[-0.082, 0.02, 0.022], [-0.072, 0.032, 0.036], [-0.02, 0.037, 0.043], [0.03, 0.033, 0.038], [0.065, 0.024, 0.028], [0.1, 0.024, 0.028], [0.118, 0.032, 0.037], [0.16, 0.032, 0.037], [0.168, 0.026, 0.03]], 2.7, 20, { cantos: [6, 7] });
-    t.tinte(LATON, 0.85); for (const [y, a, b] of [[-0.066, 0.0345, 0.039], [0.112, 0.0325, 0.0375], [0.16, 0.034, 0.039]]) t.cuerpo([[y - 0.004, a - 0.004, b - 0.004], [y - 0.002, a, b], [y + 0.002, a, b], [y + 0.004, a - 0.004, b - 0.004]], 2.7, 20, { tapas: false });
-  });
-  t.tinte(LATON, 0.8); for (const s of [-1, 1]) { // filigrana dorada en los costados y sobre el lomo
-    t.tubo([v3(s * 0.037, H + 0.012, 0.055), v3(s * 0.0395, H + 0.02, 0.03), v3(s * 0.0395, H - 0.004, 0.008), v3(s * 0.037, H - 0.012, -0.016), v3(s * 0.034, H + 0.006, -0.034), v3(s * 0.0285, H + 0.004, -0.055)], [0.001, 0.0026, 0.003, 0.003, 0.0024, 0.001], 5, { pasos: 4 });
-    t.remache(v3(s * 0.0325, H + 0.012, -0.14), v3(s), 0.0055); t.remache(v3(s * 0.0325, H - 0.014, -0.14), v3(s), 0.0055);
-  }
-  en(t, mt(0, H, 0.083), () => { for (const s of [-1, 1]) t.placa(Array.from({ length: 9 }, (_, k): [number, number] => { const a = s * Math.PI / 2 + (k / 8) * Math.PI - 0.35; return [Math.cos(a) * 0.017 + Math.cos(s * Math.PI / 2 + Math.PI / 2 - 0.35) * 0.003, Math.sin(a) * 0.017 + Math.sin(s * Math.PI / 2 + Math.PI / 2 - 0.35) * 0.003]; }), 0.005, 0.0015); }); // el sol partido, en la tapa de atrás
-  t.tinte(METAL, 1.7).tubo([v3(-0.03, H, 0.026), v3(-0.052, H, 0.026)], [0.011, 0.011], 10, { pasos: 1, cantos: true }); // eje del volante
-  en(t, mt(0.004, 0.158, 0.03), () => { t.tinte(LATON, 0.85).torno([[0.024, 0], [0.026, 0.003], [0.024, 0.007], [0.006, 0.008]], 16, { cantos: [1, 2] }).torno([[0.007, 0.066], [0.009, 0.069], [0.0075, 0.078], [0.001, 0.081]], 10); t.tinte(CUERO, 1.2).torno([[0.02, 0.008], [0.009, 0.066]], 12); for (let k = 0; k < 7; k++) devana(t, 0.013 + k * 0.0083, 0.0185 - k * 0.0016, k); }); // cono de hilo
-  t.tinte(METAL, 1.8); for (const [y, z] of [[0.166, -0.045], [0.17, -0.148]]) { t.tubo([v3(0, y - 0.02, z), v3(0, y - 0.005, z)], [0.0035, 0.0028], 6, { pasos: 1 }); t.rosca(v3(0, y, z), v3(1), Y, 0.006, 0.0018, 10, 5); } // guías
-  hebra(t, [v3(0.004, 0.224, 0.03), v3(0.002, 0.19, -0.01), v3(0, 0.166, -0.045), v3(0, 0.172, -0.09)]); hebra(t, [v3(0, 0.172, -0.09), v3(0, 0.174, -0.12), v3(0, 0.17, -0.148), v3(0, 0.15, -0.19), v3(0, H + 0.006, -0.226)]);
-  t.tinte(METAL, 2); for (const s of [-1, 1]) t.tubo([v3(s * 0.013, H - 0.026, -0.16), v3(s * 0.016, H - 0.022, -0.2), v3(s * 0.0165, H - 0.004, -0.236), v3(s * 0.013, H + 0.003, -0.27)], [[0.006, 0.0045], [0.0065, 0.004], [0.0065, 0.004], [0.003, 0.002]], 7, { pasos: 3, arriba: Y }); t.tubo([v3(-0.0165, H - 0.008, -0.23), v3(0.0165, H - 0.008, -0.23)], [0.004, 0.004], 6, { pasos: 1 }); // prensatelas
-}
+const devana = (t: Talla, y: number, R: number, k: number): void => { const viva = k % 3 === 1; t.extra = [viva ? 2 : 0, 0, 0]; t.tinte(viva ? 0xff2e88 : k % 3 ? 0xa81c5c : 0xd8277a, viva ? 0.85 : 1).rosca(v3(0, y, 0), v3(1), v3(0, 0, 1), R - (k % 2) * 0.0012, 0.0046, 16, 6); t.extra = [0, 0, 0]; };
 /** La barra que clava: entra y sale en cada disparo. */
 function barra(t: Talla): void {
   t.extra = [0, 0, 0]; t.tinte(METAL, 2.1).tubo([v3(0, 0, -0.13), v3(0, 0, -0.216)], [0.0085, 0.0085], 10, { pasos: 1 }); t.tinte(LATON, 0.9).tubo([v3(0, 0, -0.206), v3(0, 0, -0.228)], [0.0125, 0.0125], 10, { pasos: 1, cantos: true }).tubo([v3(0.01, 0, -0.217), v3(0.024, 0, -0.217)], [0.004, 0.0055], 7, { pasos: 1 });
@@ -103,7 +65,7 @@ export class Arma {
       const g = new Mesh(d.geometria().rotateX(-Math.PI / 2), this.mat), h = new Talla(); mano(h, 0, -0.125, 0.02, 1); mango(h, 0, 0.02 + HUECO, -0.2, -0.055); this.brazo.add(g, new Mesh(h.geometria(), this.mat));
       (alt === 1 ? engrudo : alt === 2 ? fuelleBase : dosCanos)(i); mano(i, 0, -0.068, 0.045, -1); for (const f of alt === 1 ? [barrilito] : alt === 2 ? [fuelleCuero, fuelleTapa] : []) { const z = new Talla(); z.extra = [0, 0, 0]; f(z); const m = new Mesh(z.geometria(), this.mat); m.position.set(0, alt === 1 ? 0.05 : BISAGRA.y, alt === 1 ? -0.052 : BISAGRA.z); this.zurda.push(m); this.izq.add(m); } if (alt === 0) { const z = new Talla(); alRojo(z); this.ascua = new Mesh(z.geometria(), this.mat); this.ascua.visible = false; this.izq.add(this.ascua); }
     } else if (id === 'veladora') { // en una mano la luz que suelta, en la otra la que planta
-      const f = new Talla(), v = new Talla(); mano(d, 0, 0, 0, 1); (cual ? incensario : farol)(f); this.brazo.add(new Mesh(d.geometria(), this.mat), new Mesh(f.geometria(), this.mat)); mano(i, 0, 0, 0, -1); vela(v, 0, 0.02, HUECO, 0.022, 0.13, 1); this.izq.add(new Mesh(v.geometria(), this.mat));
+      const f = new Talla(), v = new Talla(); mano(d, 0, 0, 0, 1); (cual ? incensario : farol)(f); this.brazo.add(new Mesh(d.geometria(), this.mat), new Mesh(f.geometria(), this.mat)); mano(i, 0, 0, 0, -1); vela(v); this.izq.add(new Mesh(v.geometria(), this.mat));
     } else if (id === 'hilandera') { // hiló la luz del día: cose con la puntadora y tiende caminos con la lanzadera
       const v = new Talla(), n = new Talla(), k = new Talla(), pieza = (t: Talla, x: number, y: number, z: number): Mesh => { const m = new Mesh(t.geometria(), this.mat); m.position.set(x, y, z); return m; };
       mano(d, 0, 0, 0, 1); (cual ? bastidor : puntadora)(d); volante(v); (cual ? agujon : barra)(n); this.brazo.add(pieza(d, 0, 0, 0), pieza(v, -0.058, 0.122, 0.026), pieza(n, 0, 0.122, 0));
@@ -112,12 +74,12 @@ export class Arma {
     this.izq.add(new Mesh(i.geometria(), this.mat)); const ga = antebrazo().geometria().rotateX(Math.PI / 2), pon = (de: Group, x: number, y: number, z: number, lado: number): void => { const m = new Mesh(ga, this.mat); this.escena.add(m); this.brazos.push({ m, en: new Vector3(x, y, z), de, hombro: new Vector3(lado * 0.42, -0.62, 0.12) }); };
     if (id === 'cazador') { pon(this.brazo, 0.012, 0.045, 0.05, 1); pon(this.brazo, -0.01, -0.1, 0.05, -1); } else pon(this.brazo, 0, id === 'artillera' ? -0.125 : 0, id === 'artillera' ? 0.07 : 0.05, 1); pon(this.izq, 0, id === 'artillera' ? -0.068 : 0, id === 'artillera' ? 0.095 : 0.05, -1);
     this.garra = new Garra(this.escena, this.mat); this.arco = new Mesh(new RingGeometry(0.62, 1.2, 48, 1, -0.95, 1.9), new ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, side: DoubleSide, blending: AdditiveBlending, uniforms: { k: { value: 0 }, c: { value: new Color(P.hilo) } }, vertexShader: 'varying vec2 q; void main(){ q = vec2(atan(position.y,position.x), length(position.xy)); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'uniform float k; uniform vec3 c; varying vec2 q; void main(){ float a = (q.x+.95)/1.9, e = smoothstep(0.,.08,k*1.5-a)*smoothstep(-.15,.75,a-k*1.5+.62), w = sin(a*3.1416); float b = smoothstep(1.2-.5*w, 1.2, q.y)*step(q.y,1.19); float f = smoothstep(.93,1.17,q.y); gl_FragColor = vec4(c*(.5+2.4*f)*b*e*(1.-k), b*e); }' }));
-    this.arco.visible = false; this.escena.add(this.arco); this.pierna.add(new Mesh(bota().geometria(), this.mat)); this.pierna.visible = false; this.escena.add(this.pierna); this.pierna2.add(new Mesh((this.pierna.children[0] as Mesh).geometry, this.mat)); this.pierna2.visible = false; this.escena.add(this.pierna2);
+    this.arco.visible = false; this.escena.add(this.arco); this.pierna.add(new Mesh(zapato().geometria(), this.mat)); this.pierna.visible = false; this.escena.add(this.pierna); this.pierna2.add(new Mesh((this.pierna.children[0] as Mesh).geometry, this.mat)); this.pierna2.visible = false; this.escena.add(this.pierna2);
   }
   /** En el menú: el arma sostenida en el aire, girando apenas para que se vea entera. */
   exhibir(dt: number, sol: Vector3, quieta: boolean): void {
     this.zurdear(dt); this.muestra += dt; const t = quieta ? 0 : this.muestra, e = quieta ? 1 : sale(this.muestra / 0.55), a = Math.sin(t * 0.7) * 0.22, b = Math.sin(t * 1.1) * 0.008 - (1 - e) * 0.5, u = this.mat.uniforms; u.uSol.value.copy(sol); u.uFrac.value = 0.3 + 0.12 * Math.sin(t * 0.5); u.uBrillo.value = quieta ? 0 : Math.max(0, 0.8 - this.muestra * 1.2);
-    const P1: Record<ClaseId, Pose> = { cazador: [0.33, -0.3, -1.06, -0.1, 0.4, 0.9], artillera: [0.2, -0.27, -1, 0.3, 0.5, 0], pendulo: [0.05, -0.12, -0.72, 1, 0.1, 0], hilandera: [0.2, -0.27, -0.72, 0.12, 0.95, 0], veladora: [0.2, -0.27, -0.72, 0.12, 0.7, 0] }, P2: Pose = this.id === 'artillera' ? [-0.21, -0.27, -0.94, 0.3, -0.4, 0] : [-0.17, -0.3, -0.84, 0.1, 0.3, 0.12];
+    const P1: Record<ClaseId, Pose> = { cazador: [0.3, -0.3, -1.2, -1.25, 0.72, 1.3], artillera: [0.24, -0.25, -1.02, 0.34, 0.62, 0], pendulo: [0.05, -0.12, -0.72, 1, 0.1, 0], hilandera: [0.2, -0.27, -0.72, 0.12, 0.95, 0], veladora: [0.2, -0.27, -0.78, 0.12, 0.9, 0] }, P2: Pose = this.id === 'artillera' ? [-0.32, -0.3, -0.94, 0.34, -0.12, 0] : [-0.17, -0.3, -0.84, 0.1, 0.3, 0.12];
     for (const [o, p, s] of [[this.brazo, P1[this.id], 1], [this.izq, P2, -1]] as const) { o.position.set(p[0], p[1] + b, p[2]); o.rotation.set(p[3], p[4] + a * s, p[5] + a * 0.2); } this.izq.visible = this.id === 'artillera' || this.id === 'hilandera' || this.id === 'veladora'; if (this.id === 'pendulo') this.brazo.children[1].rotation.y = t * 1.4; if (this.id === 'hilandera') { this.izq.children[0].rotation.y = t * 0.8; this.brazo.children[1].rotation.x = -t * 1.2; } this.asir(false);
   }
   private muestra = 0;
