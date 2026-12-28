@@ -38,6 +38,8 @@ Versión alternativa de ASCENSO, copiada de él y con vida propia: un arreglo en
 
 ## Rendimiento: cruzar un portal no puede trabar
 
+- **Armas:** los diez modelos, la bota y lo de la mano izquierda están en `src/render/rayadas.ts` (paleta rosa, amarillo, violeta, celeste y naranja, con púas, cintas y goteos); `arsenal.ts` guarda los materiales y `armas.ts` las poses. `heroes.ts` pone esas mismas armas en el cuerpo entero con `lleva`: se dibujan una sola vez.
+- **Probá la versión compilada** (`npm run build` + `npx vite preview`), no solo el dev server: el minificador cambia los nombres de las funciones, así que ningún id puede salir de `fn.name` (`tests/compilado.test.mjs` lo cuida).
 - **Nada se compila ni se sube al aparecer.** `Escena.tareas` prepara de a poco (varias por cuadro detrás del telón, una cada dos cuadros jugando): horizontes de los mundos del castillo, un ejemplar de cada enemigo y las formas de las salas vecinas (`Castillo3D.alTallar` → `calentar`). `Revelado.ensayar()` dibuja la variante del paso final que solo se usa al cruzar. Un material nuevo que aparezca a mitad de partida tiene que pasar por `calentar`.
 - **Las salas se tallan antes de llegar** (`labra`, hasta 5 pasos adelante). `acaba(1)` solo termina de golpe la sala que se pisa.
 - **Lo de adentro de una sala vecina de otro mundo no se dibuja** hasta estar a 9 m de su portal (`asoma`), salvo que las dos sean al aire libre. Por eso la membrana cuelga de la piedra y no del grupo de adentro.

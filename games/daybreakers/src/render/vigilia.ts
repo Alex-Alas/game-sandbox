@@ -1,6 +1,6 @@
 // Lo que trae la Veladora: el farol, el incensario, la vela que lleva en la otra mano, las polillas y el círculo de tiza.
 import { AdditiveBlending, BufferAttribute, BufferGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, Color, type Material } from 'three';
-import { HUECO, LATON, mango, METAL, NEGRO } from './arsenal.ts';
+import { NEGRO } from './arsenal.ts';
 import { P } from './paleta.ts';
 import { matEnemigo } from './materiales.ts';
 import { Talla } from './talla.ts';
@@ -9,29 +9,13 @@ import type { Partida } from '../sim/partida.ts';
 import { v3, type V3 } from '../sim/vec.ts';
 import type { Veladora } from '../sim/veladora.ts';
 
-const SEBO = 0xe6d9b4, CARDENILLO = 0x5f8f7c, POLVO = 0xb9a98c, TAU = Math.PI * 2;
+const SEBO = 0xe6d9b4, POLVO = 0xb9a98c, TAU = Math.PI * 2;
 const llama = (t: Talla, x: number, y: number, z: number, k: number): void => { t.extra = [2, 0, 0]; t.tinte(P.solInicio, 1).torno([[0.001, 0], [0.011 * k, 0.012 * k], [0.009 * k, 0.026 * k], [0.001, 0.056 * k]], 9, { tapas: false }, x, y, z); t.extra = [0, 0, 0]; };
 /** Una vela gastada: el sebo chorreó y se quedó así. */
 export function vela(t: Talla, x: number, y: number, z: number, r: number, h: number, k = 1): void {
   t.extra = [0, 0, 0]; t.tinte(SEBO, 0.95).torno([[r * 1.25, 0], [r * 1.05, h * 0.12], [r, h * 0.5], [r * 0.94, h * 0.94], [r * 0.6, h], [r * 0.2, h * 0.93]], 13, {}, x, y, z);
   for (let i = 0; i < 6; i++) { const a = i * 2.4, l = h * (0.3 + 0.55 * Math.abs(Math.sin(i * 5.1))), s = Math.sin(a) * r, c = Math.cos(a) * r; t.tubo([v3(x + s * 0.9, y + h * 0.97, z + c * 0.9), v3(x + s * 1.06, y + h - l * 0.5, z + c * 1.06), v3(x + s * 1.1, y + h - l, z + c * 1.1)], [r * 0.16, r * 0.17, r * 0.27], 6, { pasos: 3 }); }
   t.tinte(NEGRO).tubo([v3(x, y + h * 0.92, z), v3(x + r * 0.12, y + h + r * 0.5, z)], [r * 0.09, r * 0.07], 5, { pasos: 1 }); llama(t, x, y + h + r * 0.35, z, k);
-}
-/** EL FAROL: jaula de sereno con la portezuela abierta hacia −Z, por donde salen las polillas. */
-export function farol(t: Talla): void {
-  const Y0 = 0.075, H = 0.15, Z = -0.075, R = 0.058; mango(t, 0, HUECO, -0.085, 0.05); t.extra = [0, 0, 0];
-  t.tinte(NEGRO, 1.5).tubo([v3(0, 0.045, HUECO), v3(0, 0.066, -0.045), v3(0, Y0, Z)], [0.013, 0.012, 0.018], 10, { pasos: 4 });
-  t.tinte(METAL, 1.5).torno([[R * 1.12, Y0], [R * 1.2, Y0 + 0.008], [R, Y0 + 0.018], [0.02, Y0 + 0.02]], 8, { suave: false }, 0, 0, Z).torno([[R * 1.2, Y0 + H], [R * 1.05, Y0 + H + 0.014], [R * 0.45, Y0 + H + 0.05], [R * 0.5, Y0 + H + 0.058], [0.004, Y0 + H + 0.072]], 8, { suave: false }, 0, 0, Z);
-  t.tinte(CARDENILLO, 0.9); for (let i = 0; i < 8; i++) { const a = ((i + 0.5) / 8) * TAU, s = Math.sin(a) * R, c = Math.cos(a) * R; if (c < -R * 0.8) continue; t.tubo([v3(s, Y0 + 0.012, Z + c), v3(s * 1.13, Y0 + H * 0.5, Z + c * 1.13), v3(s, Y0 + H + 0.004, Z + c)], [0.0042, 0.0034, 0.0042], 6, { pasos: 4 }); }
-  t.tinte(LATON, 0.85).rosca(v3(0, Y0 + H * 0.5, Z), v3(1), v3(0, 0, 1), R * 1.12, 0.0028, 26, 5).rosca(v3(0, Y0 + H + 0.086, Z), v3(1), v3(0, 1), 0.015, 0.0034, 16, 6);
-  vela(t, 0, Y0 + 0.018, Z, 0.021, 0.056, 0.9);
-}
-/** EL INCENSARIO: copa pesada colgada de tres cadenas. */
-export function incensario(t: Talla): void {
-  const Z = -0.1, Y = 0.045; mango(t, 0, HUECO, -0.085, 0.06); t.extra = [0, 0, 0]; t.tinte(NEGRO, 1.5).tubo([v3(0, 0.06, HUECO), v3(0, 0.17, -0.05), v3(0, 0.205, Z)], [0.013, 0.01, 0.008], 9, { pasos: 5 });
-  t.tinte(LATON, 0.8); for (let i = 0; i < 3; i++) { const a = (i / 3) * TAU + 0.5; for (let k = 0; k < 7; k++) { const q = k / 6, r = 0.004 + 0.056 * q; t.rosca(v3(Math.sin(a) * r, 0.2 - 0.09 * q, Z + Math.cos(a) * r), k % 2 ? v3(1) : v3(0, 0, 1), v3(0, 1), 0.0074, 0.0021, 9, 5); } }
-  t.tinte(CARDENILLO, 0.95).torno([[0.012, Y - 0.03], [0.03, Y - 0.026], [0.012, Y - 0.014], [0.05, Y + 0.012], [0.066, Y + 0.044], [0.062, Y + 0.056]], 14, {}, 0, 0, Z); t.tinte(METAL, 1.6).torno([[0.064, Y + 0.056], [0.052, Y + 0.08], [0.02, Y + 0.1], [0.004, Y + 0.116]], 14, {}, 0, 0, Z);
-  t.extra = [2, 0, 0]; t.tinte(P.solCima, 1); for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU; t.recta(Math.sin(a) * 0.0605, Y + 0.066, Z + Math.cos(a) * 0.0605, 0.009, 0.012, 0.009); } t.extra = [0, 0, 0];
 }
 const ala = (s: number): BufferGeometry => { const t = new Talla(); t.tinte(POLVO).tri(v3(0, 0, -0.12), v3(s * 0.42, 0.02, -0.3), v3(s * 0.34, 0, 0.06)); t.tinte(POLVO, 0.7).tri(v3(0, 0, 0), v3(s * 0.34, 0, 0.06), v3(s * 0.2, -0.02, 0.32)); t.tinte(NEGRO).tri(v3(s * 0.2, 0.012, -0.14), v3(s * 0.29, 0.022, -0.17), v3(s * 0.24, 0.012, -0.06)); return t.geometria(); };
 export class Vigilia {
