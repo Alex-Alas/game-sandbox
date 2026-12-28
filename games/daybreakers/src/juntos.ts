@@ -25,6 +25,8 @@ export class Juntos {
     if (!anfitrion) { g.enemigos = []; g.director.encuentro = null; g.eco = { mover: (p, dt) => this.replica.mover(p, dt), golpe: (e: Enemigo, d: number, tipo: string, dir: V3) => this.di({ q: 'golpe', id: e.id, d: Math.min(d, 5000), tipo, dir }) }; }
   }
   /** Cuando termina, cada uno le cuenta al otro cómo le dicen. */ suMote = ''; contarMote(id: string): void { this.di({ q: 'mote', id }); }
+  /** El hilo se ató de nuevo: se vuelve a contar lo que está en curso, por si algo se perdió en el corte. */
+  reanuda(): void { this.vistas.clear(); this.puertas = ''; }
   private di(m: Suelto): void { this.hilo.manda('fijo', m); }
   /** Después de cada paso de la simulación, y antes de vaciar los sucesos. */
   despues(sucesos: readonly { t: string; d: Record<string, unknown> }[]): void {

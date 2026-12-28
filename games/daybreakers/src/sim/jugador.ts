@@ -7,17 +7,17 @@ import { cercaDe, enRiel, roza, type Riel } from './rieles.ts';
 import { adelante, copia, derecha, difAng, distH, largo, largoH, lim, mas, por, punto, resta, unidadH, v3, type V3 } from './vec.ts';
 
 /** Lo que manda el jugador en un paso. Los botones van sostenidos; la simulación detecta los pulsos. */
-export interface Entrada { mx: number; mz: number; yaw: number; pitch: number; salto: boolean; slide: boolean; fuego: boolean; alt: boolean; especial: boolean; impulso: boolean; patada: boolean; final: boolean }
-export const BOTONES = ['salto', 'slide', 'fuego', 'alt', 'especial', 'impulso', 'patada', 'final'] as const;
+export interface Entrada { mx: number; mz: number; yaw: number; pitch: number; salto: boolean; slide: boolean; fuego: boolean; alt: boolean; especial: boolean; impulso: boolean; patada: boolean; final: boolean; /** Lo que presta el mundo. */ prestado: boolean }
+export const BOTONES = ['salto', 'slide', 'fuego', 'alt', 'especial', 'impulso', 'patada', 'final', 'prestado'] as const;
 export type Boton = (typeof BOTONES)[number];
-export const quieto = (): Entrada => ({ mx: 0, mz: 0, yaw: 0, pitch: 0, salto: false, slide: false, fuego: false, alt: false, especial: false, impulso: false, patada: false, final: false });
+export const quieto = (): Entrada => ({ mx: 0, mz: 0, yaw: 0, pitch: 0, salto: false, slide: false, fuego: false, alt: false, especial: false, impulso: false, patada: false, final: false, prestado: false });
 
 /** Números que tocan las mejoras. El núcleo nunca lee mejoras: solo esto. Los que valen 1 multiplican; los que valen 0 suman o encienden algo. */
 export const modsBase = () => ({
   /** Los tratos: cuánto más duelen los golpes, cuánto más corre el reloj, y lo que crece o se paga según cómo se juegue. */ fragil: 1, gasto: 0, apuesta: 0, hambre: 0, reliquia: 0, coleccion: 0, sonambulo: 0, sinSala: 0,
   velocidad: 1, salto: 1, dano: 1, cadencia: 1, cura: 1, radio: 1, reloj: 1, estilo: 1, gravedad: 1, saltosAereos: 1, cargas: 0, vidaMax: 0, curaBaja: 0, aguanteAire: 0, slide: 0, pared: 0,
   critico: 0, verdugo: 0, meteoro: 0, estela: 0, rayo: 0, brasa: 0, altura: 0, vertigo: 0, frenesi: 0, escudo: 0, ladron: 0, detona: 0, vidas: 0,
-  gancho: 0, desvio: 0, latigazo: 0, embiste: 0, espejo: 0, onda: 0, empuje: 0, planeo: 0, culata: 0, contrafuego: 0, colchon: 0, guia: 0, racimo: 0, disco: 0, rebotes: 0, pinball: 0, eslabon: 0, remolino: 0, orbita: 0, hebra: 0, hilo: 0, corte: 0, nudo: 0, telar: 0, honda: 0, puntada: 0, nube: 0, cera: 0, circulo: 0, trueque: 0, responso: 0, riel: 0, agua: 0, chispero: 0, descarrile: 0, quiebre: 0, olla: 0, pleamar: 0, patada: 0, bolos: 0, suela: 0, alfarero: 0, badajo: 0, tormenta: 0, cometa: 0, derrumbe: 0, dorada: 0, feria: 0, mecha: 0, caceria: 0, guadana: 0, avispero: 0, planetario: 0,
+  gancho: 0, desvio: 0, latigazo: 0, embiste: 0, espejo: 0, onda: 0, empuje: 0, planeo: 0, culata: 0, contrafuego: 0, colchon: 0, guia: 0, racimo: 0, disco: 0, rebotes: 0, pinball: 0, eslabon: 0, remolino: 0, orbita: 0, hebra: 0, hilo: 0, corte: 0, nudo: 0, telar: 0, honda: 0, puntada: 0, nube: 0, cera: 0, circulo: 0, trueque: 0, responso: 0, bolsillo: 0, util: 0, credito: 0, recuerdo: 0, recien: 0, sinCarga: 0, riel: 0, agua: 0, chispero: 0, descarrile: 0, quiebre: 0, olla: 0, pleamar: 0, patada: 0, bolos: 0, suela: 0, alfarero: 0, badajo: 0, tormenta: 0, cometa: 0, derrumbe: 0, dorada: 0, feria: 0, mecha: 0, caceria: 0, guadana: 0, avispero: 0, planetario: 0,
 });
 export type Mods = ReturnType<typeof modsBase>;
 
@@ -46,7 +46,7 @@ export class Jugador {
   mods = modsBase(); /** Prisa pasajera (frenesí). */ prisa = 1; /** Velocidad de la última caída contra el piso, para quien la quiera usar. */ choque = 0;
   /** Pisotón en curso: a qué altura empezó. */ pisoton: { y: number } | null = null; /** Metros del que acaba de terminar, y hace cuánto. */ cayo = 0; tPiso = 9; private altoPiso = 0;
   /** Pulsos sin consumir y estado anterior de cada botón. */
-  pulso: Record<Boton, boolean> = { salto: false, slide: false, fuego: false, alt: false, especial: false, impulso: false, patada: false, final: false };
+  pulso: Record<Boton, boolean> = { salto: false, slide: false, fuego: false, alt: false, especial: false, impulso: false, patada: false, final: false, prestado: false };
   private previo = { ...this.pulso };
   tBuffer = 9; tCoyote = 9; private tSlide = 9; private tPared = 9; private tImpulso = 9; tAire = 0;
   private ultimaPared: V3 | null = null; private repetidas = 0; /** Segundos de pared que quedan hasta volver a pisar. */ agarre = N.pared.agarre;

@@ -10,7 +10,7 @@ import { copia, dist, largo, largoH, lim, mas, mirada, por, punto, resta, unidad
 /** Cuánto cuesta moverlos; el resto pesa 1. */
 const PESO: Partial<Record<Clave, number>> = { guardian: 1.9, mortero: 1.35, zarza: 1.25, plomada: 1.15, muela: 1.2, caldero: 0.8, tinaja: 0.6 };
 /** Ni los jefes ni sus pesas salen volando, y el gong está atornillado. */
-export const clavado = (e: Enemigo): boolean => e.jefe || e.k === 'gong' || e.k === 'gato' || e.k === 'nucleo' || e.k === 'dia';
+export const clavado = (e: Enemigo): boolean => e.jefe || e.k === 'gong' || e.k === 'gato' || e.k === 'preso' || e.k === 'nucleo' || e.k === 'dia';
 const cercano = (e: Enemigo, y: number): V3 => v3(e.pos.x, lim(y, e.pos.y, e.pos.y + e.alto), e.pos.z);
 
 export class Patada {

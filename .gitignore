@@ -10,3 +10,6 @@ assets/packs/
 
 .vite-salas/
 games/daybreakers/tools/salida/
+__pycache__/
+games/sarna/arte/v3/web/*.json
+public/refs/

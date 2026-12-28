@@ -1,0 +1,13 @@
+:root { --s-r: env(safe-area-inset-right, 0px); --s-b: env(safe-area-inset-bottom, 0px); --s-l: env(safe-area-inset-left, 0px); --s-t: env(safe-area-inset-top, 0px); }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #07060f; color: #f4efe0; font: 700 17px/1.4 system-ui, sans-serif; user-select: none; -webkit-user-select: none; }
+#lienzo { position: fixed; left: 0; top: 0; image-rendering: pixelated; touch-action: none; }
+#vida { position: fixed; left: calc(18px + var(--s-l)); top: calc(12px + var(--s-t)); font-size: 30px; color: #e01c33; text-shadow: 0 2px 0 #000; }
+#menu { position: fixed; left: calc(6vw + var(--s-l)); bottom: calc(8vh + var(--s-b)); display: grid; gap: 14px; justify-items: start; }
+[data-modo=juego] #menu, .toque, .tactil .teclas { display: none; } .tactil .toque { display: block; }
+h1 { margin: 0; font-size: clamp(44px, 9vw, 96px); line-height: .95; text-shadow: 4px 4px 0 #000; } p { margin: 0; text-shadow: 0 1px 3px #000; }
+button { font: inherit; color: #f4efe0; background: #e01c33; border: 3px solid #07060f; padding: 12px 30px; min-height: 48px; cursor: pointer; } button:focus-visible { outline: 3px solid #f4efe0; outline-offset: 3px; }
+#carga { position: fixed; right: 18px; bottom: 14px; }
+#tacto { display: none; } .tactil[data-modo=juego] #tacto { display: block; }
+#tacto button { position: fixed; border-radius: 50%; padding: 0; touch-action: none; right: calc(20px + var(--s-r)); bottom: calc(26px + var(--s-b)); width: 92px; height: 92px; } #tacto button:first-of-type { right: calc(122px + var(--s-r)); width: 72px; height: 72px; background: #14102cc0; }
+#palanca { position: fixed; left: 0; top: 0; opacity: 0; pointer-events: none; } #palanca.on { opacity: 1; } #palanca::before { content: ''; position: absolute; left: -58px; top: -58px; width: 116px; height: 116px; border: 3px solid #f4efe099; border-radius: 50%; } #palanca i { position: absolute; left: -26px; top: -26px; width: 52px; height: 52px; border-radius: 50%; background: #f4efe0cc; }

@@ -1,4 +1,6 @@
 // El castillo-árbol: elige tramos con semilla, los une por sus conectores sin que se pisen y levanta el mundo.
+import type { LienzoId } from './lienzos.ts';
+import { rellenar } from './relleno.ts';
 import { andamiar } from './actos.ts';
 import { Azar } from './azar.ts';
 import { Mundo, type Solido } from './colision.ts';
@@ -46,7 +48,8 @@ function planear(az: Azar): Plan[] {
     const pool = TRAMOS.filter((f) => f.regiones.includes(region)); let elegidos: Ficha[] = [], cola: Ficha | undefined;
     for (let intento = 0; ; intento++) {
       if (intento > 4000) throw new Error(`La región ${region} no tiene combinación válida`);
-      const l = az.baraja(pool).sort((a, b) => Number(usados.has(a.id)) - Number(usados.has(b.id)) + (az.sig() - 0.5) * 0.4), s = l.slice(0, 4); cola = l[4];
+      // dos de cada cuatro lugares son reinos (aldeas, cuevas, islas…) y el resto, salas; primero los que todavía no salieron, y si con esos no se arma, cualquiera
+      const nuevos = (reino: boolean): Ficha[] => az.baraja(pool.filter((f) => !!f.reino === reino && (intento > 1200 || !usados.has(f.id)))), r = nuevos(true), a = nuevos(false), s = az.baraja([...r.slice(0, 2), ...a.slice(0, 4 - Math.min(2, r.length))]); cola = a[4];
       const ts = s.map(tipo), todos = [previo, ...ts];
       if (todos.some((t, i) => i > 0 && t === todos[i - 1])) continue;
       if (todos.some((t, i) => t === 'ducto' && i + 1 < todos.length && todos[i + 1] !== 'sala')) continue; // del ducto se sale a una sala que se abre de golpe
@@ -125,7 +128,7 @@ export function suelto(id: string): Castillo {
 function planBrote(az: Azar, previa: Region, conRama: boolean): Plan[] {
   const region = az.de(REGIONES.filter((r) => r !== previa)), baja = az.sig() < 0.3, pool = TRAMOS.filter((f) => f.regiones.includes(region) && (baja || f.id !== 'caida')), pon = (hueco: Hueco): Plan => ({ region, hueco });
   if (conRama) { const l = pool.filter((f) => tramo(f.id).tipo !== 'sala' && tramo(f.id).tipo !== 'ducto'), [a, b] = az.baraja(RAMAS); return [pon({ clase: 'suelto', op: az.baraja(l.map((f) => f.id)) }), pon({ clase: 'rama', a: a.id, b: b.id }), pon({ clase: 'fijo', id: ARENA[region] })]; }
-  for (;;) { const s = az.baraja(pool).slice(0, 4), t = s.map((f) => tramo(f.id).tipo); if (s.length < 4 || t[0] === 'sala' || t[3] === 'sala' || t.some((x, i) => i > 0 && (x === t[i - 1] || (t[i - 1] === 'ducto' && x !== 'sala')))) continue; return [...s.map((f) => pon({ clase: 'suelto', op: [f.id] })), pon({ clase: 'fijo', id: ARENA[region] })]; }
+  for (;;) { const s = az.baraja([...az.baraja(pool.filter((f) => f.reino)).slice(0, 2), ...az.baraja(pool.filter((f) => !f.reino)).slice(0, 2)]), t = s.map((f) => tramo(f.id).tipo); if (s.length < 4 || t[0] === 'sala' || t[3] === 'sala' || t.some((x, i) => i > 0 && (x === t[i - 1] || (t[i - 1] === 'ducto' && x !== 'sala')))) continue; return [...s.map((f) => pon({ clase: 'suelto', op: [f.id] })), pon({ clase: 'fijo', id: ARENA[region] })]; }
 }
 /** Lo menos que tiene que subir cada brote, en metros: el infinito se mide en altura y no puede andar en llano. */
 const SUBE_MIN = 14;
@@ -173,8 +176,8 @@ export interface Altar { tramo: number; p: V3; usado: boolean }
 /** El castillo ya en coordenadas de mundo: sólidos, peligros y todo lo que la partida consulta por tramo. */
 export interface Levantado { mundo: Mundo; porTramo: Peligro[][]; puertas: Puerta[]; discos: DiscoVivo[]; puestos: Puesto[][]; rutas: Hito[][][]; anclas: { p: V3; tramo: number }[]; rieles: Riel[]; barras: Barra[]; adornos: { a: Adorno; tramo: number }[]; altares: Altar[]; sellos: Sello[]; ids: number }
 
-export function levantar(k: Castillo): Levantado {
-  const L: Levantado = { mundo: new Mundo(), porTramo: [], puertas: [], discos: [], puestos: [], rutas: [], anclas: [], rieles: [], barras: [], adornos: [], altares: [], sellos: [], ids: 0 }; for (const c of k.tramos) alzar(L, c); return L;
+export function levantar(k: Castillo, pinta: (i: number) => LienzoId = () => 'alba'): Levantado {
+  const L: Levantado = { mundo: new Mundo(), porTramo: [], puertas: [], discos: [], puestos: [], rutas: [], anclas: [], rieles: [], barras: [], adornos: [], altares: [], sellos: [], ids: 0 }; for (const c of k.tramos) alzar(L, c, pinta(c.i)); return L;
 }
 const X = v3(1), Y = v3(0, 1), Z = v3(0, 0, 1);
 /** Recorta el barrido de una cuchilla a lo que la sala deja libre: primero abre menos el vaivén y, si no alcanza, acorta la hoja. */
@@ -186,7 +189,7 @@ function despejar(m: Mundo, p: Extract<Peligro, { t: 'cuchilla' }>): void {
 /** Cuánto puede subir una pieza de medias `h` puesta en `c` antes de dar con piedra. */
 function subida(m: Mundo, c: V3, h: V3, tope: number): number { let l = tope; for (const x of [-0.9, 0, 0.9]) for (const z of [-0.9, 0, 0.9]) { const g = m.rayo(v3(c.x + x * h.x, c.y + h.y + 0.02, c.z + z * h.z), Y, tope); if (g) l = Math.min(l, g.t - 0.08); } return l; }
 /** Suma un tramo al mundo levantado. */
-export function alzar(L: Levantado, c: Colocado): void {
+export function alzar(L: Levantado, c: Colocado, mundoDe: LienzoId = 'alba'): void {
   const mundo = L.mundo; L.porTramo[c.i] = [];
   const d = c.dato, impar = c.q % 2 === 1, hh = (h: V3): V3 => (impar ? v3(h.z, h.y, h.x) : { ...h }), M = (p: V3): V3 => aMundo(c, p), D = (p: V3): V3 => aDir(c, p);
   for (const s of d.solidos) mundo.agregar({ c: M(s.c), ejes: [D(s.ejes[0]), D(s.ejes[1]), D(s.ejes[2])], h: s.h, mat: s.mat, tramo: c.i, casco: s.casco?.map(M) });
@@ -203,6 +206,7 @@ export function alzar(L: Levantado, c: Colocado): void {
     else w = { t: p.t, tramo: c.i, caja: aCaja(c, p.caja) };
     L.porTramo[c.i].push(w);
   }
+  for (const r of d.retos ?? []) for (const w of rellenar(mundo, c.i, { a: M(r.a), b: M(r.b), w: r.w, baja: r.baja }, mundoDe)) { if (w.t === 'cuchilla') despejar(mundo, w); L.porTramo[c.i].push(w); }
   if (d.cierre) for (const s of d.salidas) { const w = aConector(c, s), f = aDir({ q: w.q, espejo: false }, Z), so = mundo.agregar({ c: mas(mas(w.p, f, -0.5), Y, PUERTA.h / 2), ejes: [X, Y, Z], h: w.q % 2 ? v3(0.3, PUERTA.h / 2, PUERTA.w / 2) : v3(PUERTA.w / 2, PUERTA.h / 2, 0.3), mat: 'puerta', tramo: c.i }); so.on = false; L.puertas.push({ tramo: c.i, solido: so, p: w.p, q: w.q }); }
   L.puestos[c.i] = d.puestos.map((p) => ({ k: p.k, p: M(p.p) })); L.rutas[c.i] = d.rutas.map((r) => r.map((h) => ({ p: M(h.p), a: h.a })));
   if (c.id === 'nudo') { const lejos = (p: V3): number => Math.min(...L.rutas[c.i].flat().map((h) => largo(resta(h.p, p)))), l = L.puestos[c.i].filter((p) => p.k === 'suelo').sort((a, b) => lejos(b.p) - lejos(a.p)); if (l[0]) L.altares.push({ tramo: c.i, p: l[0].p, usado: false }); }
@@ -211,7 +215,7 @@ export function alzar(L: Levantado, c: Colocado): void {
   for (const p of d.anclas) L.anclas.push({ p: M(p), tramo: c.i });
   for (const r of d.rieles) { const v = tender(L.ids++, c.i, { ...r, ps: r.ps.map(M) }); L.rieles.push(v); if (v.largo > 18 && !r.fuera) L.puestos[c.i].push({ k: 'riel', p: enRiel(v, v.largo * 0.7).p }); }
   for (const b of d.barras) { const u = D(v3(Math.sin(b.yaw), 0, Math.cos(b.yaw))); L.barras.push(colgarBarra(L.ids++, c.i, { ...b, p: M(b.p), yaw: Math.atan2(u.x, u.z) })); }
-  if (d.cierre && !c.id.startsWith('arena')) andamiar(L, c);
+  if (d.cierre && !c.id.startsWith('arena') && !(d.paisaje && d.exterior)) andamiar(L, c);
   for (const a of d.adornos) L.adornos.push({ tramo: c.i, a: { ...a, p: M(a.p), e: a.t === 'cadena' ? a.e : hh(a.e), yaw: (a.yaw ?? 0) + (c.q * Math.PI) / 2 } });
 }
 /** Volumen (de tramos) que contiene un punto; -1 si está afuera de todos. Prueba primero el preferido. */

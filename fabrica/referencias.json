@@ -1,0 +1,402 @@
+{
+ "maqueta": {
+  "tecnica": [
+   "Sala cortada como maqueta: se ven el canto y el vacío",
+   "Vista isométrica; el camino se lee por dónde está la luz",
+   "Un tono frío para todo y velas cálidas solo en lo que importa",
+   "Tinta de 1 píxel por objeto y halo claro hacia el fondo"
+  ],
+  "refs": [
+   {
+    "id": "36e6ccd2",
+    "que": "Plano recortado sobre fondo liso, un solo tono"
+   },
+   {
+    "id": "9b219984",
+    "que": "Verticalidad y acentos de color por zona"
+   },
+   {
+    "id": "a70c984b",
+    "que": "Escalinata central y puerta iluminada como meta"
+   },
+   {
+    "id": "a85bcf54",
+    "que": "Pisos conectados por escaleras y luz de brasa"
+   },
+   {
+    "id": "ae769934",
+    "que": "Jaulas colgando y una sola boca de luz"
+   },
+   {
+    "id": "b1607b41",
+    "que": "Islas de piedra, rejas y velas sobre lo oscuro"
+   },
+   {
+    "id": "dcf04567",
+    "que": "Violeta contra verde, losas sueltas"
+   },
+   {
+    "id": "f29939f3",
+    "que": "Diorama frontal con piedra tallada"
+   },
+   {
+    "id": "f3d0bbd0",
+    "que": "Rayo de luz que corta la nave"
+   },
+   {
+    "id": "2f4c9a05",
+    "que": "Corte de casa: habitaciones y alfombra roja"
+   }
+  ]
+ },
+ "tinta": {
+  "tecnica": [
+   "Contorno negro de 2 píxeles y dos tonos planos",
+   "Rojo, blanco y negro mandan; el resto acompaña",
+   "Sombra con puntos de imprenta en vez de degradé",
+   "Siluetas con puntas grandes y pies pesados"
+  ],
+  "refs": [
+   {
+    "id": "0f53b969",
+    "que": "Recorte de collage y gris con rojo",
+    "recorte": [
+     0,
+     0.27,
+     1,
+     0.74
+    ]
+   },
+   {
+    "id": "1792ece8",
+    "que": "Un monstruo de un solo color contra el gris",
+    "recorte": [
+     0,
+     0.27,
+     1,
+     0.74
+    ]
+   },
+   {
+    "id": "beb49196",
+    "que": "Primer plano recortado y texto pegado",
+    "recorte": [
+     0,
+     0.27,
+     1,
+     0.74
+    ]
+   },
+   {
+    "id": "d48981c7",
+    "que": "Mechones en punta y color plano sobre fucsia"
+   },
+   {
+    "id": "07e51358",
+    "que": "Volúmenes blandos con línea gruesa"
+   },
+   {
+    "id": "56e11583",
+    "que": "Blanco, negro y un color por personaje"
+   },
+   {
+    "id": "fd85e1f3",
+    "que": "Silueta de punta larga y planos secos"
+   }
+  ]
+ },
+ "ps1": {
+  "tecnica": [
+   "240 píxeles de alto, sin suavizar",
+   "Los vértices saltan a la rejilla y tiemblan al moverse",
+   "Pocos niveles de color con tramado a la vista",
+   "Niebla que come el fondo a pocos metros"
+  ],
+  "refs": [
+   {
+    "id": "5714d1b7",
+    "que": "Pasillo casi negro con tuberías"
+   },
+   {
+    "id": "617a10b7",
+    "que": "Bosque con bruma verde y luz filtrada"
+   },
+   {
+    "id": "6252e264",
+    "que": "Noche violeta y un farol"
+   },
+   {
+    "id": "deab694d",
+    "que": "Texturas chicas pintadas con luz incluida"
+   },
+   {
+    "id": "d6c2ddcf",
+    "que": "Cámara baja y linterna sobre adoquín"
+   }
+  ]
+ },
+ "roja": {
+  "tecnica": [
+   "El arco casi negro enmarca y el ventanal rojo recorta la silueta",
+   "Todo se lleva a sangre y sombra; solo el fuego se salva",
+   "Cientos de velas chicas dan la escala",
+   "Luz de atrás que se ve en el polvo"
+  ],
+  "refs": [
+   {
+    "id": "1a0a73e5",
+    "que": "Ojo ardiente al fondo y mar de velas"
+   },
+   {
+    "id": "be211f81",
+    "que": "Arcos negros en primer plano, alfombra al trono"
+   },
+   {
+    "id": "2dff7f38",
+    "que": "Vitrales rojos proyectados en el piso"
+   }
+  ]
+ },
+ "medianoche": {
+  "tecnica": [
+   "Violeta saturado arriba, piedra azul abajo y amarillo de farol",
+   "Brillo de plástico en todo, como los render de los 90",
+   "Camino de adoquín que lleva el ojo al castillo",
+   "Estrellas grandes, luna y nubes de color"
+  ],
+  "refs": [
+   {
+    "id": "0bbbe26e",
+    "que": "Luna, tejados y reflejo de color en el agua"
+   },
+   {
+    "id": "0fd71192",
+    "que": "Cielo magenta con luna creciente"
+   },
+   {
+    "id": "73201f30",
+    "que": "Bosque violeta a contraluz y metal brillante"
+   },
+   {
+    "id": "76c94805",
+    "que": "Fogata chica en un claro frío"
+   },
+   {
+    "id": "2689fdad",
+    "que": "Castillo azul con adoquín brillante"
+   },
+   {
+    "id": "342d3444",
+    "que": "Camino rosa que serpentea a la torre"
+   },
+   {
+    "id": "3d314b96",
+    "que": "Armaduras pulidas y pinos de recorte"
+   }
+  ]
+ },
+ "damero": {
+  "tecnica": [
+   "Piso de ajedrez que se curva hacia el horizonte",
+   "Piezas enormes y esferas brillantes flotando sin razón",
+   "Remolino claro en el cielo que jala la mirada",
+   "Líneas de tubo de TV y colores de sueño"
+  ],
+  "refs": [
+   {
+    "id": "5e6b698a",
+    "que": "Remolino violeta y rocas con damero"
+   },
+   {
+    "id": "83f8b89c",
+    "que": "Mundo curvo, esferas y marco imposible"
+   },
+   {
+    "id": "a6a97112",
+    "que": "Piezas de colores puros con líneas de tubo"
+   },
+   {
+    "id": "41fd725d",
+    "que": "Objetos de casa en un sueño rosa"
+   }
+  ]
+ },
+ "cuento": {
+  "tecnica": [
+   "Pinceladas: cada zona se aplana en manchas",
+   "Marco oscuro delante, niebla verde clara detrás",
+   "Llamas naranjas chicas contra todo el azul verdoso",
+   "La luz grande siempre está al fondo"
+  ],
+  "refs": [
+   {
+    "id": "1d278c4b",
+    "que": "Arco, jaulas y candelabro sobre niebla verde"
+   },
+   {
+    "id": "6296aabc",
+    "que": "Portal azul al fondo de la escalera"
+   },
+   {
+    "id": "8758ddb8",
+    "que": "El mismo encuadre: columnas como marco"
+   },
+   {
+    "id": "c47aa327",
+    "que": "Interior cálido, afuera turquesa"
+   },
+   {
+    "id": "e945a9d6",
+    "que": "Cueva azul con dos faroles"
+   },
+   {
+    "id": "68d83465",
+    "que": "Boceto: perspectiva torcida y mucha altura"
+   }
+  ]
+ },
+ "crepusculo": {
+  "tecnica": [
+   "Quince colores y nada fuera de ellos",
+   "Lavanda y malva; el verde de las plantas es el contrapunto",
+   "Lo lejano se aclara en capas hasta ser cielo",
+   "Escaleras y terrazas dibujadas píxel a píxel"
+  ],
+  "refs": [
+   {
+    "id": "66e8c5f6",
+    "que": "Escaleras con pasto y ruinas en la bruma"
+   },
+   {
+    "id": "ee8e81ce",
+    "que": "Sala sepia con un parche de luz"
+   },
+   {
+    "id": "6af0abea",
+    "que": "Franjas de paleta corta con gran contraluz"
+   },
+   {
+    "id": "9c720fb1",
+    "que": "Ruinas, brasas y siluetas en capas"
+   }
+  ]
+ },
+ "verde": {
+  "tecnica": [
+   "Mirilla: la imagen se curva y los bordes se apagan",
+   "Verde enfermo para todo; solo el rojo y el naranja escapan",
+   "Estática de TV como fuente de luz",
+   "Grano gordo y objetos cotidianos fuera de lugar"
+  ],
+  "refs": [
+   {
+    "id": "270e8c3c",
+    "que": "Ojo de pez cerrado en negro"
+   },
+   {
+    "id": "73790f5b",
+    "que": "Cuarto oscuro con una pantalla de estática"
+   },
+   {
+    "id": "bc7f3e54",
+    "que": "Dos colores: naranja contra verde"
+   },
+   {
+    "id": "d76ae39b",
+    "que": "Cocina desde arriba, curvada y amarillenta"
+   },
+   {
+    "id": "f6210fa5",
+    "que": "Encierro con luz de tubo y piso de damero"
+   }
+  ]
+ },
+ "taller": {
+  "tecnica": [
+   "Cada plano tiene un solo tono: se ve la talla",
+   "Fondo gris de estudio con luz cálida y borde frío",
+   "La forma se decide en pocas caras grandes",
+   "Al lado, el alambre: así se revisa un modelo"
+  ],
+  "refs": [
+   {
+    "id": "1169bf85",
+    "que": "Personaje pintado a mano, dientes y tela en planos"
+   },
+   {
+    "id": "182419c1",
+    "que": "Traje con volumen por manchas de luz"
+   },
+   {
+    "id": "3f714030",
+    "que": "Facetas grandes que parecen pincel"
+   },
+   {
+    "id": "a7a162b1",
+    "que": "Colores fuertes por prenda, frente y perfil"
+   },
+   {
+    "id": "db157cca",
+    "que": "Silueta rara sobre gris parejo"
+   },
+   {
+    "id": "0ae05782",
+    "que": "Alambre junto al modelo final"
+   },
+   {
+    "id": "0aeff8bb",
+    "que": "Modelo y malla para comparar"
+   },
+   {
+    "id": "157847c3",
+    "que": "Escultura gris: solo la forma"
+   },
+   {
+    "id": "498aa96c",
+    "que": "Tres vistas con el alambre encima"
+   },
+   {
+    "id": "61eccadb",
+    "que": "Malla de juego viejo, manos y pies grandes"
+   },
+   {
+    "id": "863f70db",
+    "que": "Vistas y textura en una lámina"
+   },
+   {
+    "id": "9f93ab9f",
+    "que": "Un objeto con 126 triángulos"
+   },
+   {
+    "id": "acb9c139",
+    "que": "Armadura en planos rojos y verdes"
+   },
+   {
+    "id": "b19c1a23",
+    "que": "La misma forma con tres mallas"
+   },
+   {
+    "id": "aac51763",
+    "que": "Pocos polígonos y textura chica"
+   }
+  ]
+ },
+ "sol": {
+  "tecnica": [
+   "Dos tonos secos con sombra de color, nunca gris",
+   "Sol alto: las sombras son formas duras en el piso",
+   "Carteles y cables llenan la calle hacia arriba",
+   "Contorno grueso solo afuera de cada objeto"
+  ],
+  "refs": [
+   {
+    "id": "c2f8be91",
+    "que": "Callejón luminoso lleno de carteles y cables"
+   },
+   {
+    "id": "33ed5a41",
+    "que": "Ropa en planos, piso de baldosas y sol duro"
+   }
+  ]
+ }
+}

@@ -1,0 +1,35 @@
+# DRAWN APART
+
+Antes se llamaba DAYBREAKERS; la carpeta, la dirección, `window.__daybreakers` y la llave de guardado conservan el nombre viejo a propósito (los enlaces y las partidas guardadas siguen sirviendo).
+
+Código en `games/daybreakers/`. Las reglas comunes están en el `CLAUDE.md` de la raíz.
+
+Versión alternativa de ASCENSO, copiada de él y con vida propia: un arreglo en uno no pasa solo al otro. La simulación es la misma (valen las notas de ASCENSO sobre `src/sim/`, convenciones, infinito y `unica()`); cambian la historia, los nombres, el arte y la interfaz.
+
+- La guía de arte y de nombres es `ARTE.md`: nada tiene cara, y los nombres propios van en inglés y sin determinante en ningún idioma, tampoco dentro de una frase.
+- Los nombres visibles no son los internos (`guardian` es Gatekeeper, `hilandera` es Loominary, `fragua` es EMBERHOLD); mandan `src/historia.ts` y `src/sim/jefes.ts`.
+- Criaturas en `src/render/bestiario.ts`, `bestias.ts` y `difuntos.ts` (piel pintada con `pellejos.ts` y `pintor.ts`); jefes y objetos en `criaturas.ts`, `reliquias.ts`, `nocturnas.ts` y `colosos.ts`. Ayudantes en `oficio.ts`. El tercer valor que decide cómo se pinta una pieza es `dato`: 1 punto débil, 2 lo que daña, 3 encendido, 4 alma.
+- Vitrinas: `arte/hoja.html` (criaturas; con `?revisa=1` busca piezas sueltas y ojos tapados) y `arte/muebles.html` (muebles); no entran en el build.
+- Guardado en localStorage `daybreakers`; depuración en `window.__daybreakers`, con las mismas funciones que `__ascenso`.
+
+## Los reinos
+
+- Un «lienzo» (`src/sim/lienzos.ts`) es el mundo de una sala: sus reglas (`REGLA`) son simulación, y cómo se dibuja (`src/render/estampa.ts`) es solo vista. `Partida.pintar()` lo cambia al cruzar y suelta el suceso `portal`. `alba` es el castillo de siempre, sin útil ni reglas.
+- **Útiles prestados:** `src/sim/prestadas.ts`, uno por reino, tecla `prestado`. Se cargan con las bajas (`CARGA`). El daño va con tipo `p-<reino>` y lo que le hace al cuerpo está en `sacudir`, que también corre el anfitrión para los golpes del invitado. Lo que se ve está en `src/render/utiles.ts` (calcomanías del atlas de iconos).
+- **Lugares que no son salas:** `src/sim/reinos.ts` (aldeas, monumentos, cuevas, islas). `src/sim/retos.ts` le pone a cada sala su prueba de movimiento, y las pruebas verifican que se pueda llegar a la salida.
+- Criaturas de un solo reino: mentes en `src/sim/foraneos.ts`. Follaje en `src/render/follaje.ts`: hojas recortadas, nunca esferas.
+- **Interfaz: cómic-punk.** Tres hojas en orden: `estilo.css` (dónde va cada cosa), `fotocopia.css` (papel negro roto y letras de nota de rescate, `recortes.ts`) y `punk.css` (tintas de color, paneles torcidos, estallidos, globos y falla; manda sobre las otras). Los papeles los hace `arte/papeles.py`; el afiche del título (paneles a dos tintas y la banda recortada), `arte/portada.py`, con `hoja.html?k=heroe-cazador,…&col=5&sinfondo=1`.
+- **Iconos:** calcomanías de cómic: tintas planas de color, trama, contorno de pincel y borde crema a tijera. La vista gira la pieza 48°: lo que tiene frente va dentro de `mira(…)`. La calavera (`craneo`) y la bota (`borcego`) son un solo modelo que se estampa en todos los iconos que las usan. Se modelan en `arte/iconos.py` y `arte/mejoras.py`, los entinta `arte/iconos.ts`, los retratos salen de `arte/retratos.py` y todo se pega con `arte/agrega.py`; `src/ui/atlas.ts` es generado, no se toca a mano.
+
+## La resistencia
+
+- La historia (`src/historia.ts`): EVERDAY, el sol, es un dictador; partió el mundo en reinos con un tirano, un decreto y un solo estilo legal cada uno (`MUNDO`: `tirano`, `decreto`, `libre`). Mezclar estilos hace fallar el dibujo.
+- **Jaulas** (`src/sim/presos.ts`, modelo en `src/render/presos.ts`): tres golpes o una patada. Vaciar una sala con dos o más es un levantamiento (`alza`). El capo de un reino que no es `alba` es su tirano: baja más seguido mientras siga en pie y al caer abre lo que quede (`derroca`). La gente y los tiranos se guardan en `libres` y `tiranos`.
+- **La falla:** en pantalla es `uGlitch` (`revelado.ts`), que se pide con `fallar(cuánto, segundos)` en `escena.ts`; en los cuerpos, `uFalla` (`materiales.ts`); en la interfaz, `corre-tinta` y `fallaA/B`. Siempre a doce por segundo, corta, y apagada con menos movimiento o con Destellos en 0.
+- **Gritos** (`src/render/gritos.ts`): las onomatopeyas; `GRITO` dice qué suceso grita qué. Escriben profundidad para que el entintado no las raye.
+
+## De a dos
+
+- `src/red.ts` es el hilo directo entre navegadores (WebRTC); `src/sala.ts` solo los presenta con un código de cuatro letras, por el servidor de salas de DOWNCASTLE. Ese servidor tiene que estar desplegado para que el código sirva fuera del desarrollo; si no contesta, la pantalla ofrece la invitación por enlace.
+- Si el hilo se corta y la sala sigue viva, `cortado()` en `main.ts` ata otro durante 25 s con el juego en espera. `__daybreakers.cortar()` lo provoca.
+- El reloj es uno para los dos y manda el del anfitrión. Al llegar a cero quedan nueve segundos (`N.duo.rescoldo`) para juntarse y quedarse juntos segundo y medio; cada vez devuelve menos y a la cuarta se termina.

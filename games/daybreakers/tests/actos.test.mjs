@@ -1,7 +1,7 @@
 // La pelea en tres actos: la sala baja sus andamios, los enemigos entran desde arriba y el último golpe se saborea.
 import assert from 'node:assert/strict'; import { test } from 'node:test';
 import { bajada } from '../src/sim/actos.ts'; import { Bot } from '../src/sim/bot.ts'; import { generar } from '../src/sim/castillo.ts'; import { N } from '../src/sim/numeros.ts'; import { Partida } from '../src/sim/partida.ts'; import { TRAMOS, FIJOS, tramo } from '../src/sim/tramos.ts'; import { v3 } from '../src/sim/vec.ts';
-const SALAS = [...TRAMOS, ...FIJOS].map((t) => t.id).filter((id) => tramo(id).cierre && !id.startsWith('arena'));
+const SALAS = [...TRAMOS, ...FIJOS].map((t) => t.id).filter((id) => tramo(id).cierre && !id.startsWith('arena') && !(tramo(id).paisaje && tramo(id).exterior)); // a cielo abierto no hay techo del que colgar
 const nueva = (semilla = 7) => new Partida({ semilla, clase: 'cazador', dificultad: 1 });
 /** Una partida cuyo castillo contiene la sala, y su índice. */
 const DONDE = new Map(); let mirada = 0; /* la primera semilla que trae cada sala: se busca una sola vez, porque armar castillos es lo caro */
@@ -37,6 +37,6 @@ test('el último golpe de una sala frena el mundo menos de un segundo y no deja 
   const g = nueva(); g.conEnemigos = false; const b = new Bot(g); g.remate = N.acto.remate; const t0 = g.t; for (let k = 0; k < 120; k++) g.tick(b.piensa(g)); assert.ok(g.t - t0 < 0.6 && g.t - t0 > 0.2); const t1 = g.t; for (let k = 0; k < 120; k++) g.tick(b.piensa(g)); assert.ok(Math.abs(g.t - t1 - 1) < 0.02);
 });
 test('el último acto lo encabeza una pieza grande plantada en el andamio más alto', () => {
-  let arriba = 0, n = 0; for (let s = 1; s <= 12; s++) { const g = nueva(s), c = g.castillo.tramos.find((c) => c.dato.cierre && !c.id.startsWith('arena') && c.paso > 5); if (!c) continue; g.tramo = c.i; g.jugador.pos = { ...g.lev.rutas[c.i][0][0].p }; g.enemigos.length = 0; g.director.montar(g, c.i, 3); g.director.oleada(g, c.i, 12, 3, 3); g.entrando = null; n++; const top = g.lev.puestos[c.i].filter((p) => p.acto === 3); if (g.rivales[0] && top.some((p) => Math.hypot(p.p.x - g.rivales[0].pos.x, p.p.y - g.rivales[0].pos.y, p.p.z - g.rivales[0].pos.z) < 1)) arriba++; }
+  let arriba = 0, n = 0; for (let s = 1; s <= 12; s++) { const g = nueva(s), c = g.castillo.tramos.find((c) => c.dato.cierre && !c.id.startsWith('arena') && !(c.dato.paisaje && c.dato.exterior) && c.paso > 5); if (!c) continue; g.tramo = c.i; g.jugador.pos = { ...g.lev.rutas[c.i][0][0].p }; g.enemigos.length = 0; g.director.montar(g, c.i, 3); g.director.oleada(g, c.i, 12, 3, 3); g.entrando = null; n++; const top = g.lev.puestos[c.i].filter((p) => p.acto === 3); if (g.rivales[0] && top.some((p) => Math.hypot(p.p.x - g.rivales[0].pos.x, p.p.y - g.rivales[0].pos.y, p.p.z - g.rivales[0].pos.z) < 1)) arriba++; }
   assert.ok(n > 8 && arriba === n, `${arriba} de ${n}`);
 });

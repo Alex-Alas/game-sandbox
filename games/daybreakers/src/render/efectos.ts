@@ -1,5 +1,6 @@
 // Efectos del mundo: astillas, explosiones, ondas, rayos, proyectiles, estelas y cuerpos partidos. Formas planas y filosas:
 // lo que se devuelve es un disco, lo que no se devuelve es un hilo.
+import { GRITO, ensayarGritos, gritar } from './gritos.ts';
 import { AdditiveBlending, BoxGeometry, type BufferGeometry, CircleGeometry, Color, CylinderGeometry, DoubleSide, DynamicDrawUsage, Group, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, PointLight, Quaternion, RingGeometry, ShaderMaterial, Vector3, type Object3D } from 'three';
 import { Artillera, Cazador, Pendulo } from '../sim/clases.ts';
 import { Hilandera } from '../sim/hilandera.ts';
@@ -9,10 +10,12 @@ import { N } from '../sim/numeros.ts';
 import type { Riel } from '../sim/rieles.ts';
 import type { Partida, Sucedido } from '../sim/partida.ts';
 import { copia, mas, por, unidad, v3, type V3 } from '../sim/vec.ts';
-import type { Clave } from '../sim/enemigos.ts';
+import { Enemigo, type Clave } from '../sim/enemigos.ts';
+import type { LienzoId } from '../sim/lienzos.ts';
 import { encendida, type Zona } from '../sim/zonas.ts';
 import { ALTO, Figura } from './figuras.ts';
 import { tallarRiel } from './castillo3d.ts';
+import { Utiles } from './utiles.ts';
 import { agujon, petardo, rueda, ruedaMayor } from './arsenal.ts';
 import { abrojo } from './zurda.ts';
 import { matEnemigo, matHaz, RUIDO, U, matLuz, matRiel, rgb } from './materiales.ts';
@@ -29,6 +32,10 @@ const GEO = new Map<string, BufferGeometry>();
 const unica = (k: string, f: () => BufferGeometry): BufferGeometry => { let g = GEO.get(k); if (!g) GEO.set(k, (g = f())); return g; };
 /** Los que golpean un lugar y no un cuerpo: no se desvían. */
 const AREA = new Set<string>(['guardian', 'mortero', 'gong', 'nodriza', 'caldero', 'vigia']);
+/** De qué color queda en el piso lo que no es fuego. */
+const TONO: Record<string, number> = { tinta: 0x3040c8, humo: 0xa890b8, esporas: 0x8adc50 };
+/** De qué color saltan los pedazos de lo que se rompe en cada reino. */
+const ASTILLA: Record<LienzoId, number> = { alba: P.cobre, maqueta: 0xf2b632, tinta: 0x12303c, ps1: 0xa87440, roja: 0xe0243c, medianoche: 0xe8a0c0, damero: 0xe9e2f2, cuento: 0xe0413c, crepusculo: 0xffb347, verde: 0xb7f03c, sol: 0xff7a2c, taller: 0xe23a8c };
 export class Efectos { private vigilia: Vigilia; private sombras = new Sombras();
   /** Devuelve a la placa lo que era solo de esta partida. */ liberar(): void { this.sombras.o.dispose(); this.inst.dispose(); }
   raiz = new Group(); figuras = new Map<number, Figura>(); private ast: Astilla[] = []; private inst: InstancedMesh; private fug: Fugaz[] = []; private bolas = new Map<number, Group>(); private cohetes = new Map<number, Group>(); private rayos = new Map<number, Group>(); private brillos = new Map<number, Group>(); private cruces: Object3D[] = []; private ondas: Mesh[] = []; private zonas = new Map<number, Group>(); private hojas: Object3D[] = [];
@@ -57,21 +64,24 @@ export class Efectos { private vigilia: Vigilia; private sombras = new Sombras()
     for (let i = 0; i < n; i++) { const r = (): number => Math.random() - 0.5, d = unidad(v3(dir.x + r() * 2 * abre, dir.y + r() * 2 * abre, dir.z + r() * 2 * abre)), e = vel * (0.4 + Math.random()), j = this.ast.length < MAX ? this.ast.push(null as never) - 1 : Math.floor(Math.random() * MAX); this.ast[j] = { p: new Vector3(p.x, p.y, p.z), v: new Vector3(d.x * e, d.y * e, d.z * e), t: 0, dura: dura * (0.6 + Math.random() * 0.8), s: s * (0.5 + Math.random()), q: new Quaternion(), w: new Vector3(r(), r(), r()).multiplyScalar(12), g, y: this.piso }; this.inst.setColorAt(j, new Color(h).multiplyScalar(k)); } this.inst.instanceColor!.needsUpdate = true;
   }
   /** Pone lejos, por un instante, un ejemplar de cada efecto con sombreador propio: así se compilan antes de jugar. */
-  ensayar(): void { const p = v3(0, -4000, 0); this.explosion(p, 0.1); this.bocanada(p, 0.1, P.vapor); this.anillo(p, 0.1, P.paja, 0.2); const z = this.nuevaZona(), f = new Figura('enjambre', 0).raiz; for (const o of [z, f]) { o.position.y = -4000; this.fugaz(o, 0.2, () => {}); } }
+  ensayar(): void { void document.fonts.load('80px Recorte2').then(ensayarGritos, ensayarGritos); const p = v3(0, -4000, 0); this.explosion(p, 0.1); this.bocanada(p, 0.1, P.vapor); this.anillo(p, 0.1, P.paja, 0.2); const z = this.nuevaZona(), f = new Figura('enjambre', 0).raiz; for (const o of [z, f]) { o.position.y = -4000; this.fugaz(o, 0.2, () => {}); } }
   /** Una onda en el agua, que crece sola en el sombreador. */
   onda(p: V3, k: number): void { U.uOndas.value[this.io++ % 6].set(p.x, p.z, U.uT.value, k); }
   /** Bocanada de vapor o de polvo: crece, sube y se deshace a jirones recortados. */
-  private bocanada(p: V3, r: number, h: number, dura = 0.7, sube = 1.6, chata = 1): void {
+  bocanada(p: V3, r: number, h: number, dura = 0.7, sube = 1.6, chata = 1): void {
     const mat = new ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { k: { value: 0 }, c: { value: new Color(h) }, uDia: U.uDia, uT: U.uT }, vertexShader: 'varying vec3 vN,vW; void main(){ vN = position; vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }', fragmentShader: `uniform float k,uDia,uT; uniform vec3 c; varying vec3 vN,vW; ${RUIDO} void main(){ vec3 v = floor(vN*8.+.5)/8.; float n = ruido(v.xy*3.+v.z*2.+uT*.6)*.65+ruido(v.zy*7.-uT)*.35, l = v.y*.6+n*.7; if (n < .25+k*.72 || smoothstep(1.2,4.5,distance(vW,cameraPosition)) < fract(52.9829*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.00584))))) discard; gl_FragColor = vec4(c*(.3+.5*uDia)*(l > .72 ? 1.3 : l > .3 ? .98 : .66), .9*(1.-k*.5)); }` });
     const m = new Mesh(unica('Icosahedron1,3', () => new IcosahedronGeometry(1, 3)), mat); m.renderOrder = 4; this.fugaz(m, dura, (k) => { const e = r * (0.3 + 0.7 * Math.sqrt(k)); m.position.set(p.x, p.y + sube * k, p.z); m.scale.set(e, e * chata, e); mat.uniforms.k.value = k; });
   }
   destello(p: V3, h: number, k: number): void { const l = this.luces[this.il++ % 2]; l.position.set(p.x, p.y, p.z); l.color.set(h); l.intensity = k; }
   fugaz(o: Object3D, dura: number, f: Fugaz['f']): void { this.raiz.add(o); this.fug.push({ o, t: 0, dura, f }); f(0.01, 0); }
-  private hilo(a: V3, b: V3, g: number, h: number, k: number, dura: number): void { const o = new Mesh(unica('Box1,1,1', () => new BoxGeometry(1, 1, 1)), new MeshBasicMaterial({ color: new Color(h).multiplyScalar(k), transparent: true, blending: AdditiveBlending, depthWrite: false })); this.entre(o, a, b, g); this.fugaz(o, dura, (q) => { this.entre(o, a, b, g * (1 - q)); }); }
-  private entre(o: Object3D, a: V3, b: V3, g: number): void { const d = new Vector3(b.x - a.x, b.y - a.y, b.z - a.z), l = d.length(); o.position.set((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); o.scale.set(g, g, Math.max(l, 0.01)); if (l > 0.01) o.quaternion.setFromUnitVectors(uno, d.multiplyScalar(1 / l)); }
+  hilo(a: V3, b: V3, g: number, h: number, k: number, dura: number): void { const o = new Mesh(unica('Box1,1,1', () => new BoxGeometry(1, 1, 1)), new MeshBasicMaterial({ color: new Color(h).multiplyScalar(k), transparent: true, blending: AdditiveBlending, depthWrite: false })); this.entre(o, a, b, g); this.fugaz(o, dura, (q) => { this.entre(o, a, b, g * (1 - q)); }); }
+  entre(o: Object3D, a: V3, b: V3, g: number): void { const d = new Vector3(b.x - a.x, b.y - a.y, b.z - a.z), l = d.length(); o.position.set((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); o.scale.set(g, g, Math.max(l, 0.01)); if (l > 0.01) o.quaternion.setFromUnitVectors(uno, d.multiplyScalar(1 / l)); }
 
+  private utiles = new Utiles(this);
+  /** Para las palabras que se gritan, que siempre miran a la cámara. */ private cam: Object3D | null = null;
+  private grito(k: string, p: V3, g: Partida): void { gritar(k, p, g.t, (o, d, f) => { this.fugaz(o, d, f); }, () => this.cam); }
   suceso(s: Sucedido, g: Partida): void {
-    const d = s.d;
+    const d = s.d; if (GRITO[s.t] && d.p && (s.t !== 'parry' || d.perfecto) && (s.t !== 'voladora' || d.que === 'cuerpo') && (s.t !== 'pisoton' || d.h > 4) && (s.t !== 'libera' || d.quedan || !g.alzadas) && (s.t !== 'jaula' || Math.random() < 0.6)) this.grito(s.t, d.p as V3, g); if (s.t.startsWith('presta')) { this.utiles.suceso(s.t, d, g); return; }
     switch (s.t) {
       case 'golpe': this.chispas(d.p, d.dir, 7, P.hilo, 9, 0.8, 0.45); if (d.tipo !== 'peligro') this.destello(d.p, P.hilo, 40); break;
       case 'escudo': { if (g.final?.dia?.id === d.id) this.tenso = 1; const u = unidad(v3(g.jugador.pos.x - d.p.x, 0.4, g.jugador.pos.z - d.p.z)); this.chispas(d.p, u, 16, P.canto, 13, 0.6, 0.7); this.destello(d.p, P.canto, 90); break; }
@@ -80,6 +90,8 @@ export class Efectos { private vigilia: Vigilia; private sombras = new Sombras()
       case 'duo': this.aro(d.p, 0.4, 3.4, P.solCima, 0.3); this.aro(d.p, 0.2, 2.2, P.gancho, 0.38); this.chispas(d.p, v3(0, 0.6, 0), 22, P.solCima, 13, 1.2, 0.8, 2.2); break;
       case 'choca': this.chispas(d.p, d.n, 8, P.peligro, 7, 0.8, 0.4, 2); break;
       case 'parry': this.chispas(d.p, v3(0, 0.3, 0), d.perfecto ? 26 : 12, d.perfecto ? P.solCima : P.canto, d.perfecto ? 15 : 9, 1.2, 0.8, 2.4); this.destello(d.p, d.perfecto ? P.solCima : P.canto, d.perfecto ? 260 : 100); if (d.perfecto) this.aro(d.p, 0.3, 3.2, P.hilo, 0.22); break;
+      case 'parpadea': this.aro(d.p, 1.7, 0.3, P.vapor, d.t); this.chispas(d.p, v3(0, 0.1, 0), 16, P.vapor, 6, 1.4, 0.5, 1, 0, d.t); break; case 'embiste-alfil': this.chispas(d.p, v3(0, 0.5, 0), 14, P.canto, 9, 1.2, 0.6, 2); this.anillo(v3(d.p.x, d.p.y - 1.3, d.p.z), 2.2, P.canto, 0.25); break;
+      case 'rebota-seta': this.anillo(d.p, 2.6, P.paja, 0.35); this.chispas(d.p, v3(0, 1, 0), 22, P.vida, 11, 1.1, 0.7, 1.6); break; case 'desarma': this.chispas(d.p, v3(0, 0.7, 0), 20, P.cobre, 8, 1.4, 0.7, 1.4); this.bocanada(d.p, 1, P.paja, 0.4, 0.5); break; case 'arma': this.aro(d.p, 2.2, 0.4, P.solCima, 0.3); break;
       case 'desvia': this.chispas(d.p, v3(0, 0, 0), 8, P.canto, 8, 1, 0.5); break;
       case 'planta': if (d.vuela) this.anillo(d.p, 1.6, P.canto, 0.3); else { this.anillo(d.p, d.k === 'guardian' || d.k === 'mortero' ? 4.4 : 2.6, P.canto, 0.35); this.chispas(d.p, v3(0, 0.5, 0), d.k === 'guardian' ? 26 : 12, P.hilo, 9, 1.4, 0.6, 1.8, 16, 0.5); } break;
       case 'acto': for (const p of d.ps) this.chispas(mas(p, v3(0, 1, 0), 12), v3(0, -1, 0), 20, P.peligro, 10, 0.7, 1.1, 1.8, 14, 0.6); break;
@@ -101,8 +113,12 @@ export class Efectos { private vigilia: Vigilia; private sombras = new Sombras()
       case 'pisa': this.hilo(d.p, mas(d.p, v3(0, 1, 0), 5), 0.1, P.impulsoF, 1.8, 0.25); break;
       case 'pisoton': this.anillo(d.p, d.r, P.hilo, 0.4); this.anillo(d.p, d.r * 0.6, P.paja, 0.3); this.bocanada(mas(d.p, v3(0, 0.1, 0), 1), d.r * 0.75, P.canto, 0.55, 0.3, 0.25); this.chispas(d.p, v3(0, 1, 0), 26, P.paja, 13, 1.2, 0.7, 1.5); this.destello(d.p, P.hilo, 200); break;
       case 'bota': this.anillo(d.p, 2.4, P.impulsoF, 0.3); this.chispas(d.p, v3(0, 1, 0), 12, P.impulsoF, 12, 0.5, 0.7, 2); break;
-      case 'anicos': this.chispas(d.p, v3(0, 1, 0), 16, P.tiempo, 7, 1.2, 0.7, 2.2, 14, 0.7); this.chispas(d.p, v3(0, 0.6, 0), 14, P.cobre, 8, 1.3, 0.8, 2, 26, 0.6); break;
+      case 'anicos': this.chispas(d.p, v3(0, 1, 0), 16, P.tiempo, 7, 1.2, 0.7, 2.2, 14, 0.7); this.chispas(d.p, v3(0, 0.6, 0), 14, d.mundo ? ASTILLA[d.mundo as LienzoId] : P.cobre, 8, 1.3, 0.8, 2, 26, 0.6); if (d.mundo && d.r) this.aro(d.p, 0.4, d.r, ASTILLA[d.mundo as LienzoId], 0.3); break;
       case 'ratero': if (d.q === 'suelta' || d.q === 'cae') { const n = d.q === 'cae' ? 3 : 1; for (let i = 0; i < n; i++) { this.chispas(d.p, v3(0, 1, 0), 16, P.tiempo, 6 + i * 2, 1.4, 1, 2.6, 16, 0.6); this.chispas(d.p, v3(0, 0.8, 0), 8, P.solCima, 8, 1.2, 0.9, 2, 20, 0.6); } if (d.q === 'cae') this.aro(d.p, 0.5, 5, P.tiempo, 0.5); } else if (d.q !== 've') this.chispas(d.p, v3(0, 0.4, 0), d.q === 'huye' ? 26 : 8, P.hilo, 4, 1.4, 0.6, 2.4, 3, 0.8); break;
+      case 'jaula': this.chispas(mas(d.p, v3(0, 0.1, 0), 1), v3(0, 0.6, 0), 9, P.canto, 9, 1.2, 0.5, 1.8); break;
+      case 'libera': this.soltar(d, g); this.aro(mas(d.p, v3(0, 1.1, 0), 1), 0.5, 9, 0x37f58a, 0.4); this.chispas(mas(d.p, v3(0, 1.2, 0), 1), v3(0, 0.7, 0), 26, 0xff2e88, 13, 1.4, 0.8, 2.2, 22, 0.8); this.chispas(mas(d.p, v3(0, 1.2, 0), 1), v3(0, 0.7, 0), 18, 0xffd51f, 11, 1.4, 0.8, 2.2, 22, 0.8); break;
+      case 'alza': this.aro(mas(d.p, v3(0, 1.1, 0), 1), 1, 34, 0xff2e88, 0.8); this.aro(mas(d.p, v3(0, 1.1, 0), 1), 0.6, 24, 0xffd51f, 0.6); this.anillo(d.p, 12, 0x37f58a, 0.7); break;
+      case 'derroca': this.aro(d.p, 1, 26, 0xffd51f, 0.8); this.chispas(d.p, v3(0, 1, 0), 60, 0xffd51f, 20, 1.4, 1.2, 2.4, 16, 1); break;
       case 'propina': this.chispas(d.p, v3(0, 1, 0), 12, P.tiempo, 6, 1.2, 0.9, 2.4, 16, 0.6); break; case 'gato': if (d.q === 'ronronea') { this.chispas(d.p, v3(0, 1, 0), 14, P.tiempo, 2.4, 1, 1.6, 2, -1, 0.7); this.aro(d.p, 0.4, 2.4, P.hilo, 0.9); } break;
       case 'gong': this.aro(d.p, 1, d.r, P.solCima, 0.55); this.aro(d.p, 0.6, d.r * 0.7, P.hilo, 0.75); break;
       case 'ata': this.anillo(d.p, 1.8, P.hilo, 0.35); break;
@@ -127,9 +143,10 @@ export class Efectos { private vigilia: Vigilia; private sombras = new Sombras()
       case 'revienta': { const h = d.tipo === 'alba' ? P.hilo : d.tipo === 'detona' || d.tipo === 'brasa' ? P.peligro : P.impulsoF; this.anillo(d.p, d.r, h, 0.35); this.aro(mas(d.p, v3(0, 0.5, 0), 1), 0.4, d.r, h, 0.25); this.chispas(d.p, v3(0, 0.6, 0), 18, h, 13, 1.3, 0.6, 2); this.destello(d.p, h, 260); break; }
       case 'critico': this.aro(d.p, 0.2, 1.7, P.aviso, 0.18); this.chispas(d.p, v3(0, 0.3, 0), 9, P.aviso, 14, 1.2, 0.7, 2.4); break;
       case 'absorbe': this.aro(d.p, 0.6, 2.4, P.gancho, 0.35); break;
-      case 'mortero': { const m = new Mesh(unica('Piedra', () => new IcosahedronGeometry(0.46, 0)), matLuz(P.peligro, 1.5)), a = mas(d.p as V3, v3(0, 1), 0.9), /* sale de las manos en alto */ b = d.a as V3; this.fugaz(m, d.t, (k) => { m.position.set(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k + 34 * k * (1 - k), a.z + (b.z - a.z) * k); m.rotation.x = k * 14; }); this.chispas(a, v3(0, 1, 0), 12, P.peligro, 12, 0.4, 0.6, 2); break; }
+      case 'mortero': { const m = new Mesh(unica('Piedra', () => new IcosahedronGeometry(0.46, 0)), matLuz(d.k === 'tinta' ? 0x3848d8 : P.peligro, 1.5)), a = mas(d.p as V3, v3(0, 1), 0.9), /* sale de las manos en alto */ b = d.a as V3; this.fugaz(m, d.t, (k) => { m.position.set(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k + 34 * k * (1 - k), a.z + (b.z - a.z) * k); m.rotation.x = k * 14; }); this.chispas(a, v3(0, 1, 0), 12, P.peligro, 12, 0.4, 0.6, 2); break; }
       case 'zona': if (d.r < 12) { this.anillo(d.p, d.r, P.peligro, 0.3); this.chispas(d.p, v3(0, 1, 0), 16, P.peligro, 13, 0.6, 0.8, 2.2); this.destello(d.p, P.peligro, 220); } break;
       case 'picada': case 'fase': case 'dia-cae': this.aro(d.p, 0.8, s.t === 'picada' ? 3 : 16, P.hilo, s.t === 'picada' ? 0.25 : 0.8); break;
+      case 'rescoldo': this.aro(d.p, 14, 0.6, P.peligro, 0.9); break; case 'reaviva': this.aro(d.p, 0.6, 16, P.hilo, 0.8); this.anillo(d.p, 8, P.paja, 0.6); this.chispas(d.p, v3(0, 1, 0), 70, P.paja, 16, 1.4, 1.3, 2.2, 6, 1); this.destello(d.p, P.solCima, 60); break;
       case 'jefe-muere': this.aro(d.p, 1, 26, P.hilo, 1.1); this.chispas(d.p, v3(0, 0.5, 0), 90, P.paja, 26, 1.6, 1.6, 2.4, 9, 1.1); this.destello(d.p, P.solCima, 1600); break;
       case 'salpica': { const k = Math.min(1.6, d.v / 12); this.onda(d.p, 0.5 + 0.5 * k); if (k > 0.7) this.bocanada(mas(d.p, v3(0, 0.3, 0), 1), 0.7 + k, P.vapor, 0.5, 1.4); this.chispas(d.p, v3(0, 1, 0), 6 + Math.round(k * 14), P.vapor, 5 + k * 6, 0.7, 0.5, 1.1, 16, 0.5); break; }
       case 'surca': this.onda(d.p, 0.9); this.chispas(d.p, v3(0, 0.8, 0), 12, P.vapor, 7, 1, 0.5, 1, 14, 0.4); break;
@@ -154,23 +171,30 @@ export class Efectos { private vigilia: Vigilia; private sombras = new Sombras()
     }
   }
   /** Una zona avisada: contorno rayado que se llena; al encenderse arde entero. */
-  private nuevaZona(): Group {
-    const m = new ShaderMaterial({ transparent: true, depthWrite: false, side: DoubleSide, uniforms: { k: { value: 0 }, on: { value: 0 }, r: { value: 1 }, uT: U.uT }, vertexShader: 'varying vec3 q,w; void main(){ q = position; vec4 m = modelMatrix*vec4(position,1.); w = m.xyz; gl_Position = projectionMatrix*viewMatrix*m; }', fragmentShader: `uniform float k,on,r,uT; varying vec3 q,w; ${RUIDO} void main(){
+  nuevaZona(): Group {
+    const m = new ShaderMaterial({ transparent: true, depthWrite: false, side: DoubleSide, uniforms: { k: { value: 0 }, on: { value: 0 }, r: { value: 1 }, uT: U.uT, tono: { value: new Color(0) }, tinte: { value: 0 } }, vertexShader: 'varying vec3 q,w; void main(){ q = position; vec4 m = modelMatrix*vec4(position,1.); w = m.xyz; gl_Position = projectionMatrix*viewMatrix*m; }', fragmentShader: `uniform float k,on,r,uT,tinte; uniform vec3 tono; varying vec3 q,w; ${RUIDO} void main(){
       float d = length(q.xz), raya = step(.55,fract((w.x+w.z)*.3+w.y*.45-uT*.7)), canto = smoothstep(1.-min(.4,.22/r),1.,d), cerca = smoothstep(1.,9.,distance(w,cameraPosition)); float lleno = step(d,k)*.16;
       float a = .07+raya*.13+lleno+canto*(.35+.4*k)*step(d,1.001); vec3 c = mix(vec3(${rgb(P.peligro)})*1.3, vec3(${rgb(P.aviso)}), k*k*.7);
-      if (on > 0.) { float n = ruido(w.xz*.5+vec2(0.,-w.y*.6-uT*3.)); c = mix(vec3(1.7,.45,.07), vec3(2.,1.35,.6), n); a = (.14+.3*n)*on; } a *= length(cameraPosition.xz-(w.xz-q.xz*r)) < r ? .38 : 1.; gl_FragColor = vec4(c, a*(.08+.92*cerca)); }` });
+      if (on > 0.) { float n = ruido(w.xz*.5+vec2(0.,-w.y*.6-uT*3.)); c = mix(vec3(1.7,.45,.07), vec3(2.,1.35,.6), n); a = (.14+.3*n)*on; if (tinte > 0.) { // niebla rastrera: en el piso, manchas de borde vivo; alrededor, lenguas de altura despareja
+          float t = floor(uT*8.)/8., n2 = ruido(w.xz*.55+vec2(t*.3,-t*.2)), n3 = ruido(w.xz*1.3+vec2(-t*.5,t*.35)), v = n2*.65+n3*.35, al = q.y; c = tono*(v > .56 ? 1.5 : v > .42 ? 1.05 : .7);
+          if (d > .985) { float alto = .2+1.05*max(0.,v-.18); a = al < alto ? (al > alto-.07 ? .95 : .6)*on : 0.; if (al > alto-.07) c = tono*1.9; } else { float b = .96-.3*n2; a = d < b ? (d > b-.05 ? .9 : .5+.2*step(.5,v))*on : 0.; if (d > b-.05) c = tono*1.7; } } } a *= length(cameraPosition.xz-(w.xz-q.xz*r)) < r ? .38 : 1.; gl_FragColor = vec4(c, a*(.08+.92*cerca)); }` });
     const o = new Group(), tubo = new Mesh(unica('Cylinder1,1,1,48,1,true.translate0,0.5,0', () => new CylinderGeometry(1, 1, 1, 48, 1, true).translate(0, 0.5, 0)), m), tapa = unica('Circle1,48.rotateX-PI2', () => new CircleGeometry(1, 48).rotateX(-Math.PI / 2)), a = new Mesh(tapa, m), b = new Mesh(tapa, m); b.position.y = 1; const brazos = new Group(); for (let i = 0; i < 3; i++) { const x = new Mesh(unica('Box1,1,1.translate0,0.5,0.5', () => new BoxGeometry(1, 1, 1).translate(0, 0.5, 0.5)), m); brazos.add(x); } o.add(tubo, a, b, brazos); o.traverse((x) => { x.frustumCulled = false; x.renderOrder = 3; }); o.userData.m = m; return o;
   }
-  private ponerZona(o: Group, z: Zona): void {
-    const u = (o.userData.m as ShaderMaterial).uniforms, on = encendida(z); o.position.set(z.c.x, z.c.y + 0.05, z.c.z); u.k.value = Math.min(1, z.t / z.aviso); u.on.value = on ? Math.min(1, (z.aviso + z.dura - z.t) / 0.25) : 0; u.r.value = z.r;
-    const [tubo, a, b, br] = o.children; tubo.visible = a.visible = b.visible = !z.barra; br.visible = !!z.barra; tubo.scale.set(z.r, z.alto, z.r); a.scale.set(z.r, 1, z.r); b.scale.copy(a.scale); b.position.y = z.alto;
+  ponerZona(o: Group, z: Zona): void {
+    const u = (o.userData.m as ShaderMaterial).uniforms, on = encendida(z); o.position.set(z.c.x, z.c.y + 0.05, z.c.z); u.k.value = Math.min(1, z.t / z.aviso); u.on.value = on ? Math.min(1, (z.aviso + z.dura - z.t) / 0.25) : 0; u.r.value = z.r; { const h = TONO[z.causa]; u.tinte.value = h ? 1 : 0; if (h) (u.tono.value as Color).set(h); }
+    const [tubo, a, b, br] = o.children; tubo.visible = a.visible = b.visible = !z.barra; br.visible = !!z.barra; if (u.tinte.value && on) { b.visible = false; o.position.y += 0.16; } tubo.scale.set(z.r, z.alto, z.r); a.scale.set(z.r, 1, z.r); b.scale.copy(a.scale); b.position.y = z.alto;
     if (z.barra) br.children.forEach((x, i) => { x.visible = i < z.barra!.brazos; x.scale.set(1.5, z.alto, z.r); x.rotation.y = z.barra!.a + (i * Math.PI * 2) / z.barra!.brazos; });
   }
-  private anillo(p: V3, r: number, h: number, dura: number): void { const m = new Mesh(unica('Ring0.9,1,40.rotateX-PI2', () => new RingGeometry(0.9, 1, 40).rotateX(-Math.PI / 2)), new MeshBasicMaterial({ color: h, transparent: true, side: DoubleSide, depthWrite: false })); m.position.set(p.x, p.y + 0.06, p.z); this.fugaz(m, dura, (k) => { m.scale.setScalar(0.3 + r * Math.sqrt(k)); (m.material as MeshBasicMaterial).opacity = 1 - k; }); }
-  private aro(p: V3, a: number, b: number, h: number, dura: number): void { const m = new Mesh(unica('Ring0.9,1,36', () => new RingGeometry(0.9, 1, 36)), new MeshBasicMaterial({ color: new Color(h).multiplyScalar(2), transparent: true, side: DoubleSide, depthWrite: false })); m.position.set(p.x, p.y, p.z); m.userData.mira = true; this.fugaz(m, dura, (k) => { m.scale.setScalar(a + (b - a) * Math.sqrt(k)); (m.material as MeshBasicMaterial).opacity = 1 - k; }); }
+  anillo(p: V3, r: number, h: number, dura: number): void { const m = new Mesh(unica('Ring0.9,1,40.rotateX-PI2', () => new RingGeometry(0.9, 1, 40).rotateX(-Math.PI / 2)), new MeshBasicMaterial({ color: h, transparent: true, side: DoubleSide, depthWrite: false })); m.position.set(p.x, p.y + 0.06, p.z); this.fugaz(m, dura, (k) => { m.scale.setScalar(0.3 + r * Math.sqrt(k)); (m.material as MeshBasicMaterial).opacity = 1 - k; }); }
+  aro(p: V3, a: number, b: number, h: number, dura: number): void { const m = new Mesh(unica('Ring0.9,1,36', () => new RingGeometry(0.9, 1, 36)), new MeshBasicMaterial({ color: new Color(h).multiplyScalar(2), transparent: true, side: DoubleSide, depthWrite: false })); m.position.set(p.x, p.y, p.z); m.userData.mira = true; this.fugaz(m, dura, (k) => { m.scale.setScalar(a + (b - a) * Math.sqrt(k)); (m.material as MeshBasicMaterial).opacity = 1 - k; }); }
   private explosion(p: V3, r: number): void {
     const mat = new ShaderMaterial({ transparent: true, depthWrite: false, side: DoubleSide, uniforms: { k: { value: 0 }, uT: U.uT }, vertexShader: 'varying vec3 vN; void main(){ vN = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: `uniform float k,uT; varying vec3 vN; ${RUIDO} void main(){ float n = ruido(vN.xy*4.+vN.z*3.)*.6+ruido(vN.zy*9.)*.4; if (n < k*1.05) discard; vec3 c = mix(vec3(2.1,1.6,.9), vec3(1.6,.36,.05), smoothstep(0.,.5,k)); c = mix(c, vec3(.05,.05,.09), smoothstep(.45,.9,k)); gl_FragColor = vec4(c,1.); }` });
     const m = new Mesh(unica('Icosahedron1,3', () => new IcosahedronGeometry(1, 3)), mat); m.position.set(p.x, p.y, p.z); this.fugaz(m, 0.38, (k) => { m.scale.setScalar(r * (0.25 + 0.62 * Math.pow(k, 0.35))); mat.uniforms.k.value = k; }); this.aro(p, 0.5, r * 1.15, P.solCima, 0.25); this.chispas(p, v3(0, 0.4, 0), 26, P.peligro, 20, 1.5, 0.9, 2.4, 20, 0.5); this.destello(p, P.peligro, 700);
+  }
+  /** Se abrió una jaula: los hierros vuelan, quien estaba adentro salta con su cartel y se va como vino, fallando. */
+  private soltar(d: any, g: Partida): void {
+    const f = this.figuras.get(d.id) ?? new Figura('preso', 0, d.mundo); this.figuras.delete(d.id); const e = new Enemigo(d.id, 'preso', d.p as V3, g.tramo); e.neutro = true; e.estado = 'sigue'; e.t = 99; e.yaw = d.yaw ?? 0; e.golpeado = 9; let antes = 0; this.raiz.add(f.raiz);
+    this.fugaz(f.raiz, 1.9, (k) => { const t = k * 1.9; e.abierto = Math.max(0.001, t); f.actualizar(e, Math.max(0, t - antes)); antes = t; if (t > 1.62) f.raiz.scale.set(1 + (t - 1.62) * 3, Math.max(0.01, 1 - (t - 1.62) * 4), 1); });
   }
   /** Muerte: corte limpio, dos mitades que se separan con el canto al rojo y se enfrían mientras caen. */
   private morir(d: any, g: Partida): void {
@@ -190,8 +214,9 @@ export class Efectos { private vigilia: Vigilia; private sombras = new Sombras()
   }
 
   actualizar(g: Partida, dt: number, cam: Object3D, mano: V3): void {
+    this.cam = cam; this.utiles.actualizar(g, dt, cam, mano);
     this.marco(g, dt); const j = g.jugador; // figuras; ninguna se dibuja cuando la cámara queda adentro: el golpe y el sonido ya dicen que está encima
-    for (const e of g.enemigos) { let f = this.figuras.get(e.id); if (!f) { f = new Figura(e.k, e.elite); this.figuras.set(e.id, f); this.raiz.add(f.raiz); } f.actualizar(e, dt); const c = cam.position, R = e.radio * 0.6; if (Math.hypot(c.x - e.pos.x, c.z - e.pos.z) < R && c.y > e.pos.y + 0.2 && c.y < e.pos.y + e.alto - 0.2) f.raiz.visible = false; } if (this.figuras.size > g.enemigos.length) { const v = new Set(g.enemigos.map((e) => e.id)); for (const [id, f] of this.figuras) if (!v.has(id)) { this.raiz.remove(f.raiz); this.figuras.delete(id); } } this.sombras.actualizar(g, (e) => this.figuras.get(e.id)?.presencia ?? 0);
+    for (const e of g.enemigos) { let f = this.figuras.get(e.id); if (!f) { f = new Figura(e.k, e.elite, g.mundoDe(e.tramo)); this.figuras.set(e.id, f); this.raiz.add(f.raiz); } f.actualizar(e, dt); const c = cam.position, R = e.radio * 0.6; if (Math.hypot(c.x - e.pos.x, c.z - e.pos.z) < R && c.y > e.pos.y + 0.2 && c.y < e.pos.y + e.alto - 0.2) f.raiz.visible = false; } if (this.figuras.size > g.enemigos.length) { const v = new Set(g.enemigos.map((e) => e.id)); for (const [id, f] of this.figuras) if (!v.has(id)) { this.raiz.remove(f.raiz); this.figuras.delete(id); } } this.sombras.actualizar(g, (e) => this.figuras.get(e.id)?.presencia ?? 0);
     this.sincro(this.bolas, g.bolas, () => this.gBola.clone(), (o, b) => { o.position.set(b.pos.x, b.pos.y, b.pos.z); o.quaternion.copy(cam.quaternion); o.rotateX(Math.PI / 2); o.children[0].rotation.y = g.t * 9; const mia = b.de === 'jugador'; const R = (b.r ?? 1) * (b.estalla ? 1 + 0.14 * Math.sin(g.t * 40) : 1); o.scale.set(b.filo ? 3.4 : R, b.filo ? 1 : R, b.filo ? 0.7 : R); (o.children[0] as Mesh).material = mia ? this.claro : (this.gBola.children[0] as Mesh).material; if (Math.random() < dt * (b.estalla ? 240 : 60)) this.chispas(b.pos, por(unidad(b.vel), -1), b.estalla ? 2 : 1, b.estalla ? P.solCima : mia ? P.canto : P.peligro, 3, 0.4 * R, 0.5, 1.8 * Math.sqrt(R), 0, 0.25); });
     const cl = g.clase; this.sincro(this.cohetes, cl instanceof Artillera ? cl.cohetes : [], () => { const q = (cl as Artillera).cohetes.find((c) => !this.cohetes.has(c.id)); return (q?.pega ? this.gAbrojo : cl?.arma.id === 'mortero' ? this.gGota : this.gCohete).clone(); }, (o, c) => { if (c.pega) { o.position.set(c.pos.x, c.pos.y, c.pos.z); if (!c.quieto) { o.rotation.x += dt * 13; o.rotation.z += dt * 6; } o.scale.setScalar(c.quieto ? 1 + 0.1 * Math.sin(g.t * 11 + c.id) + Math.max(0, 0.5 - c.t * 3) : 1); if (Math.random() < dt * (c.quieto ? 9 : 70)) this.chispas(c.pos, v3(0, 1, 0), 1, P.peligro, 3, 0.8, 0.4, 1.6, 0, 0.3); return; } o.position.set(c.pos.x, c.pos.y, c.pos.z); o.quaternion.setFromUnitVectors(uno, this.v.set(c.vel.x, c.vel.y, c.vel.z).normalize()); if (Math.random() < dt * 120) this.chispas(c.pos, por(unidad(c.vel), -1), 2, P.peligro, 5, 0.3, 0.5, 2, 2, 0.3); });
     if (g.socio || this.ajenos.size) this.pintarAjenos(g.socio?.tiros ?? [], dt);
@@ -224,7 +249,7 @@ export class Efectos { private vigilia: Vigilia; private sombras = new Sombras()
     if (j.riel && Math.random() < dt * j.riel.v * 4) this.chispas(mas(j.pos, unidad(j.vel), -0.2), por(unidad(j.vel), -1), 1, Math.random() < 0.4 ? P.peligro : P.riel, j.riel.v * 0.5, 0.35, 0.5, 2.2, 16, 0.4);
     // vida corta
     for (const l of this.luces) l.intensity *= Math.exp(-dt * 14);
-    this.fug = this.fug.filter((f) => { f.t += dt; if (f.o.userData.mira) f.o.quaternion.copy(cam.quaternion); if (f.t >= f.dura) { this.raiz.remove(f.o); return false; } f.f(f.t / f.dura, dt); return true; });
+    this.fug = this.fug.filter((f) => { f.t += dt; if (f.o.userData.mira) f.o.quaternion.copy(cam.quaternion); if (f.t >= f.dura) { this.raiz.remove(f.o); if (f.o.userData.propio) f.o.traverse((x) => { if (x instanceof Mesh) { x.geometry.dispose(); (x.material as MeshBasicMaterial).dispose(); } }); return false; } f.f(f.t / f.dura, dt); return true; });
     for (let i = 0; i < this.ast.length; i++) { const a = this.ast[i]; if (a.t > a.dura + 0.1) continue; a.t += dt; const k = Math.max(0, 1 - a.t / a.dura); a.v.y -= a.g * dt; a.v.multiplyScalar(Math.exp(-dt * 2.2)); a.p.addScaledVector(a.v, dt); if (a.p.y < a.y + 0.03 && a.v.y < 0) { a.p.y = a.y + 0.03; a.v.y *= -0.45; a.v.x *= 0.7; a.v.z *= 0.7; } const s = a.v.length(); if (s > 0.2) this.q.setFromUnitVectors(uno, this.v.copy(a.v).multiplyScalar(1 / s)); this.m.compose(a.p, this.q, this.v.set(k + 0.2, 1, a.s * k * Math.min(1.6, 0.4 + s * 0.08))); if (k <= 0) this.m.makeScale(0, 0, 0); this.inst.setMatrixAt(i, this.m); } this.inst.instanceMatrix.needsUpdate = true; this.inst.count = Math.max(1, this.ast.length);
   }
   private claro = matLuz(P.canto, 2.4);

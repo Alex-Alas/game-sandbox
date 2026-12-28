@@ -119,6 +119,7 @@ export class Bot {
     e.yaw = Math.atan2(T.x, T.z); e.pitch = Math.atan2(T.y, largoH(T));
     if (en.k === 'dia' && g.final?.fase === 1) { const nu = ens.find((x) => x.k === 'nucleo'); if (nu) { const q = resta(nu.centro, o); e.yaw = Math.atan2(q.x, q.z); e.pitch = Math.atan2(q.y, largoH(q)); } }
     e.patada = id !== 'artillera' && l < en.radio + 2.8 && !en.jefe && (en.rendido > 0 || en.aviso > 0.7) && this.reloj % 16 < 5;
+    e.prestado = !!g.presta.k && this.reloj % 40 < 3 && (g.presta.k === 'ps1' ? !!g.presta.ficha || l < 6 : l < 9 && (ens.length > 1 || !!en.jefe)) && !(j.enSuelo === false && g.presta.k === 'damero');
     if (id === 'cazador') { e.fuego = l < 7 && pulso; e.impulso = l > 4 && l < 22 && this.reloj % 50 < 6 && !en.cubre(j.pos); e.alt = g.bolas.some((b) => b.de === 'enemigo' && dist(b.pos, o) < 5) && pulso; e.final = ens.length >= 3 && pulso; }
     else if (id === 'artillera') { if (l > 5) e.pitch -= VOLADOR.has(en.k) || en.jefe ? 0 : 0.6 / l; e.fuego = l > 3.5; e.alt = (l < 9 && pulso) || (l < en.radio + 4 && (en.rendido > 0 || en.aviso > 0.85) && this.reloj % 6 < 3); e.final = ens.length >= 3 && pulso; }
     else if (id === 'veladora') { const k = g.clase as Veladora; e.fuego = l < 40; e.alt = l < 30 && this.reloj % 90 < 4 && !k.cerrado; e.especial = l < 6 && k.velas.length > 0 && pulso; e.final = (ens.length >= 3 || !!en.jefe) && pulso; }

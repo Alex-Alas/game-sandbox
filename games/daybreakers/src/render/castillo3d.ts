@@ -14,7 +14,12 @@ import type { Sello } from '../sim/sellos.ts';
 import { decorar, decorarPor } from './decorado.ts';
 import { ritos } from './vigilia.ts';
 import { DE_REGION, U, matAgua, matBruma, matCastillo, matFundido, matHaz, matJoya, matLuz, matRiel, matVapor, matViento } from './materiales.ts';
+import { detallar } from './detalle.ts';
+import { Follaje } from './follaje.ts';
+import { ROPA, vestirReino } from './paisaje.ts';
 import { AIRE, P } from './paleta.ts';
+import { ESTAMPA } from './estampa.ts';
+import { matPortal } from './portal.ts';
 import { cincho, en, eslabones, mt, remaches } from './forja.ts';
 import { Talla } from './talla.ts';
 
@@ -43,7 +48,7 @@ export class Castillo3D {
   /** Suelta la malla y todo lo que se movía en los tramos que la simulación olvidó. */
   poda(is: number[]): void {
     const v = new Set(is), queda = (x: { tramo: number }): boolean => !v.has(x.tramo); this.cola = this.cola.filter((i) => !v.has(i)); for (const i of is) this.faltan.delete(i); for (const i of is) { const gr = this.porTramo.get(i); if (gr) { const fuera = gr.parent!; this.raiz.remove(fuera); vaciar(fuera, this.formas); this.porTramo.delete(i); this.yy.delete(i); } }
-    this.focos = this.focos.filter(queda); this.moviles = this.moviles.filter(queda); this.discos = this.discos.filter(queda); this.anclas = this.anclas.filter(queda); this.puertas = this.puertas.filter(queda); this.altares = this.altares.filter(queda); this.sellos = this.sellos.filter(queda); this.rieles = this.rieles.filter(queda); this.barras = this.barras.filter(queda); this.aguas = this.aguas.filter(queda);
+    this.focos = this.focos.filter(queda); this.moviles = this.moviles.filter(queda); this.discos = this.discos.filter(queda); this.anclas = this.anclas.filter(queda); this.puertas = this.puertas.filter(queda); this.altares = this.altares.filter(queda); this.sellos = this.sellos.filter(queda); this.rieles = this.rieles.filter(queda); this.barras = this.barras.filter(queda); this.aguas = this.aguas.filter(queda); this.portales = this.portales.filter(queda);
   }
   /** Talla un tramo entero. */
   private sumar(i: number): void {
@@ -54,7 +59,7 @@ export class Castillo3D {
       t.tinte(s.mat === 'muro' ? A.piedra : s.mat === 'piso' ? A.piso : s.mat === 'pieza' ? 0x4c4866 : s.mat === 'viga' ? 0x24243a : 0xffffff);
       if (s.casco) t.casco(s.casco); else t.caja(s.c, s.ejes, s.h);
     }
-    this.fachada(c.i, t, [y0, y1]); t.bisel = 0.07; this.umbrales(c.i, t); this.marcos(c.i, t); t.bisel = 0; if (c.dato.exterior) this.adorna(i, t);
+    this.fachada(c.i, t, [y0, y1]); t.bisel = 0.07; this.umbrales(c.i, t); this.marcos(c.i, t); t.bisel = 0; if (c.dato.exterior && !c.dato.paisaje) this.adorna(i, t);
     const m = new Mesh(t.geometria(), this.mat); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; const fo = fondo(m); gr.userData.piedra = m; gr.userData.fondo = fo; fuera.add(m, fo); this.faltan.set(i, this.adentro(i));
   }
   private adorna(i: number, t: Talla): void { const g = this.g, c = g.castillo.tramos[i]; for (const p of decorar(g, c, t, this.yy.get(i)!, this.grupo(i), this.mat)) this.focos.push({ p, h: P.solCima, k: 75, tramo: i }); }
@@ -62,7 +67,7 @@ export class Castillo3D {
   private *adentro(i: number): Generator<void, void> {
     const c = this.g.castillo.tramos[i], gr = this.grupo(i), pone = (t: Talla): void => { if (t.vacia) return; const f = new Mesh(t.suelta(), this.mat); f.receiveShadow = true; f.matrixAutoUpdate = false; gr.add(f); };
     const t = new Talla(), junta = (): void => { if (t.pos.length > 18000) pone(t); }; for (const _ of this.cadenas(i, t)) { junta(); yield; }
-    if (!c.dato.exterior) { const f = decorarPor(this.g, c, t, this.yy.get(i)!, gr, this.mat); let r = f.next(); while (!r.done) { junta(); yield; r = f.next(); } for (const p of r.value) this.focos.push({ p, h: P.solCima, k: 75, tramo: i }); } pone(t); yield; ritos(this.g, i, gr); yield; yield* this.peligros(i); yield* this.sueltos(i);
+    if (c.dato.paisaje) { const f = vestirReino(this.g, c, gr, this.mat, (h, k) => this.luz(h, k)); let r = f.next(); while (!r.done) { yield; r = f.next(); } for (const q of r.value) this.focos.push({ ...q, tramo: i }); } else if (!c.dato.exterior) { const f = decorarPor(this.g, c, t, this.yy.get(i)!, gr, this.mat); let r = f.next(); while (!r.done) { junta(); yield; r = f.next(); } for (const p of r.value) this.focos.push({ p, h: P.solCima, k: 75, tramo: i }); } if (!c.dato.paisaje) { const m = this.g.mundoDe(i), R = ROPA[m], h = new Follaje(m, R.hojas, new Azar(this.g.semilla * 61 + i)); for (const _ of detallar(this.g, c, gr, this.mat, R, h)) { junta(); yield; } h.suelta(gr); } pone(t); yield; ritos(this.g, i, gr); yield; yield* this.peligros(i); yield* this.sueltos(i);
   }
   private faltan = new Map<number, Generator<void, void>>();
   private lejos(i: number): number { const g = this.g; return Math.abs((g.castillo.tramos[i]?.paso ?? 1e9) - g.castillo.tramos[g.tramo].paso); }
@@ -141,10 +146,16 @@ export class Castillo3D {
     c.dato.salidas.forEach((s, n) => {
       const k = aConector(c, s), a = (k.q * Math.PI) / 2, f = v3(Math.sin(a), 0, Math.cos(a)), r = v3(Math.cos(a), 0, -Math.sin(a)), Y = v3(0, 1, 0), en = (x: number, y: number, z: number): V3 => mas(mas(mas(k.p, r, x), Y, y), f, z); if (c.id === 'cima') return; t.extra = [0, 1, 3]; t.tinte(0x1a1b28);
       for (const x of [-1, 1]) t.caja(en(x * 3.35, 2.9, -0.7), [r, Y, f], v3(0.4, 2.9, 0.8)); t.caja(en(0, 5.85, -0.7), [r, Y, f], v3(3.8, 0.4, 0.8));
-      const dest = sig[sig.length > 1 ? n : 0], premio = dest !== undefined && sig.length > 1 ? this.g.castillo.tramos[dest].dato.premio : undefined, gl = new Talla();
+      this.portal(c.i, n, en, a); const dest = sig[sig.length > 1 ? n : 0], premio = dest !== undefined && sig.length > 1 ? this.g.castillo.tramos[dest].dato.premio : undefined, gl = new Talla();
       if (premio) { const o = en(0, 7.6, -1.6), h = premio === 'tiempo' ? P.tiempo : premio === 'vida' ? P.vida : P.impulsoF; glifo(gl, premio, o, r, f); const m = new Mesh(gl.geometria(), this.luz(h, 1.5)); this.grupo(i).add(m); this.focos.push({ p: mas(o, f, -2), h, k: 60, tramo: i }); }
       else { for (const y of [0, 0.75, 1.5]) for (const x of [-1, 1]) gl.barra(en(x * 0.95, 6.75 + y, -1.55), en(0, 7.3 + y, -1.55), 0.16, 0.2); this.grupo(i).add(new Mesh(gl.geometria(), this.luz(P.salida, 1.7))); }
     });
+  }
+  /** La membrana de la puerta y su marco de luz, con los colores de lo que hay del otro lado. */
+  private portales: { m: ShaderMaterial; tramo: number }[] = [];
+  private portal(i: number, n: number, en: (x: number, y: number, z: number) => V3, a: number): void {
+    const de = this.g.mundoDe(i), hacia = this.g.mundoTras(i, n); if (hacia === de) return; const gr = this.grupo(i), w = 6.1, h = 5.55, mat = matPortal(hacia, de, w, h), m = new Mesh(new PlaneGeometry(w, h), mat), p = en(0, h / 2 - 0.05, -0.02); m.position.set(p.x, p.y, p.z); m.rotation.y = a + Math.PI; m.renderOrder = 3; gr.add(m); this.portales.push({ m: mat, tramo: i });
+    const luz = new Talla(), h1 = ESTAMPA[hacia].portal[1]; for (const x of [-1, 1]) luz.barra(en(x * 2.98, 0, -0.62), en(x * 2.98, 5.42, -0.62), 0.09, 0.09); luz.barra(en(-2.98, 5.42, -0.62), en(2.98, 5.42, -0.62), 0.09, 0.09); gr.add(new Mesh(luz.geometria(), this.luz(h1, 1.6))); this.focos.push({ p: en(0, 3, -2.4), h: h1, k: 110, tramo: i });
   }
   private *peligros(i: number): Generator<void, void> {
     const gr = this.grupo(i); for (const p of this.g.lev.porTramo[i]) {
@@ -220,6 +231,7 @@ export class Castillo3D {
   }
   /** Lleva a la vista el estado de la simulación. */
   actualizar(dt: number, ojo: V3): void {
+    for (const q of this.portales) { const u = q.m.uniforms.uCierra, meta = this.g.director.encuentro?.cierre && this.g.director.encuentro.tramo === q.tramo ? 1 : 0; u.value += (meta - u.value) * Math.min(1, dt * 4); }
     const g = this.g, paso = g.castillo.tramos[g.tramo].paso; if (this.cola.length) { const i = this.cola.shift()!; if (g.castillo.tramos[i]) this.sumar(i); } else if ((this.prisa || ++this.turno % 4 === 0) && this.labra(this.prisa ? 14 : 2)) this.alTerminar();
     if (this.cerca !== paso) { this.cerca = paso; this.acaba(2); for (const [i, gr] of this.porTramo) { const d = Math.abs((g.castillo.tramos[i]?.paso ?? 1e9) - paso), m = gr.userData.piedra as Mesh, f = gr.userData.fondo as Mesh; gr.visible = d < 2; m.castShadow = d < 4; f.visible = d < 4; } } // de lejos alcanza con la piedra
     if (this.aro) { this.aro.position.x = ojo.x; this.aro.position.z = ojo.z; this.aro.visible = Math.abs(ojo.y - g.record) < 90; this.aro.rotation.y += dt * 0.3; } for (const { o, a } of this.altares) { o.visible = !a.usado; o.rotation.y += dt * 1.4; o.position.y = a.p.y + 2.1 + Math.sin(U.uT.value * 2) * 0.12; }

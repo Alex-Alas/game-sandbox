@@ -5,7 +5,7 @@ import type { TramoDato } from './obra.ts';
 
 type P3 = [number, number, number];
 /** Desde dónde se salta, las barras (x, y, z, largo, grados) y dónde se cae. */
-const PASOS: Record<string, [P3, [number, number, number, number, number][], P3][]> = {
+export const PASOS: Record<string, [P3, [number, number, number, number, number][], P3][]> = {
   acequia: [[[-6.1, 0, 53.8], [[-5.2, 3.4, 57.6, 3, 104], [-3, 4, 66.5, 5, 104], [-0.9, 4.6, 75.4, 5, 104]], [0, 2, 79]], [[0, 0, 7], [[-4, 3.2, 13.5, 4, 59]], [-7.9, 0, 20]]],
   agujas: [[[-0.2, 6.6, 56.8], [[-0.1, 10.2, 60.7, 5, 90], [0, 11.4, 74.3, 5, 90]], [0, 9, 78]], [[3.5, 0, 5.5], [[0.7, 3.6, 12.2, 5, 67]], [-2.2, 1, 18.8]]],
   callejon: [[[-1.6, 4.3, 15], [[3.2, 8.8, 20.4, 5, 132]], [8, 7.6, 25.8]]],
