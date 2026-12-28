@@ -97,7 +97,7 @@ Megabonk: contorno, texturas en cuadros, color sin miedo. Mario 64 y sus hereder
 
 ## Iconos
 
-Son **fotos fotocopiadas y recortadas**: gris con contraste, trama en la sombra, borde de papel roto y una sola mancha rosa. Blender solo modela.
+Son **calcomanías de cómic**: cada material tiene sombra, color propio, luz y metal; la sombra entra con trama de puntos y rayado, el contorno es de pincel, hay un filo cian de rebote y un borde crema cortado a tijera. Blender solo modela. Las formas van en planos y con exageración: zapatones de punta enorme y suela por bloques, calaveras largas de consola vieja (cuencas casi cuadradas, nariz de dos tajos, dientes marcados con cortes de tinta sobre una sola masa, nunca cajitas sueltas). Una pieza que se repite se modela sola, se revisa de frente, de perfil y en tres cuartos, y recién entonces se estampa.
 
 1. `arte/iconos.py` (piezas y objetos) y `arte/mejoras.py` (mejoras) sueltan las mallas, de curvas limpias y cantos vivos: `BLENDER_USER_RESOURCES=<carpeta vacía> uv run --with bpy python arte/iconos.py mallas.json [clave…]`.
 2. Con el servidor de desarrollo andando, `node arte/iconos.mjs mallas.json carpeta http://localhost:5173` las entinta con `arte/iconos.ts`. Los colores de cada material están en `TINTAS`.

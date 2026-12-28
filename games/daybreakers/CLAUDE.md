@@ -19,7 +19,7 @@ Versión alternativa de ASCENSO, copiada de él y con vida propia: un arreglo en
 - **Lugares que no son salas:** `src/sim/reinos.ts` (aldeas, monumentos, cuevas, islas). `src/sim/retos.ts` le pone a cada sala su prueba de movimiento, y las pruebas verifican que se pueda llegar a la salida.
 - Criaturas de un solo reino: mentes en `src/sim/foraneos.ts`. Follaje en `src/render/follaje.ts`: hojas recortadas, nunca esferas.
 - **Interfaz: cómic-punk.** Tres hojas en orden: `estilo.css` (dónde va cada cosa), `fotocopia.css` (papel negro roto y letras de nota de rescate, `recortes.ts`) y `punk.css` (tintas de color, paneles torcidos, estallidos, globos y falla; manda sobre las otras). Los papeles los hace `arte/papeles.py`; el afiche del título (paneles a dos tintas y la banda recortada), `arte/portada.py`, con `hoja.html?k=heroe-cazador,…&col=5&sinfondo=1`.
-- **Iconos:** fotocopia en gris con una sola mancha rosa. Se modelan en `arte/iconos.py` y `arte/mejoras.py`, los entinta `arte/iconos.ts`, los retratos salen de `arte/retratos.py` y todo se pega con `arte/agrega.py`; `src/ui/atlas.ts` es generado, no se toca a mano.
+- **Iconos:** calcomanías de cómic: tintas planas de color, trama, contorno de pincel y borde crema a tijera. La vista gira la pieza 48°: lo que tiene frente va dentro de `mira(…)`. La calavera (`craneo`) y la bota (`borcego`) son un solo modelo que se estampa en todos los iconos que las usan. Se modelan en `arte/iconos.py` y `arte/mejoras.py`, los entinta `arte/iconos.ts`, los retratos salen de `arte/retratos.py` y todo se pega con `arte/agrega.py`; `src/ui/atlas.ts` es generado, no se toca a mano.
 
 ## La resistencia
 
