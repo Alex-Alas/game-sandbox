@@ -4,7 +4,7 @@ import { mejora, type Oferta } from '../sim/mejoras.ts';
 import { icono } from './iconos.ts';
 import { recortes } from './recortes.ts';
 
-const RAREZA = ['EN BRUTO', 'TEMPLADA', 'DE LUZ', 'OBRA MAESTRA'];
+const RAREZA = ['BOCETO', 'A TINTA', 'A TODO COLOR', 'OBRA MAESTRA'];
 /** Si el texto empieza con una cifra, va grande. */
 const cifra = (t: string): string => { const m = /^([+−-]?\d+(?:[.,]\d+)?(?:\s?%)?)\s+(.*)$/.exec(t); return m ? `<b>${m[1].replace(' ', ' ')}</b>${m[2]}` : t; };
 

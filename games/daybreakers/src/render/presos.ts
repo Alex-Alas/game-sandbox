@@ -2,7 +2,7 @@
 // Tres modelos de persona según el número: cabeza de megáfono, de lata de aerosol y de bombita apagada. Nadie tiene cara; tienen con qué hacer ruido.
 import { v3 } from '../sim/vec.ts';
 import { bloque, en, espejo, mt, viga, vuelta } from './forja.ts';
-import { HIERRO, HUESO, ORO, aZ, oc, pol, solcito, t, type Criatura } from './oficio.ts';
+import { HIERRO, HUESO, ORO, aZ, oc, pol, escudo, t, type Criatura } from './oficio.ts';
 
 const NEGRO = 0x1a1626, ROSA = 0xff2e88, AMARILLO = 0xffd51f, VERDE = 0x37f58a, VIOLETA = 0x5b2bff, BLANCO = 0xf6f0e4, ROJO = 0xe3122e;
 const barrotes = (x: Parameters<Parameters<typeof t>[0]>[0], de: number, a: number): void => { x.tinte(HIERRO); for (let i = de; i < a; i++) { const q = (i / 12) * Math.PI * 2; viga(x, [pol(q, 0.72, 0.2), pol(q, 0.74, 1.1), pol(q, 0.72, 1.78), pol(q, 0.5, 2.12), pol(q, 0.12, 2.3)], [[0.032, 0.032], [0.03, 0.03], [0.032, 0.032], [0.028, 0.028], [0.024, 0.024]], 6); } };
@@ -12,7 +12,7 @@ export const PRESO: Criatura = {
     base: t((x) => { x.bisel = 0.03; oc(x.tinte(NEGRO), [[0.01, 0], [0.86, 0], [0.88, 0.05], [0.84, 0.14], [0.78, 0.2], [0.01, 0.2]], 12); x.tinte(ORO).torno([[0.86, 0.06], [0.9, 0.075], [0.9, 0.1], [0.86, 0.12]], 24, { suave: false }); vuelta(4, (a) => en(x, mt(Math.sin(a) * 0.74, 0.03, Math.cos(a) * 0.74, 0, a, 0), () => { aZ(x, 0, 0.0, 0, () => { oc(x.tinte(HIERRO), [[0.01, -0.05], [0.11, -0.05], [0.11, 0.05], [0.01, 0.05]], 12); }); })); }),
     rejaA: t((x) => { barrotes(x, 1, 6); x.tinte(NEGRO); viga(x, [0, 1, 2, 3, 4, 5, 6].map((i) => pol((i / 6) * Math.PI, 0.75, 1.0)), [0.05, 0.03], 5); viga(x, [0, 1, 2, 3, 4, 5, 6].map((i) => pol((i / 6) * Math.PI, 0.74, 1.76)), [0.05, 0.03], 5); }),
     rejaB: t((x) => { barrotes(x, 7, 12); x.tinte(NEGRO); viga(x, [0, 1, 2, 3, 4, 5, 6].map((i) => pol(Math.PI + (i / 6) * Math.PI, 0.75, 1.0)), [0.05, 0.03], 5); viga(x, [0, 1, 2, 3, 4, 5, 6].map((i) => pol(Math.PI + (i / 6) * Math.PI, 0.74, 1.76)), [0.05, 0.03], 5); }),
-    tapa: t((x) => { barrotes(x, 0, 1); barrotes(x, 6, 7); oc(x.tinte(NEGRO), [[0.01, 2.2], [0.2, 2.2], [0.22, 2.26], [0.12, 2.36], [0.01, 2.38]], 10); x.tinte(ORO).rosca(v3(0, 2.46, 0), v3(1), v3(0, 1), 0.09, 0.025, 12, 5); en(x, mt(0, 2.0, 0.62, -0.62), () => solcito(x.tinte(ORO), 0.1)); }),
+    tapa: t((x) => { barrotes(x, 0, 1); barrotes(x, 6, 7); oc(x.tinte(NEGRO), [[0.01, 2.2], [0.2, 2.2], [0.22, 2.26], [0.12, 2.36], [0.01, 2.38]], 10); x.tinte(ORO).rosca(v3(0, 2.46, 0), v3(1), v3(0, 1), 0.09, 0.025, 12, 5); en(x, mt(0, 2.0, 0.62, -0.62), () => escudo(x.tinte(ORO), 0.1)); }),
     candado: t((x) => { x.bisel = 0.03; x.tinte(ROJO).recta(0, 0.98, 0.84, 0.26, 0.24, 0.12); x.tinte(BLANCO).rosca(v3(0, 1.1, 0.84), v3(0, 0, 1), v3(0, 1), 0.085, 0.025, 12, 6); x.tinte(NEGRO).recta(0, 0.99, 0.905, 0.045, 0.1, 0.02); }, 1),
     torso: t((x) => { bloque(x.tinte(VIOLETA), [[0.62, 0.17, 0.12], [0.7, 0.21, 0.15], [0.98, 0.23, 0.16], [1.18, 0.2, 0.14], [1.27, 0.1, 0.09]], 10, 2.6); x.tinte(ROSA); bloque(x, [[1.16, 0.19, 0.17, 0, -0.03], [1.24, 0.17, 0.16, 0, -0.03], [1.3, 0.1, 0.1, 0, -0.03]], 10, 2.4); x.tinte(AMARILLO); en(x, mt(0, 0.95, 0.155), () => { x.placa([[-0.02, 0.1], [0.07, 0.1], [0.02, 0.02], [0.08, 0.02], [-0.05, -0.12], [-0.01, -0.02], [-0.07, -0.02]], 0.02, 0.004); }); }),
     pierna: t((x) => { viga(x.tinte(NEGRO), [v3(0.09, 0.66, 0), v3(0.11, 0.44, 0.03), v3(0.12, 0.26, 0)], [[0.085, 0.085], [0.07, 0.07], [0.06, 0.06]], 8); bloque(x.tinte(VERDE), [[0.2, 0.075, 0.13, 0.12, 0.04], [0.24, 0.08, 0.13, 0.12, 0.04], [0.3, 0.06, 0.07, 0.12, 0]], 8, 2.6); }),

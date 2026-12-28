@@ -1,6 +1,7 @@
 // Los objetos de cada región: qué cuelga, qué se apoya y qué ocupa un muro entero. Cada pieza se talla una vez y se repite con instancias.
 import type { Region } from '../sim/obra.ts';
 import { v3, type V3 } from '../sim/vec.ts';
+import { equis, escudo } from './oficio.ts';
 import { P } from './paleta.ts';
 import { CU, TAU, cincho, en, eslabones, hoz, mt } from './forja.ts';
 import type { Talla, Vuelta } from './talla.ts';
@@ -32,9 +33,9 @@ const clavos = (t: Talla, ps: [number, number][], z: number, g: number): void =>
 
 export const PIEZAS: Record<Region, Pieza[]> = {
   fragua: [
-    { s: 'muro', sola: true, b: [4.6, 4.6, 0.55], f: (t, m) => { // el molde del sol, todavía tibio, con la luna adentro: dos mitades abulonadas
+    { s: 'muro', sola: true, b: [4.6, 4.6, 0.55], f: (t, m) => { // el molde del escudo, todavía tibio: dos mitades abulonadas
       m(8); for (const s of [-1, 1]) { const lado: [number, number][] = [[0.06, 0], [1.9, 0], [2.3, 0.4], [2.3, 4.2], [1.9, 4.6], [0.06, 4.6], [0.06, 4.0], ...Array.from({ length: 13 }, (_, i) => { const a = (i / 12) * Math.PI; return [Math.max(0.06, Math.sin(a) * 1.62), 2.3 + Math.cos(a) * 1.62] as [number, number]; }), [0.06, 0.6]], c = lado.map(([x, y]) => [x * s, y] as [number, number]); t.tinte(HIERRO, 1.25).placa(s > 0 ? c : c.reverse(), 0.42, 0.07, 0.21); t.tinte(P.paja, 0.6); clavos(t, [[s * 2.02, 0.5], [s * 2.02, 1.7], [s * 2.02, 2.9], [s * 2.02, 4.1]], 0.42, 0.1); }
-      m(7); plato(t, 0, 2.3, 0.02, [[1.6, 0.1], [0.62, 0.04], [0.6, 0.02], [0.01, 0.02]], 28, { tapas: false }); m(8).tinte(P.paja, 0.55); aro(t, 2.3, 0.36, 1.66, 0.13, 36, 0); t.tinte(CLARO, 0.9); plato(t, 0.42, 2.58, 0.05, [[1.12, 0], [1.12, 0.12], [1, 0.2], [0.01, 0.24]], 26, { cantos: [1, 2], tapas: false }); t.tinte(HIERRO, 0.8); for (const [x, y, r] of [[0.75, 2.9, 0.2], [0.15, 2.75, 0.13], [0.62, 2.2, 0.15]]) plato(t, x, y, 0.25, [[r, 0], [r * 0.8, 0.05], [r * 0.7, 0.01], [0.01, 0]], 12, { tapas: false });
+      m(7); plato(t, 0, 2.3, 0.02, [[1.6, 0.1], [0.62, 0.04], [0.6, 0.02], [0.01, 0.02]], 28, { tapas: false }); m(8).tinte(P.paja, 0.55); aro(t, 2.3, 0.36, 1.66, 0.13, 36, 0); t.tinte(CLARO, 0.9); escudo(t, 1.42, 0, 2.28, 0.08);
       t.tinte(CLARO); for (const y of [0.3, 4.3]) t.tubo([v3(-0.55, y, 0.46), v3(0.55, y, 0.46)], [[0.13, 0.09], [0.13, 0.09]], 8, { pasos: 1, cantos: true }); } },
     { s: 'pie', b: [3.8, 7.4, 0.55], f: (t, m) => { // boca de horno con dovelas, reja y chimenea por tramos
       m(7).placa([[-1.15, 0.1], [1.15, 0.1], [1.15, 1.7], [0.8, 2.5], [0, 2.9], [-0.8, 2.5], [-1.15, 1.7]], 0.06, 0.02, 0.05); m(8).tinte(HIERRO, 1.3); for (const x of [-1, 1]) { t.prisma(x * 1.5, 0, 0.27, 0.86, 0.54, 0.86, 0.54, 0.42).prisma(x * 1.5, 0.42, 0.25, 0.6, 0.44, 0.56, 0.42, 1.5).prisma(x * 1.5, 1.92, 0.27, 0.8, 0.52, 0.86, 0.54, 0.26); }
@@ -72,9 +73,8 @@ export const PIEZAS: Record<Region, Pieza[]> = {
       m(8).tinte(HIERRO, 1.5); aro(t, 4.7, 0.2, 4.5, 0.3, 44, 0); t.tinte(P.paja, 0.5); aro(t, 4.7, 0.34, 4.28, 0.1, 44, 0); for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU; en(t, mt(0, 4.7, 0.5, 0, 0, -a), () => { t.tinte(i % 3 ? 0x6a7090 : P.paja, i % 3 ? 0.9 : 0.55); hoz(t, [[0, 0.6], [0.2, 1.6], [0.45, 2.9], [0.2, 4.15]], [0.5, 1.1, 1.75, 1.3], 0.12, 0.2, 0, 3); t.tinte(HIERRO, 1.6).tubo([v3(0, 0.5, 0.06), v3(0.22, 1.7, 0.08), v3(0.45, 3, 0.08), v3(0.24, 4.05, 0.06)], [0.11, 0.08, 0.06, 0.04], 6, { pasos: 3 }); }); } t.tinte(CLARO); plato(t, 0, 4.7, 0.2, [[0.95, 0], [0.95, 0.4], [0.8, 0.5], [0.62, 0.5], [0.5, 0.62], [0.2, 0.7], [0.01, 0.72]], 24, { cantos: [1, 2, 3], tapas: false }); t.tinte(P.paja, 0.6); for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; t.remache(v3(Math.sin(a) * 0.72, 4.7 + Math.cos(a) * 0.72, 0.7), v3(0, 0, 1), 0.08); } } },
   ],
   temple: [
-    { s: 'muro', sola: true, b: [4.6, 4.8, 0.6], f: (t, m) => { // el sol en su baño: medio hundido en tres olas y sujeto con cadenas para que no se vaya
-      m(8).tinte(COBRE, 0.85); plato(t, 0, 2.4, 0.05, [[1.5, 0], [1.5, 0.16], [1.36, 0.26], [1.18, 0.2], [0.01, 0.24]], 32, { cantos: [1, 2, 3], tapas: false }); for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU; en(t, mt(Math.sin(a) * 1.5, 2.4 + Math.cos(a) * 1.5, 0.14, 0, 0, -a), () => { t.tinte(i % 2 ? COBRE : VIVO, 1.1); hoz(t, [[0, -0.06], [0, 0.3], [0, i % 2 ? 0.45 : 0.72]], [0.34, 0.26, 0], 0.12, 0.05); }); }
-      t.tinte(P.paja, 0.95); plato(t, 0, 2.6, 0.2, [[0.74, 0], [0.74, 0.1], [0.64, 0.16], [0.01, 0.2]], 24, { cantos: [1, 2], tapas: false }); for (let k = 0; k < 3; k++) { const R = 1.2, y0 = 0.02 - k * 0.36, w = Math.sqrt(R * R - y0 * y0); t.tinte([0x2f8fc4, 0x3fb6cc, 0x2a74b8][k]).placa([...Array.from({ length: 13 }, (_, i) => [w - (i / 12) * 2 * w, 2.4 + y0 + (i % 12 ? 0.12 * Math.sin(i * 1.571 + k * 1.571) : 0)] as [number, number]), ...Array.from({ length: 9 }, (_, i) => { const a0 = Math.atan2(y0, -w) + (y0 > 0 ? -TAU : 0), a1 = Math.atan2(y0, w), a = a0 + ((i + 1) / 10) * (a1 - a0); return [Math.cos(a) * R, 2.4 + Math.sin(a) * R] as [number, number]; })], 0.1, 0.03, 0.42 + k * 0.09); }
+    { s: 'muro', sola: true, b: [4.6, 4.8, 0.6], f: (t, m) => { // el escudo en su bandeja, sujeto con cadenas y tachado
+      m(8).tinte(COBRE, 0.85); plato(t, 0, 2.4, 0.05, [[1.5, 0], [1.5, 0.16], [1.36, 0.26], [1.18, 0.2], [0.01, 0.24]], 32, { cantos: [1, 2, 3], tapas: false }); t.tinte(P.paja, 0.95); escudo(t, 1.3, 0, 2.38, 0.2); m(3); equis(t, 1.35, 0, 2.4, 0.62); m(8);
       t.tinte(HIERRO, 1.5); for (const x of [-1, 1]) for (const y of [-1, 1]) eslabones(t, v3(x * 2.1, 2.5 + y * 2, 0.3), v3(x * 0.98, 2.4 + y * 0.98, 0.36), 0.22, 0.06, 9, 5); for (const x of [-2.1, 2.1]) for (const y of [0.5, 4.5]) { t.tinte(CLARO); plato(t, x, y, 0, [[0.24, 0], [0.24, 0.1], [0.12, 0.2], [0.01, 0.22]], 14, { cantos: [1], tapas: false }); } } },
     { s: 'muro', b: [3, 6.4, 1], f: (t, m) => { // caño con volante
       m(8); cano(t, 0, 0.3, 0, 6.4, 0.25, COBRE, [0.5, 2.1, 3.9, 5.9]); t.tinte(VIVO).torno([[0.25, 2.3], [0.36, 2.6], [0.42, 3], [0.36, 3.4], [0.25, 3.7]], 16, {}, 0, 0, 0.3); t.tinte(HIERRO, 1.5).tubo([v3(0, 3, 0.5), v3(0, 3, 0.9)], [0.09, 0.07], 8, { pasos: 1 }); t.tinte(CLARO); aro(t, 3, 0.86, 1.25, 0.17, 30, 5); } },

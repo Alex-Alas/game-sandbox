@@ -454,4 +454,4 @@ function campanaBuzo(): Obra {
 }
 
 export const SALAS: Ficha[] = [{ id: 'faro', regiones: ['temple', 'viento'], hacer: faro }, { id: 'arrecife', regiones: ['temple'], hacer: arrecife }, { id: 'puerto', regiones: ['temple'], hacer: puerto }, { id: 'clepsidra', regiones: ['temple', 'filo'], hacer: clepsidra }, { id: 'campanaBuzo', regiones: ['temple'], hacer: campanaBuzo }];
-export const NOMBRES: Record<string, string> = { faro: 'GUIDING LIGHT', arrecife: 'REEF KNOT', puerto: 'SAFE HARBOR', clepsidra: 'BORROWED TIME', campanaBuzo: 'DIVING BELL' };
+export const NOMBRES: Record<string, string> = { faro: 'GUIDELINE', arrecife: 'REEF KNOT', puerto: 'SAFE HARBOR', clepsidra: 'BORROWED TIME', campanaBuzo: 'DIVING BELL' };

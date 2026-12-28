@@ -1,6 +1,6 @@
 // El castillo visible: una malla por tramo, la fachada que lo vuelve castillo-árbol desde afuera, y todo lo que se mueve
 // (prensas, cuchillas, losas, barras de encierro, corrientes, discos y anclas).
-import { solcito } from './oficio.ts';
+import { escudo } from './oficio.ts';
 import { Group, type InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Object3D, PlaneGeometry, type ShaderMaterial, TorusGeometry, Vector3, type BufferGeometry, type Material, Vector2, Vector4 } from 'three';
 import { aMundo, aConector, seTocan, type Altar, type DiscoVivo, type Peligro, type Puerta } from '../sim/castillo.ts';
 import type { Caja3 } from '../sim/obra.ts';
@@ -27,8 +27,8 @@ const ID_MAT: Record<string, number> = { muro: 0, piso: 1, pieza: 2, viga: 3, co
 interface Movil { p: Peligro; o: Object3D; marca?: Mesh; tramo: number; cae: number }
 export interface Foco { p: V3; h: number; k: number; tramo: number }
 
-/** El premio de afuera: una carta con el sol del castillo de los dos lados. */
-let laCarta: BufferGeometry | null = null; const naipe = (): BufferGeometry => { if (!laCarta) { const t = new Talla(); t.placa([[-0.42, -0.62], [0.42, -0.62], [0.42, 0.62], [-0.42, 0.62]], 0.1, 0.05); for (const y of [0, Math.PI]) en(t, mt(0, 0, 0, 0, y), () => solcito(t, 0.17, 0, 0, 0.05)); laCarta = t.geometria(); } return laCarta; };
+/** El premio de afuera: una carta con el escudo de los dos lados. */
+let laCarta: BufferGeometry | null = null; const naipe = (): BufferGeometry => { if (!laCarta) { const t = new Talla(); t.placa([[-0.42, -0.62], [0.42, -0.62], [0.42, 0.62], [-0.42, 0.62]], 0.1, 0.05); for (const y of [0, Math.PI]) en(t, mt(0, 0, 0, 0, y), () => escudo(t, 0.17, 0, 0, 0.05)); laCarta = t.geometria(); } return laCarta; };
 export class Castillo3D {
   /** Con la pantalla tapada se talla sin cuidar los cuadros; jugando, un poco cada cuatro. */
   prisa = false; private turno = 0;
@@ -164,7 +164,7 @@ export class Castillo3D {
       else if (p.t === 'agua') this.agua(p, gr);
       else if (p.t === 'tambor') { // parche tirante, aros de hierro y cuerdas en zigzag
         const t = new Talla(), o = new Group(), R = p.r; t.extra = [0, 1, 3]; t.tinte(0x9c3a2c).torno([[R * 0.8, -1.3], [R * 0.93, -0.7], [R, -0.12]], 16, { suave: false, tapas: false }); t.tinte(0x2a2440).torno([[0.01, -1.32], [R * 0.8, -1.3]], 16, { suave: false, tapas: false }); for (const [y, r] of [[-0.12, R], [-1.26, R * 0.81]]) t.tinte(0xe8a530).torno([[r, y - 0.1], [r + 0.1, y - 0.07], [r + 0.1, y + 0.07], [r, y + 0.1]], 16, { suave: false, tapas: false }); t.tinte(0xf0dcae); for (let k = 0; k < 16; k++) { const a = (k / 16) * Math.PI * 2, b = ((k + (k % 2 ? 1 : -1) * 0.5) / 16) * Math.PI * 2, q = (g: number, r: number, y: number): V3 => v3(Math.sin(g) * r, y, Math.cos(g) * r); t.barra(q(a, R * 1.04, -0.2), q(b, R * 0.87, -1.2), 0.07); }
-        const caja = new Mesh(t.geometria(), this.mat), f = new Talla(); f.extra = [0, 1, 3]; f.tinte(0xf6e4b8).torno([[R * 0.98, 0], [R * 0.6, 0.03], [0.01, 0.05]], 16, { suave: false, tapas: false }); const sol = new Talla(); sol.extra = [0, 1, 3]; sol.tinte(0x8c2c4c); en(sol, mt(0, 0.05, 0, -Math.PI / 2), () => solcito(sol, R * 0.4)); sol.torno([[R * 0.98, 0.02], [R * 0.97, 0.08], [R * 0.84, 0.08], [R * 0.83, 0.02]], 16, { suave: false, tapas: false }); const parche = new Mesh(f.geometria(), this.luz(P.tiempo, 0.85)); parche.add(new Mesh(sol.geometria(), this.mat)); caja.castShadow = true; o.add(parche, caja); o.position.set(p.c.x, p.c.y, p.c.z); gr.add(o); this.moviles.push({ p, o, tramo: p.tramo, cae: 0 });
+        const caja = new Mesh(t.geometria(), this.mat), f = new Talla(); f.extra = [0, 1, 3]; f.tinte(0xf6e4b8).torno([[R * 0.98, 0], [R * 0.6, 0.03], [0.01, 0.05]], 16, { suave: false, tapas: false }); const sol = new Talla(); sol.extra = [0, 1, 3]; sol.tinte(0x8c2c4c); en(sol, mt(0, 0.05, 0, -Math.PI / 2), () => escudo(sol, R * 0.4)); sol.torno([[R * 0.98, 0.02], [R * 0.97, 0.08], [R * 0.84, 0.08], [R * 0.83, 0.02]], 16, { suave: false, tapas: false }); const parche = new Mesh(f.geometria(), this.luz(P.tiempo, 0.85)); parche.add(new Mesh(sol.geometria(), this.mat)); caja.castShadow = true; o.add(parche, caja); o.position.set(p.c.x, p.c.y, p.c.z); gr.add(o); this.moviles.push({ p, o, tramo: p.tramo, cae: 0 });
       } else if (p.t === 'vapor') {
         const m = matVapor(), o = new Group(), t = new Talla(); m.uniforms.uTam.value.set(p.r * 2.4, p.alto, 1); for (let k = 0; k < 3; k++) { const q = new Mesh(new PlaneGeometry(p.r * 2.4, p.alto), m); q.position.y = p.alto / 2; q.rotation.y = (k * Math.PI) / 3; q.renderOrder = 4; o.add(q); } o.position.set(p.c.x, p.c.y, p.c.z);
         const marca = new Mesh(t.disco(0, 0.05, 0, p.r, 0.08, 20, 0.12).disco(0, 0.05, 0, p.r * 0.5, 0.08, 12, 0.1).geometria(), matLuz(P.vapor, 0.4)); marca.position.copy(o.position); gr.add(o, marca); this.moviles.push({ p, o, marca, tramo: p.tramo, cae: 0 });
@@ -209,7 +209,7 @@ export class Castillo3D {
       if (h && firme) { const y = h.p.y, t = new Talla(), l = new Talla(); t.extra = [0, 1, 8]; l.extra = [0, 1, 3]; t.tinte(P.paja, 0.75); for (const k of [-1, 1]) t.recta(c.x + k * e, y + 0.05, c.z, 0.24, 0.12, e * 2 + 0.24).recta(c.x, y + 0.05, c.z + k * e, e * 2, 0.12, 0.24); t.tinte(0x55597a); const n = Math.max(4, Math.round(e * 3)); for (let i = 1; i < n; i++) t.recta(c.x - e + (i / n) * 2 * e, y + 0.045, c.z, 0.12, 0.07, e * 2); l.recta(c.x, y + 0.012, c.z, e * 2, 0.015, e * 2); o.add(new Mesh(t.geometria(), this.mat), new Mesh(l.geometria(), this.luz(P.cobre, 0.9))); }
     } return o;
   }
-  /** Los pedazos de sol que suelta un jefe: el mismo disco, con una columna de luz para encontrarlos desde la otra punta. */
+  /** La señal que suelta un jefe: el mismo refuerzo, con una columna de luz para encontrarlos desde la otra punta. */
   soltarSol(): void { for (const d of this.g.lev.discos) { if (!d.sol || this.discos.some((x) => x.d === d)) continue; const m = new Mesh(this.formas.gd, this.oro), t = new Talla(); t.extra = [0, 1, 3]; t.prisma(0, 0.4, 0, 0.5, 0.5, 0.1, 0.1, 16); const luz = new Mesh(t.geometria(), matHaz(P.solCima, 0.55)); luz.renderOrder = 4; m.scale.setScalar(1.35); m.position.set(d.p.x, d.p.y, d.p.z); m.add(luz); this.grupo(d.tramo).add(m); this.discos.push({ o: m, d, tramo: d.tramo }); } }
   private *sueltos(i: number): Generator<void, void> {
     const { gd, gv, ga, gp, gh } = this.formas, L = this.g.lev, gr0 = this.grupo(i);
@@ -261,14 +261,14 @@ const SOLO_FONDO = new MeshBasicMaterial({ colorWrite: false, polygonOffset: tru
 const fondo = (m: Mesh): Mesh => { const o = new Mesh(m.geometry, SOLO_FONDO); o.matrixAutoUpdate = false; o.renderOrder = -2; return o; };
 /** Libera las mallas de un grupo, salvo las que comparten todos los tramos. */
 function vaciar(o: Object3D, menos: ReturnType<typeof sueltas> | null): void { const no = new Set<unknown>(menos ? Object.values(menos) : []); o.traverse((x) => { const m = x as Mesh; if (!m.isMesh) return; if ('isInstancedMesh' in m) (x as InstancedMesh).dispose(); if (!no.has(m.geometry) && !m.geometry.userData.compartida) m.geometry.dispose(); }); }
-/** El disco de tiempo: un sol partido en dos, dentro de un aro de acero con ocho dientes. */
-function solPartido(): Talla {
-  const t = new Talla(), n = 9, giro = -0.35; for (const s of [0, 1]) { const a0 = giro + s * Math.PI, m = a0 + Math.PI / 2, dx = Math.cos(m) * 0.055, dy = Math.sin(m) * 0.055, en = (i: number, r: number, z: number): V3 => { const a = a0 + (i / n) * Math.PI; return v3(Math.cos(a) * r + dx, Math.sin(a) * r + dy, z); }; for (let i = 0; i < n; i++) for (const f of [1, -1]) { const [a, b] = f > 0 ? [i, i + 1] : [i + 1, i]; t.tri(v3(dx, dy, f * 0.13), en(a, 0.4, f * 0.1), en(b, 0.4, f * 0.1)); t.cuad(en(a, 0.4, f * 0.1), en(a, 0.52, f * 0.03), en(b, 0.52, f * 0.03), en(b, 0.4, f * 0.1)); if (f > 0) t.cuad(en(i, 0.52, -0.03), en(i + 1, 0.52, -0.03), en(i + 1, 0.52, 0.03), en(i, 0.52, 0.03)); } }
-  t.extra = [1, 0, 0]; for (let i = 0; i < 20; i++) { const a = (i / 20) * Math.PI * 2, b = ((i + 1) / 20) * Math.PI * 2; t.barra(v3(Math.cos(a) * 0.66, Math.sin(a) * 0.66, 0), v3(Math.cos(b) * 0.66, Math.sin(b) * 0.66, 0), 0.075, 0.13); } t.extra = [0, 0, 0]; for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; t.barra(v3(Math.cos(a) * 0.69, Math.sin(a) * 0.69, 0), v3(Math.cos(a) * 0.82, Math.sin(a) * 0.82, 0), 0.1, 0.08); } return t;
+/** Lo que devuelve tiempo: un refuerzo de señal. Un rayo entre cuatro ondas de antena. */
+function refuerzo(): Talla {
+  const t = new Talla(); t.placa([[0.1, 0.62], [-0.3, -0.06], [-0.05, -0.06], [-0.14, -0.62], [0.3, 0.12], [0.05, 0.12], [0.3, 0.62]].reverse() as [number, number][], 0.2, 0.05);
+  t.extra = [1, 0, 0]; for (const s of [0, Math.PI]) for (const [r, w] of [[0.56, 0.72], [0.8, 0.62]]) for (let i = 0; i < 6; i++) { const a = s + (i / 6 - 0.5) * 2 * w, b = s + ((i + 1) / 6 - 0.5) * 2 * w; t.barra(v3(Math.cos(a) * r, Math.sin(a) * r, 0), v3(Math.cos(b) * r, Math.sin(b) * r, 0), 0.1, 0.14); } t.extra = [0, 0, 0]; return t;
 }
 /** Las piezas que se repiten: disco de tiempo, gema de vida, ancla y altar. */
 function sueltas(): { gd: BufferGeometry; gv: BufferGeometry; ga: BufferGeometry; gp: BufferGeometry; gh: BufferGeometry } {
-  const gd = solPartido().geometria(), gv = new Talla().prisma(0, 0, 0, 0.7, 0.7, 0.02, 0.02, 0.75).prisma(0, -0.75, 0, 0.02, 0.02, 0.7, 0.7, 0.75).geometria(), ta = new Talla(), tp = new Talla(), th = new Talla();
+  const gd = refuerzo().geometria(), gv = new Talla().prisma(0, 0, 0, 0.7, 0.7, 0.02, 0.02, 0.75).prisma(0, -0.75, 0, 0.02, 0.02, 0.7, 0.7, 0.75).geometria(), ta = new Talla(), tp = new Talla(), th = new Talla();
   ta.tubo(Array.from({ length: 9 }, (_, k) => { const a = -2.5 + (k / 8) * 4.1; return v3(Math.sin(a) * 0.72, Math.cos(a) * 0.72, 0); }), [0.03, 0.09, 0.115, 0.1, 0.09], 9, { pasos: 2, arriba: v3(0, 0, 1) }).tubo([v3(0, 0.7, 0), v3(0, 1.9, 0)], [0.085, 0.06], 8, { pasos: 1 }).torno([[0.08, 0.86], [0.17, 0.92], [0.17, 1.02], [0.08, 1.08]], 12, { cantos: [1, 2] });
   tp.extra = [0, 1, 3]; tp.tinte(0x4c4866).torno([[1.24, 0], [1.24, 0.14], [1.08, 0.18], [1.02, 0.3], [0.7, 0.36], [0.46, 0.5], [0.34, 0.74], [0.32, 0.96], [0.44, 1.16], [0.7, 1.3], [0.78, 1.34], [0.78, 1.46], [0.66, 1.5], [0.2, 1.44]], 20, { cantos: [1, 2, 3, 10, 11, 12] }); tp.extra = [0, 1, 8]; tp.tinte(P.paja, 0.6); cincho(tp, 0.78, 0.33, 0.12, 0.06, 18); for (let k = 0; k < 4; k++) { const a = (k / 4) * Math.PI * 2, q = (r: number, y: number): V3 => v3(Math.sin(a) * r, y, Math.cos(a) * r); tp.tubo([q(0.98, 0.3), q(0.7, 0.56), q(0.46, 0.86), q(0.6, 1.14), q(0.86, 1.28)], [0.07, 0.065, 0.05, 0.05, 0.015], 7, { pasos: 4 }); }
   for (let k = 0; k < 3; k++) { const a = (k / 3) * Math.PI * 2; th.barra(v3(Math.sin(a) * 0.45, -0.4, Math.cos(a) * 0.45), v3(Math.sin(a) * 0.2, 0.7, Math.cos(a) * 0.2), 0.2, 0.07); } return { gd, gv, ga: ta.geometria(), gp: tp.geometria(), gh: th.geometria() };

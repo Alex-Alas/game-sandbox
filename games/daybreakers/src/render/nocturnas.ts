@@ -14,14 +14,14 @@ const CAPUCHAS: [number, number, number, number, number][] = [[0, 1.5, 0.14, 0, 
 const estrella = (x: Talla, r: number, X: number, Y: number, Z: number): Talla => en(x, mt(X, Y, Z), () => x.placa([[r, 0], [r * 0.24, r * 0.24], [0, r], [-r * 0.24, r * 0.24], [-r, 0], [-r * 0.24, -r * 0.24], [0, -r], [r * 0.24, -r * 0.24]], r * 0.3, r * 0.06));
 
 export const NOCTURNAS = {
-  desvelado: { // la estatua de un santo con una luna por cabeza. Mientras la mirás es piedra
+  desvelado: { // la estatua de un héroe al que le dejaron nomás la corona por cabeza. Mientras la mirás es piedra
     pares: ['brazo'],
     partes: () => ({
       manto: t((x) => { bloque(x.tinte(LUNAR), [[0, 0.46, 0.42], [0.09, 0.5, 0.46], [0.5, 0.35, 0.33], [0.95, 0.25, 0.23, 0, 0.02], [1.2, 0.3, 0.24, 0, 0.05]], 9, 2.2); vuelta(7, (a, i) => viga(x.tinte(LUNAR, i % 2 ? 0.7 : 1.12), [pol(a, 0.24, 1.0), pol(a, 0.35, 0.5), pol(a, 0.5, 0.03)], [[0.045, 0.05], [0.065, 0.06], [0.1, 0.07]], 4, pol(a, 1, 0))); x.tinte(ORO); viga(x, [v3(0, 0.94, 0.02), v3(0, 1.03, 0.03)], [[0.28, 0.26], [0.29, 0.26]], 8, v3(0, 0, 1)); x.placa([[-0.05, 0.36], [0.05, 0.36], [0.07, 0.96], [-0.07, 0.96]], 0.05, 0.01, 0.33); }),
       hombros: t((x) => { bloque(x.tinte(NOCHE), [[1.06, 0.4, 0.3, 0, 0.02], [1.3, 0.47, 0.32], [1.46, 0.3, 0.26, 0, -0.03], [1.52, 0.2, 0.2, 0, -0.03]], 8, 2.4); x.tinte(NOCHE, 0.8); for (const [px, l] of [[-0.34, 0.9], [-0.12, 1.15], [0.12, 1.02], [0.34, 0.84]] as const) viga(x, [v3(px * 0.8, 1.42, -0.2), v3(px, 1.0, -0.36), v3(px * 1.2, 1.42 - l, -0.52)], [[0.14, 0.05], [0.16, 0.045], [0.02, 0.02]], 4, v3(0, 0, 1)); x.tinte(ORO); oc(x, [[0.2, 1.48], [0.24, 1.52], [0.2, 1.57]], 8, 0, 0, -0.03); oc(x.tinte(SOMBRA), [[0.17, 1.53], [0.01, 1.56]], 8, 0, 0, -0.03); x.tinte(LUNA); for (const [a, b] of [[-0.32, 1.2], [0.28, 1.12], [0.06, 1.3], [-0.12, 1.1]] as const) estrella(x, 0.045, a, b, 0.33); }),
       brazo: t((x) => { x.tinte(LUNAR).tubo([v3(0, 0, 0), v3(0.07, -0.34, 0.02), v3(0.06, -0.62, 0.08)], [[0.1, 0.1], [0.08, 0.08], [0.06, 0.06]], 6, { ...F, pasos: 1 }); x.tinte(NOCHE).tubo([v3(0.05, -0.46, 0.05), v3(0.07, -0.78, 0.12)], [[0.09, 0.09], [0.17, 0.15]], 6, { ...F, pasos: 1 }); for (const [a, l] of [[-0.35, 0.42], [0, 0.52], [0.35, 0.44]] as const) viga(x.tinte(HUESO), [v3(0.07 + a * 0.14, -0.76, 0.12), v3(0.07 + a * 0.4, -0.98, 0.22), v3(0.07 + a * 0.42, -0.8 - l, 0.12)], [[0.035, 0.035], [0.03, 0.035], [0.004, 0.004]], 5); }),
       grieta: t((x) => { x.tinte(LUZ); viga(x, [v3(0.03, 1.38, 0.3), v3(-0.05, 1.24, 0.35), v3(0.05, 1.1, 0.33), v3(-0.01, 0.94, 0.27)], [[0.012, 0.03], [0.045, 0.04], [0.035, 0.04], [0.008, 0.03]], 4); }, 4),
-      luna: t((x) => { en(x, mt(0, 0, 0, 0, 0, 0.5), () => x.tinte(LUNA).placa(creciente(0.36), 0.16, 0.05)); }, 3),
+      luna: t((x) => { x.tinte(LUNA).placa([[-0.27, -0.2], [0.27, -0.2], [0.38, 0.3], [0.17, 0.06], [0, 0.42], [-0.17, 0.06], [-0.38, 0.3]], 0.18, 0.05); x.recta(0, -0.24, 0, 0.6, 0.1, 0.26); }, 3),
       velo: t((x) => { x.tinte(ORO).rosca(v3(), v3(1), v3(0, 1), 0.52, 0.025, 12, 4); vuelta(6, (a, i) => estrella(x.tinte(i % 2 ? HUESO : ORO), i % 2 ? 0.07 : 0.11, Math.sin(a) * 0.52, Math.cos(a) * 0.52, 0)); }),
     }),
     mueve(p, e, r, paso) {
