@@ -86,7 +86,7 @@ export const MEJORAS: Mejora[] = [
   m('cera', 0, 3, 'Las velas duran más', (q, n) => { q.cera += n; }, 'veladora'),
   m('tiza', 0, 3, 'El círculo quema más hondo', (q, n) => { q.circulo += n; }, 'veladora'),
   m('despedida', 1, 3, 'El trueque revienta más fuerte', (q, n) => { q.trueque += n; }, 'veladora'),
-  m('responso', 1, 3, 'En la misa cada vela pesa más', (q, n) => { q.responso += n; }, 'veladora'),
+  m('responso', 1, 3, 'En la vigilia cada vela pesa más', (q, n) => { q.responso += n; }, 'veladora'),
   m('nube', 2, 2, 'Una polilla más por vez', (q, n) => { q.nube += n; }, 'veladora'),
   // ── Hilandera ──
   m('ojal', 0, 3, 'Jalar las hebras pega más', (q, n) => { q.hebra += n; }, 'hilandera'),

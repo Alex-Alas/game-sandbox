@@ -1,5 +1,5 @@
-// Juramentos: reglas que uno se impone antes de subir. Ninguna es «más vida enemiga»: cada una cambia cómo se juega, y sube el puntaje.
-// Acá también se arma el castillo del día: la misma semilla, clase y juramento para todos, sacados de la fecha que llega de afuera.
+// Juramentos: reglas que uno se impone antes de entrar. Ninguna es «más vida enemiga»: cada una cambia cómo se juega, y sube el puntaje.
+// Acá también se arma la edición de hoy: la misma semilla, clase y juramento para todos, sacados de la fecha que llega de afuera.
 import { Azar } from './azar.ts';
 import { CLASES, type ClaseId } from './clases.ts';
 
@@ -10,7 +10,7 @@ export const JURAMENTOS: Juramento[] = [
   { id: 'veloces', nombre: 'RUSH HOUR', texto: 'Las criaturas se mueven un tercio más rápido', premio: 0.3 }, { id: 'cristal', nombre: 'GLASS JAW', texto: 'Un solo golpe y termina', premio: 0.6 },
   { id: 'ayuno', nombre: 'FASTING', texto: 'Nada te cura', premio: 0.2 }, { id: 'herrumbre', nombre: 'RUSTY', texto: 'Subir de nivel no da mejoras', premio: 0.35 },
   { id: 'forja-lenta', nombre: 'SLOW BURN', texto: 'Las mejoras tardan el doble en llegar', premio: 0.25 },
-  { id: 'hoja-corta', nombre: 'SHORT DAY', texto: 'El reloj no pasa de 1:10', premio: 0.3 },
+  { id: 'hoja-corta', nombre: 'SHORT NOTICE', texto: 'La señal no pasa de 1:10', premio: 0.3 },
 ];
 export const TOPE = 3;
 export const juramento = (id: string): Juramento | undefined => JURAMENTOS.find((j) => j.id === id);

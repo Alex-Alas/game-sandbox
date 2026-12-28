@@ -1,6 +1,7 @@
 // El ajuar: para qué usa cada sala la gente de la Vigilia. Cada una tiene un oficio (capilla, calabozo, archivo o cripta), un mueble principal
 // en su muro más grande y lo que lo acompaña. Mismo molde que piezas.ts: se talla una vez y se repite con instancias.
 import { v3 } from '../sim/vec.ts';
+import { equis, escudo } from './oficio.ts';
 import { P } from './paleta.ts';
 import { TAU, en, eslabones, mt } from './forja.ts';
 import { ojiva, type Pieza } from './piezas.ts';
@@ -13,13 +14,9 @@ const vela = (t: Talla, m: M, x: number, y: number, z: number, r: number, h: num
   m(3).tinte(SEBO).torno([[r * 1.7, 0], [r * 1.25, h * 0.06], [r, h * 0.3], [r * 0.95, h * 0.95], [r * 0.5, h]], 8, { suave: true }, x, y, z);
   m(9).tinte(P.solInicio).torno([[r * 0.1, h + r * 0.25], [r * 0.42, h + r * 0.85], [r * 0.3, h + r * 1.6], [0.003, h + r * 2.7]], 7, { tapas: false, suave: true }, x, y, z);
 };
-/** Media luna de radio `r`: contorno para placa. */
-const media = (r: number, k = 0.42): [number, number][] => { const a = Math.acos(k), d = r * k * 1.06, q = Math.hypot(r * k - d, r * Math.sin(a)), f = Math.atan2(r * Math.sin(a), r * k - d); return [...Array.from({ length: 17 }, (_, i) => { const w = a + (i / 16) * (TAU - 2 * a); return [Math.cos(w) * r, Math.sin(w) * r] as [number, number]; }), ...Array.from({ length: 11 }, (_, i) => { const w = -f - ((i + 1) / 12) * (TAU - 2 * f); return [d + Math.cos(w) * q, Math.sin(w) * q] as [number, number]; })]; };
-/** El sello del castillo: el sol, y encima la luna quebrada que ya no lo tapa. Mira hacia +Z. */
+/** El sello del palacio: el escudo de HARDLINE en su aro, ya tachado con aerosol. Mira hacia +Z. */
 const sello = (t: Talla, m: M, y: number, z: number, r: number): void => {
-  const disco = (x: number, h: number, d: number, q: number, g: number): Talla => en(t, mt(x, h, d, Math.PI / 2), () => t.torno([[q, 0], [q, g * 0.7], [q * 0.92, g], [0.01, g * 1.05]], 28, { cantos: [1, 2], tapas: false }));
-  m(8).tinte(P.paja, 0.7).rosca(v3(0, y, z), v3(1), v3(0, 1), r, r * 0.075, 32, 6); t.tinte(P.paja, 0.95); disco(0, y, z - 0.02, r * 0.68, r * 0.07); const X = r * 0.2, Y = y + r * 0.15, Z = z + r * 0.05; t.tinte(HIERRO, 1.5); disco(X, Y, Z, r * 0.6, r * 0.1);
-  t.tinte(P.paja, 0.9).tubo([[-0.2, 0.56], [0.06, 0.24], [-0.1, 0.02], [0.14, -0.22], [0.02, -0.58]].map(([a, b]) => v3(X + a * r, Y + b * r, Z + r * 0.11)), [0.01, r * 0.03, r * 0.035, r * 0.03, 0.01], 5, { pasos: 1 });
+  m(8).tinte(P.paja, 0.7).rosca(v3(0, y, z), v3(1), v3(0, 1), r, r * 0.075, 32, 6); t.tinte(HIERRO, 0.8); en(t, mt(0, y, z - 0.04, Math.PI / 2), () => t.torno([[r * 0.95, 0], [r * 0.95, r * 0.05], [0.01, r * 0.06]], 28, { cantos: [1], tapas: false })); t.tinte(P.paja, 1.05); escudo(t, r * 0.84, 0, y, z); m(3); equis(t, r * 0.92, 0, y, z + r * 0.3);
 };
 /** Cuerpo de piedra con basa y tapa, contra la pared. */
 const zocalo = (t: Talla, m: M, w: number, y: number, h: number, d: number, c = LOSA): void => { m(3).tinte(c, 0.8).recta(0, y + 0.12, d / 2, w + 0.24, 0.24, d); t.tinte(c).recta(0, y + h / 2, d / 2 - 0.06, w, h - 0.36, d - 0.12); t.tinte(c, 1.15).recta(0, y + h - 0.1, d / 2, w + 0.2, 0.2, d); };
@@ -49,8 +46,8 @@ const sarcofago: Pieza = { s: 'pie', b: [3, 6.2, 1.1], f: (t, m) => {
 } };
 const nichos: Pieza = { s: 'muro', b: [4.2, 3.4, 0.6], f: (t, m) => {
   for (const x of [-1.35, 0, 1.35]) { const h = x ? 0 : 0.35; m(3).tinte(0x15131c).placa([[x - 0.48, 0.3], [x + 0.48, 0.3], [x + 0.48, 1.9 + h], [x, 2.6 + h], [x - 0.48, 1.9 + h]], 0.05, 0.01, 0.02); m(3).tinte(LOSA, 1.15); ojiva(t, x, 1.85 + h, 0.12, 0.56, 0.95, 0.15, 0.2); for (const s of [-1, 1]) t.recta(x + s * 0.56, 1.08 + h / 2, 0.12, 0.15, 1.6 + h, 0.22);
-    if (x) { vela(t, m, x - 0.16, 0.3, 0.3, 0.08, 0.5); vela(t, m, x + 0.17, 0.3, 0.28, 0.07, 0.3); } else { // un pedazo de luna, guardado como reliquia
-      m(8).tinte(P.paja, 0.6).torno([[0.26, 0.3], [0.24, 0.38], [0.09, 0.46], [0.07, 0.72], [0.16, 0.82]], 10, { cantos: [1, 4] }, 0, 0, 0.28); m(8).tinte(LUNA); en(t, mt(0.02, 1.26, 0.28, 0, 0.25, 0.5), () => t.placa(media(0.5, 0.25), 0.18, 0.05)); en(t, mt(0.36, 0.38, 0.36, 0.2, 0.3, 1.2), () => t.placa([[-0.16, -0.06], [0.13, -0.1], [0.18, 0.04], [-0.02, 0.11]], 0.12, 0.03)); } }
+    if (x) { vela(t, m, x - 0.16, 0.3, 0.3, 0.08, 0.5); vela(t, m, x + 0.17, 0.3, 0.28, 0.07, 0.3); } else { // un pedazo de corona, guardado como reliquia
+      m(8).tinte(P.paja, 0.6).torno([[0.26, 0.3], [0.24, 0.38], [0.09, 0.46], [0.07, 0.72], [0.16, 0.82]], 10, { cantos: [1, 4] }, 0, 0, 0.28); m(8).tinte(P.paja, 0.95); en(t, mt(0.02, 1.22, 0.28, 0, 0.25, 0.3), () => t.placa([[-0.42, -0.34], [0.16, -0.34], [0.02, -0.1], [0.2, 0.08], [0.02, 0.56], [-0.2, 0.14], [-0.54, 0.4]], 0.18, 0.05)); en(t, mt(0.36, 0.38, 0.36, 0.2, 0.3, 1.2), () => t.placa([[-0.16, -0.06], [0.13, -0.1], [0.18, 0.04], [-0.02, 0.11]], 0.12, 0.03)); } }
   m(3).tinte(LOSA, 0.95).recta(0, 0.18, 0.26, 4.1, 0.24, 0.52).tinte(LOSA, 0.75).recta(0, 0.02, 0.18, 3.8, 0.14, 0.34);
 } };
 const jaula: Pieza = { s: 'techo', b: [2.6, 8.6, 2.6], f: (t, m) => {

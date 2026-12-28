@@ -81,7 +81,7 @@ export function mano(): Obra {
   o.riel('cadena', [[-15, 9.4, 48], [-20, 13, 58], [-13, 18, 66], [0, 21, 70], [13, 18, 66]]).vacio(0, -17, 45, 64, 90).viento(-23, 6, 52, 5, 18, 5, 15).puesto('suelo', [-7, 8, 52], [7, 8, 52], [-10, 8, 63], [10, 8, 62], [0, 8, 66]).puesto('percha', [-23, 5, 43]).puesto('aire', [-9, 18, 56], [10, 19, 58], [0, 22, 66]);
   return o.ancla([0, 20, 46], [0, 23, 62]).disco('tiempo', [-23, 6.6, 42], [25, 4.6, 32]).disco('vida', [0, 9.4, 58]).cierra().ruta([0, 0, 2], [0, 0, 22], [0, 1.4, 28], [0, 4.2, 35], [0, 7.4, 43], [0, 8, 50], [0, 8, 68], [0, 8, 89]);
 }
-/** El zigurat: cuatro escalones de gigante, una escalera recta y, arriba, el aro que enmarca el sol. */
+/** El zigurat: cuatro escalones de gigante, una escalera recta y, arriba, el aro que enmarca el escudo de HARDLINE, tachado. */
 export function zigurat(): Obra {
   const o = lugar('zigurat', 'sala', 'monumento'); o.volumen(-32, -14, 0, 32, 38, 80).salida(0, 12, 80); o.losa(0, 0, 31, 62, 62, 1.6).prisma(0, -13, 31, 30, 30, 58, 58, 11.4, 'pieza');
   for (let k = 0; k < 4; k++) { const l = 42 - k * 9; o.caja(0, k * 3, 36, l, 3, l, k % 2 ? 'muro' : 'piso'); } o.rampa(0, 0, 8.4, 0, 12, 28.6, 7, 1); for (const s of [-1, 1]) for (let k = 0; k < 4; k++) o.caja(s * 4.4, 0, 12 + k * 4.8, 1.6, 3.2 * (k + 1), 4.6, 'pieza');

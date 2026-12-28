@@ -1,6 +1,6 @@
 // Lo que comparten todas las criaturas: los pocos materiales de los que están hechas y los gestos para armarlas. Metros, frente hacia +Z.
 // Dato 1: punto débil. Dato 2: lo que daña. Dato 3: siempre encendido, con su propio color. Dato 4: alma (magia que sube; toma el color del lugar).
-import type { BufferGeometry, Mesh } from 'three';
+import { type BufferGeometry, Color, type Mesh } from 'three';
 import type { Enemigo } from '../sim/enemigos.ts';
 import { v3, type V3 } from '../sim/vec.ts';
 import { bloque, en, mt } from './forja.ts';
@@ -25,8 +25,13 @@ export const pol = (a: number, r: number, y: number): V3 => v3(Math.sin(a) * r, 
 export const lado = (s: number, c: [number, number][]): [number, number][] => (s > 0 ? c : [...c].reverse().map(([a, b]) => [-a, b] as [number, number]));
 /** Placa que mira de costado: x local va hacia +Z y el frente mira a −X. */
 export const aX = (x: Talla, X: number, Y: number, Z: number, f: () => void): Talla => en(x, mt(X, Y, Z, 0, -Math.PI / 2, 0), f);
-/** El sol grabado del castillo: disco y ocho rayos, uno largo y uno corto. Mira a +Z. */
-export const solcito = (x: Talla, r: number, X = 0, Y = 0, Z = 0): Talla => en(x, mt(X, Y, Z), () => { aZ(x, 0, 0, 0, () => { oc(x, [[r, 0], [r, r * 0.25], [r * 0.6, r * 0.5], [0.01, r * 0.55]], 8); }); for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; en(x, mt(Math.sin(a) * r * 1.05, Math.cos(a) * r * 1.05, r * 0.1, 0, 0, -a), () => x.placa([[-r * 0.3, 0], [r * 0.3, 0], [0, i % 2 ? r * 0.5 : r * 0.95]], r * 0.2, r * 0.05)); } });
+/** El escudo de HARDLINE: la pluma que trazó La Línea, con corona. Mide 2r de alto y mira a +Z; toma el color que tenga la talla. */
+export const escudo = (x: Talla, r: number, X = 0, Y = 0, Z = 0, g = r * 0.22): Talla => en(x, mt(X, Y, Z), () => { const c = x.color.clone(), k = (l: number[][]): [number, number][] => l.map(([a, b]) => [a * r, b * r]), m = r * 0.05;
+  for (const s of [-1, 1]) { const l = k([[s * 0.025, -1], [s * 0.13, -0.6], [s * 0.4, -0.14], [s * 0.31, 0.18], [s * 0.025, 0.18]]); x.placa(s > 0 ? l : l.reverse(), g, m, g / 2); } // las dos puntas, con el corte en el medio
+  x.placa(k([[-0.37, 0.24], [0.37, 0.24], [0.56, 0.8], [0.23, 0.52], [0, 0.94], [-0.23, 0.52], [-0.56, 0.8]]), g, m, g / 2); x.recta(0, r * 0.22, g * 0.55, r * 0.86, r * 0.12, g * 1.5); x.color = new Color(SOMBRA); aZ(x, 0, r * -0.06, g * 0.8, () => { oc(x, [[r * 0.1, 0], [r * 0.1, g * 0.3]], 8); }); x.color = c;
+});
+/** La equis de la resistencia, a brocha y chorreada. */
+export const equis = (x: Talla, r: number, X = 0, Y = 0, Z = 0): Talla => en(x, mt(X, Y, Z), () => { x.tinte(0xff2e88); for (const s of [-1, 1]) { const l: [number, number][] = [[-0.94, -0.12], [-0.3, -0.15], [0.5, -0.1], [1.02, -0.13], [1.06, 0.04], [0.98, 0.14], [0.2, 0.12], [-0.98, 0.15], [-1.05, 0]].map(([a, b]) => [a * r, b * r]); en(x, mt(0, 0, s * r * 0.012, 0, 0, s * 0.72), () => x.placa(l, r * 0.05, r * 0.012)); } for (const [a, b, h] of [[-0.5, -0.42, 0.34], [0.34, -0.28, 0.5], [0.62, 0.42, 0.3]]) x.recta(a * r, (b - h / 2) * r, 0, r * 0.07, h * r, r * 0.045); });
 /** Musgo: almohadilla de caras planas. */
 export const musgo = (x: Talla, X: number, Y: number, Z: number, r: number, h = r * 0.5): Talla => bloque(x.tinte(MUSGO), [[Y, r, r, X, Z], [Y + h * 0.6, r * 0.8, r * 0.8, X, Z], [Y + h, r * 0.35, r * 0.35, X, Z]], 6, 2.3);
 export const rapidez = (e: Enemigo): number => Math.hypot(e.vel.x, e.vel.z);

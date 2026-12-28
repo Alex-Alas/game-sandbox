@@ -1,4 +1,4 @@
-// PRESAGIO: un golpe devuelve a la puerta, el tiempo gastado no vuelve y el estilo se cobra al terminar la sala.
+// BORRADOR (`presagio`): un golpe devuelve a la puerta, el tiempo gastado no vuelve y el estilo se cobra al terminar la sala.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { quieto } from '../src/sim/jugador.ts';

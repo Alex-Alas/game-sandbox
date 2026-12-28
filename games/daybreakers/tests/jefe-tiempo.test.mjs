@@ -23,7 +23,7 @@ test('al cambiar de fase o recién quebrado el reloj no corre; con el jefe abier
   const libre = pelea(false, 40); libre.jefe.en.abierto = 1; assert.ok(libre.gasto > 0, 'fuera de OMEN no debía detenerse');
   for (const [omen, pon] of [[true, (g) => { g.jefe.en.abierto = 1; }], [false, (g) => { g.jefe.muda = 1; }], [false, (g) => { g.calma = 1; }]]) { const g = pelea(omen, 40); assert.ok(g.gasto > 0); pon(g); assert.ok(g.quieto); assert.equal(g.gasto, 0); }
 });
-test('al quebrarle una fase caen pedazos de sol que valen en OMEN y no vuelven al despertar', () => {
+test('al quebrarle una fase caen refuerzos de señal que valen en BORRADOR y no vuelven al despertar', () => {
   const g = pelea(true), e = g.jefe.en; e.estado = 'sigue'; e.t = 2; e.vida = e.vidaMax * 0.6; for (let i = 0; i < 6; i++) { g.jugador.gracia = 1; g.tick(nula()); } const sol = g.lev.discos.filter((d) => d.sol); assert.equal(sol.length, N.jefe.luz.pedazos); assert.ok(g.quieto); da(g);
   g.jugador.gracia = 5; g.jugador.pos = copia(sol[0].p); g.jugador.pos.y -= 0.9; const a = g.reloj; g.tick(nula()); assert.ok(sol[0].tomado, 'no lo juntó'); assert.ok(g.reloj > a, 'no pagó'); rearmar(g); assert.ok(sol[0].tomado, 'volvió al despertar'); assert.ok(!sol[1].tomado);
 });

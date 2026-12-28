@@ -1,25 +1,25 @@
 # DRAWN APART — guía de arte y de tono
 
-Versión alternativa de ASCENSO (`games/ascenso`, que queda intacto). El mismo esqueleto con otra cara: castillo, fantasía y fuerzas celestes, en colores fuertes y texturas de cuadros.
+Versión alternativa de ASCENSO (`games/ascenso`, que queda intacto). El mismo esqueleto con otra cara: historieta punk, imprenta clandestina y reinos en colores fuertes.
 
 ## La idea
 
-El pueblo le pidió un día más al sol. El castillo rezó por todos, y rezó tanto que el sol bajó a escuchar y ya no lo dejaron irse. **Siempre es mediodía.** La luna quiso taparlo y se quebró en dos. Todo lo que el castillo usaba para rezar se despertó con alma propia. Cinco de los que lo amarraron suben a trabarle la luna encima: los los cinco.
+El mundo era un solo dibujo que hacían todos. HARDLINE, una pluma con corona, se tomó la tinta y trazó La Línea: lo partió en reinos, con un tirano y **un solo estilo legal** en cada uno. Cinco dibujados a mano se meten en el palacio a rayarlo todo. BACKTALK, una radio pirata, les mantiene abiertas las rasgaduras mientras le aguante la señal.
 
-- **El reloj es un eclipse:** la luna avanza sobre el sol y dos brazos de luz se acortan. Pelear y moverse bien la empujan hacia atrás.
-- **La subida:** EMBERHOLD (brasa, Hiltborn) → WINDWARD (viento, Vaneglory) → UNDERTOLL (agua, Belladonna) → LASTLIGHT (filo y noche, Sundered) → EVERDAY.
-- **Ganar es hacer anochecer.** Lo cuenta el mundo: vitrales, altares, estandartes y el vacío, que es la noche que falta arriba.
+- **El reloj es la señal de BACKTALK:** una onda de radio que enmudece desde las puntas. En el cielo cuelga el escudo de HARDLINE, dibujado como se dibuja en ese reino, y la equis rosa que lo tacha se va borrando a la par. Pelear y moverse bien devuelven señal; con poca, aparecen las miras de los censores.
+- **La subida:** EMBERHOLD (brasa, Hiltborn) → WINDWARD (viento, Vaneglory) → UNDERTOLL (agua, Belladonna) → DEADLINE (filo y tinta, Sundered) → HARDLINE.
+- **Ganar es tachar el escudo.** Lo cuenta el mundo: sellos, estandartes, moldes y jaulas llevan la pluma con corona, y a buena parte ya le pasaron la equis.
 
 ## Reglas (cada una se revisa en una captura)
 
 1. **Criaturas de cuento, reconocibles al toque.** Duendes, esqueletos, trolls, hechiceros: cabeza, brazos, arma y pose claros. La cara es la de la criatura clásica (cuencas, ojos encendidos, colmillos), nunca una expresión de caricatura. Si algo se siente «casi familiar», se rehace.
-2. **Lo que vivía de noche se quedó sin noche.** Cada una trae un giro que sale de eso: el duende va tapado del sol, los huesos no pueden descansar, el hechicero junta mediodía con una lupa. Las quince de siempre están en `bestiario.ts`, `bestias.ts` y `difuntos.ts`; las reliquias que había antes se ven con `?elenco=viejo`. Los jefes siguen siendo objetos con alma.
+2. **Cada guardia fue dibujado para una sola cosa.** El giro de cada uno sale de su orden: el que corta, el que cobra el paso, el que no puede soltar el puesto. Las quince de siempre están en `bestiario.ts`, `bestias.ts` y `difuntos.ts`; las reliquias que había antes se ven con `?elenco=viejo`. Los jefes siguen siendo objetos con alma.
 3. **Silueta primero.** En negro y a 48 px se sabe quién es y qué está por hacer. Pocas formas y gordas, de 5 a 8 lados.
 4. **Textura en cuadros, imagen nítida.** 16 cuadros por metro en el mundo, vecino más cercano. Las criaturas nuevas llevan la piel pintada cuadro por cuadro (`src/render/pintor.ts`): rampas de 5 o 6 tonos con sombra violeta, y cada venda, costilla o ruedo puesto a mano. Nunca se baja la resolución ni se cambia el formato de la pantalla.
 5. **La luz cuenta cosas:** el alma lleva el color de la región; el punto débil arde en oro; lo que va a pegar se pone al rojo de los pies a la cabeza, cuadro por cuadro.
 6. **Un color dueño por región** en niebla y cielo: ciruela y brasa, azul celeste, turquesa, violeta. Lo lejano se tiñe de ese color; los jefes se tiñen mucho menos para leerse desde la otra punta.
 7. **Los materiales tienen su color.** Cera crema, paño rojo, madera cálida, libros de colores. Solo la losa toma el tono de la región.
-8. **Motivos propios:** el sol con rayos, la luna quebrada, el eclipse y la estrella de cuatro puntas. Un estandarte por región. Nada de ojos, cuernos ni pentagramas.
+8. **Motivos propios:** la pluma con corona (`escudo`, del régimen), la equis chorreada (`equis`, de la resistencia), la lata, el pin y la radio. Nada de soles, lunas ni eclipses: eso era del juego anterior. Nada de ojos, cuernos ni pentagramas.
 9. **Contorno:** crema en criaturas (`P.canto`), tinta en los cinco (`P.tinta`, nunca negro puro), más grueso en jefes.
 10. **Las criaturas se mueven a 15 cuadros por segundo;** la cámara y los efectos, a todos. Todo apoya con su sombra de contacto.
 11. **Destellos medidos y sin carteles que digan qué hacer.** El único blanco a pantalla completa es el velo de un golpe fuerte: translúcido, nunca más de dos por segundo, y se apaga con «Destellos» o movimiento reducido. Durante la partida solo hay nombres propios y números.
@@ -30,10 +30,10 @@ Los nombres propios van en inglés y **solos, sin determinante en ningún idioma
 
 | Qué | Interno → nombre |
 |---|---|
-| Regiones | fragua EMBERHOLD · viento WINDWARD · temple UNDERTOLL · filo LASTLIGHT |
+| Regiones | fragua EMBERHOLD · viento WINDWARD · temple UNDERTOLL · filo DEADLINE |
 | Los cinco | cazador EDGEWISE · artillera FIREBRAND · pendulo CLOCKWISE · hilandera LOOMINARY · veladora WICKED |
 | Criaturas | enjambre SHEARLING · tirador HOCUS FOCUS · guardian GATEKEEPER · vigia BLIND SPOT · plomada DEAD LEVEL · zarza THORNADO · arpia HARPOON · mortero TROLL TOLL · anguila EEL OMEN · rondana RAILBITER · muela BULL RUSH · devana HIGHSTRUNG · desvelado STANDSTILL · coro UNSUNG · nodriza CRADLEGRAVE |
-| Jefes | fraguador HILTBORN · veleta VANEGLORY · campana BELLADONNA · astro SUNDERED · nucleo PACEMAKERS · dia EVERDAY |
+| Jefes | fraguador HILTBORN · veleta VANEGLORY · campana BELLADONNA · astro SUNDERED · nucleo PACEMAKERS · dia HARDLINE |
 
 Mandan `src/historia.ts` (historia y nombres) y `src/sim/jefes.ts`.
 
