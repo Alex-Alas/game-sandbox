@@ -12,7 +12,7 @@ import type { Riel } from './rieles.ts';
 import { dormir, huir } from './raros.ts';
 import { copia, difAng, dist, distH, largo, largoH, lim, mas, mezcla, por, punto, resta, suma, unidad, unidadH, v3, type V3 } from './vec.ts';
 
-export type Clave = 'enjambre' | 'tirador' | 'guardian' | 'vigia' | 'plomada' | 'zarza' | 'arpia' | 'mortero' | 'anguila' | 'rondana' | 'muela' | 'devana' | 'guiverno' | 'desvelado' | 'coro' | 'nodriza' | Foraneo | 'caldero' | 'tinaja' | 'gong' | 'ratero' | 'gato' | Jefazo | 'nucleo' | 'dia';
+export type Clave = 'enjambre' | 'tirador' | 'guardian' | 'vigia' | 'plomada' | 'zarza' | 'arpia' | 'mortero' | 'anguila' | 'rondana' | 'muela' | 'devana' | 'guiverno' | 'desvelado' | 'coro' | 'nodriza' | Foraneo | 'caldero' | 'tinaja' | 'gong' | 'ratero' | 'gato' | 'preso' | Jefazo | 'nucleo' | 'dia';
 /** Los que dibuja un solo reino, o unos pocos: ver foraneos.ts. */
 export type Foraneo = 'alfil' | 'tintero' | 'gota' | 'estatica' | 'sahumador' | 'rezagado' | 'seta' | 'armazon';
 export type Jefazo = 'fraguador' | 'veleta' | 'campana' | 'astro';
@@ -29,7 +29,7 @@ export const TALLA: Record<Clave, { radio: number; alto: number; mira: number }>
   anguila: { radio: 0.55, alto: 1, mira: 0.5 }, rondana: { radio: 0.7, alto: 1.5, mira: 0.8 },
   muela: { radio: 0.7, alto: 1.6, mira: 0.8 }, devana: { radio: 0.65, alto: 1.7, mira: 0.8 }, guiverno: { radio: 0.9, alto: 1.9, mira: 0.9 }, desvelado: { radio: 0.6, alto: 1.9, mira: 1.2 }, coro: { radio: 0.85, alto: 2, mira: 1 }, nodriza: { radio: 0.9, alto: 3.5, mira: 2.7 }, tinaja: { radio: 0.35, alto: 0.85, mira: 0.45 }, gong: { radio: 0.8, alto: 2.3, mira: 1.25 },
   alfil: { radio: 0.55, alto: 2.5, mira: 1.4 }, tintero: { radio: 0.7, alto: 1.5, mira: 0.75 }, gota: { radio: 0.35, alto: 0.7, mira: 0.35 }, estatica: { radio: 0.6, alto: 1.5, mira: 0.8 }, sahumador: { radio: 0.55, alto: 2.2, mira: 1.3 }, rezagado: { radio: 0.45, alto: 1.8, mira: 1 }, seta: { radio: 0.9, alto: 1.7, mira: 0.9 }, armazon: { radio: 0.45, alto: 1.95, mira: 1.1 },
-  ratero: { radio: 0.55, alto: 1.8, mira: 0.95 }, gato: { radio: 0.42, alto: 0.6, mira: 0.3 }, caldero: { radio: 0.62, alto: 1.15, mira: 0.6 }, campana: { radio: 2.6, alto: 5.6, mira: 2.6 }, fraguador: { radio: 2.3, alto: 7, mira: 3.4 }, veleta: { radio: 1.9, alto: 3, mira: 1.5 }, astro: { radio: 2.1, alto: 4.2, mira: 2.1 }, nucleo: { radio: 1.1, alto: 2.2, mira: 1.1 }, dia: { radio: 3.2, alto: 6.4, mira: 3.2 } };
+  ratero: { radio: 0.55, alto: 1.8, mira: 0.95 }, gato: { radio: 0.42, alto: 0.6, mira: 0.3 }, preso: { radio: 0.75, alto: 2.2, mira: 1.1 }, caldero: { radio: 0.62, alto: 1.15, mira: 0.6 }, campana: { radio: 2.6, alto: 5.6, mira: 2.6 }, fraguador: { radio: 2.3, alto: 7, mira: 3.4 }, veleta: { radio: 1.9, alto: 3, mira: 1.5 }, astro: { radio: 2.1, alto: 4.2, mira: 2.1 }, nucleo: { radio: 1.1, alto: 2.2, mira: 1.1 }, dia: { radio: 3.2, alto: 6.4, mira: 3.2 } };
 
 export class Enemigo {
   id: number; k: Clave; pos: V3; vel = v3(); yaw = 0; vida: number; vidaMax: number; radio: number; alto: number; tramo: number;

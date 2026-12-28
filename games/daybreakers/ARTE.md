@@ -83,17 +83,21 @@ Lo que más se nota cuando falla:
 
 Megabonk: contorno, texturas en cuadros, color sin miedo. Mario 64 y sus herederos: mundo de juguete y volumen claro. ULTRAKILL: el estilo como espectáculo. Hades: tinta y paleta con giro de tono. Solo se toman principios: ningún personaje, dibujo ni nombre ajeno.
 
-## Interfaz
+## Interfaz: cómic-punk
 
-El mundo era un dibujo y se rompió: **la interfaz es lo que quedó del papel.** Hojas crema para leer, tiras violeta para apretar, amarillo para lo que sigue, naranja para lo elegido entre papeles. Los bordes son de papel rasgado (`--rasga`), la fibra es `--fibra`, y todo se mueve a saltos (`steps`), como los personajes. Nada de pizarra gris, degradés suaves ni bordes redondeados.
+**Un afiche de la resistencia pegado encima del reglamento.** El papel negro y roto es del fanzine; el color entra a los gritos, siempre plano y siempre impreso.
 
-- **Título.** El dibujo roto son capturas del propio juego que corta `arte/portada.py` (los pedazos comparten la línea rota, así que calzan). Se vuelve a correr si cambian esas salas. El pedazo del mundo que «sueña» el fondo se levanta con su letra.
-- **Elegir personaje.** Cada uno espera en su reino (`CASA` en `main.ts`) y al cambiar se rasga la imagen con el borde del portal nuevo.
-- **HUD.** Es lo único que cambia de estilo con el mundo (`data-mundo`).
+- **Tintas:** rosa `#ff2e88`, amarillo `#ffd51f`, violeta `#5b2bff`, verde tóxico `#37f58a`, celeste `#18d8f0`, sobre negro `#0c0a10` y blanco sucio `#f4efe2`. Dos por pantalla. Amarillo es lo que sigue; rosa, lo elegido; verde, lo que ganás.
+- **Paneles:** torcidos (`skewX`), con marco negro grueso, filo claro y sombra dura. Nada redondeado, nada con brillo ni degradé suave: la sombra es trama de puntos.
+- **Títulos:** nota de rescate (`recortes.ts`): letras de distintas fuentes, tamaños y papeles. No se cambian por una sola fuente.
+- **Estallidos** para los premios y la letra de estilo; **globos** para lo que dice la gente; **sello** torcido para lo que cayó.
+- **La falla** (tajadas corridas, planchas fuera de registro, recortes a dos tintas) aparece cuando se mezclan estilos o alguien se rebela, dura menos de un segundo y salta a doce cuadros por segundo. No es decoración: si pasa siempre, no significa nada.
+- **El título** es una página de historieta con un panel por reino a dos tintas y la banda recortada adelante, como afiche de concierto (`arte/portada.py`).
+- **Personaje:** cada uno espera en su reino (`CASA` en `main.ts`) y al cambiar se rasga la imagen con el borde del portal nuevo.
 
 ## Iconos
 
-Son **recortes entintados**: tres tonos planos por material, línea de tinta en los cantos, trama en la sombra y borde de papel cortado a tijera. Sin manchas al azar: de chicas se leen como mugre. Blender solo modela.
+Son **fotos fotocopiadas y recortadas**: gris con contraste, trama en la sombra, borde de papel roto y una sola mancha rosa. Blender solo modela.
 
 1. `arte/iconos.py` (piezas y objetos) y `arte/mejoras.py` (mejoras) sueltan las mallas, de curvas limpias y cantos vivos: `BLENDER_USER_RESOURCES=<carpeta vacía> uv run --with bpy python arte/iconos.py mallas.json [clave…]`.
 2. Con el servidor de desarrollo andando, `node arte/iconos.mjs mallas.json carpeta http://localhost:5173` las entinta con `arte/iconos.ts`. Los colores de cada material están en `TINTAS`.

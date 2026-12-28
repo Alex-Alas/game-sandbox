@@ -1,5 +1,6 @@
 // Efectos del mundo: astillas, explosiones, ondas, rayos, proyectiles, estelas y cuerpos partidos. Formas planas y filosas:
 // lo que se devuelve es un disco, lo que no se devuelve es un hilo.
+import { GRITO, ensayarGritos, gritar } from './gritos.ts';
 import { AdditiveBlending, BoxGeometry, type BufferGeometry, CircleGeometry, Color, CylinderGeometry, DoubleSide, DynamicDrawUsage, Group, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, PointLight, Quaternion, RingGeometry, ShaderMaterial, Vector3, type Object3D } from 'three';
 import { Artillera, Cazador, Pendulo } from '../sim/clases.ts';
 import { Hilandera } from '../sim/hilandera.ts';
@@ -9,7 +10,7 @@ import { N } from '../sim/numeros.ts';
 import type { Riel } from '../sim/rieles.ts';
 import type { Partida, Sucedido } from '../sim/partida.ts';
 import { copia, mas, por, unidad, v3, type V3 } from '../sim/vec.ts';
-import type { Clave } from '../sim/enemigos.ts';
+import { Enemigo, type Clave } from '../sim/enemigos.ts';
 import type { LienzoId } from '../sim/lienzos.ts';
 import { encendida, type Zona } from '../sim/zonas.ts';
 import { ALTO, Figura } from './figuras.ts';
@@ -63,7 +64,7 @@ export class Efectos { private vigilia: Vigilia; private sombras = new Sombras()
     for (let i = 0; i < n; i++) { const r = (): number => Math.random() - 0.5, d = unidad(v3(dir.x + r() * 2 * abre, dir.y + r() * 2 * abre, dir.z + r() * 2 * abre)), e = vel * (0.4 + Math.random()), j = this.ast.length < MAX ? this.ast.push(null as never) - 1 : Math.floor(Math.random() * MAX); this.ast[j] = { p: new Vector3(p.x, p.y, p.z), v: new Vector3(d.x * e, d.y * e, d.z * e), t: 0, dura: dura * (0.6 + Math.random() * 0.8), s: s * (0.5 + Math.random()), q: new Quaternion(), w: new Vector3(r(), r(), r()).multiplyScalar(12), g, y: this.piso }; this.inst.setColorAt(j, new Color(h).multiplyScalar(k)); } this.inst.instanceColor!.needsUpdate = true;
   }
   /** Pone lejos, por un instante, un ejemplar de cada efecto con sombreador propio: así se compilan antes de jugar. */
-  ensayar(): void { const p = v3(0, -4000, 0); this.explosion(p, 0.1); this.bocanada(p, 0.1, P.vapor); this.anillo(p, 0.1, P.paja, 0.2); const z = this.nuevaZona(), f = new Figura('enjambre', 0).raiz; for (const o of [z, f]) { o.position.y = -4000; this.fugaz(o, 0.2, () => {}); } }
+  ensayar(): void { void document.fonts.load('80px Recorte2').then(ensayarGritos, ensayarGritos); const p = v3(0, -4000, 0); this.explosion(p, 0.1); this.bocanada(p, 0.1, P.vapor); this.anillo(p, 0.1, P.paja, 0.2); const z = this.nuevaZona(), f = new Figura('enjambre', 0).raiz; for (const o of [z, f]) { o.position.y = -4000; this.fugaz(o, 0.2, () => {}); } }
   /** Una onda en el agua, que crece sola en el sombreador. */
   onda(p: V3, k: number): void { U.uOndas.value[this.io++ % 6].set(p.x, p.z, U.uT.value, k); }
   /** Bocanada de vapor o de polvo: crece, sube y se deshace a jirones recortados. */
@@ -77,8 +78,10 @@ export class Efectos { private vigilia: Vigilia; private sombras = new Sombras()
   entre(o: Object3D, a: V3, b: V3, g: number): void { const d = new Vector3(b.x - a.x, b.y - a.y, b.z - a.z), l = d.length(); o.position.set((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); o.scale.set(g, g, Math.max(l, 0.01)); if (l > 0.01) o.quaternion.setFromUnitVectors(uno, d.multiplyScalar(1 / l)); }
 
   private utiles = new Utiles(this);
+  /** Para las palabras que se gritan, que siempre miran a la cámara. */ private cam: Object3D | null = null;
+  private grito(k: string, p: V3, g: Partida): void { gritar(k, p, g.t, (o, d, f) => { this.fugaz(o, d, f); }, () => this.cam); }
   suceso(s: Sucedido, g: Partida): void {
-    const d = s.d; if (s.t.startsWith('presta')) { this.utiles.suceso(s.t, d, g); return; }
+    const d = s.d; if (GRITO[s.t] && d.p && (s.t !== 'parry' || d.perfecto) && (s.t !== 'voladora' || d.que === 'cuerpo') && (s.t !== 'pisoton' || d.h > 4) && (s.t !== 'libera' || d.quedan || !g.alzadas) && (s.t !== 'jaula' || Math.random() < 0.6)) this.grito(s.t, d.p as V3, g); if (s.t.startsWith('presta')) { this.utiles.suceso(s.t, d, g); return; }
     switch (s.t) {
       case 'golpe': this.chispas(d.p, d.dir, 7, P.hilo, 9, 0.8, 0.45); if (d.tipo !== 'peligro') this.destello(d.p, P.hilo, 40); break;
       case 'escudo': { if (g.final?.dia?.id === d.id) this.tenso = 1; const u = unidad(v3(g.jugador.pos.x - d.p.x, 0.4, g.jugador.pos.z - d.p.z)); this.chispas(d.p, u, 16, P.canto, 13, 0.6, 0.7); this.destello(d.p, P.canto, 90); break; }
@@ -112,6 +115,10 @@ export class Efectos { private vigilia: Vigilia; private sombras = new Sombras()
       case 'bota': this.anillo(d.p, 2.4, P.impulsoF, 0.3); this.chispas(d.p, v3(0, 1, 0), 12, P.impulsoF, 12, 0.5, 0.7, 2); break;
       case 'anicos': this.chispas(d.p, v3(0, 1, 0), 16, P.tiempo, 7, 1.2, 0.7, 2.2, 14, 0.7); this.chispas(d.p, v3(0, 0.6, 0), 14, d.mundo ? ASTILLA[d.mundo as LienzoId] : P.cobre, 8, 1.3, 0.8, 2, 26, 0.6); if (d.mundo && d.r) this.aro(d.p, 0.4, d.r, ASTILLA[d.mundo as LienzoId], 0.3); break;
       case 'ratero': if (d.q === 'suelta' || d.q === 'cae') { const n = d.q === 'cae' ? 3 : 1; for (let i = 0; i < n; i++) { this.chispas(d.p, v3(0, 1, 0), 16, P.tiempo, 6 + i * 2, 1.4, 1, 2.6, 16, 0.6); this.chispas(d.p, v3(0, 0.8, 0), 8, P.solCima, 8, 1.2, 0.9, 2, 20, 0.6); } if (d.q === 'cae') this.aro(d.p, 0.5, 5, P.tiempo, 0.5); } else if (d.q !== 've') this.chispas(d.p, v3(0, 0.4, 0), d.q === 'huye' ? 26 : 8, P.hilo, 4, 1.4, 0.6, 2.4, 3, 0.8); break;
+      case 'jaula': this.chispas(mas(d.p, v3(0, 0.1, 0), 1), v3(0, 0.6, 0), 9, P.canto, 9, 1.2, 0.5, 1.8); break;
+      case 'libera': this.soltar(d, g); this.aro(mas(d.p, v3(0, 1.1, 0), 1), 0.5, 9, 0x37f58a, 0.4); this.chispas(mas(d.p, v3(0, 1.2, 0), 1), v3(0, 0.7, 0), 26, 0xff2e88, 13, 1.4, 0.8, 2.2, 22, 0.8); this.chispas(mas(d.p, v3(0, 1.2, 0), 1), v3(0, 0.7, 0), 18, 0xffd51f, 11, 1.4, 0.8, 2.2, 22, 0.8); break;
+      case 'alza': this.aro(mas(d.p, v3(0, 1.1, 0), 1), 1, 34, 0xff2e88, 0.8); this.aro(mas(d.p, v3(0, 1.1, 0), 1), 0.6, 24, 0xffd51f, 0.6); this.anillo(d.p, 12, 0x37f58a, 0.7); break;
+      case 'derroca': this.aro(d.p, 1, 26, 0xffd51f, 0.8); this.chispas(d.p, v3(0, 1, 0), 60, 0xffd51f, 20, 1.4, 1.2, 2.4, 16, 1); break;
       case 'propina': this.chispas(d.p, v3(0, 1, 0), 12, P.tiempo, 6, 1.2, 0.9, 2.4, 16, 0.6); break; case 'gato': if (d.q === 'ronronea') { this.chispas(d.p, v3(0, 1, 0), 14, P.tiempo, 2.4, 1, 1.6, 2, -1, 0.7); this.aro(d.p, 0.4, 2.4, P.hilo, 0.9); } break;
       case 'gong': this.aro(d.p, 1, d.r, P.solCima, 0.55); this.aro(d.p, 0.6, d.r * 0.7, P.hilo, 0.75); break;
       case 'ata': this.anillo(d.p, 1.8, P.hilo, 0.35); break;
@@ -184,6 +191,11 @@ export class Efectos { private vigilia: Vigilia; private sombras = new Sombras()
     const mat = new ShaderMaterial({ transparent: true, depthWrite: false, side: DoubleSide, uniforms: { k: { value: 0 }, uT: U.uT }, vertexShader: 'varying vec3 vN; void main(){ vN = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: `uniform float k,uT; varying vec3 vN; ${RUIDO} void main(){ float n = ruido(vN.xy*4.+vN.z*3.)*.6+ruido(vN.zy*9.)*.4; if (n < k*1.05) discard; vec3 c = mix(vec3(2.1,1.6,.9), vec3(1.6,.36,.05), smoothstep(0.,.5,k)); c = mix(c, vec3(.05,.05,.09), smoothstep(.45,.9,k)); gl_FragColor = vec4(c,1.); }` });
     const m = new Mesh(unica('Icosahedron1,3', () => new IcosahedronGeometry(1, 3)), mat); m.position.set(p.x, p.y, p.z); this.fugaz(m, 0.38, (k) => { m.scale.setScalar(r * (0.25 + 0.62 * Math.pow(k, 0.35))); mat.uniforms.k.value = k; }); this.aro(p, 0.5, r * 1.15, P.solCima, 0.25); this.chispas(p, v3(0, 0.4, 0), 26, P.peligro, 20, 1.5, 0.9, 2.4, 20, 0.5); this.destello(p, P.peligro, 700);
   }
+  /** Se abrió una jaula: los hierros vuelan, quien estaba adentro salta con su cartel y se va como vino, fallando. */
+  private soltar(d: any, g: Partida): void {
+    const f = this.figuras.get(d.id) ?? new Figura('preso', 0, d.mundo); this.figuras.delete(d.id); const e = new Enemigo(d.id, 'preso', d.p as V3, g.tramo); e.neutro = true; e.estado = 'sigue'; e.t = 99; e.yaw = d.yaw ?? 0; e.golpeado = 9; let antes = 0; this.raiz.add(f.raiz);
+    this.fugaz(f.raiz, 1.9, (k) => { const t = k * 1.9; e.abierto = Math.max(0.001, t); f.actualizar(e, Math.max(0, t - antes)); antes = t; if (t > 1.62) f.raiz.scale.set(1 + (t - 1.62) * 3, Math.max(0.01, 1 - (t - 1.62) * 4), 1); });
+  }
   /** Muerte: corte limpio, dos mitades que se separan con el canto al rojo y se enfrían mientras caen. */
   private morir(d: any, g: Partida): void {
     const f = this.figuras.get(d.id); if (!f) return; this.figuras.delete(d.id); const c = v3(d.p.x, d.p.y + (d.k === 'vigia' ? 0.6 : ALTO[d.k as Clave] * 0.5), d.p.z), dir = unidad(d.dir as V3), lado = v3(Math.cos(d.yaw), 0, -Math.sin(d.yaw)); let n = unidad(v3(dir.y * lado.z - dir.z * lado.y + 0.001, Math.abs(dir.x * lado.z - dir.z * lado.x) + 0.35, dir.x * lado.y - dir.y * lado.x)); if (d.tipo === 'remate') n = lado; const o = f.partir(n, c);
@@ -202,7 +214,7 @@ export class Efectos { private vigilia: Vigilia; private sombras = new Sombras()
   }
 
   actualizar(g: Partida, dt: number, cam: Object3D, mano: V3): void {
-    this.utiles.actualizar(g, dt, cam, mano);
+    this.cam = cam; this.utiles.actualizar(g, dt, cam, mano);
     this.marco(g, dt); const j = g.jugador; // figuras; ninguna se dibuja cuando la cámara queda adentro: el golpe y el sonido ya dicen que está encima
     for (const e of g.enemigos) { let f = this.figuras.get(e.id); if (!f) { f = new Figura(e.k, e.elite, g.mundoDe(e.tramo)); this.figuras.set(e.id, f); this.raiz.add(f.raiz); } f.actualizar(e, dt); const c = cam.position, R = e.radio * 0.6; if (Math.hypot(c.x - e.pos.x, c.z - e.pos.z) < R && c.y > e.pos.y + 0.2 && c.y < e.pos.y + e.alto - 0.2) f.raiz.visible = false; } if (this.figuras.size > g.enemigos.length) { const v = new Set(g.enemigos.map((e) => e.id)); for (const [id, f] of this.figuras) if (!v.has(id)) { this.raiz.remove(f.raiz); this.figuras.delete(id); } } this.sombras.actualizar(g, (e) => this.figuras.get(e.id)?.presencia ?? 0);
     this.sincro(this.bolas, g.bolas, () => this.gBola.clone(), (o, b) => { o.position.set(b.pos.x, b.pos.y, b.pos.z); o.quaternion.copy(cam.quaternion); o.rotateX(Math.PI / 2); o.children[0].rotation.y = g.t * 9; const mia = b.de === 'jugador'; const R = (b.r ?? 1) * (b.estalla ? 1 + 0.14 * Math.sin(g.t * 40) : 1); o.scale.set(b.filo ? 3.4 : R, b.filo ? 1 : R, b.filo ? 0.7 : R); (o.children[0] as Mesh).material = mia ? this.claro : (this.gBola.children[0] as Mesh).material; if (Math.random() < dt * (b.estalla ? 240 : 60)) this.chispas(b.pos, por(unidad(b.vel), -1), b.estalla ? 2 : 1, b.estalla ? P.solCima : mia ? P.canto : P.peligro, 3, 0.4 * R, 0.5, 1.8 * Math.sqrt(R), 0, 0.25); });

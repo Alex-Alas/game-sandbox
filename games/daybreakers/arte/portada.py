@@ -1,48 +1,70 @@
-"""Rompe el dibujo del título: cada reino queda en un pedazo de papel rasgado, con su canto de fibra blanca.
-Uso: python arte/portada.py carpeta   (carpeta: capturas limpias `mundo-sala.png` de 800×900). Escribe src/ui/portada/*.webp y src/ui/portada.ts.
-El dibujo entero mide 1600×900; los pedazos comparten vértices, así que calzan si se los vuelve a juntar."""
+"""El afiche del título: una página de historieta con un panel por reino, impresa a dos tintas, y la banda recortada adelante.
+Uso: python arte/portada.py carpeta banda.png
+  carpeta: capturas limpias `mundo-sala.png` de 800×900.  banda.png: hoja.html?k=heroe-…&col=5&sinfondo=1 con las cinco clases, fondo transparente.
+Escribe src/ui/portada/*.webp y src/ui/portada.ts. La página entera mide 1600×900."""
 import sys, math
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 DE = Path(sys.argv[1]); UI = Path(__file__).resolve().parent.parent / 'src' / 'ui'; SAL = UI / 'portada'; SAL.mkdir(exist_ok=True); W, H = 1600, 900
-# mundo-sala: contorno, y (centro x, centro y, escala) de la captura que se ve en él
+TINTA = (12, 10, 16)
+# mundo-sala: contorno, (centro x, centro y, escala) de la captura, las dos tintas (sombra y luz) y el ángulo de la trama
 PEDAZOS = {
-    'medianoche-islas': ([(-20, -20), (365, -20), (267, 360), (-20, 335)], (.5, .33, 1.0)),
-    'crepusculo-galeon': ([(-20, 335), (267, 360), (180, 720), (-20, 720)], (.5, .3, .8)),
-    'cuento-aldea': ([(365, -20), (765, -20), (585, 720), (180, 720)], (.5, .42, .95)),
-    'sol-zigurat': ([(765, -20), (1136, -20), (1000, 420), (658, 420)], (.5, .33, .72)),
-    'roja-mano': ([(658, 420), (1000, 420), (907, 720), (585, 720)], (.5, .46, .8)),
-    'damero-mercado': ([(1136, -20), (1620, -20), (1620, 305), (1049, 262)], (.5, .25, .85)),
-    'maqueta-loma': ([(1049, 262), (1620, 305), (1620, 720), (907, 720)], (.5, .4, .92)),
+    'medianoche-islas': ([(-20, -20), (330, -20), (262, 330), (-20, 292)], (.5, .33, 1.0), ((44, 14, 132), (24, 216, 240)), 20),
+    'crepusculo-galeon': ([(-20, 292), (262, 330), (180, 720), (-20, 720)], (.5, .3, .8), ((206, 14, 44), (255, 213, 31)), 45),
+    'cuento-aldea': ([(330, -20), (742, -20), (640, 720), (180, 720)], (.5, .42, .95), ((84, 34, 235), (55, 245, 138)), 70),
+    'sol-zigurat': ([(742, -20), (1176, -20), (1085, 398), (684, 350)], (.5, .33, .72), ((227, 18, 46), (255, 213, 31)), 30),
+    'roja-mano': ([(684, 350), (1085, 398), (1014, 720), (640, 720)], (.5, .46, .8), ((16, 10, 20), (255, 46, 136)), 15),
+    'damero-mercado': ([(1176, -20), (1620, -20), (1620, 318), (1110, 268)], (.5, .25, .85), ((16, 12, 22), (244, 239, 226)), 60),
+    'maqueta-loma': ([(1110, 268), (1620, 318), (1620, 720), (1014, 720)], (.5, .4, .92), ((214, 20, 122), (255, 213, 31)), 40),
 }
-az = np.random.default_rng(7)
-def ruido(n, paso):  # ruido de una dimensión, suave
-    k = az.uniform(-1, 1, n // paso + 3); x = np.arange(n) / paso; i = x.astype(int); f = x - i; f = f * f * (3 - 2 * f); return k[i] * (1 - f) + k[i + 1] * f
-_bordes = {}
-def rasga(a, b, borde=None):  # la línea rota entre dos vértices es la misma para los dos pedazos que la comparten
-    clave = tuple(sorted((a, b)));
-    if clave not in _bordes:
-        p, q = clave; l = math.dist(p, q); n = max(4, int(l / 3)); t = np.linspace(0, 1, n); d = (ruido(n, 26) * 9 + ruido(n, 7) * 4 + ruido(n, 2) * 1.6) * np.minimum(1, np.minimum(t, 1 - t) * 12); ux, uy = (q[0] - p[0]) / l, (q[1] - p[1]) / l
-        _bordes[clave] = [(p[0] + ux * l * k - uy * e, p[1] + uy * l * k + ux * e) for k, e in zip(t, d)]
-    r = _bordes[clave]; return r if clave[0] == a else r[::-1]
-def grano(w, h, s, k): return np.asarray(Image.fromarray((az.uniform(0, 1, (max(2, h // s), max(2, w // s))) * 255).astype('uint8')).resize((w, h), Image.BICUBIC), float) / 255 * k
-def fibra(w, h, base): # papel: grano fino, fibras y algo de mancha
-    g = grano(w, h, 1, 14) + grano(w, h, 3, 12) + grano(w, h, 22, 14) - 20; return np.clip(np.array(base)[None, None] + g[..., None], 0, 255).astype('uint8')
+def trama(l, paso, grados): # puntos que engordan con la sombra: 1 donde va la tinta oscura
+    h, w = l.shape; a = math.radians(grados); y, x = np.mgrid[:h, :w]; u, v = (x * math.cos(a) + y * math.sin(a)) / paso, (y * math.cos(a) - x * math.sin(a)) / paso
+    d = np.hypot(u % 1 - .5, v % 1 - .5); s = 1 - l; r = np.where(s < .5, np.sqrt(np.clip(s, 0, 1) / math.pi) * .98, 0); claro = np.clip((r - d) * paso * .8 + .5, 0, 1); hueco = np.sqrt(np.clip(l, 0, 1) / math.pi) * .98
+    u2, v2 = u + .5, v + .5; e = np.hypot(u2 % 1 - .5, v2 % 1 - .5); return np.where(s < .5, claro, 1 - np.clip((hueco - e) * paso * .8 + .5, 0, 1))
+def niveles(l, bajo=6, alto=95, g=1.0): lo, hi = np.percentile(l, (bajo, alto)); return np.clip((l - lo) / max(.04, hi - lo), 0, 1) ** g
+def luma(im): return np.asarray(im.convert('RGB'), float) @ (.34, .52, .14) / 255
+def guardar(o, n, q=80): Image.fromarray(np.clip(o, 0, 255).astype('uint8'), 'RGBA').save(SAL / f'{n}.webp', quality=q, alpha_quality=90, method=6)
+def poligono(w, h, pts, crece=0): # máscara suave; `crece` la agranda o la encoge en puntos
+    m = Image.new('L', (w * 2, h * 2)); ImageDraw.Draw(m).polygon([(x * 2, y * 2) for x, y in pts], fill=255)
+    if crece: m = m.filter(ImageFilter.MaxFilter(2 * crece * 2 + 1) if crece > 0 else ImageFilter.MinFilter(-2 * crece * 2 + 1))
+    return np.asarray(m.resize((w, h), Image.LANCZOS), float) / 255
 sale = []
-for nombre, (ps, (cx, cy, e)) in PEDAZOS.items():
-    foto = Image.open(DE / f'{nombre}.png').convert('RGB'); pts = [p for i in range(len(ps)) for p in rasga(ps[i], ps[(i + 1) % len(ps)])[:-1]]
-    x0, y0 = max(0, int(min(p[0] for p in pts)) - 14), max(0, int(min(p[1] for p in pts)) - 14); x1, y1 = min(W, int(max(p[0] for p in pts)) + 14), min(H, int(max(p[1] for p in pts)) + 14); w, h = x1 - x0, y1 - y0
+for nombre, (ps, (cx, cy, e), (osc, cla), ang) in PEDAZOS.items():
+    foto = Image.open(DE / f'{nombre}.png').convert('RGB'); x0, y0 = max(0, min(p[0] for p in ps) - 8), max(0, min(p[1] for p in ps) - 8); x1, y1 = min(W, max(p[0] for p in ps) + 8), min(H, max(p[1] for p in ps) + 8); w, h = x1 - x0, y1 - y0
     k = max(w / foto.width, h / foto.height, e); f = foto.resize((round(foto.width * k), round(foto.height * k)), Image.LANCZOS); ox = min(max(0, round(f.width * cx - w / 2)), f.width - w); oy = min(max(0, round(f.height * cy - h / 2)), f.height - h); f = f.crop((ox, oy, ox + w, oy + h))
-    m = Image.new('L', (w * 2, h * 2)); ImageDraw.Draw(m).polygon([((x - x0) * 2, (y - y0) * 2) for x, y in pts], fill=255); m = m.resize((w, h), Image.LANCZOS)
-    # el papel asoma de forma despareja: el dibujo se gasta más en unos tramos que en otros
-    hondo = np.asarray(m.filter(ImageFilter.GaussianBlur(9)), float) / 255; corte = .60 + .20 * (grano(w, h, 26, 1) - .5) * 2 + .10 * (grano(w, h, 5, 1) - .5) * 2; pinta = np.clip((hondo - corte) * 9, 0, 1)[..., None]
-    borde_y = np.asarray(m, float) / 255; papel = fibra(w, h, (246, 238, 220)); sombra = np.clip((hondo - .5) * 2, 0, 1)[..., None]; papel = papel * (.80 + .20 * sombra)
-    rgb = np.asarray(f, float) * pinta + papel * (1 - pinta); im = Image.fromarray(np.dstack([rgb, borde_y * 255]).astype('uint8'), 'RGBA'); mundo = nombre.split('-')[0]; im.save(SAL / f'{mundo}.webp', quality=82, method=6)
-    sale.append((mundo, x0 / W * 100, y0 / H * 100, w / W * 100, h / H * 100))
-# la hoja de abajo, donde va el menú
-w, h, y0 = W, 260, H - 260; pts = [(x, y + 26) for x, y in rasga((-20, 0), (1620, 14))] + [(W + 20, h + 20), (-20, h + 20)]; m = Image.new('L', (w * 2, h * 2)); ImageDraw.Draw(m).polygon([(x * 2, y * 2) for x, y in pts], fill=255); m = m.resize((w, h), Image.LANCZOS)
-hondo = np.asarray(m.filter(ImageFilter.GaussianBlur(9)), float) / 255; pinta = np.clip((hondo - (.62 + .2 * (grano(w, h, 26, 1) - .5) * 2)) * 9, 0, 1)[..., None]; pinta[60:] = 1
-rgb = fibra(w, h, (27, 22, 44)) * pinta + fibra(w, h, (246, 238, 220)) * (1 - pinta); Image.fromarray(np.dstack([rgb, np.asarray(m, float)]).astype('uint8'), 'RGBA').save(SAL / 'hoja.webp', quality=82, method=6)
-(UI / 'portada.ts').write_text("// Lo escribe arte/portada.py: dónde va cada pedazo del dibujo roto, en porcentaje de 1600×900.\nimport type { LienzoId } from '../sim/lienzos.ts';\nexport const PEDAZOS: readonly (readonly [LienzoId, number, number, number, number])[] = [\n" + ''.join(f"  ['{m}', {a:.2f}, {b:.2f}, {c:.2f}, {d:.2f}],\n" for m, a, b, c, d in sale) + "];\n", encoding='utf-8', newline='\n')
-print(sum(p.stat().st_size for p in SAL.glob('*.webp')) // 1024, 'KB')
+    l = niveles(luma(f.filter(ImageFilter.GaussianBlur(1.2))), g=.9); t = np.where(l > .84, 0, np.where(l < .2, 1, trama(np.clip((l - .1) / .85, 0, 1), 8.5, ang)))
+    # el dibujo por encima de la trama: los bordes de la captura se entintan
+    b = luma(f.filter(ImageFilter.GaussianBlur(1))); gy, gx = np.gradient(b); linea = np.clip((np.hypot(gx, gy) - .045) * 16, 0, 1); rgb = np.array(cla) * (1 - t[..., None]) + np.array(osc) * t[..., None]; rgb = rgb * (1 - linea[..., None]) + np.array(TINTA) * linea[..., None]
+    pts = [(x - x0, y - y0) for x, y in ps]; fuera, den = poligono(w, h, pts), poligono(w, h, pts, -5); rgb = rgb * den[..., None] + np.array(TINTA) * (1 - den[..., None])
+    mundo = nombre.split('-')[0]; guardar(np.dstack([rgb, fuera * 255]), mundo, 72); sale.append((mundo, x0 / W * 100, y0 / H * 100, w / W * 100, h / H * 100))
+# El estallido que va detrás de la banda: tres capas de puntas, cada una con su tinta, y trama en el corazón
+def puntas(n, r0, r1, sem, w, h):
+    r = np.random.default_rng(sem); a = np.sort((np.arange(n) + r.uniform(-.32, .32, n)) / n * 2 * math.pi); p = []
+    for i in range(n):
+        q = r.uniform(.72, 1.0); m = (a[i] + (a[(i + 1) % n] + (2 * math.pi if i == n - 1 else 0))) / 2; p += [(w / 2 + math.cos(a[i]) * r1 * q * w / 2, h / 2 + math.sin(a[i]) * r1 * q * h / 2), (w / 2 + math.cos(m) * r0 * w / 2, h / 2 + math.sin(m) * r0 * h / 2)]
+    return p
+w, h = 1500, 760; o = np.zeros((h, w, 4)); y, x = np.mgrid[:h, :w]; lejos = np.hypot((x - w / 2) / (w / 2), (y - h / 2) / (h / 2))
+def capa(p, color, crece=0, corre=(0, 0)):
+    m = poligono(w, h, [(a + corre[0], b + corre[1]) for a, b in p], crece)[..., None]; o[..., :3] = o[..., :3] * (1 - m) + (color if isinstance(color, np.ndarray) else np.array(color)) * m; o[..., 3:] = np.maximum(o[..., 3:], m * 255)
+P1, P2, P3 = puntas(26, .62, .97, 4, w, h), puntas(22, .5, .84, 9, w, h), puntas(18, .38, .68, 2, w, h)
+capa(P1, TINTA, 5, (9, 12)); capa(P1, TINTA, 5); t = trama(np.clip(1.25 - lejos, 0, 1), 11, 30)[..., None]; capa(P1, np.array((255, 46, 136)) * (1 - t) + np.array((120, 12, 96)) * t)
+capa(P2, TINTA, 4); t = trama(np.clip(.25 + lejos, 0, 1), 11, 50)[..., None]; capa(P2, np.array((255, 213, 31)) * (1 - t) + np.array((255, 122, 24)) * t); capa(P3, TINTA, 3); capa(P3, (250, 246, 236)); guardar(o, 'boom', 74)
+# La banda: cada quien recortado, sombreado con trama y con tres filos: blanco, tinta plana y negro
+NOMBRES = ('cazador', 'artillera', 'pendulo', 'hilandera', 'veladora'); FILO = ((255, 213, 31), (55, 245, 138), (255, 46, 136), (24, 216, 240), (255, 122, 24)); hoja = Image.open(sys.argv[2]).convert('RGBA'); c = hoja.width // 5; sal = []
+def crece(m, n, sem, tosco=0): # tijera: agranda la silueta con quiebres rectos
+    a = np.asarray(m.resize((m.width // 2, m.height // 2), Image.BOX), float) / 255; g = Image.fromarray((np.random.default_rng(sem).uniform(0, 255, (max(2, a.shape[0] // 26), max(2, a.shape[1] // 26)))).astype('uint8')).resize((a.shape[1], a.shape[0]), Image.NEAREST)
+    d = np.zeros_like(a); R = (n + tosco) // 2
+    for r in range(1, R + 1):
+        borde = np.asarray(Image.fromarray((a * 255).astype('uint8')).filter(ImageFilter.MaxFilter(2 * r + 1)), float) / 255; d = np.maximum(d, borde * (r * 2 <= n + tosco * np.asarray(g, float) / 255))
+    return Image.fromarray((d * 255).astype('uint8')).resize(m.size, Image.BICUBIC).filter(ImageFilter.ModeFilter(9)).filter(ImageFilter.GaussianBlur(.8))
+for i, n in enumerate(NOMBRES):
+    m = hoja.crop((i * c, 0, (i + 1) * c, hoja.height)); m = m.crop(m.getchannel('A').point(lambda v: 255 if v > 60 else 0).getbbox()); k = 560 / m.height; m = m.resize((round(m.width * k), 560), Image.LANCZOS); g = Image.new('RGBA', (m.width + 72, m.height + 72)); g.paste(m, (36, 36)); q = np.asarray(g, float); a = g.getchannel('A').point(lambda v: 255 if v > 120 else 0); al = np.asarray(a, float)[..., None] / 255
+    col = q[..., :3] / 255; v = col.max(2, keepdims=True); piso = col.min(2, keepdims=True); l = col @ (.34, .52, .14); den = al[..., 0] > 0; lo, hi = np.percentile(l[den], (4, 96)); s = np.clip((l - lo) / (hi - lo), 0, 1); tono = np.clip((col - piso) * 1.35 + piso, 0, 1); tono = tono / np.maximum(.35, v) * np.clip(v * 1.5, 0, 1)
+    t = trama(np.clip(s * 1.15 + .12, 0, 1), 7, 35 + i * 11)[..., None] * (s[..., None] < .8); rgb = (tono * (1 - .62 * t) + np.array((.17, .03, .3)) * .5 * t) * 255; gris = np.asarray(g.convert('RGB').filter(ImageFilter.GaussianBlur(1)).convert('L'), float) / 255; gy, gx = np.gradient(gris); linea = np.clip((np.hypot(gx, gy) - .05) * 14, 0, 1)[..., None]; rgb = rgb * (1 - linea) + np.array(TINTA) * linea
+    o = np.zeros((g.height, g.width, 4))
+    for masc, color, corre in ((crece(a, 30, i, 6), TINTA, 0), (crece(a, 22, i + 9, 8), FILO[i], 0), (crece(a, 11, i + 20, 2), TINTA, 0), (crece(a, 6, i), (250, 246, 236), 0)):
+        z = np.asarray(masc, float)[..., None] / 255; o[..., :3] = o[..., :3] * (1 - z) + np.array(color) * z; o[..., 3:] = np.maximum(o[..., 3:], z * 255)
+    o[..., :3] = o[..., :3] * (1 - al) + rgb * al; guardar(o, f'banda-{n}', 80); sal.append((n, g.width, g.height))
+(UI / 'portada.ts').write_text("// Lo escribe arte/portada.py: dónde va cada panel de la página del título, en porcentaje de 1600×900.\nimport type { LienzoId } from '../sim/lienzos.ts';\nexport const PEDAZOS: readonly (readonly [LienzoId, number, number, number, number])[] = [\n" + ''.join(f"  ['{m}', {a:.2f}, {b:.2f}, {c:.2f}, {d:.2f}],\n" for m, a, b, c, d in sale) + "];\n", encoding='utf-8', newline='\n')
+print(sal, sum(p.stat().st_size for p in SAL.glob('*.webp')) // 1024, 'KB')

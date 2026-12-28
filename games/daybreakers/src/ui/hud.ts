@@ -39,6 +39,7 @@ const DE_CAUSA: Record<string, string> = { vacio: 'c-vacio', fundido: 'c-fundido
 /** La prueba se reconoce por el mismo dibujo que está tallado sobre su puerta. */
 const DE_PRUEBA: Record<ClasePrueba, string> = { aire: 'despegue', riel: 'reloj', cadena: 'cadena' };
 const $ = <T extends HTMLElement = HTMLElement>(s: string): T => document.querySelector(s) as T;
+/** El decreto del lugar, con la firma de quien manda. */ const g0 = (l: LienzoId): string => `<i>«${MUNDO[l].decreto}»<small>${MUNDO[l].tirano}</small></i>`;
 export class Hud {
   private raiz = $('#hud'); private hoja = $<HTMLCanvasElement>('#hoja'); private mira = $<HTMLCanvasElement>('#mira'); private cifra = $('#cifra'); private deltas = $('#deltas'); private vida = $('#vida'); private tajo = $('#tajo'); private letra = $('#letra'); private barraE = $('#barra-e'); private lista = $('#lista'); private avisos = $('#avisos'); private habs = $('#habs'); private olas = $('#olas'); private mapa = $<HTMLCanvasElement>('#mapa');
   private tictac = 0; private gana = 0; private marca = 0; private mata = 0; private golpes: { a: number; t: number }[] = []; private verMapa = false; private jefe = $('#jefe'); private nivel = $('#nivel'); private mejoras = $('#mejoras'); private puntos = $('#puntos'); private pura = 0;
@@ -72,7 +73,7 @@ export class Hud {
   private region(r: Region): void { this.avisos.querySelectorAll('.region').forEach((e) => { e.remove(); }); this.flota(this.avisos, recortes(nombreRegion[r]), 'region', 2600); }
   /** Al cruzar: el nombre del mundo y su regla; la ayuda larga, solo la primera vez que se entra. */
   private conocidos = new Set<string>();
-  private mundo(l: LienzoId): void { const m = MUNDO[l]; this.avisos.querySelectorAll('.mundo').forEach((e) => { e.remove(); }); const nueva = !this.conocidos.has(l) && l !== 'alba'; this.conocidos.add(l); this.flota(this.avisos, `<b>${recortes(m.nombre)}</b><i>${m.animo}</i>${l === 'alba' ? '' : `<span>${m.regla}</span>`}${l === 'alba' ? '' : `<span class="presta">${icono(`p-${l}`)}<b>${UTILES[l].nombre}</b> ${nueva ? UTILES[l].texto : ''}</span>`}${nueva ? `<em>${m.ayuda}</em>` : ''}`, `mundo${nueva ? ' nueva' : ''}`, nueva ? 5600 : 2600); }
+  private mundo(l: LienzoId): void { const m = MUNDO[l]; this.avisos.querySelectorAll('.mundo').forEach((e) => { e.remove(); }); const nueva = !this.conocidos.has(l) && l !== 'alba'; this.conocidos.add(l); this.flota(this.avisos, `<b>${recortes(m.nombre)}</b>${g0(l)}${l === 'alba' ? '' : `<span>${m.regla}</span>`}${l === 'alba' ? '' : `<span class="presta">${icono(`p-${l}`)}<b>${UTILES[l].nombre}</b> ${nueva ? UTILES[l].texto : ''}</span>`}${nueva ? `<em>${m.ayuda}</em>` : ''}`, `mundo${nueva ? ' nueva' : ''}`, nueva ? 5600 : 2600); }
   /** Los colores y la letra de la interfaz siguen al mundo. */
   private piel(g: Partida): void { if (this.raiz.dataset.mundo !== g.lienzo) { this.raiz.dataset.mundo = g.lienzo; const [a, b, c] = ESTAMPA[g.lienzo].portal.map((h) => `#${h.toString(16).padStart(6, '0')}`), s = this.raiz.style; s.setProperty('--m0', a); s.setProperty('--m1', b); s.setProperty('--m2', c); this.rotulo.textContent = g.lienzo === 'alba' ? '' : MUNDO[g.lienzo].nombre; } this.umbral(g); }
   /** Lo prestado: cambia de dibujo al cruzar, y muestra sus dos cargas. */
@@ -101,6 +102,12 @@ export class Hud {
       c.el.style.opacity = k.toFixed(2);
     }
   }
+  /** La interfaz también falla: un instante corrida de su lugar. */ private falla(): void { this.repite(this.raiz, 'falla-ya'); }
+  /** Lo que grita quien sale de la jaula. */
+  private globo(t: string, n: number): void { this.globos.innerHTML = ''; this.flota(this.globos, `<p>${t}</p>`, `globo g${n}`, 2600); }
+  private globos = (() => { const e = document.createElement('div'); e.id = 'globos'; $('#hud').append(e); return e; })();
+  /** Las jaulas de la sala: cuántas hay y cuántas ya se abrieron. */ private jaulas = (() => { const e = document.createElement('div'); e.id = 'jaulas'; $('#hud').append(e); return e; })(); private jaulasDe = '';
+  private contarJaulas(g: Partida): void { const q = g.enemigos.filter((e) => e.k === 'preso' && e.vida > 0 && e.tramo === g.tramo).length, a = g.jaulas.get(g.tramo) ?? 0, k = q ? `${a}/${a + q}` : ''; if (k === this.jaulasDe) return; this.jaulasDe = k; this.jaulas.classList.toggle('ve', !!k); if (k) { this.jaulas.innerHTML = `${icono('preso')}${Array.from({ length: a + q }, (_, i) => `<u class="${i < a ? 'va' : ''}"></u>`).join('')}`; this.repite(this.jaulas, 'pega'); } }
   suceso(s: Sucedido, g: Partida): void {
     const d = s.d;
     switch (s.t) {
@@ -114,7 +121,10 @@ export class Hud {
       case 'premio': this.flota(this.avisos, icono(d.p === 'tiempo' ? 'reloj' : d.p === 'vida' ? 'temple' : 'filo'), 'libre', 1600); break;
       case 'golpe': this.marca = 1; break; case 'presta-falla': this.repite(this.habs.lastElementChild as HTMLElement, 'falla'); break;
       case 'muerte': this.marca = 1; this.mata = 1; break;
-      case 'portal': this.mundo(d.a); break; case 'region': this.region(d.region); break; case 'evento': if (NOMBRE_EVENTO[d.k as Evento]) this.flota(this.avisos, recortes(NOMBRE_EVENTO[d.k as Evento]), 'region evento', 2000); break;
+      case 'portal': this.mundo(d.a); this.falla(); break;
+      case 'libera': this.globo(MUNDO[d.mundo as LienzoId].libre, d.id % 3); break;
+      case 'alza': this.flota(this.avisos, `<b>${recortes('UPRISING')}</b><i>${d.mundo === 'alba' ? 'se levantó la sala' : `se levantó la sala · ${UTILES[d.mundo as keyof typeof UTILES].nombre} +1`}</i>`, 'grita', 2300); this.falla(); break;
+      case 'derroca': { const m = MUNDO[d.mundo as LienzoId]; this.flota(this.avisos, `<small>${m.nombre} SIN TIRANO</small><b>${recortes(m.tirano)}</b><u>DEPUESTO</u>`, 'grita cae', 3200); this.falla(); break; } case 'region': this.region(d.region); break; case 'evento': if (NOMBRE_EVENTO[d.k as Evento]) this.flota(this.avisos, recortes(NOMBRE_EVENTO[d.k as Evento]), 'region evento', 2000); break;
       case 'despierta': this.culpar(d.causa, 0, true); this.repite(this.raiz, 'suena'); break; case 'presagio-cobra': this.repite(this.puntos, 'pega'); break;
       case 'herido': if (d.causa) this.culpar(d.causa, d.s); if (d.desde) this.golpes.push({ a: Math.atan2(d.desde.x - g.jugador.pos.x, d.desde.z - g.jugador.pos.z), t: 1 }); this.repite(this.vida, 'pega'); break;
       case 'duo': this.flota(this.lista, `${icono('eslabon')}<span>${recortes(`DÚO${d.n > 1 ? ` ×${d.n}` : ''}`)}</span>`, 'ent combo', 1700); break;
@@ -136,10 +146,10 @@ export class Hud {
     this.placas.forEach((e, i) => { e.style.setProperty('--k', Math.max(0, Math.min(1, j.aguante - i)).toFixed(2)); }); cifras(this.vida.querySelector<HTMLElement>('.num')!, String(Math.max(0, Math.ceil(j.vida)))); this.vida.classList.toggle('baja', j.vida < 30); this.vida.classList.toggle('canto', j.mods.escudo > 0 && g.canto >= 1);
     this.nivel.style.setProperty('--k', String(g.xp / g.pide)); this.nivel.dataset.n = String(g.nivel);
     if (this.llega && !this.raiz.classList.contains('cine') && (this.llega.t -= dt) <= 0) { this.jefe.innerHTML = this.llega.barra; this.jefe.hidden = false; this.repite(this.jefe, 'nace'); this.llega = null; }
-    { const c = g.enemigos.find((e) => e.elite === 4 && e.vida > 0 && e.estado !== 'nace') ?? null, id = c?.id ?? 0; if (id !== this.capoId) { this.capoId = id; this.capo.hidden = !c; if (c) { this.capo.innerHTML = `<h3>${recortes(CAPOS[c.k] ?? '')}</h3><div><i></i></div>`; this.repite(this.capo, 'nace'); } } if (c) this.capo.style.setProperty('--k', String(c.vida / c.vidaMax)); }
+    { const c = g.enemigos.find((e) => e.elite === 4 && e.vida > 0 && e.estado !== 'nace') ?? null, id = c?.id ?? 0; if (id !== this.capoId) { this.capoId = id; this.capo.hidden = !c; if (c) { this.capo.innerHTML = `<h3>${recortes(g.lienzo === 'alba' ? CAPOS[c.k] ?? '' : MUNDO[g.lienzo].tirano)}</h3><div><i></i></div>`; this.repite(this.capo, 'nace'); } } if (c) this.capo.style.setProperty('--k', String(c.vida / c.vidaMax)); }
     const q0 = g.prueba; if (q0 && !this.jefe.hidden) { this.jefe.classList.remove('abierto'); this.jefe.style.setProperty('--k', String(q0.fase === 'va' ? Math.max(0, Math.min(1, q0.queda / q0.limite)) : 1)); this.jefe.querySelectorAll('h3 b').forEach((e, i) => { e.classList.toggle('va', i < q0.n); }); }
     else if (!this.jefe.hidden) { const e = g.jefe?.en ?? g.final?.dia, nu = g.final?.fase === 1 ? g.enemigos.filter((x) => x.k === 'nucleo') : null, k = nu ? nu.reduce((a, x) => a + x.vida / x.vidaMax, 0) / 3 : e ? e.vida / e.vidaMax : 0; this.jefe.style.setProperty('--k', String(Math.max(0, k))); this.jefe.classList.toggle('abierto', !!e && e.abierto > 0); }
-    this.piel(g); if (g.infinito) { const p = g.estilo.pureza; this.puntos.innerHTML = `<b>${g.puntaje.toLocaleString('es')}</b><span>${icono('sube')}${Math.round(g.alturaMax)} m${g.record > 5 ? ` / ${Math.round(g.record)}` : ''}</span><em>×${p.toFixed(1)}</em>`; if (this.pura - p > 0.3) this.repite(this.puntos, 'pega'); this.pura = p; } else if (g.pres) { const s = g.pres.hecha ? 0 : vale(g, g.pres); this.puntos.innerHTML = s ? `<b class="junta-t">${icono('ojo')}+${s.toFixed(1)}</b>` : ''; } else this.puntos.textContent = '';
+    this.contarJaulas(g); this.piel(g); if (g.infinito) { const p = g.estilo.pureza; this.puntos.innerHTML = `<b>${g.puntaje.toLocaleString('es')}</b><span>${icono('sube')}${Math.round(g.alturaMax)} m${g.record > 5 ? ` / ${Math.round(g.record)}` : ''}</span><em>×${p.toFixed(1)}</em>`; if (this.pura - p > 0.3) this.repite(this.puntos, 'pega'); this.pura = p; } else if (g.pres) { const s = g.pres.hecha ? 0 : vale(g, g.pres); this.puntos.innerHTML = s ? `<b class="junta-t">${icono('ojo')}+${s.toFixed(1)}</b>` : ''; } else this.puntos.textContent = '';
     const c = g.estilo.carga; this.tajo.style.setProperty('--k', String(c)); this.tajo.classList.toggle('llena', c >= 1);
     this.barraE.parentElement!.style.setProperty('--f', String(g.estilo.flujo)); this.barraE.parentElement!.classList.toggle('fluye', g.estilo.flujo > 0.85); const R = N.estilo.rangos, q = g.estilo.rango, on = g.estilo.puntos > 8; this.letra.textContent = on ? LETRAS[q] : ''; this.letra.dataset.r = String(q); this.barraE.hidden = !on; this.barraE.style.setProperty('--k', String(on ? (g.estilo.puntos - R[q]) / ((R[q + 1] ?? N.estilo.max) - R[q]) : 0));
     const cl = g.clase, ag = Math.min(1, j.aguante); let listo: number[];

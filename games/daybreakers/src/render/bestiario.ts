@@ -1,5 +1,6 @@
 // El bestiario: lo que vivía de noche y se quedó sin noche. Criaturas de cuento, de formas simples y con la piel pintada cuadro por cuadro (`pintor.ts`).
 // Cada una ocupa el lugar de una reliquia y pelea igual que ella. `?elenco=viejo` en la dirección muestra las reliquias. Metros, frente hacia +Z.
+import { PRESO } from './presos.ts';
 import type { Clave } from '../sim/enemigos.ts';
 import { v3, type V3 } from '../sim/vec.ts';
 import { BESTIAS } from './bestias.ts';
@@ -210,4 +211,4 @@ const pide = typeof location === 'undefined' ? null : new URLSearchParams(locati
 BESTIARIO.guardian = pide === 'ogro' ? OGRO : CABALLERO;
 const viejo = typeof location !== 'undefined' && new URLSearchParams(location.search).get('elenco') === 'viejo';
 /** Quién sube a escena en esta partida. */
-export const ELENCO: Record<Clave, Criatura> = { ...FORANEOS3D, ...CRIATURAS, ...(viejo ? {} : { ...BESTIARIO, ...BESTIAS, ...DIFUNTOS }), ratero: ratero(BESTIARIO.enjambre!), gato: GATO };
+export const ELENCO: Record<Clave, Criatura> = { ...FORANEOS3D, ...CRIATURAS, ...(viejo ? {} : { ...BESTIARIO, ...BESTIAS, ...DIFUNTOS }), ratero: ratero(BESTIARIO.enjambre!), gato: GATO, preso: PRESO };
