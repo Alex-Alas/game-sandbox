@@ -9,7 +9,7 @@ import { DIFUNTOS } from './difuntos.ts';
 import { bloque, en, espejo, hoz, mt } from './forja.ts';
 import { F, LUZ, MAL, aZ, oc, suave, t, type Criatura } from './oficio.ts';
 import { de, mancha, ruedo, type Cuadro, type Mano, type Rampa } from './pintor.ts';
-import { DUENDE, CARNE, CAPA, VENDA, CUERO, GRANATE, OSEO, AZUL, TABLA, TOGA, HUECO, FIERRO, DORADO, DIENTE, CUEROGRO, PELO, SOL9, canilla, mod, pano, vendas, costillas } from './pellejos.ts';
+import { DUENDE, CARNE, CAPA, VENDA, CUERO, GRANATE, OSEO, AZUL, TABLA, TOGA, HUECO, FIERRO, DORADO, DIENTE, CUEROGRO, PELO, PLUMA9, canilla, mod, pano, vendas, costillas } from './pellejos.ts';
 import { FORANEOS3D } from './foraneos.ts';
 import { GATO, ratero } from './rarezas.ts';
 import type { Talla } from './talla.ts';
@@ -30,7 +30,9 @@ const PUERTA_K: [number, number][] = [[-0.62, -0.92], [0.6, -0.96], [0.66, 0.5],
 /** La puerta del castillo, arrancada con su marco. */
 const puerta = (x: Talla): void => {
   de(x, 'fierro'); x.placa(PUERTA_K, 0.2, 0.06); de(x, 'tabla'); x.placa(PUERTA_K.map(([a, b]) => [a * 0.83, b * 0.87] as [number, number]), 0.28, 0.03); de(x, 'fierro'); x.bisel = 0.03; x.recta(0, -0.52, 0.15, 1.2, 0.15, 0.08).recta(0, 0.42, 0.15, 1.2, 0.15, 0.08);
-  de(x, 'dorado'); for (const y of [-0.52, 0.42]) for (const px of [-0.46, 0, 0.46]) x.remache(v3(px, y, 0.19), v3(0, 0, 1), 0.055); aZ(x, 0.02, -0.04, 0.15, () => { oc(x, [[0.22, 0], [0.22, 0.06], [0.14, 0.12], [0.01, 0.13]], 8); }); for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; en(x, mt(0.02 + Math.sin(a) * 0.23, -0.04 + Math.cos(a) * 0.23, 0.17, 0, 0, -a), () => x.placa([[-0.07, 0], [0.07, 0], [0, i % 2 ? 0.12 : 0.2]], 0.05, 0.01)); }
+  de(x, 'dorado'); for (const y of [-0.52, 0.42]) for (const px of [-0.46, 0, 0.46]) x.remache(v3(px, y, 0.19), v3(0, 0, 1), 0.055); en(x, mt(0.02, -0.04, 0.2, 0, 0, 0, 0.4), () => { // el escudo del régimen: la pluma con corona
+    for (const l of [[[0.03, -1], [0.14, -0.6], [0.42, -0.12], [0.33, 0.18], [0.03, 0.18]], [[-0.03, 0.18], [-0.33, 0.18], [-0.42, -0.12], [-0.14, -0.6], [-0.03, -1]]] as [number, number][][]) x.placa(l, 0.2, 0.05);
+    x.placa([[-0.38, 0.27], [0.38, 0.27], [0.58, 0.86], [0.23, 0.56], [0, 1], [-0.23, 0.56], [-0.58, 0.86]], 0.22, 0.05); de(x, 'hueco'); aZ(x, 0, -0.06, 0.12, () => { oc(x, [[0.11, 0], [0.11, 0.03]], 8); }); }); de(x, 'dorado');
 };
 /** Su llave, usada de mazo: y hacia arriba, el anillo abajo y los dientes arriba. */
 const llavon = (x: Talla): void => {
@@ -40,10 +42,10 @@ const llavon = (x: Talla): void => {
 const cerradura = (x: Talla, y: number, z: number, k: number): void => { en(x, mt(0, y, z, 0.05, Math.PI, 0, k), () => { de(x, 'dorado'); x.bisel = 0.04; x.placa([[-0.24, -0.3], [0.24, -0.3], [0.32, 0.08], [0.2, 0.32], [-0.2, 0.32], [-0.32, 0.08]], 0.16, 0.05); de(x, 'hueco'); aZ(x, 0, 0.09, 0.06, () => { oc(x, [[0.09, 0], [0.09, 0.05]], 8); }); x.placa([[-0.09, -0.2], [0.09, -0.2], [0.04, 0.06], [-0.04, 0.06]], 0.06, 0.01, 0.08); }); };
 const manoLlave: Mano = (q) => { if (q.m === 'fierro' && mancha(q.x * 9 + 7, q.y * 9, q.z * 9) > 0.78) { q.m = 'cuero'; q.l = 0.6; } else if (q.m === 'cuero') q.l += mod(q.y * q.k, 3) === 0 ? -0.3 : 0.08; };
 const manoPuerta: Mano = (q) => { if (q.m === 'tabla') { const f = mod((q.x + 0.02) * q.k, 8); q.l += f === 0 ? -0.5 : f === 1 ? 0.16 : f === 7 ? -0.1 : 0; if (Math.abs(q.y - (mod((q.x + 0.02) * q.k / 8, 2) ? 0.2 : -0.24)) < 0.017) q.l -= 0.3; } };
-const manoFaldon: Mano = (q) => { if (q.y < -0.6 + ruedo(q.x + 2, 24, 0.24, 3)) { q.a = 0; return; } q.l += 0.12 * Math.sin(q.x * 24) - 0.04; if (Math.abs(Math.abs(q.x) - 0.23) < 0.024) { q.m = 'dorado'; q.l = 0.6; } const ch = SOL9[Math.floor((-0.24 - q.y) * q.k * 0.75 + 4.5)]?.[Math.floor(q.x * q.k * 0.75 + 4.5)]; if (ch === '#' || ch === 'o') { q.m = 'dorado'; q.l = ch === 'o' ? 0.9 : 0.7; } };
+const manoFaldon: Mano = (q) => { if (q.y < -0.6 + ruedo(q.x + 2, 24, 0.24, 3)) { q.a = 0; return; } q.l += 0.12 * Math.sin(q.x * 24) - 0.04; if (Math.abs(Math.abs(q.x) - 0.23) < 0.024) { q.m = 'dorado'; q.l = 0.6; } const ch = PLUMA9[Math.floor((-0.24 - q.y) * q.k * 0.75 + 4.5)]?.[Math.floor(q.x * q.k * 0.75 + 4.5)]; if (ch === '#' || ch === 'o') { q.m = 'dorado'; q.l = ch === 'o' ? 0.9 : 0.7; } };
 
 export const BESTIARIO: Partial<Record<Clave, Criatura>> = {
-  enjambre: { // un duende encapotado contra el sol, con media tijera de podar en cada puño: brazos colgando y los ganchos hacia adelante
+  enjambre: { // un duende encapotado con media tijera de podar en cada puño: brazos colgando y los ganchos hacia adelante
     pares: ['pierna', 'brazo', 'antebrazo', 'filo', 'oreja'], cuelga: { antebrazo: 'brazo', antebrazoS: 'brazoS', filo: 'antebrazo', filoS: 'antebrazoS', oreja: 'cabeza', orejaS: 'cabeza', ojos: 'cabeza', manto: 'torso', capa: 'torso' },
     piel: { k: 40, rampas: { duende: DUENDE, carne: CARNE, capa: CAPA, venda: VENDA, cuero: CUERO, fierro: FIERRO, dorado: DORADO, diente: DIENTE }, mano: {
       cabeza: (q) => { if (q.m !== 'duende') return; const X = Math.abs(q.x); if (q.z > 0.45 && q.y < 0.06) { q.m = 'carne'; q.l -= 0.12; } else if (q.nz > 0.1 && q.z < 0.4) { const cu = Math.hypot((X - 0.12) / 0.095, (q.y - 0.07) / 0.062); if (cu < 1) q.l = 0.03; else if (cu < 1.5 && q.y < 0.07) q.l -= 0.2; else if (Math.abs(q.y + 0.05 - X * 0.22) < 0.014 && X < 0.21) q.l = 0.02; else if (Math.abs(q.y + 0.075 - X * 0.22) < 0.013 && X < 0.17) q.l += 0.16; } if (q.y > 0.22) q.l += 0.06; if (q.z < 0.0) q.l -= 0.16; if (mancha(q.x * 13 + 3, q.y * 13, q.z * 13) > 0.76) q.l -= 0.18; },
@@ -96,7 +98,7 @@ export const BESTIARIO: Partial<Record<Clave, Criatura>> = {
       toga: (q) => {
         const an = Math.atan2(q.x, q.z); if (q.m === 'cuero') { if (q.ny > 0.5) q.l += 0.1; return; } if (q.ny < -0.8) { q.a = 0; return; } if (q.y < 0.05 + ruedo(an + 9, 9, 0.12, 1.3)) { q.a = 0; return; }
         q.l += (Math.sin(an * 8 + q.y * 1.5) > 0.4 ? 0.15 : Math.sin(an * 8 + q.y * 1.5) < -0.5 ? -0.2 : 0) + (q.y - 0.6) * 0.2; if (Math.abs(q.y - 0.29) < 0.03) { q.m = 'dorado'; q.l += 0.1; } else if (q.y > 0.255 && q.y < 0.26) q.l = 0.05;
-        if (q.nz > 0.35 && Math.abs(q.x) < 0.125) { const X = Math.abs(q.x); q.m = 'granate'; q.l -= 0.02; if (X > 0.095) { q.m = 'dorado'; q.l += 0.16; } else { const ch = SOL9[mod((1.08 - q.y) * q.k, 12)]?.[Math.floor(q.x * q.k + 4.5)]; if ((ch === '#' || ch === 'o') && q.y > 0.36) { q.m = 'dorado'; q.l = ch === 'o' ? 0.9 : 0.62; } } }
+        if (q.nz > 0.35 && Math.abs(q.x) < 0.125) { const X = Math.abs(q.x); q.m = 'granate'; q.l -= 0.02; if (X > 0.095) { q.m = 'dorado'; q.l += 0.16; } else { const ch = PLUMA9[mod((1.08 - q.y) * q.k, 12)]?.[Math.floor(q.x * q.k + 4.5)]; if ((ch === '#' || ch === 'o') && q.y > 0.36) { q.m = 'dorado'; q.l = ch === 'o' ? 0.9 : 0.62; } } }
         if (Math.abs(q.y - 0.78) < 0.035) { q.m = 'cuero'; q.l += 0.1; if (q.nz > 0.3 && Math.abs(q.x) < 0.05) { q.m = 'dorado'; q.l = 0.8; } }
       },
       esclavina: (q) => { // el paño que va sobre los hombros: tapa de dónde salen las mangas
@@ -138,7 +140,7 @@ const CABALLERO: Criatura = {
   pares: ['pierna'], cuelga: { alma: 'torso', cerrojo: 'torso', ojos: 'cabeza', faldon: 'torso', coraza: 'torso', pelaje: 'torso', antebrazo: 'brazo', llave: 'antebrazo', hombro: 'brazo' },
   piel: { k: 30, rampas: { hueso: OSEO, azul: AZUL, dorado: DORADO, fierro: FIERRO, granate: GRANATE, cuero: CUERO, tabla: TABLA, hueco: HUECO, pelo: PELO }, mano: {
       torso: (q) => { if (q.m === 'hueso' && q.y > 0.27) costillas(q); else if (q.m === 'cuero') { if (q.nz > 0.3 && Math.abs(q.x) < 0.16) { q.m = 'dorado'; q.l = Math.abs(q.x) < 0.07 && Math.abs(q.y - 0.03) < 0.05 ? 0.05 : 0.7; } else if (mod((q.x + 3) * 11, 3) === 0 && Math.abs(q.y - 0.03) < 0.025) { q.m = 'dorado'; q.l = 0.8; } } else if (q.m === 'azul') { if (q.y < -0.24 || q.y > 0.0) { q.m = 'dorado'; q.l += 0.1; } } },
-      coraza: (q) => { if (Math.abs(q.ny) > 0.9 && q.y < 0.1) { q.m = 'hueco'; q.l = 0.2; return; } const borde = q.y < -0.05 || (q.nz > 0.2 && Math.abs(q.x) < 0.035); if (borde) { q.m = 'dorado'; q.l += 0.12; } else q.l += (q.y + 0.1) * 0.5; if (q.nz > 0.4) { const ch = SOL9[Math.floor((0.12 - q.y) * q.k + 4.5)]?.[Math.floor(q.x * q.k + 4.5)]; if (ch === '#' || ch === 'o') { q.m = 'dorado'; q.l = ch === 'o' ? 0.95 : 0.72; } } },
+      coraza: (q) => { if (Math.abs(q.ny) > 0.9 && q.y < 0.1) { q.m = 'hueco'; q.l = 0.2; return; } const borde = q.y < -0.05 || (q.nz > 0.2 && Math.abs(q.x) < 0.035); if (borde) { q.m = 'dorado'; q.l += 0.12; } else q.l += (q.y + 0.1) * 0.5; if (q.nz > 0.4) { const ch = PLUMA9[Math.floor((0.12 - q.y) * q.k + 4.5)]?.[Math.floor(q.x * q.k + 4.5)]; if (ch === '#' || ch === 'o') { q.m = 'dorado'; q.l = ch === 'o' ? 0.95 : 0.72; } } },
       pelaje: (q) => { if (q.ny < -0.8) { q.a = 0; return; } const an = Math.atan2(q.x, q.z); if (q.y < -0.16 + ruedo(an + 9, 9, 0.16, 1) + (Math.abs(an) < 1 ? 0.4 * (1 - Math.abs(an)) + 0.06 : 0)) { q.a = 0; return; } /* abierto adelante: es una piel sobre los hombros, no una barba */ q.l += (mancha(an * 9, q.y * 7, 4) - 0.5) * 0.9 + q.y * 0.5; },
       hombro: (q) => { if (q.m !== 'azul') return; if (q.y < -0.17 || Math.abs(q.y - 0.05) < 0.024) { q.m = 'dorado'; q.l += 0.08; } else q.l += q.y > 0.07 ? 0.1 : -0.1; },
       brazoI: (q) => { if (q.m !== 'azul') return; if (q.y < -0.14 || Math.abs(q.y - 0.1) < 0.024) { q.m = 'dorado'; q.l += 0.08; } },

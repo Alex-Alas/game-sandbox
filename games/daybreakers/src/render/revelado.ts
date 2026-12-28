@@ -1,7 +1,7 @@
 // El revelado: mundo y arma a un lienzo de alto rango, un resplandor corto a un cuarto de tamaño y el paso final a pantalla.
 // Reemplaza la cadena de pases genérica para no copiar la imagen entera más veces de las necesarias.
 import { R } from './estampa.ts';
-import { BufferAttribute, BufferGeometry, DepthTexture, Mesh, NoBlending, OrthographicCamera, type PerspectiveCamera, RGBFormat, Scene, ShaderMaterial, type Texture, UnsignedInt101111Type, UnsignedIntType, Vector2, Vector3, type WebGLRenderer, WebGLRenderTarget } from 'three';
+import { BufferAttribute, BufferGeometry, DepthTexture, Mesh, MeshBasicMaterial, NoBlending, type Object3D, OrthographicCamera, type PerspectiveCamera, RGBFormat, Scene, ShaderMaterial, type Texture, UnsignedInt101111Type, UnsignedIntType, Vector2, Vector3, type WebGLRenderer, WebGLRenderTarget } from 'three';
 
 const PLANO = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy,0.,1.); }';
 const pase = (uniforms: Record<string, { value: unknown }>, fragmentShader: string): ShaderMaterial => new ShaderMaterial({ uniforms, vertexShader: PLANO, fragmentShader, depthTest: false, depthWrite: false, blending: NoBlending });
@@ -21,7 +21,7 @@ const ESTILO = /* glsl */ `
   vec3 tine(vec3 k, vec2 u){ vec2 p = floor(gl_FragCoord.xy); vec2 g = mod(p,4.), m = mod(g,2.), n = floor(g*.5); float tr = (4.*(2.*mod(m.x+m.y,2.)+m.y)+2.*mod(n.x+n.y,2.)+n.y+.5)/16.; if (uTra > .5) { vec2 t = mat2(.707,.707,-.707,.707)*p/5.; tr = clamp(length(fract(t)-.5)*1.5,0.,1.); }
     k *= uExp; float mx = max(k.r,max(k.g,k.b)), mn = min(k.r,min(k.g,k.b)), viva = smoothstep(.55,.85,(mx-mn)/max(mx,.05))*smoothstep(.30,.6,mx);
     if (uDuo > 0.) { float l = dot(k,vec3(.3,.55,.15)); vec3 t = l < .4 ? mix(uDA,uDB,l/.4) : mix(uDB,uDC,min(1.,(l-.4)/.6)); k = mix(k,t,uDuo*(1.-.8*viva)); }
-    k = max(mix(vec3(dot(k,vec3(.3,.59,.11))),k,uSat),0.); k = mix(k,k*k*(3.-2.*k),uCon-1.); float vi = dot(vUv-.5,vUv-.5); k *= 1.-vi*uVin*.8;
+    k = max(mix(vec3(dot(k,vec3(.3,.59,.11))),k,uSat),0.); k = mix(k,k*k*(3.-2.*k),uCon-1.); float vi = dot(vUv-.5,vUv-.5); k *= 1.-vi*uVin*.45;
     k += (h2(p+floor(uT*12.)*7.)-.5)*uGra; if (uNiv > 0.) k = floor(k*uNiv+tr)/uNiv;
     if (uNP > 0) { vec3 q = k+(tr-.5)*.075, b = uPal[0]; float d = 9.; for (int i = 0; i < uNP; i++) { vec3 e = (uPal[i]-q)*vec3(.9,1.2,.75); float w = dot(e,e); if (w < d) { d = w; b = uPal[i]; } } k = mix(b,k,.12+.6*viva); }
     if (uCrt > 0.) { k *= 1.-uCrt*.5*mod(p.y,2.); float t = mod(p.x,3.); k *= mix(vec3(1.),vec3(step(t,.5),step(abs(t-1.),.5),step(1.5,t))*.9+.72,uCrt*.5); } return k; }`;
@@ -52,7 +52,7 @@ const FINAL = /* glsl */ `
       vec2 z = q*vec2(uAsp,1.); float an = atan(z.y,z.x), ro = length(z), f = .5+.5*sin(an*5.+uT*3.)*sin(an*3.-uT*2.), pu = an*.159155*26., dn = abs(fract(pu)-.5)*.3*(.35+.65*h(mod(floor(pu),26.)))+f*.08, R = uPasa*uPasa*(uAsp*.5+.75)*1.15; float e = ro+dn*smoothstep(0.,.4,uPasa)-R; vec3 vi = texture2D(tPrevia, .5+q*(1.-.22*uPasa)).rgb; if (uFunde > .5) c = mix(vi,c,smoothstep(0.,1.,uPasa)); else { c = mix(c,vi,step(0.,e)); c = mix(c, uBorde, smoothstep(.055,.0,abs(e))*(1.-uPasa*.6)); c += uBorde*exp(-abs(e)*14.)*.35*(1.-uPasa); } }
     if (uVel > .01) { float a = atan(q.y,q.x*uAsp)*22., i = floor(a), f = fract(a)-.5, k = h(i+floor(uT*11.)*17.); float l = step(1.-uVel*.42,k)*smoothstep(.42,0.,abs(f)*(.7+k))*smoothstep(.36+.3*h(i),1.02,r); c += vec3(.93,.9,.82)*l*.5*uVel; }
     if (uDora > .01) { c = mix(c, c*vec3(1.2,1.03,.74)+vec3(.035,.02,0.), uDora); c += vec3(1.,.72,.24)*smoothstep(.62,1.15,r)*uDora*(.3+.05*sin(uT*3.)); }
-    c = mix(c, vec3(dot(c,vec3(.3,.55,.15)))*vec3(.72,.78,1.15), uLento*.55); float v = smoothstep(.45,1.15,r); c *= 1.-v*(mix(.42,.42*min(uVin,1.),uEs)+.3*uLento+.25*uNoche+.3*uHondo); c = mix(c, vec3(.55,.03,.06), smoothstep(.35,1.05,r)*uHerido*.75); c += vec3(1.,.38,.04)*smoothstep(.55,1.1,r)*uAvisa*.5; c *= step(uBandas*.11, min(vUv.y,1.-vUv.y));
+    c = mix(c, vec3(dot(c,vec3(.3,.55,.15)))*vec3(.72,.78,1.15), uLento*.55); float v = smoothstep(.45,1.15,r); c *= 1.-v*(mix(.26,.24*min(uVin,1.),uEs)+.3*uLento+.25*uNoche+.3*uHondo); c = mix(c, vec3(.55,.03,.06), smoothstep(.35,1.05,r)*uHerido*.75); c += vec3(1.,.38,.04)*smoothstep(.55,1.1,r)*uAvisa*.5; c *= step(uBandas*.11, min(vUv.y,1.-vUv.y));
     if (uVela > .01) { float ba = step(.5,fract(vUv.y*90.+uT*9.)); c = mix(c, vec3(dot(c,vec3(.3,.55,.15)))*vec3(.74,.62,1.05)*(.82+.18*ba), uVela*.85); c *= 1.-uVela*.35*smoothstep(.2,1.,r); }
     if (uVelo > .005) c = mix(c, vec3(1.), uVelo); // velo blanco: el mundo se aclara un instante y se sigue viendo
     if (uTinta > .01) { // viñeta de manga: papel blanco, tinta, trama de puntos en el medio tono y rayas que salen del centro
@@ -85,7 +85,12 @@ export class Revelado {
   congela(borde: number, funde: boolean): void { const c = this.cruce; c.uPasa.value = 1; this.previa.setSize(this.mundo.width, this.mundo.height); const t = this.final.uniforms.tPrevia; t.value = null; this.pinta(this.final, this.previa); t.value = this.previa.texture; this.r.setRenderTarget(null); // no puede leerse a sí misma mientras se pinta
     c.uPasa.value = 0; c.uFunde.value = funde ? 1 : 0; c.uBorde.value.set(((borde >> 16) & 255) / 255, ((borde >> 8) & 255) / 255, (borde & 255) / 255); }
   /** Compila de antemano todo lo que hay en una escena, para que nada tironee al aparecer. */
-  compilar(escena: Scene, cam: PerspectiveCamera): void { this.r.setRenderTarget(this.mundo); this.r.compile(escena, cam); this.r.setRenderTarget(null); }
+  compilar(que: Object3D, cam: PerspectiveCamera, escena?: Scene): void { this.r.setRenderTarget(this.mundo); this.r.compile(que, cam, escena ?? null); this.r.setRenderTarget(null); }
+  /** Dibuja una vez, en un solo píxel, la variante del paso final que solo se usa al cruzar: si no, se compila justo en el primer portal. */
+  ensayar(): void { const t = this.final.uniforms.tPrevia, v = t.value as Texture; t.value = null; this.pinta(this.final, this.gota); t.value = v; this.r.setRenderTarget(null); }
+  private gota = new WebGLRenderTarget(1, 1, { depthBuffer: false }); private bano = new Scene(); private molde = Object.assign(new Mesh(undefined, new MeshBasicMaterial({ colorWrite: false, depthTest: false, depthWrite: false })), { frustumCulled: false });
+  /** Lleva una forma a la placa de video antes de que haga falta, para que no suban todas juntas al entrar a una sala. */
+  sube(g: BufferGeometry): void { if (!this.molde.parent) this.bano.add(this.molde); this.molde.geometry = g; const s = this.r.shadowMap.needsUpdate; this.r.shadowMap.needsUpdate = false; this.r.setRenderTarget(this.gota); this.r.render(this.bano, this.cam); this.r.setRenderTarget(null); this.r.shadowMap.needsUpdate = s; }
   dibujar(escena: Scene, cam: PerspectiveCamera, arma: { escena: Scene; camara: PerspectiveCamera } | null): void {
     const r = this.r, [a, b, c, d] = this.luz; r.autoClear = false; const gl = r.getContext(); this.cruce.uCam.value.set(cam.near, cam.far); r.setRenderTarget(this.mundo); r.clear(); gl.depthRange(0.02, 1); r.render(escena, cam); if (arma) { gl.depthRange(0, 0.02); r.render(arma.escena, arma.camara); } gl.depthRange(0, 1); // el arma va delante de todo sin borrar la profundidad: la tinta la necesita
    

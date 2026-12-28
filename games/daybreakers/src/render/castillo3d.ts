@@ -33,7 +33,7 @@ export class Castillo3D {
   /** Con la pantalla tapada se talla sin cuidar los cuadros; jugando, un poco cada cuatro. */
   prisa = false; private turno = 0;
   /** Todas las salas están talladas: buen momento para preparar sus materiales. */
-  alTerminar: () => void = () => {};
+  /** Una sala cercana quedó armada: conviene compilarla y subirla antes de que se la vea. */ alTallar: (o: Group) => void = () => {}; private tibias = new Set<number>();
   raiz = new Group(); focos: Foco[] = []; private barras: { b: Barra; o: Group; tramo: number }[] = []; private moviles: Movil[] = []; private discos: { o: Object3D; d: DiscoVivo; tramo: number }[] = []; private anclas: { o: Object3D; p: V3; tramo: number }[] = []; private puertas: { o: Object3D; on: boolean; t: number; w: Puerta; tramo: number }[] = []; private altares: { o: Mesh; a: Altar; tramo: number }[] = []; private sellos: { o: Mesh; s: Sello; tramo: number }[] = []; private rieles: { r: Riel; m: ShaderMaterial; tramo: number }[] = []; private cola: number[] = []; private aro: Mesh | null = null;
   private mat = matCastillo(); private fundido = matFundido(); private aguas: { p: Extract<Peligro, { t: 'agua' }>; o: Mesh; tramo: number }[] = []; private luces = new Map<string, Material>(); private porTramo = new Map<number, Group>(); private cerca = -1; private formas = sueltas(); private oro = matJoya(P.tiempo); private verde = matJoya(P.vida); private marcas = matLuz(P.cobre, 0.95); private yy = new Map<number, [number, number]>(); private mt = new Matrix4();
   private altar: Object3D | null = null; altarP: V3 | null = null; private g: Partida;
@@ -47,7 +47,7 @@ export class Castillo3D {
   brota(is: number[]): void { this.cola.push(...is); }
   /** Suelta la malla y todo lo que se movía en los tramos que la simulación olvidó. */
   poda(is: number[]): void {
-    const v = new Set(is), queda = (x: { tramo: number }): boolean => !v.has(x.tramo); this.cola = this.cola.filter((i) => !v.has(i)); for (const i of is) this.faltan.delete(i); for (const i of is) { const gr = this.porTramo.get(i); if (gr) { const fuera = gr.parent!; this.raiz.remove(fuera); vaciar(fuera, this.formas); this.porTramo.delete(i); this.yy.delete(i); } }
+    const v = new Set(is), queda = (x: { tramo: number }): boolean => !v.has(x.tramo); this.cola = this.cola.filter((i) => !v.has(i)); for (const i of is) { this.faltan.delete(i); this.tibias.delete(i); } for (const i of is) { const gr = this.porTramo.get(i); if (gr) { const fuera = gr.parent!; this.raiz.remove(fuera); vaciar(fuera, this.formas); this.porTramo.delete(i); this.yy.delete(i); } }
     this.focos = this.focos.filter(queda); this.moviles = this.moviles.filter(queda); this.discos = this.discos.filter(queda); this.anclas = this.anclas.filter(queda); this.puertas = this.puertas.filter(queda); this.altares = this.altares.filter(queda); this.sellos = this.sellos.filter(queda); this.rieles = this.rieles.filter(queda); this.barras = this.barras.filter(queda); this.aguas = this.aguas.filter(queda); this.portales = this.portales.filter(queda);
   }
   /** Talla un tramo entero. */
@@ -73,11 +73,13 @@ export class Castillo3D {
   private lejos(i: number): number { const g = this.g; return Math.abs((g.castillo.tramos[i]?.paso ?? 1e9) - g.castillo.tramos[g.tramo].paso); }
   /** Termina ya las salas a menos de `d` pasos. */
   acaba(d = Infinity): void { for (const [i, f] of this.faltan) if (this.lejos(i) < d) { this.faltan.delete(i); while (!f.next().done); } }
-  /** Avanza la sala pendiente más cercana durante unos milisegundos. Devuelve si acaba de terminar la última. */
-  labra(ms = 3): boolean {
-    if (!this.faltan.size) return false; const t = performance.now(); let k = -1, m = Infinity; for (const i of this.faltan.keys()) { const d = this.lejos(i); if (d < m) { m = d; k = i; } }
-    const f = this.faltan.get(k)!; do { if (f.next().done) { this.faltan.delete(k); break; } } while (performance.now() - t < ms); return !this.faltan.size;
+  /** Avanza la sala pendiente más cercana durante unos milisegundos. `tope`: hasta cuántos pasos de distancia. */
+  labra(ms = 3, tope = Infinity): void {
+    if (!this.faltan.size) return; const t = performance.now(); let k = -1, m = Infinity; for (const i of this.faltan.keys()) { const d = this.lejos(i); if (d < m) { m = d; k = i; } }
+    if (m > tope) return; const f = this.faltan.get(k)!; do { if (f.next().done) { this.faltan.delete(k); this.entibia(); break; } } while (performance.now() - t < ms);
   }
+  /** Avisa de las salas vecinas ya armadas que todavía no pasaron por la placa. */
+  private entibia(): void { for (const [i, gr] of this.porTramo) if (!this.tibias.has(i) && !this.faltan.has(i) && this.lejos(i) < 3) { this.tibias.add(i); this.alTallar(gr.parent as Group); } }
   private luz(h: number, k = 1.4): Material { const c = `${h}-${k}`; let m = this.luces.get(c); if (!m) { m = matLuz(h, k); this.luces.set(c, m); } return m; }
   private libre(b: Caja3, propio = -1): boolean { return this.g.castillo.tramos.every((c) => c.i === propio || c.vols.every((v) => !seTocan(b, v, -0.2))); }
 
@@ -152,9 +154,14 @@ export class Castillo3D {
     });
   }
   /** La membrana de la puerta y su marco de luz, con los colores de lo que hay del otro lado. */
-  private portales: { m: ShaderMaterial; tramo: number }[] = [];
+  private portales: { m: ShaderMaterial; o: Mesh; tramo: number }[] = [];
+  /** Lo de adentro de una sala vecina de otro mundo solo se ve de cerca, a través de la membrana: de lejos el portal es opaco y no hace falta dibujarlo. */
+  private asoma(i: number, ojo: V3): boolean {
+    const g = this.g, t = g.castillo.tramos, a = t[i]; if (!a || g.mundoDe(i) === g.lienzo) return true; const abierta = (c: typeof a): boolean => c.dato.exterior || (!!c.dato.paisaje && c.dato.paisaje !== 'cueva'); if (abierta(a) && abierta(t[g.tramo])) return true; /* al aire libre se ve por encima de los muros */ const va = a.paso > t[g.tramo].paso;
+    for (const q of this.portales) if (va ? q.tramo === g.tramo : q.tramo === i) { const p = q.o.position; if (Math.hypot(p.x - ojo.x, p.y - ojo.y, p.z - ojo.z) < 9) return true; } return false;
+  }
   private portal(i: number, n: number, en: (x: number, y: number, z: number) => V3, a: number): void {
-    const de = this.g.mundoDe(i), hacia = this.g.mundoTras(i, n); if (hacia === de) return; const gr = this.grupo(i), w = 6.1, h = 5.55, mat = matPortal(hacia, de, w, h), m = new Mesh(new PlaneGeometry(w, h), mat), p = en(0, h / 2 - 0.05, -0.02); m.position.set(p.x, p.y, p.z); m.rotation.y = a + Math.PI; m.renderOrder = 3; gr.add(m); this.portales.push({ m: mat, tramo: i });
+    const de = this.g.mundoDe(i), hacia = this.g.mundoTras(i, n); if (hacia === de) return; const gr = this.grupo(i), w = 6.1, h = 5.55, mat = matPortal(hacia, de, w, h), m = new Mesh(new PlaneGeometry(w, h), mat), p = en(0, h / 2 - 0.05, -0.02); m.position.set(p.x, p.y, p.z); m.rotation.y = a + Math.PI; m.renderOrder = 3; gr.parent!.add(m); this.portales.push({ m: mat, o: m, tramo: i }); // cuelga de la piedra: se ve aunque lo de adentro esté guardado
     const luz = new Talla(), h1 = ESTAMPA[hacia].portal[1]; for (const x of [-1, 1]) luz.barra(en(x * 2.98, 0, -0.62), en(x * 2.98, 5.42, -0.62), 0.09, 0.09); luz.barra(en(-2.98, 5.42, -0.62), en(2.98, 5.42, -0.62), 0.09, 0.09); gr.add(new Mesh(luz.geometria(), this.luz(h1, 1.6))); this.focos.push({ p: en(0, 3, -2.4), h: h1, k: 110, tramo: i });
   }
   private *peligros(i: number): Generator<void, void> {
@@ -232,8 +239,9 @@ export class Castillo3D {
   /** Lleva a la vista el estado de la simulación. */
   actualizar(dt: number, ojo: V3): void {
     for (const q of this.portales) { const u = q.m.uniforms.uCierra, meta = this.g.director.encuentro?.cierre && this.g.director.encuentro.tramo === q.tramo ? 1 : 0; u.value += (meta - u.value) * Math.min(1, dt * 4); }
-    const g = this.g, paso = g.castillo.tramos[g.tramo].paso; if (this.cola.length) { const i = this.cola.shift()!; if (g.castillo.tramos[i]) this.sumar(i); } else if ((this.prisa || ++this.turno % 4 === 0) && this.labra(this.prisa ? 14 : 2)) this.alTerminar();
-    if (this.cerca !== paso) { this.cerca = paso; this.acaba(2); for (const [i, gr] of this.porTramo) { const d = Math.abs((g.castillo.tramos[i]?.paso ?? 1e9) - paso), m = gr.userData.piedra as Mesh, f = gr.userData.fondo as Mesh; gr.visible = d < 2; m.castShadow = d < 4; f.visible = d < 4; } } // de lejos alcanza con la piedra
+    const g = this.g, paso = g.castillo.tramos[g.tramo].paso; if (this.cola.length) { const i = this.cola.shift()!; if (g.castillo.tramos[i]) this.sumar(i); } else if (this.prisa) this.labra(14); else if (++this.turno % 2 === 0) this.labra(3, 5);
+    if (this.cerca !== paso) { this.cerca = paso; this.acaba(1); this.entibia(); for (const [i, gr] of this.porTramo) { const d = Math.abs((g.castillo.tramos[i]?.paso ?? 1e9) - paso), m = gr.userData.piedra as Mesh, f = gr.userData.fondo as Mesh; gr.userData.d = d; m.castShadow = d < 4; f.visible = d < 4; } }
+    for (const [i, gr] of this.porTramo) { const d = gr.userData.d as number; gr.visible = d < 1 || (d < 2 && this.asoma(i, ojo)); } // de lejos alcanza con la piedra
     if (this.aro) { this.aro.position.x = ojo.x; this.aro.position.z = ojo.z; this.aro.visible = Math.abs(ojo.y - g.record) < 90; this.aro.rotation.y += dt * 0.3; } for (const { o, a } of this.altares) { o.visible = !a.usado; o.rotation.y += dt * 1.4; o.position.y = a.p.y + 2.1 + Math.sin(U.uT.value * 2) * 0.12; }
     for (const { o, s } of this.sellos) { o.visible = !s.usado; (o.material as MeshBasicMaterial).opacity = (s.vuelta || g.director.limpios.has(s.tramo) ? 0.62 : 0.2) + 0.12 * Math.sin(U.uT.value * 3); }
     for (const { b, o, tramo } of this.barras) { const k = g.t - b.toca.t; o.position.y = k < 1.4 && !b.fuera && g.castillo.tramos[tramo]?.region !== 'temple' ? -0.0045 * Math.min(14, Math.abs(b.toca.v)) * Math.exp(-k * 4.5) * Math.cos(k * 30) : 0; } // cede un poco al agarrarla
