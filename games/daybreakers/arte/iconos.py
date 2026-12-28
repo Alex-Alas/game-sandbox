@@ -1,36 +1,28 @@
-# Modela y retrata los iconos del menú y del HUD. Uso: BLENDER_USER_RESOURCES=<carpeta vacía> blender -b -P iconos.py -- carpeta [nombre…]
-# La carpeta aparte importa: con los ajustes de fábrica, Blender desinstala lo que usan las extensiones de quien lo corre.
+# Modela los iconos del menú y del HUD y suelta sus mallas, de caras contadas. Uso: BLENDER_USER_RESOURCES=<carpeta vacía> uv run --with bpy python iconos.py mallas.json [nombre…]
+# Las dibuja arte/iconos.ts con el pintor de las criaturas (así comparten estilo) y las mete en el atlas arte/agrega.py. La receta entera está en ARTE.md.
 # Cada icono son unas piezas: x a la derecha, y arriba, z hacia quien mira. El encuadre se ajusta solo.
-import bpy, sys, os, math
+import bpy, bmesh, sys, os, math, json
 from mathutils import Vector, Matrix, Euler
-A = sys.argv[sys.argv.index('--') + 1:]; SAL = A[0]; SOLO = set(A[1:]); os.makedirs(SAL, exist_ok=True)
+SAL = sys.argv[1]; SOLO = set(sys.argv[2:])
 assert os.environ.get('BLENDER_USER_RESOURCES'), 'falta BLENDER_USER_RESOURCES'; bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; pi = math.pi; rad = math.radians
-def mat(n, c, met=0.0, rug=.45, emi=0.0):
-    m = bpy.data.materials.new(n); m.use_nodes = True; b = next(q for q in m.node_tree.nodes if q.type == 'BSDF_PRINCIPLED'); r = [((int(c[i:i+2], 16) / 255) ** 2.2) for i in (0, 2, 4)] + [1]
-    b.inputs['Base Color'].default_value = r; b.inputs['Metallic'].default_value = met; b.inputs['Roughness'].default_value = rug
-    if emi: b.inputs['Emission Color'].default_value = r; b.inputs['Emission Strength'].default_value = emi
-    elif n not in ('papel', 'cera', 'azul'): # golpes de martillo y vetas
-        t = m.node_tree; z = t.nodes.new('ShaderNodeTexNoise'); z.inputs['Scale'].default_value = 7 if met else 11; u = t.nodes.new('ShaderNodeBump'); u.inputs['Strength'].default_value = .32; u.inputs['Distance'].default_value = .06; t.links.new(z.outputs[0], u.inputs['Height']); t.links.new(u.outputs[0], b.inputs['Normal'])
-    return m
-M = {n: mat(n, *q) for n, q in {'laton': ('e2a93c', .85, .32), 'hierro': ('6a7192', .8, .4), 'negro': ('2c2b42', .6, .5), 'acero': ('d5deec', .9, .2), 'hueso': ('f0dfb8',), 'cera': ('f3e3c2', 0, .35), 'cuero': ('8a4a38', 0, .65), 'madera': ('9a6238', 0, .6), 'cobre': ('d9713c', .85, .32), 'rojo': ('d2412f', 0, .6), 'violeta': ('8a5cc8',), 'azul': ('5fb4e8', .2, .2), 'verde': ('4fbf8a', .1, .4), 'piedra': ('8c86a3', 0, .8), 'papel': ('eedfc0', 0, .8), 'noche': ('3b2f66', 0, .6), 'fuego': ('ff7a22', 0, .5, 2.4), 'luz': ('ffe08a', 0, .5, 2.2), 'mora': ('b06bff', 0, .5, 2)}.items()}
+M = {n: bpy.data.materials.new(n) for n in 'laton hierro negro acero hueso cera cuero madera cobre rojo violeta azul verde piedra papel noche fuego luz mora'.split()}
 O = []; V = lambda x, y, z=0: Vector((x, -z, y))
 def pon(o, m, x=0, y=0, z=0, rot=(0, 0, 0), bev=0):
     o.data.materials.clear(); o.data.materials.append(M[m]); rx, ry, rz = [rad(a) for a in rot]; o.matrix_world = Matrix.Translation(V(x, y, z)) @ Euler((rx, -rz, ry), 'XYZ').to_matrix().to_4x4()
-    if bev: q = o.modifiers.new('b', 'BEVEL'); q.width = bev; q.segments = 2; q.limit_method = 'ANGLE'
-    for p in o.data.polygons: p.use_smooth = True
-    o.modifiers.new('e', 'EDGE_SPLIT').split_angle = .7; O.append(o); return o
+    if bev: q = o.modifiers.new('b', 'BEVEL'); q.width = bev; q.segments = 1; q.limit_method = 'ANGLE'
+    O.append(o); return o
 def nuevo(vs, fs): me = bpy.data.meshes.new('m'); me.from_pydata(vs, [], fs); me.update(); o = bpy.data.objects.new('o', me); sc.collection.objects.link(o); return o
 def B(x, y, z, a, b, c, m, rot=(0, 0, 0), bev=.04): bpy.ops.mesh.primitive_cube_add(size=1); o = bpy.context.object; o.data.transform(Matrix.Diagonal((a, c, b, 1))); return pon(o, m, x, y, z, rot, min(bev, a / 3, b / 3, c / 3))
-def C(x, y, z, r, h, m, eje='y', r2=None, bev=.025, rot=None): bpy.ops.mesh.primitive_cone_add(vertices=40, radius1=r, radius2=r if r2 is None else r2, depth=h); return pon(bpy.context.object, m, x, y, z, rot or {'y': (0, 0, 0), 'x': (0, 0, -90), 'z': (90, 0, 0)}[eje], bev)
-def S(x, y, z, r, m, e=(1, 1, 1), rot=(0, 0, 0)): bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=18, radius=r); o = bpy.context.object; o.data.transform(Matrix.Diagonal((e[0], e[2], e[1], 1))); return pon(o, m, x, y, z, rot)
-def T(x, y, z, R, r, m, eje='z', rot=None): bpy.ops.mesh.primitive_torus_add(major_radius=R, minor_radius=r, major_segments=48, minor_segments=14); return pon(bpy.context.object, m, x, y, z, rot or {'y': (0, 0, 0), 'x': (0, 0, 90), 'z': (90, 0, 0)}[eje])
+def C(x, y, z, r, h, m, eje='y', r2=None, bev=.025, rot=None): bpy.ops.mesh.primitive_cone_add(vertices=6 if r < .09 else 8 if r < .3 else 10 if r < .6 else 12, radius1=r, radius2=r if r2 is None else r2, depth=h); return pon(bpy.context.object, m, x, y, z, rot or {'y': (0, 0, 0), 'x': (0, 0, -90), 'z': (90, 0, 0)}[eje], bev)
+def S(x, y, z, r, m, e=(1, 1, 1), rot=(0, 0, 0)): bpy.ops.mesh.primitive_uv_sphere_add(segments=6 if r < .12 else 8 if r < .4 else 10, ring_count=4 if r < .12 else 5 if r < .4 else 7, radius=r); o = bpy.context.object; o.data.transform(Matrix.Diagonal((e[0], e[2], e[1], 1))); return pon(o, m, x, y, z, rot)
+def T(x, y, z, R, r, m, eje='z', rot=None): bpy.ops.mesh.primitive_torus_add(major_radius=R, minor_radius=r, major_segments=8 if R < .25 else 12 if R < .6 else 16, minor_segments=5); return pon(bpy.context.object, m, x, y, z, rot or {'y': (0, 0, 0), 'x': (0, 0, 90), 'z': (90, 0, 0)}[eje])
 def L(perfil, m, x=0, y=0, z=0, rot=(0, 0, 0), n=40): # torno: [(radio, altura)…]
-    k = len(perfil); return pon(nuevo([(r * math.cos(2 * pi * i / n), r * math.sin(2 * pi * i / n), h) for r, h in perfil for i in range(n)], [(a * n + i, a * n + (i + 1) % n, (a + 1) * n + (i + 1) % n, (a + 1) * n + i) for a in range(k - 1) for i in range(n)] + [tuple(range(n))[::-1], tuple((k - 1) * n + i for i in range(n))]), m, x, y, z, rot)
+    n = 6 if max(r for r, _ in perfil) < .2 else 8 if max(r for r, _ in perfil) < .5 else 10; k = len(perfil); return pon(nuevo([(r * math.cos(2 * pi * i / n), r * math.sin(2 * pi * i / n), h) for r, h in perfil for i in range(n)], [(a * n + i, a * n + (i + 1) % n, (a + 1) * n + (i + 1) % n, (a + 1) * n + i) for a in range(k - 1) for i in range(n)] + [tuple(range(n))[::-1], tuple((k - 1) * n + i for i in range(n))]), m, x, y, z, rot)
 def P(ps, m, z=0, g=.16, bev=.045, x=0, y=0, rz=0): # silueta con grosor
     n = len(ps); o = nuevo([(a, -g / 2, b) for a, b in ps] + [(a, g / 2, b) for a, b in ps], [tuple(range(n)), tuple(range(2 * n - 1, n - 1, -1))] + [(i, i + n, (i + 1) % n + n, (i + 1) % n) for i in range(n)]); bpy.context.view_layer.objects.active = o; o.select_set(True)
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.normals_make_consistent(inside=False); bpy.ops.object.mode_set(mode='OBJECT'); o.select_set(False); return pon(o, m, x, y, z, (0, 0, rz), bev)
 def W(ps, r, m, fin=None, cerrado=False): # tubo por unos puntos (x, y[, z]); `fin` afina la punta
-    c = bpy.data.curves.new('c', 'CURVE'); c.dimensions = '3D'; c.bevel_depth = r; c.bevel_resolution = 5; c.use_fill_caps = True; s = c.splines.new('NURBS'); s.points.add(len(ps) - 1); s.use_endpoint_u = not cerrado; s.use_cyclic_u = cerrado; s.order_u = min(4, len(ps))
+    c = bpy.data.curves.new('c', 'CURVE'); c.dimensions = '3D'; c.bevel_depth = r; c.bevel_resolution = 1; c.resolution_u = 3; c.use_fill_caps = True; s = c.splines.new('NURBS'); s.points.add(len(ps) - 1); s.use_endpoint_u = not cerrado; s.use_cyclic_u = cerrado; s.order_u = min(4, len(ps))
     for i, p in enumerate(ps): s.points[i].co = (*V(*p), 1); s.points[i].radius = 1 if fin is None else 1 + (fin - 1) * i / (len(ps) - 1)
     o = bpy.data.objects.new('c', c); sc.collection.objects.link(o); c.materials.append(M[m]); O.append(o); return o
 def mueve(f, s=1, x=0, y=0, z=0, g=0): # escala, gira y corre lo que arme `f`
@@ -112,13 +104,8 @@ I = {
  'k-cazador': (lambda: (sol(False, 'cobre'), mueve(lambda: sable(.4), 1.05, -.55, -.5, 0, -48)), 0), 'k-artillera': (tobera, -35), 'k-pendulo': (lambda: (rueda(.8, 14), mueve(lambda: (C(0, -.75, .25, .05, 1.3, 'acero'), C(0, -1.4, .25, .3, .14, 'cobre', 'z')), 1, g=22)), 0), 'k-hilandera': (lambda: (mueve(carrete, 1.1, -.25, -.1), mueve(aguja, 1.1, .5, .1, .5, -24), W([(.05, .2, .4), (.7, .4, .5), (.98, 1.05, .5)], .045, 'rojo')), 0), 'k-veladora': (lambda: (farol(), mueve(polilla, .75, .85, .7, .3, -20)), 0),
 }
 exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'mejoras.py'), encoding='utf-8').read(), 'mejoras.py', 'exec')) # las mejoras viven aparte
-# ── estudio
-sc.render.film_transparent = True; sc.render.resolution_x = sc.render.resolution_y = 256; sc.render.image_settings.file_format = 'PNG'; sc.render.image_settings.color_mode = 'RGBA'; sc.view_settings.view_transform = 'Standard'
-cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.type = 'ORTHO'; cam.rotation_euler = (pi / 2, 0, 0)
-def foco(pos, e, c, t): l = bpy.data.lights.new('l', 'AREA'); l.energy = e; l.color = c; l.size = t; o = bpy.data.objects.new('l', l); sc.collection.objects.link(o); o.location = pos; o.rotation_euler = (-Vector(pos)).to_track_quat('-Z', 'Y').to_euler()
-foco((-3.2, -4, 4.2), 520, (1, .86, .66), 3); foco((4, 1.5, 1.2), 420, (.55, .62, 1), 2); foco((1, -5, -3), 90, (.8, .6, 1), 4)
-w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; f = next(n for n in w.node_tree.nodes if n.type == 'BACKGROUND'); f.inputs[0].default_value = (.36, .32, .46, 1); f.inputs[1].default_value = .75
-mal = []
+# ── las mallas: triángulos [x, y, z]×3 por material, ya girados para el retrato
+mal, sale = [], {}
 for n, (arma, rz) in I.items():
     if SOLO and n not in SOLO: continue
     for o in O: bpy.data.objects.remove(o, do_unlink=True)
@@ -127,10 +114,12 @@ for n, (arma, rz) in I.items():
     except Exception as e: mal.append((n, repr(e))); continue
     G = Euler((rad(16), 0, rad(-24)), 'XYZ').to_matrix().to_4x4() @ Matrix.Rotation(rad(-rz), 4, 'Y'); bpy.context.view_layer.update()
     for o in O: o.matrix_world = G @ o.matrix_world
-    bpy.context.view_layer.update(); d = bpy.context.evaluated_depsgraph_get(); xs, ys = [], []
+    bpy.context.view_layer.update(); d = bpy.context.evaluated_depsgraph_get(); piezas = {}
     for o in O:
-        e = o.evaluated_get(d); me = e.to_mesh()
-        for v in me.vertices: q = o.matrix_world @ v.co; xs.append(q.x); ys.append(q.z)
-        e.to_mesh_clear()
-    cam.location = ((min(xs) + max(xs)) / 2, -10, (min(ys) + max(ys)) / 2); cam.data.ortho_scale = max(max(xs) - min(xs), max(ys) - min(ys)) * 1.07; sc.render.filepath = os.path.join(SAL, n + '.png'); bpy.ops.render.render(write_still=True)
-print('MAL', mal); print('HECHOS', len(I) - len(mal))
+        e = o.evaluated_get(d); me = e.to_mesh(); bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); l = piezas.setdefault(o.active_material.name, []); ps = {v: (lambda q: [round(q.x, 3), round(q.z, 3), round(-q.y, 3)])(o.matrix_world @ v.co) for v in bm.verts}; cuatro = [f for f in bm.faces if len(f.verts) == 4]
+        for f in cuatro: a, b, c, w = [ps[v] for v in f.verts]; l += [a, b, c, a, c, w] # los cuadros van enteros: el pintor les da una sola hoja
+        for t in bm.calc_loop_triangles():
+            if len(t[0].face.verts) != 4: l += [ps[q.vert] for q in t]
+        bm.free(); e.to_mesh_clear()
+    sale[n] = piezas
+json.dump(sale, open(SAL, 'w'), separators=(',', ':')); print('MAL', mal); print('HECHOS', len(sale), 'tris', sum(len(l) // 3 for q in sale.values() for l in q.values()))

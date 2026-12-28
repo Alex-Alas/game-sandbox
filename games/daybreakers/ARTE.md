@@ -1,10 +1,10 @@
-# DAYBREAKERS — guía de arte y de tono
+# DRAWN APART — guía de arte y de tono
 
 Versión alternativa de ASCENSO (`games/ascenso`, que queda intacto). El mismo esqueleto con otra cara: castillo, fantasía y fuerzas celestes, en colores fuertes y texturas de cuadros.
 
 ## La idea
 
-El pueblo le pidió un día más al sol. El castillo rezó por todos, y rezó tanto que el sol bajó a escuchar y ya no lo dejaron irse. **Siempre es mediodía.** La luna quiso taparlo y se quebró en dos. Todo lo que el castillo usaba para rezar se despertó con alma propia. Cinco de los que lo amarraron suben a trabarle la luna encima: los Daybreakers.
+El pueblo le pidió un día más al sol. El castillo rezó por todos, y rezó tanto que el sol bajó a escuchar y ya no lo dejaron irse. **Siempre es mediodía.** La luna quiso taparlo y se quebró en dos. Todo lo que el castillo usaba para rezar se despertó con alma propia. Cinco de los que lo amarraron suben a trabarle la luna encima: los los cinco.
 
 - **El reloj es un eclipse:** la luna avanza sobre el sol y dos brazos de luz se acortan. Pelear y moverse bien la empujan hacia atrás.
 - **La subida:** EMBERHOLD (brasa, Hiltborn) → WINDWARD (viento, Vaneglory) → UNDERTOLL (agua, Belladonna) → LASTLIGHT (filo y noche, Sundered) → EVERDAY.
@@ -20,7 +20,7 @@ El pueblo le pidió un día más al sol. El castillo rezó por todos, y rezó ta
 6. **Un color dueño por región** en niebla y cielo: ciruela y brasa, azul celeste, turquesa, violeta. Lo lejano se tiñe de ese color; los jefes se tiñen mucho menos para leerse desde la otra punta.
 7. **Los materiales tienen su color.** Cera crema, paño rojo, madera cálida, libros de colores. Solo la losa toma el tono de la región.
 8. **Motivos propios:** el sol con rayos, la luna quebrada, el eclipse y la estrella de cuatro puntas. Un estandarte por región. Nada de ojos, cuernos ni pentagramas.
-9. **Contorno:** crema en criaturas (`P.canto`), tinta en los Daybreakers (`P.tinta`, nunca negro puro), más grueso en jefes.
+9. **Contorno:** crema en criaturas (`P.canto`), tinta en los cinco (`P.tinta`, nunca negro puro), más grueso en jefes.
 10. **Las criaturas se mueven a 15 cuadros por segundo;** la cámara y los efectos, a todos. Todo apoya con su sombra de contacto.
 11. **Destellos medidos y sin carteles que digan qué hacer.** El único blanco a pantalla completa es el velo de un golpe fuerte: translúcido, nunca más de dos por segundo, y se apaga con «Destellos» o movimiento reducido. Durante la partida solo hay nombres propios y números.
 
@@ -31,7 +31,7 @@ Los nombres propios van en inglés y **solos, sin determinante en ningún idioma
 | Qué | Interno → nombre |
 |---|---|
 | Regiones | fragua EMBERHOLD · viento WINDWARD · temple UNDERTOLL · filo LASTLIGHT |
-| Daybreakers | cazador EDGEWISE · artillera FIREBRAND · pendulo CLOCKWISE · hilandera LOOMINARY · veladora WICKED |
+| Los cinco | cazador EDGEWISE · artillera FIREBRAND · pendulo CLOCKWISE · hilandera LOOMINARY · veladora WICKED |
 | Criaturas | enjambre SHEARLING · tirador HOCUS FOCUS · guardian GATEKEEPER · vigia BLIND SPOT · plomada DEAD LEVEL · zarza THORNADO · arpia HARPOON · mortero TROLL TOLL · anguila EEL OMEN · rondana RAILBITER · muela BULL RUSH · devana HIGHSTRUNG · desvelado STANDSTILL · coro UNSUNG · nodriza CRADLEGRAVE |
 | Jefes | fraguador HILTBORN · veleta VANEGLORY · campana BELLADONNA · astro SUNDERED · nucleo PACEMAKERS · dia EVERDAY |
 
@@ -45,7 +45,7 @@ Mandan `src/historia.ts` (historia y nombres) y `src/sim/jefes.ts`.
 | `src/render/bestiario.ts`, `bestias.ts`, `difuntos.ts` | Las quince criaturas: `partes`, `pares`, `cuelga`, `piel`, `mueve` |
 | `src/render/pellejos.ts`, `pintor.ts` | Rampas de color, telas, costillas, miembros y el pintor de la piel |
 | `src/render/criaturas.ts`, `reliquias.ts`, `nocturnas.ts`, `colosos.ts` | Jefes, objetos y el elenco viejo |
-| `src/render/heroes.ts` | Los cinco Daybreakers de cuerpo entero (Cuaderno y partida de a dos) |
+| `src/render/heroes.ts` | Los cinco de cuerpo entero (Cuaderno y partida de a dos) |
 | `src/render/ajuar.ts`, `piezas.ts`, `decorado.ts` | Muebles, objetos de región y las reglas con las que se reparten |
 | `src/render/aire.ts` | Estandartes, polvo y haces de luz |
 | `src/render/materiales.ts`, `paleta.ts` | Pintura de castillo, criaturas y vacío; colores por región |
@@ -82,3 +82,13 @@ Lo que más se nota cuando falla:
 ## Referencias (qué se toma de cada una)
 
 Megabonk: contorno, texturas en cuadros, color sin miedo. Mario 64 y sus herederos: mundo de juguete y volumen claro. ULTRAKILL: el estilo como espectáculo. Hades: tinta y paleta con giro de tono. Solo se toman principios: ningún personaje, dibujo ni nombre ajeno.
+
+## Iconos
+
+Los iconos del menú, del HUD y de las cartas salen **de la misma mano que los enemigos**: el mismo pintor, el mismo material y la misma línea de tinta. No se renderizan en Blender: Blender solo modela.
+
+1. `arte/iconos.py` (piezas y objetos) y `arte/mejoras.py` (mejoras) arman cada icono con pocas caras y sueltan las mallas: `BLENDER_USER_RESOURCES=<carpeta vacía> uv run --with bpy python arte/iconos.py mallas.json [clave…]`.
+2. Con el servidor de desarrollo andando, `node arte/iconos.mjs mallas.json carpeta http://localhost:5173` las pinta con `arte/iconos.ts`. La rampa y la mano de cada material (veta, remache, raspón, renglón) están ahí.
+3. `python arte/agrega.py carpeta [clave,…]` los mete en `src/ui/iconos.webp` y `src/ui/atlas.ts`.
+
+Los retratos de enemigos salen de `arte/hoja.html?sinfondo=1&retrato=1&col=5&k=…` y entran con `arte/retratos.py`.

@@ -15,4 +15,4 @@ for i, k in enumerate(claves):
     celda = Image.new('RGBA', (LADO, LADO)); celda.paste(m, ((LADO - m.width) // 2, (LADO - m.height) // 2)); a = celda.getchannel('A').point(lambda v: 255 if v > 90 else 0).filter(ImageFilter.MaxFilter(7)); tinta = Image.new('RGBA', (LADO, LADO), (29, 16, 48, 255)); tinta.putalpha(a); tinta.alpha_composite(celda)
     q = nombres.index(k if k == 'caldero' else f'e-{k}'); atlas.paste(tinta, ((q % COL) * LADO, (q // COL) * LADO))
 atlas.save(UI / 'iconos.webp', quality=88, method=6)
-(UI / 'atlas.ts').write_text("// Lo escriben arte/atlas.py y arte/retratos.py: el orden de los retratos en iconos.webp.\nexport const COLUMNAS = 10, FILAS = %d, ATLAS: readonly string[] = [%s];\n" % (filas, ','.join(f"'{n}'" for n in nombres)), encoding='utf-8', newline='\n'); print(len(nombres), filas)
+(UI / 'atlas.ts').write_text("// Lo escriben arte/retratos.py y arte/agrega.py: el orden de los retratos en iconos.webp.\nexport const COLUMNAS = 10, FILAS = %d, ATLAS: readonly string[] = [%s];\n" % (filas, ','.join(f"'{n}'" for n in nombres)), encoding='utf-8', newline='\n'); print(len(nombres), filas)

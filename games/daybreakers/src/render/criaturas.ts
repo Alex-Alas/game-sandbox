@@ -1,7 +1,7 @@
 // Criaturas del castillo: reliquias de piedra y metal con algo vivo adentro. Nada de rostros: la vida está en la silueta, el peso y lo que arde por las rendijas.
 // Cada una trae sus piezas, cuáles van en par, cuáles cuelgan de otra y cómo se mueve. Metros, frente hacia +Z.
 // Dato 1: punto débil. Dato 2: lo que daña. Dato 3: siempre encendido. Dato 4: alma (magia que sube; toma el color del lugar).
-import type { Clave } from '../sim/enemigos.ts';
+import type { Clave, Foraneo } from '../sim/enemigos.ts';
 import { v3 } from '../sim/vec.ts';
 import { bloque, en, espejo, hoz, mt, viga, vuelta } from './forja.ts';
 import { ACERO, F, HIERRO, HUESO, LUZ, MADERA, MAL, MUSGO, ORO, PIEDRA, ROCA, SOMBRA, TELA, aZ, gema, oc, suave, t, type Criatura } from './oficio.ts';
@@ -10,7 +10,7 @@ import { NOCTURNAS } from './nocturnas.ts';
 import { BESTIAS } from './bestias.ts';
 import { RELIQUIAS } from './reliquias.ts';
 
-export const CRIATURAS: Record<Exclude<Clave, 'ratero' | 'gato'>, Criatura> = {
+export const CRIATURAS: Record<Exclude<Clave, 'ratero' | 'gato' | Foraneo>, Criatura> = {
   ...RELIQUIAS, ...NOCTURNAS, ...COLOSOS, guiverno: BESTIAS.guiverno!,
   enjambre: { // tijera que caza encorvada: cada mitad es una pierna y un hombro. Al cargar se abre, al pegar se cierra
     pares: ['media', 'brazo', 'filo'], cuelga: { ojo: 'cabeza', alma: 'torso', filo: 'brazo', filoS: 'brazoS' },

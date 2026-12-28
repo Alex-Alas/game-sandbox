@@ -14,7 +14,9 @@ import type { Sello } from '../sim/sellos.ts';
 import { decorar, decorarPor } from './decorado.ts';
 import { ritos } from './vigilia.ts';
 import { DE_REGION, U, matAgua, matBruma, matCastillo, matFundido, matHaz, matJoya, matLuz, matRiel, matVapor, matViento } from './materiales.ts';
-import { vestirReino } from './paisaje.ts';
+import { detallar } from './detalle.ts';
+import { Follaje } from './follaje.ts';
+import { ROPA, vestirReino } from './paisaje.ts';
 import { AIRE, P } from './paleta.ts';
 import { ESTAMPA } from './estampa.ts';
 import { matPortal } from './portal.ts';
@@ -65,7 +67,7 @@ export class Castillo3D {
   private *adentro(i: number): Generator<void, void> {
     const c = this.g.castillo.tramos[i], gr = this.grupo(i), pone = (t: Talla): void => { if (t.vacia) return; const f = new Mesh(t.suelta(), this.mat); f.receiveShadow = true; f.matrixAutoUpdate = false; gr.add(f); };
     const t = new Talla(), junta = (): void => { if (t.pos.length > 18000) pone(t); }; for (const _ of this.cadenas(i, t)) { junta(); yield; }
-    if (c.dato.paisaje) { const f = vestirReino(this.g, c, gr, this.mat, (h, k) => this.luz(h, k)); let r = f.next(); while (!r.done) { yield; r = f.next(); } for (const q of r.value) this.focos.push({ ...q, tramo: i }); } else if (!c.dato.exterior) { const f = decorarPor(this.g, c, t, this.yy.get(i)!, gr, this.mat); let r = f.next(); while (!r.done) { junta(); yield; r = f.next(); } for (const p of r.value) this.focos.push({ p, h: P.solCima, k: 75, tramo: i }); } pone(t); yield; ritos(this.g, i, gr); yield; yield* this.peligros(i); yield* this.sueltos(i);
+    if (c.dato.paisaje) { const f = vestirReino(this.g, c, gr, this.mat, (h, k) => this.luz(h, k)); let r = f.next(); while (!r.done) { yield; r = f.next(); } for (const q of r.value) this.focos.push({ ...q, tramo: i }); } else if (!c.dato.exterior) { const f = decorarPor(this.g, c, t, this.yy.get(i)!, gr, this.mat); let r = f.next(); while (!r.done) { junta(); yield; r = f.next(); } for (const p of r.value) this.focos.push({ p, h: P.solCima, k: 75, tramo: i }); } if (!c.dato.paisaje) { const m = this.g.mundoDe(i), R = ROPA[m], h = new Follaje(m, R.hojas, new Azar(this.g.semilla * 61 + i)); for (const _ of detallar(this.g, c, gr, this.mat, R, h)) { junta(); yield; } h.suelta(gr); } pone(t); yield; ritos(this.g, i, gr); yield; yield* this.peligros(i); yield* this.sueltos(i);
   }
   private faltan = new Map<number, Generator<void, void>>();
   private lejos(i: number): number { const g = this.g; return Math.abs((g.castillo.tramos[i]?.paso ?? 1e9) - g.castillo.tramos[g.tramo].paso); }

@@ -1,4 +1,6 @@
-# DAYBREAKERS
+# DRAWN APART
+
+Antes se llamaba DAYBREAKERS; la carpeta, la dirección, `window.__daybreakers` y la llave de guardado conservan el nombre viejo a propósito (los enlaces y las partidas guardadas siguen sirviendo).
 
 Código en `games/daybreakers/`. Las reglas comunes están en el `CLAUDE.md` de la raíz.
 

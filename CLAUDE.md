@@ -66,6 +66,6 @@ También es la skill `fabrica-de-juegos` (enlace en `.claude/skills/`). El flujo
 | `chispazo` | Microjuegos en paneles neumórficos | DOM + SVG |
 | `blunder` | Roguelite isométrico con ajedrez (F3) | TypeScript, Three.js |
 | `ascenso` | Movement shooter en un castillo | TypeScript, Three.js |
-| `daybreakers` | Versión alternativa de ASCENSO, con vida propia | TypeScript, Three.js |
+| `daybreakers` | DRAWN APART: un viaje entre reinos, cada uno con su estilo de dibujo | TypeScript, Three.js |
 
 CATAPUM y BANANAZO usan el servidor de salas de DOWNCASTLE (`games/downcastle/server/`).

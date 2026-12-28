@@ -5,19 +5,20 @@
 // Desde entonces siempre es mediodía. De tanto rezo a las cosas más grandes se les prendió un alma: son los jefes, y lo único que saben hacer es cuidarlo.
 // Las criaturas que vivían de noche se quedaron sin noche. No duermen, no descansan y el sol se les fue metiendo adentro: por eso, al caer, lo devuelven.
 // La luna quedó afuera, partida en dos. Cada tanto se va cerrando sobre el sol: ese eclipse es el reloj. Si se cierra sola, se vuelve a quebrar, sale el mediodía y el castillo cambia los cuartos de lugar.
+// El mundo era un solo dibujo. El mediodía secó el papel y lo partió en reinos: cada uno lo sigue dibujando otra mano, con su línea, su color y sus reglas. Los portales son las rasgaduras. De ahí el nombre: DRAWN APART (la carpeta, la dirección y la llave de guardado siguen siendo `daybreakers`).
 // Los cinco le habían dado algo al sol para que aguantara: filo, fuego, cuerda, hilo y sombra. Suben a quitárselo y a cerrarle la luna encima. En la punta está Everday: el sol, trabado entre las dos mitades.
 import { NOMBRES_NUEVOS } from './sim/lotes/indice.ts';
 import type { ClaseId } from './sim/clases.ts';
 import type { LienzoId } from './sim/lienzos.ts';
 import type { Clave } from './sim/enemigos.ts';
 
-export const TITULO = 'DAYBREAKERS', LEMA = 'Siempre es mediodía. Detrás de cada puerta, no.', LEMA_FIN = 'Por fin anocheció.';
+export const TITULO = 'DRAWN APART', LEMA = 'El mundo era un solo dibujo. Ahora cada puerta da a otra mano.', LEMA_FIN = 'Por fin anocheció.';
 export const PROLOGO: string[] = [
   'El pueblo le pidió un día más al sol. Para la cosecha, para la fiesta, para no despedirse todavía.',
   'El castillo rezó por todos: con el martillo, con el viento, con la campana y con la vela. Rezó tanto que el sol bajó a escuchar, y ya no lo dejaron irse.',
   'Desde entonces siempre es mediodía. Nadie duerme, nadie se despide y la fiesta sigue aunque ya nadie quiera bailar.',
   'De tanto rezo se les prendió un alma a la espada, a la veleta y a la campana, y ahora cuidan al sol. Los que vivían de noche se quedaron sin noche: llevan tanto sin dormir que ya no se acuerdan de cómo se hace.',
-  'Como nadie duerme, los sueños se quedaron sin dónde ir y se metieron en los cuartos. Cada puerta da al sueño de otro, y adentro mandan las reglas de quien lo hubiera soñado.',
+  'El mundo era un solo dibujo, hecho por una sola mano. Con tanto sol el papel se secó y se partió en reinos. Cada pedazo lo siguió dibujando otro, a su manera: cruzás una puerta y cambian los colores, las líneas y las reglas.',
   'La luna quedó afuera, partida en dos. Cada tanto junta fuerzas y se va cerrando, pero sola no aguanta: se vuelve a quebrar y otra vez es mediodía.',
   'Alguien tiene que estar arriba para trabarla. Subí antes de que termine el eclipse y, esta vez, cerrásela.',
 ];
@@ -57,6 +58,14 @@ export const HERRAMIENTAS: { k: Clave; nombre: string; texto: string; jefe?: boo
   { k: 'rondana', nombre: 'RAILBITER', texto: 'Con la luna entera volvía a ser persona. La luna está partida en dos. Mientras tanto corre por los rieles y muerde a quien se los pise.' },
   { k: 'muela', nombre: 'BULL RUSH', texto: 'Vivía en un laberinto a oscuras y se sabía cada vuelta. Con tanta luz se le olvidó doblar.' },
   { k: 'devana', nombre: 'HIGHSTRUNG', texto: 'Vive colgada de un hilo y con los nervios de punta. Cose a los demás para que nadie se los toque.' },
+  { k: 'alfil', nombre: 'CROSSED BISHOP', texto: 'Solo sabe caminar en diagonal, y no por gusto: así lo dibujaron. Si ves la línea en el piso, no te quedes a leerla.' },
+  { k: 'tintero', nombre: 'INK TANK', texto: 'Un tintero que se cansó de mojar plumas. Lo que tira no se borra, y si lo rompés se derrama en tres.' },
+  { k: 'gota', nombre: 'BLOT', texto: 'Una mancha que no se quiso secar.' },
+  { k: 'estatica', nombre: 'BAD RECEPTION', texto: 'Vive en un aparato viejo y nunca está donde lo ves. Un segundo antes, la nieve avisa dónde va a salir.' },
+  { k: 'sahumador', nombre: 'SECONDHAND SMOKE', texto: 'Seguía una procesión y la procesión se fue. Gira el incensario para que nadie se le acerque; nunca pensó que le fueran a caer de arriba.' },
+  { k: 'rezagado', nombre: 'LAGGARD', texto: 'Hace todo lo que hacés, un rato después. No es rápido. No le hace falta: alguna vez vas a frenar.' },
+  { k: 'seta', nombre: 'SPORE LOSER', texto: 'Perdió una carrera hace años y desde entonces tose encima de los que corren. El sombrero, eso sí, es de los mejores para saltar.' },
+  { k: 'armazon', nombre: 'KNOCK KNOCK', texto: 'El muñeco de madera con el que alguien aprendió a dibujar gente. Se cae a pedazos enseguida y se vuelve a armar si lo dejás solo.' },
   { k: 'guiverno', nombre: 'WYRM WELCOME', texto: 'Dormía en la pared del norte, donde nunca daba el sol. Ahora da en todas. Duerme poco, y al que se asoma por la ventana lo recibe calentito.' },
   { k: 'desvelado', nombre: 'STANDSTILL', texto: 'De día era piedra y de noche volaba. Ahora siempre es de día. Mientras la mirás, es piedra; cuando no, se acuerda.' },
   { k: 'coro', nombre: 'UNSUNG', texto: 'Tres fantasmas y un solo cancionero. Llevan una eternidad con la misma canción de cuna y nadie se duerme. Su voz corre a ras del piso.' },

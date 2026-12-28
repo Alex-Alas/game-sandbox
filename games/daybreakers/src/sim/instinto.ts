@@ -8,8 +8,8 @@ import { aSegmento, anguloDe } from './peligros.ts';
 import { copia, dist, largo, mas, por, resta, unidad, unidadH, v3, type V3 } from './vec.ts';
 
 /** Tienen su propio terreno: el agua, los rieles. */
-const APARTE = new Set<Clave>(['anguila', 'rondana', 'guiverno', 'nucleo', 'dia']);
-const SALTAN = new Set<Clave>(['enjambre', 'tirador', 'desvelado']);
+const APARTE = new Set<Clave>(['anguila', 'rondana', 'guiverno', 'nucleo', 'dia', 'rezagado', 'gota', 'sahumador', 'estatica']);
+const SALTAN = new Set<Clave>(['enjambre', 'tirador', 'desvelado', 'armazon']);
 
 /** ¿Pisar acá duele, o va a doler enseguida? `m` es el margen. */
 export function arriesga(g: Partida, tramo: number, p: V3, m = 0.6): boolean {
@@ -19,7 +19,7 @@ export function arriesga(g: Partida, tramo: number, p: V3, m = 0.6): boolean {
     else if (q.t === 'cuchilla') { const o = v3(p.x, p.y + 0.9, p.z), a = anguloDe(g.t + 0.35, q.vel, q.fase, q.vaiven), va = mas(mas(q.c, q.u, Math.sin(a) * q.largo), q.w, Math.cos(a) * q.largo); if (aSegmento(o, q.c, q.punta).d < m + 1 || aSegmento(o, q.c, va).d < m + 1) return true; }
     else if (q.t === 'vapor') { if ((q.on || q.avisa > 0) && (p.x - q.c.x) ** 2 + (p.z - q.c.z) ** 2 < (q.r + m) ** 2 && p.y > q.c.y - 1 && p.y < q.c.y + 3) return true; }
   }
-  for (const z of g.zonas) if (z.causa === 'fuego' && (p.x - z.c.x) ** 2 + (p.z - z.c.z) ** 2 < (z.r + m * 0.5) ** 2 && Math.abs(p.y - z.c.y) < 2) return true;
+  for (const z of g.zonas) if ((z.causa === 'fuego' || z.causa === 'tinta') && (p.x - z.c.x) ** 2 + (p.z - z.c.z) ** 2 < (z.r + m * 0.5) ** 2 && Math.abs(p.y - z.c.y) < 2) return true;
   return false;
 }
 /** El rumbo más corto hacia un piso que no duela. */
@@ -52,6 +52,6 @@ export function instinto(e: Enemigo, g: Partida, dt: number, d: V3, dh: number):
   if (e.planta > 0) { e.girar(d, 12, dt); e.aviso = 0; quieto(); return true; }
   if (e.tramo !== g.tramo) return false; e.harto += dt; e.ciego = e.ve ? 0 : e.ciego + dt;
   if (e.ciego > I.ciego + (e.id % 4) * 0.6 && largo(d) > 7) { e.ciego = 0; if (e.guarda <= 0 && reaparecer(g, e)) return true; }
-  if (e.ve && e.harto > I.paciencia + (e.id % 5) * 0.45 && dh > 2.5 && largo(d) < 46 && (e.k !== 'desvelado' || Math.abs(d.y) > 4) && e.k !== 'nodriza' && e.k !== 'devana' && g.turnoDeTiro()) { e.pasa('prepara'); e.ultimo = 0.001; return true; }
+  if (e.ve && e.harto > I.paciencia + (e.id % 5) * 0.45 && dh > 2.5 && largo(d) < 46 && (e.k !== 'desvelado' || Math.abs(d.y) > 4) && e.k !== 'nodriza' && e.k !== 'devana' && !(e.k === 'armazon' && e.arriba === 1) && g.turnoDeTiro()) { e.pasa('prepara'); e.ultimo = 0.001; return true; }
   return false;
 }

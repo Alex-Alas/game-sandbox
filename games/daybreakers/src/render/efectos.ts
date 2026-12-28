@@ -29,6 +29,8 @@ const GEO = new Map<string, BufferGeometry>();
 const unica = (k: string, f: () => BufferGeometry): BufferGeometry => { let g = GEO.get(k); if (!g) GEO.set(k, (g = f())); return g; };
 /** Los que golpean un lugar y no un cuerpo: no se desvían. */
 const AREA = new Set<string>(['guardian', 'mortero', 'gong', 'nodriza', 'caldero', 'vigia']);
+/** De qué color queda en el piso lo que no es fuego. */
+const TONO: Record<string, number> = { tinta: 0x3040c8, humo: 0xa890b8, esporas: 0x8adc50 };
 export class Efectos { private vigilia: Vigilia; private sombras = new Sombras();
   /** Devuelve a la placa lo que era solo de esta partida. */ liberar(): void { this.sombras.o.dispose(); this.inst.dispose(); }
   raiz = new Group(); figuras = new Map<number, Figura>(); private ast: Astilla[] = []; private inst: InstancedMesh; private fug: Fugaz[] = []; private bolas = new Map<number, Group>(); private cohetes = new Map<number, Group>(); private rayos = new Map<number, Group>(); private brillos = new Map<number, Group>(); private cruces: Object3D[] = []; private ondas: Mesh[] = []; private zonas = new Map<number, Group>(); private hojas: Object3D[] = [];
@@ -80,6 +82,8 @@ export class Efectos { private vigilia: Vigilia; private sombras = new Sombras()
       case 'duo': this.aro(d.p, 0.4, 3.4, P.solCima, 0.3); this.aro(d.p, 0.2, 2.2, P.gancho, 0.38); this.chispas(d.p, v3(0, 0.6, 0), 22, P.solCima, 13, 1.2, 0.8, 2.2); break;
       case 'choca': this.chispas(d.p, d.n, 8, P.peligro, 7, 0.8, 0.4, 2); break;
       case 'parry': this.chispas(d.p, v3(0, 0.3, 0), d.perfecto ? 26 : 12, d.perfecto ? P.solCima : P.canto, d.perfecto ? 15 : 9, 1.2, 0.8, 2.4); this.destello(d.p, d.perfecto ? P.solCima : P.canto, d.perfecto ? 260 : 100); if (d.perfecto) this.aro(d.p, 0.3, 3.2, P.hilo, 0.22); break;
+      case 'parpadea': this.aro(d.p, 1.7, 0.3, P.vapor, d.t); this.chispas(d.p, v3(0, 0.1, 0), 16, P.vapor, 6, 1.4, 0.5, 1, 0, d.t); break; case 'embiste-alfil': this.chispas(d.p, v3(0, 0.5, 0), 14, P.canto, 9, 1.2, 0.6, 2); this.anillo(v3(d.p.x, d.p.y - 1.3, d.p.z), 2.2, P.canto, 0.25); break;
+      case 'rebota-seta': this.anillo(d.p, 2.6, P.paja, 0.35); this.chispas(d.p, v3(0, 1, 0), 22, P.vida, 11, 1.1, 0.7, 1.6); break; case 'desarma': this.chispas(d.p, v3(0, 0.7, 0), 20, P.cobre, 8, 1.4, 0.7, 1.4); this.bocanada(d.p, 1, P.paja, 0.4, 0.5); break; case 'arma': this.aro(d.p, 2.2, 0.4, P.solCima, 0.3); break;
       case 'desvia': this.chispas(d.p, v3(0, 0, 0), 8, P.canto, 8, 1, 0.5); break;
       case 'planta': if (d.vuela) this.anillo(d.p, 1.6, P.canto, 0.3); else { this.anillo(d.p, d.k === 'guardian' || d.k === 'mortero' ? 4.4 : 2.6, P.canto, 0.35); this.chispas(d.p, v3(0, 0.5, 0), d.k === 'guardian' ? 26 : 12, P.hilo, 9, 1.4, 0.6, 1.8, 16, 0.5); } break;
       case 'acto': for (const p of d.ps) this.chispas(mas(p, v3(0, 1, 0), 12), v3(0, -1, 0), 20, P.peligro, 10, 0.7, 1.1, 1.8, 14, 0.6); break;
@@ -127,7 +131,7 @@ export class Efectos { private vigilia: Vigilia; private sombras = new Sombras()
       case 'revienta': { const h = d.tipo === 'alba' ? P.hilo : d.tipo === 'detona' || d.tipo === 'brasa' ? P.peligro : P.impulsoF; this.anillo(d.p, d.r, h, 0.35); this.aro(mas(d.p, v3(0, 0.5, 0), 1), 0.4, d.r, h, 0.25); this.chispas(d.p, v3(0, 0.6, 0), 18, h, 13, 1.3, 0.6, 2); this.destello(d.p, h, 260); break; }
       case 'critico': this.aro(d.p, 0.2, 1.7, P.aviso, 0.18); this.chispas(d.p, v3(0, 0.3, 0), 9, P.aviso, 14, 1.2, 0.7, 2.4); break;
       case 'absorbe': this.aro(d.p, 0.6, 2.4, P.gancho, 0.35); break;
-      case 'mortero': { const m = new Mesh(unica('Piedra', () => new IcosahedronGeometry(0.46, 0)), matLuz(P.peligro, 1.5)), a = mas(d.p as V3, v3(0, 1), 0.9), /* sale de las manos en alto */ b = d.a as V3; this.fugaz(m, d.t, (k) => { m.position.set(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k + 34 * k * (1 - k), a.z + (b.z - a.z) * k); m.rotation.x = k * 14; }); this.chispas(a, v3(0, 1, 0), 12, P.peligro, 12, 0.4, 0.6, 2); break; }
+      case 'mortero': { const m = new Mesh(unica('Piedra', () => new IcosahedronGeometry(0.46, 0)), matLuz(d.k === 'tinta' ? 0x3848d8 : P.peligro, 1.5)), a = mas(d.p as V3, v3(0, 1), 0.9), /* sale de las manos en alto */ b = d.a as V3; this.fugaz(m, d.t, (k) => { m.position.set(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k + 34 * k * (1 - k), a.z + (b.z - a.z) * k); m.rotation.x = k * 14; }); this.chispas(a, v3(0, 1, 0), 12, P.peligro, 12, 0.4, 0.6, 2); break; }
       case 'zona': if (d.r < 12) { this.anillo(d.p, d.r, P.peligro, 0.3); this.chispas(d.p, v3(0, 1, 0), 16, P.peligro, 13, 0.6, 0.8, 2.2); this.destello(d.p, P.peligro, 220); } break;
       case 'picada': case 'fase': case 'dia-cae': this.aro(d.p, 0.8, s.t === 'picada' ? 3 : 16, P.hilo, s.t === 'picada' ? 0.25 : 0.8); break;
       case 'jefe-muere': this.aro(d.p, 1, 26, P.hilo, 1.1); this.chispas(d.p, v3(0, 0.5, 0), 90, P.paja, 26, 1.6, 1.6, 2.4, 9, 1.1); this.destello(d.p, P.solCima, 1600); break;
@@ -155,14 +159,14 @@ export class Efectos { private vigilia: Vigilia; private sombras = new Sombras()
   }
   /** Una zona avisada: contorno rayado que se llena; al encenderse arde entero. */
   private nuevaZona(): Group {
-    const m = new ShaderMaterial({ transparent: true, depthWrite: false, side: DoubleSide, uniforms: { k: { value: 0 }, on: { value: 0 }, r: { value: 1 }, uT: U.uT }, vertexShader: 'varying vec3 q,w; void main(){ q = position; vec4 m = modelMatrix*vec4(position,1.); w = m.xyz; gl_Position = projectionMatrix*viewMatrix*m; }', fragmentShader: `uniform float k,on,r,uT; varying vec3 q,w; ${RUIDO} void main(){
+    const m = new ShaderMaterial({ transparent: true, depthWrite: false, side: DoubleSide, uniforms: { k: { value: 0 }, on: { value: 0 }, r: { value: 1 }, uT: U.uT, tono: { value: new Color(0) }, tinte: { value: 0 } }, vertexShader: 'varying vec3 q,w; void main(){ q = position; vec4 m = modelMatrix*vec4(position,1.); w = m.xyz; gl_Position = projectionMatrix*viewMatrix*m; }', fragmentShader: `uniform float k,on,r,uT,tinte; uniform vec3 tono; varying vec3 q,w; ${RUIDO} void main(){
       float d = length(q.xz), raya = step(.55,fract((w.x+w.z)*.3+w.y*.45-uT*.7)), canto = smoothstep(1.-min(.4,.22/r),1.,d), cerca = smoothstep(1.,9.,distance(w,cameraPosition)); float lleno = step(d,k)*.16;
       float a = .07+raya*.13+lleno+canto*(.35+.4*k)*step(d,1.001); vec3 c = mix(vec3(${rgb(P.peligro)})*1.3, vec3(${rgb(P.aviso)}), k*k*.7);
-      if (on > 0.) { float n = ruido(w.xz*.5+vec2(0.,-w.y*.6-uT*3.)); c = mix(vec3(1.7,.45,.07), vec3(2.,1.35,.6), n); a = (.14+.3*n)*on; } a *= length(cameraPosition.xz-(w.xz-q.xz*r)) < r ? .38 : 1.; gl_FragColor = vec4(c, a*(.08+.92*cerca)); }` });
+      if (on > 0.) { float n = ruido(w.xz*.5+vec2(0.,-w.y*.6-uT*3.)); c = mix(vec3(1.7,.45,.07), vec3(2.,1.35,.6), n); a = (.14+.3*n)*on; if (tinte > 0.) { c = tono*(.7+n*.9); a = (.26+.34*step(.45,n))*on; } } a *= length(cameraPosition.xz-(w.xz-q.xz*r)) < r ? .38 : 1.; gl_FragColor = vec4(c, a*(.08+.92*cerca)); }` });
     const o = new Group(), tubo = new Mesh(unica('Cylinder1,1,1,48,1,true.translate0,0.5,0', () => new CylinderGeometry(1, 1, 1, 48, 1, true).translate(0, 0.5, 0)), m), tapa = unica('Circle1,48.rotateX-PI2', () => new CircleGeometry(1, 48).rotateX(-Math.PI / 2)), a = new Mesh(tapa, m), b = new Mesh(tapa, m); b.position.y = 1; const brazos = new Group(); for (let i = 0; i < 3; i++) { const x = new Mesh(unica('Box1,1,1.translate0,0.5,0.5', () => new BoxGeometry(1, 1, 1).translate(0, 0.5, 0.5)), m); brazos.add(x); } o.add(tubo, a, b, brazos); o.traverse((x) => { x.frustumCulled = false; x.renderOrder = 3; }); o.userData.m = m; return o;
   }
   private ponerZona(o: Group, z: Zona): void {
-    const u = (o.userData.m as ShaderMaterial).uniforms, on = encendida(z); o.position.set(z.c.x, z.c.y + 0.05, z.c.z); u.k.value = Math.min(1, z.t / z.aviso); u.on.value = on ? Math.min(1, (z.aviso + z.dura - z.t) / 0.25) : 0; u.r.value = z.r;
+    const u = (o.userData.m as ShaderMaterial).uniforms, on = encendida(z); o.position.set(z.c.x, z.c.y + 0.05, z.c.z); u.k.value = Math.min(1, z.t / z.aviso); u.on.value = on ? Math.min(1, (z.aviso + z.dura - z.t) / 0.25) : 0; u.r.value = z.r; { const h = TONO[z.causa]; u.tinte.value = h ? 1 : 0; if (h) (u.tono.value as Color).set(h); }
     const [tubo, a, b, br] = o.children; tubo.visible = a.visible = b.visible = !z.barra; br.visible = !!z.barra; tubo.scale.set(z.r, z.alto, z.r); a.scale.set(z.r, 1, z.r); b.scale.copy(a.scale); b.position.y = z.alto;
     if (z.barra) br.children.forEach((x, i) => { x.visible = i < z.barra!.brazos; x.scale.set(1.5, z.alto, z.r); x.rotation.y = z.barra!.a + (i * Math.PI * 2) / z.barra!.brazos; });
   }

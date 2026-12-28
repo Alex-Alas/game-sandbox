@@ -21,6 +21,10 @@ export const CARTAS: Carta[] = [
   { k: 'arpia', costo: 2.6, grupo: 2, desde: 9, peso: 2.4, lugar: 'aire' }, { k: 'mortero', costo: 3, grupo: 1, desde: 11, peso: 2, lugar: 'percha' },
   { k: 'desvelado', costo: 2.4, grupo: 2, desde: 3, peso: 2.8, lugar: 'suelo' }, { k: 'coro', costo: 3.4, grupo: 1, desde: 7, peso: 2, lugar: 'suelo' }, { k: 'nodriza', costo: 5, grupo: 1, desde: 12, peso: 1.6, lugar: 'suelo' },
   { k: 'muela', costo: 3, grupo: 1, desde: 6, peso: 2.2, lugar: 'suelo' }, { k: 'devana', costo: 3.2, grupo: 1, desde: 8, peso: 1.8, lugar: 'aire' },
+  { k: 'alfil', costo: 2.8, grupo: 2, desde: 1, peso: 4, lugar: 'suelo', mundos: ['damero', 'sol'] }, { k: 'tintero', costo: 3, grupo: 2, desde: 1, peso: 4, lugar: 'suelo', mundos: ['tinta', 'taller'] },
+  { k: 'estatica', costo: 2.8, grupo: 2, desde: 1, peso: 4, lugar: 'aire', mundos: ['ps1', 'medianoche'] }, { k: 'sahumador', costo: 3.2, grupo: 1, desde: 1, peso: 4, lugar: 'suelo', mundos: ['roja', 'crepusculo'] },
+  { k: 'rezagado', costo: 2.8, grupo: 1, desde: 1, peso: 3.5, lugar: 'suelo', mundos: ['medianoche', 'crepusculo'] }, { k: 'seta', costo: 2.6, grupo: 2, desde: 1, peso: 4, lugar: 'suelo', mundos: ['cuento', 'verde'] },
+  { k: 'armazon', costo: 2.6, grupo: 3, desde: 1, peso: 4, lugar: 'suelo', mundos: ['maqueta', 'taller', 'damero'] },
   { k: 'anguila', costo: 2.2, grupo: 2, desde: 0, peso: 4.5, lugar: 'agua', regiones: ['temple'] }, { k: 'rondana', costo: 2.8, grupo: 1, desde: 0, peso: 3, lugar: 'riel', regiones: ['temple', 'filo'] },
 ];
 /** Puestos con piso, donde sirve parar a cualquiera. */
