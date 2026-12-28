@@ -1,5 +1,6 @@
 // La música: cueros, hierro, cuerda grave y gargantas. Un solo motivo, la canción de cuna que nadie terminó de cantar, que vuelve en cada región y en cada jefe.
 import type { Mesa, Lecho } from './mesa.ts';
+import type { LienzoId } from '../sim/lienzos.ts';
 import type { Region } from '../sim/obra.ts';
 
 interface Tono { raiz: number; bpm: number; modo: number[]; bajos: number[]; cuero: string; chico: string; hierro: string }
@@ -10,10 +11,24 @@ export const TONO: Record<Region, Tono> = {
   temple: { raiz: 36, bpm: 98, modo: [0, 1, 3, 6, 7, 8, 11], bajos: [0, 0, 3, 1, 0, 0, 5, 6], cuero: 'x.......x..x....', chico: '...x..x....x..x.', hierro: '........x.......' },
   filo: { raiz: 40, bpm: 132, modo: [0, 1, 3, 4, 6, 7, 9], bajos: [0, 4, 0, 1, 0, 4, 6, 5], cuero: 'x..x.x..x..x.x.x', chico: '.xx.x.xx.xx.x.xx', hierro: '..x...x...x.x...' },
 };
+/** Cada mundo toca la misma cuna en otra tierra: modo, pulso y golpe propios. */
+export const TONO_MUNDO: Record<Exclude<LienzoId, 'alba'>, Tono> = {
+  maqueta: { raiz: 43, bpm: 104, modo: [0, 2, 4, 5, 7, 8, 10], bajos: [0, 3, 0, 4, 0, 3, 5, 4], cuero: 'x.....x...x.....', chico: '..x.x...x.x...x.', hierro: '....x.x.....x.x.' },
+  tinta: { raiz: 40, bpm: 138, modo: [0, 2, 3, 5, 7, 9, 10], bajos: [0, 0, 3, 0, 0, 4, 3, 1], cuero: 'x..x..x.x..x..x.', chico: '....x..x....x.xx', hierro: 'x.x.x.x.x.x.x.x.' },
+  ps1: { raiz: 34, bpm: 84, modo: [0, 1, 3, 6, 7, 8, 11], bajos: [0, 0, 0, 1, 0, 0, 3, 1], cuero: 'x.......x.......', chico: '..........x...x.', hierro: '.......x........' },
+  roja: { raiz: 36, bpm: 144, modo: [0, 1, 4, 5, 7, 8, 11], bajos: [0, 1, 0, 5, 0, 1, 6, 5], cuero: 'x.x.x.x.x.x.x.xx', chico: '..x...x...x...xx', hierro: '....x.......x...' },
+  medianoche: { raiz: 38, bpm: 96, modo: [0, 2, 3, 5, 7, 8, 10], bajos: [0, 5, 2, 6, 0, 5, 3, 4], cuero: 'x.......x.x.....', chico: '....x.......x..x', hierro: '..x...x...x...x.' },
+  damero: { raiz: 42, bpm: 122, modo: [0, 2, 4, 6, 8, 9, 10], bajos: [0, 2, 4, 2, 0, 3, 5, 1], cuero: 'x...x...x...x...', chico: '.x.x..x..x.x..x.', hierro: 'x..x..x..x..x...' },
+  cuento: { raiz: 45, bpm: 92, modo: [0, 2, 4, 5, 7, 9, 11], bajos: [0, 3, 4, 0, 5, 3, 1, 4], cuero: 'x.....x.........', chico: '....x.....x...x.', hierro: '............x...' },
+  crepusculo: { raiz: 41, bpm: 80, modo: [0, 2, 4, 6, 7, 9, 11], bajos: [0, 4, 5, 3, 0, 4, 1, 3], cuero: 'x...........x...', chico: '......x.......x.', hierro: '........x.......' },
+  verde: { raiz: 35, bpm: 108, modo: [0, 1, 3, 4, 6, 8, 10], bajos: [0, 1, 0, 1, 0, 3, 2, 1], cuero: 'x.x...x.x.x...x.', chico: '...x...x...x..xx', hierro: '.....x.......x..' },
+  sol: { raiz: 43, bpm: 148, modo: [0, 2, 4, 5, 7, 9, 10], bajos: [0, 3, 4, 3, 0, 3, 1, 4], cuero: 'x..x..x.x..x..x.', chico: '..xx..x...xx..x.', hierro: 'x.xxx.xxx.xxx.xx' },
+  taller: { raiz: 39, bpm: 112, modo: [0, 2, 3, 5, 7, 8, 11], bajos: [0, 0, 5, 4, 0, 0, 3, 4], cuero: 'x...x..x..x.x...', chico: '..x...x.x...x.x.', hierro: 'x...x...x...x...' },
+};
 /** La canción de cuna, en grados del modo. -1 es silencio. */
 export const CUNA = [4, -1, 2, 1, 2, -1, -1, -1, 4, 5, 4, 2, 1, -1, 0, -1];
 export const nota = (T: Tono, g: number): number => T.raiz + T.modo[((g % 7) + 7) % 7] + 12 * Math.floor(g / 7);
-export interface Animo { pelea: number; rango: number; jefe: number; /** 0..1: lo que falta para que se acabe la luz. */ apuro: number; region: Region }
+export interface Animo { pelea: number; rango: number; jefe: number; /** 0..1: lo que falta para que se acabe la luz. */ apuro: number; region: Region; mundo?: LienzoId }
 export class Musica {
   private m: Mesa; private capas: GainNode[] = []; private bordon: Lecho[]; private n = 0; private sig = 0; private fuerza = 0; private T = TONO.fragua;
   constructor(m: Mesa) { this.m = m; for (let i = 0; i < 8; i++) { const g = m.c.createGain(); g.gain.value = 0; if (i === 6) { const w = m.c.createWaveShaper(), n = 257; w.curve = Float32Array.from({ length: n }, (_, k) => Math.tanh(((k / (n - 1)) * 2 - 1) * 5) * 0.55); g.connect(w).connect(m.musica); } else g.connect(m.musica); this.capas.push(g); } /* la 6 pasa por un hierro que la rompe */ this.bordon = [m.lecho('m-bordon', 0, -0.5, this.capas[0]), m.lecho('m-bordon', 1, 0.5, this.capas[0])]; }
@@ -24,7 +39,7 @@ export class Musica {
   /** En menús queda solo el fondo. */
   descansa(): void { const t = this.m.c.currentTime; this.capas.forEach((g, i) => { this.pide[i] = i ? 0 : 0.34; g.gain.setTargetAtTime(this.pide[i], t, 0.5); }); for (const b of this.bordon) this.m.pon(b, 0.34, 2 ** ((TONO.fragua.raiz - 33) / 12), 900, 0.5); }
   actualizar(a: Animo, dt: number): void {
-    const t = this.m.c.currentTime, meta = Math.min(1, (a.pelea ? 0.36 + a.pelea * 0.32 : 0) + a.rango * 0.1 + a.jefe * 0.4 + a.apuro * 0.3), T = (this.T = TONO[a.region]); this.fuerza += (meta - this.fuerza) * Math.min(1, dt * (meta > this.fuerza ? 5 : 0.5)); this.tRacha += dt; const f = this.fuerza, en = (x: number, y: number): number => Math.max(0, Math.min(1, (f - x) / (y - x)));
+    const t = this.m.c.currentTime, meta = Math.min(1, (a.pelea ? 0.36 + a.pelea * 0.32 : 0) + a.rango * 0.1 + a.jefe * 0.4 + a.apuro * 0.3), T = (this.T = a.mundo && a.mundo !== 'alba' ? TONO_MUNDO[a.mundo] : TONO[a.region]); this.fuerza += (meta - this.fuerza) * Math.min(1, dt * (meta > this.fuerza ? 5 : 0.5)); this.tRacha += dt; const f = this.fuerza, en = (x: number, y: number): number => Math.max(0, Math.min(1, (f - x) / (y - x)));
     const v = [0.46 - 0.12 * f, 0.85 * (1 - en(0.2, 0.5)) + 0.25 * a.jefe, 1.15 * en(0.06, 0.24), 0.9 * en(0.22, 0.45), 0.78 * en(0.42, 0.75), 0.8 * a.jefe, 0.8 * en(0.5, 0.85) * (a.pelea || a.jefe ? 1 : 0), 0.8 * Math.min(1, a.apuro * 1.5)]; this.capas.forEach((g, i) => { this.pide[i] = v[i]; g.gain.setTargetAtTime(v[i], t, i ? 0.25 : 0.9); });
     const baja = 1.6 * a.apuro ** 2; /* con la luz por acabarse todo se tensa hacia arriba */ for (const b of this.bordon) this.m.pon(b, 0.2 + 0.1 * f, 2 ** ((T.raiz - 33 + baja) / 12), 420 + 2600 * f + 500 * Math.sin(t * 0.21), 0.7); this.m.brillo.frequency.setTargetAtTime(2400 + 13000 * f, t, 0.5);
     const apura = f < 0.16 ? 0.7 : 0.9 + 0.3 * f + 0.06 * a.jefe + 0.16 * a.apuro, paso = 60 / (T.bpm * apura) / 4; if (this.sig < t - 0.3) this.sig = t + 0.05; while (this.sig < t + 0.15) { this.compas(this.n++, this.sig - t, a, paso, baja); this.sig += paso; }

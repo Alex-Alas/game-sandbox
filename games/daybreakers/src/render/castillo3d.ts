@@ -14,6 +14,7 @@ import type { Sello } from '../sim/sellos.ts';
 import { decorar, decorarPor } from './decorado.ts';
 import { ritos } from './vigilia.ts';
 import { DE_REGION, U, matAgua, matBruma, matCastillo, matFundido, matHaz, matJoya, matLuz, matRiel, matVapor, matViento } from './materiales.ts';
+import { vestirReino } from './paisaje.ts';
 import { AIRE, P } from './paleta.ts';
 import { ESTAMPA } from './estampa.ts';
 import { matPortal } from './portal.ts';
@@ -56,7 +57,7 @@ export class Castillo3D {
       t.tinte(s.mat === 'muro' ? A.piedra : s.mat === 'piso' ? A.piso : s.mat === 'pieza' ? 0x4c4866 : s.mat === 'viga' ? 0x24243a : 0xffffff);
       if (s.casco) t.casco(s.casco); else t.caja(s.c, s.ejes, s.h);
     }
-    this.fachada(c.i, t, [y0, y1]); t.bisel = 0.07; this.umbrales(c.i, t); this.marcos(c.i, t); t.bisel = 0; if (c.dato.exterior) this.adorna(i, t);
+    this.fachada(c.i, t, [y0, y1]); t.bisel = 0.07; this.umbrales(c.i, t); this.marcos(c.i, t); t.bisel = 0; if (c.dato.exterior && !c.dato.paisaje) this.adorna(i, t);
     const m = new Mesh(t.geometria(), this.mat); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; const fo = fondo(m); gr.userData.piedra = m; gr.userData.fondo = fo; fuera.add(m, fo); this.faltan.set(i, this.adentro(i));
   }
   private adorna(i: number, t: Talla): void { const g = this.g, c = g.castillo.tramos[i]; for (const p of decorar(g, c, t, this.yy.get(i)!, this.grupo(i), this.mat)) this.focos.push({ p, h: P.solCima, k: 75, tramo: i }); }
@@ -64,7 +65,7 @@ export class Castillo3D {
   private *adentro(i: number): Generator<void, void> {
     const c = this.g.castillo.tramos[i], gr = this.grupo(i), pone = (t: Talla): void => { if (t.vacia) return; const f = new Mesh(t.suelta(), this.mat); f.receiveShadow = true; f.matrixAutoUpdate = false; gr.add(f); };
     const t = new Talla(), junta = (): void => { if (t.pos.length > 18000) pone(t); }; for (const _ of this.cadenas(i, t)) { junta(); yield; }
-    if (!c.dato.exterior) { const f = decorarPor(this.g, c, t, this.yy.get(i)!, gr, this.mat); let r = f.next(); while (!r.done) { junta(); yield; r = f.next(); } for (const p of r.value) this.focos.push({ p, h: P.solCima, k: 75, tramo: i }); } pone(t); yield; ritos(this.g, i, gr); yield; yield* this.peligros(i); yield* this.sueltos(i);
+    if (c.dato.paisaje) { const f = vestirReino(this.g, c, gr, this.mat, (h, k) => this.luz(h, k)); let r = f.next(); while (!r.done) { yield; r = f.next(); } for (const q of r.value) this.focos.push({ ...q, tramo: i }); } else if (!c.dato.exterior) { const f = decorarPor(this.g, c, t, this.yy.get(i)!, gr, this.mat); let r = f.next(); while (!r.done) { junta(); yield; r = f.next(); } for (const p of r.value) this.focos.push({ p, h: P.solCima, k: 75, tramo: i }); } pone(t); yield; ritos(this.g, i, gr); yield; yield* this.peligros(i); yield* this.sueltos(i);
   }
   private faltan = new Map<number, Generator<void, void>>();
   private lejos(i: number): number { const g = this.g; return Math.abs((g.castillo.tramos[i]?.paso ?? 1e9) - g.castillo.tramos[g.tramo].paso); }

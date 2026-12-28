@@ -46,7 +46,8 @@ function planear(az: Azar): Plan[] {
     const pool = TRAMOS.filter((f) => f.regiones.includes(region)); let elegidos: Ficha[] = [], cola: Ficha | undefined;
     for (let intento = 0; ; intento++) {
       if (intento > 4000) throw new Error(`La región ${region} no tiene combinación válida`);
-      const l = az.baraja(pool).sort((a, b) => Number(usados.has(a.id)) - Number(usados.has(b.id)) + (az.sig() - 0.5) * 0.4), s = l.slice(0, 4); cola = l[4];
+      // dos de cada cuatro lugares son reinos (aldeas, cuevas, islas…) y el resto, salas; primero los que todavía no salieron, y si con esos no se arma, cualquiera
+      const nuevos = (reino: boolean): Ficha[] => az.baraja(pool.filter((f) => !!f.reino === reino && (intento > 1200 || !usados.has(f.id)))), r = nuevos(true), a = nuevos(false), s = az.baraja([...r.slice(0, 2), ...a.slice(0, 4 - Math.min(2, r.length))]); cola = a[4];
       const ts = s.map(tipo), todos = [previo, ...ts];
       if (todos.some((t, i) => i > 0 && t === todos[i - 1])) continue;
       if (todos.some((t, i) => t === 'ducto' && i + 1 < todos.length && todos[i + 1] !== 'sala')) continue; // del ducto se sale a una sala que se abre de golpe
@@ -125,7 +126,7 @@ export function suelto(id: string): Castillo {
 function planBrote(az: Azar, previa: Region, conRama: boolean): Plan[] {
   const region = az.de(REGIONES.filter((r) => r !== previa)), baja = az.sig() < 0.3, pool = TRAMOS.filter((f) => f.regiones.includes(region) && (baja || f.id !== 'caida')), pon = (hueco: Hueco): Plan => ({ region, hueco });
   if (conRama) { const l = pool.filter((f) => tramo(f.id).tipo !== 'sala' && tramo(f.id).tipo !== 'ducto'), [a, b] = az.baraja(RAMAS); return [pon({ clase: 'suelto', op: az.baraja(l.map((f) => f.id)) }), pon({ clase: 'rama', a: a.id, b: b.id }), pon({ clase: 'fijo', id: ARENA[region] })]; }
-  for (;;) { const s = az.baraja(pool).slice(0, 4), t = s.map((f) => tramo(f.id).tipo); if (s.length < 4 || t[0] === 'sala' || t[3] === 'sala' || t.some((x, i) => i > 0 && (x === t[i - 1] || (t[i - 1] === 'ducto' && x !== 'sala')))) continue; return [...s.map((f) => pon({ clase: 'suelto', op: [f.id] })), pon({ clase: 'fijo', id: ARENA[region] })]; }
+  for (;;) { const s = az.baraja([...az.baraja(pool.filter((f) => f.reino)).slice(0, 2), ...az.baraja(pool.filter((f) => !f.reino)).slice(0, 2)]), t = s.map((f) => tramo(f.id).tipo); if (s.length < 4 || t[0] === 'sala' || t[3] === 'sala' || t.some((x, i) => i > 0 && (x === t[i - 1] || (t[i - 1] === 'ducto' && x !== 'sala')))) continue; return [...s.map((f) => pon({ clase: 'suelto', op: [f.id] })), pon({ clase: 'fijo', id: ARENA[region] })]; }
 }
 /** Lo menos que tiene que subir cada brote, en metros: el infinito se mide en altura y no puede andar en llano. */
 const SUBE_MIN = 14;

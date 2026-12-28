@@ -1,5 +1,5 @@
 // La escena: cielo, sol con sombras, cámara con peso, efectos y posproceso. Lee la partida; nunca la cambia.
-import { Color, DirectionalLight, HemisphereLight, Mesh, NoToneMapping, PCFShadowMap, PerspectiveCamera, PointLight, Quaternion, Scene, SphereGeometry, Vector3, WebGLRenderer } from 'three';
+import { Color, DirectionalLight, Group, HemisphereLight, Mesh, NoToneMapping, PCFShadowMap, PerspectiveCamera, PointLight, Quaternion, Scene, SphereGeometry, Vector3, WebGLRenderer } from 'three';
 import { Cazador, HIERROS, Pendulo, type ClaseId } from '../sim/clases.ts';
 import { N } from '../sim/numeros.ts';
 import type { Clave, Enemigo } from '../sim/enemigos.ts';
@@ -13,7 +13,8 @@ import { Efectos } from './efectos.ts';
 import { CONTORNO, Figura } from './figuras.ts';
 import { Muestra } from './muestra.ts';
 import { L } from './estampa.ts';
-import type { LienzoId } from '../sim/lienzos.ts';
+import { LIENZOS, type LienzoId } from '../sim/lienzos.ts';
+import { hacerHorizonte } from './horizonte.ts';
 import { U, grano, matCielo } from './materiales.ts';
 import { actual, ESTAMPA, vestir } from './estampa.ts';
 import { AIRE, P } from './paleta.ts';
@@ -51,7 +52,7 @@ export class Vista {
   /** Prepara la vista de una partida nueva. Sin arma, sirve de fondo para el título. */
   empezar(g: Partida, conArma = true): void {
     if (this.castillo) { this.escena.remove(this.castillo.raiz); this.castillo.liberar(); } if (this.efectos) { this.escena.remove(this.efectos.raiz); this.efectos.liberar(); }
-    this.partida = g; Figura.presagio = !!g.pres; this.castillo = new Castillo3D(g); this.castillo.alTerminar = () => { if (conArma && !this.repasado) { this.repasado = true; this.rev.compilar(this.escena, this.camara); } }; this.efectos = new Efectos(); this.efectos.alCaer = (p, a) => { this.alCaer(p, a); }; this.cita = null; this.tFranja = this.franja = 0; this.escena.add(this.castillo.raiz, this.efectos.raiz); this.vitrina(conArma ? g.clase.id : null, HIERROS[g.clase.id].indexOf(g.clase.arma), 0, false, g.clase.kit[0]);
+    this.sonado = null; this.partida = g; Figura.presagio = !!g.pres; this.castillo = new Castillo3D(g); this.castillo.alTerminar = () => { if (conArma && !this.repasado) { this.repasado = true; this.rev.compilar(this.escena, this.camara); } }; this.efectos = new Efectos(); this.efectos.alCaer = (p, a) => { this.alCaer(p, a); }; this.cita = null; this.tFranja = this.franja = 0; this.escena.add(this.castillo.raiz, this.efectos.raiz); this.vitrina(conArma ? g.clase.id : null, HIERROS[g.clase.id].indexOf(g.clase.arma), 0, false, g.clase.kit[0]);
     this.linea = this.borde = fraccion(g.reloj); this.aire = g.castillo.tramos[g.tramo].region; this.pintarAire(1); this.roll = this.herido = this.temblor = this.baja = this.ocaso = this.avisa = 0; this.previa = copia(g.jugador.pos); this.yaw = g.jugador.yaw; this.medir(); if (conArma && !this.ensayado) { this.ensayado = true; this.efectos.ensayar(); this.rev.compilar(this.escena, this.camara); }
   }
   /** Cambia el arma en pantalla: en el menú se exhibe, en la partida se empuña. */
@@ -79,7 +80,8 @@ export class Vista {
     }
   }
   /** Pone el mundo de una sala. Con `cruza`, la imagen vieja se rompe y deja ver la nueva. */
-  private mudar(id: LienzoId, cruza: boolean): void { if (id === actual) return; const antes = ESTAMPA[actual].lineas; if (cruza) this.rev.congela(ESTAMPA[id].portal[2], this.calma); const e = vestir(id); Figura.dibujo = 1 / e.paso; this.pintarAire(1); if (e.lineas !== antes) this.medir(); }
+  private mudar(id: LienzoId, cruza: boolean): void { if (id === actual) return; const antes = ESTAMPA[actual].lineas; if (cruza) this.rev.congela(ESTAMPA[id].portal[2], this.calma); const e = vestir(id); Figura.dibujo = 1 / e.paso; this.pintarAire(1); if (e.lineas !== antes) this.medir(); let h = this.telones.get(id); if (!h) this.telones.set(id, (h = hacerHorizonte(id))); if (this.hori) this.escena.remove(this.hori); this.hori = h; this.escena.add(h); }
+  /** Las siluetas de lejos, una vez hechas para cada mundo. */ private telones = new Map<LienzoId, Group>(); private hori: Group | null = null;
   private pintarAire(k: number): void { const A = actual === 'alba' ? AIRE[this.aire] : ESTAMPA[actual], c = this.colores; for (const [a, h] of [[c.amb, A.ambiente], [c.reb, A.rebote], [c.cen, A.cenit], [c.nie, A.niebla]] as const) a.lerp(new Color(h), k); this.amb.color.copy(c.amb); this.amb.groundColor.copy(c.reb); this.fuerza += (A.fuerza * 1.7 - this.fuerza) * k; U.uCenit.value.copy(c.cen); U.uNiebla.value.copy(c.nie); U.uAlma.value.lerp(ALMA.set(A.alma), k); }
 
   /** Presenta a un jefe: la cámara va hasta él, lo mira desde abajo y vuelve. Con null, vuelve ya. */
@@ -123,7 +125,7 @@ export class Vista {
   private vfov(): number { return (2 * Math.atan(Math.tan((this.fov * Math.PI) / 360) / Math.max(1.2, this.camara.aspect)) * 180) / Math.PI; }
   /** Lo que comparten la partida y el título: aire, sol, línea y focos. */
   private mundo(g: Partida, dt: number, ojo: { x: number; y: number; z: number }): void {
-    this.mudar(g.lienzo, false); const E = ESTAMPA[actual], propio = actual !== 'alba'; U.uRango.value.set(...E.lejos); U.uAire.value = E.aire; L.uPuntos.value = Math.max(4, (this.r.domElement.height / 1080) * 9); if (this.rev.cruce.uPasa.value < 1) this.rev.cruce.uPasa.value = Math.min(1, this.rev.cruce.uPasa.value + dt / 0.62);
+    this.mudar(this.sonado ?? g.lienzo, false); const E = ESTAMPA[actual], propio = actual !== 'alba'; U.uRango.value.set(...E.lejos); U.uAire.value = E.aire; this.hori?.position.set(this.camara.position.x, this.camara.position.y * 0.94, this.camara.position.z); L.uPuntos.value = Math.max(4, (this.r.domElement.height / 1080) * 9); if (this.rev.cruce.uPasa.value < 1) this.rev.cruce.uPasa.value = Math.min(1, this.rev.cruce.uPasa.value + dt / 0.62);
     const c = g.castillo.tramos[g.tramo], avance = g.infinito ? 0.5 - 0.5 * Math.cos((c.paso / 30) * Math.PI) : c.paso / Math.max(1, g.castillo.pasos.length - 1); this.aire = c.region; this.pintarAire(Math.min(1, dt * 1.2));
     const x0 = lim((g.reloj - 6) / 84, 0, 1), meta = x0 * x0 * (3 - 2 * x0) * (1 - this.ocaso) * (g.rareza === 'noche' ? 0.12 : 1); this.dia += (meta - this.dia) * Math.min(1, dt * (meta > this.dia ? 3 : 1.1)); const D = this.dia, vuelve = this.moja * 0.3 * this.ajustes.destellos, T = this.tintes;
     const el = ((7 + (47 - 26 * avance) * D) * Math.PI) / 180, az = 0.7, sol = U.uSol.value.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)), f = Math.max(fraccion(g.reloj), this.ocaso); if (this.ocaso) this.ocaso = Math.min(1, this.ocaso + dt * 0.7);
@@ -135,9 +137,11 @@ export class Vista {
     this.castillo!.prisa = this.prisa; this.castillo!.actualizar(dt, ojo); this.polvo.o.visible = this.ajustes.calidad > 0 && !g.fin; this.polvo.actualizar(this.aire, dt, this.r.domElement.height); const fs = this.castillo!.focos.map((q) => ({ q, l: dist(q.p, ojo as V3) })).filter((q) => q.l < 90).sort((a, b) => a.l - b.l); this.focos.forEach((l, i) => { const q = fs[i]; l.intensity = q ? q.q.k * 0.42 * lim((90 - q.l) / 25, 0, 1) * (0.92 + 0.08 * Math.sin(U.uT.value * 7 + i * 2)) : 0; if (q) { l.position.set(q.q.p.x, q.q.p.y, q.q.p.z); l.color.set(q.q.h).lerp(this.calido, 0.38); } });
   }
   /** Fondo del título: el castillo-árbol entero, girando despacio. */
-  orbitar(g: Partida, dt: number): void {
+  /** En el título el castillo va soñando: cada tanto un portal lo pinta en otro mundo. */ private sonado: LienzoId | null = null; private tSueno = 0; sonar(si: boolean, dt: number): void { this.tSueno = si ? Math.max(0, this.tSueno + (dt || 0)) : 0; const l: LienzoId[] = ['alba', ...LIENZOS], q = si ? l[Math.floor(this.tSueno / 5.5) % l.length] : 'alba'; if (q !== actual) this.mudar(q, !!this.sonado); this.sonado = q; }
+  orbitar(g: Partida, dt: number, suena = false): void {
+    this.sonar(suena && !this.arma && !this.pieza, dt);
     U.uT.value += dt; const a = U.uT.value * 0.035 + 2.4, b = { min: v3(1e9, 1e9, 1e9), max: v3(-1e9, -1e9, -1e9) }; for (const c of g.castillo.tramos) for (const v of c.vols) for (const k of ['x', 'y', 'z'] as const) { b.min[k] = Math.min(b.min[k], v.min[k]); b.max[k] = Math.max(b.max[k], v.max[k]); } const m = mezcla(b.min, b.max, 0.5), r = Math.max(b.max.x - b.min.x, b.max.z - b.min.z) * 0.72 + 95; /* desde arriba y entre niebla: por debajo el castillo está sin terminar */
-    const ancho = innerWidth > innerHeight; this.camara.fov = 48; this.camara.setViewOffset(innerWidth, innerHeight, ancho && !this.arma && !this.pieza ? -innerWidth * 0.17 : 0, ancho ? 0 : innerHeight * 0.16, innerWidth, innerHeight); this.camara.position.set(m.x + Math.sin(a) * r, m.y + 26, m.z + Math.cos(a) * r); this.camara.up.set(0, 1, 0); this.camara.lookAt(m.x, m.y + 12, m.z); this.mundo(g, dt, this.camara.position); this.portada(a); U.uRango.value.set(260, 900, 0.5); this.efectos!.actualizar(g, dt, this.camara, g.jugador.pos); this.pieza?.exhibir(dt, this.calma); this.arma?.exhibir(dt, this.mira.copy(U.uSol.value).applyQuaternion(this.camara.quaternion.clone().invert()), this.calma); const f = this.rev.u; f.uAvisa.value = f.uVel.value = f.uHerido.value = f.uAb.value = f.uLento.value = f.uNoche.value = f.uHondo.value = f.uBandas.value = f.uDora.value = 0; this.render(); U.uRango.value.set(22, 190, 0.9); U.uAire.value = 1; U.uFondo.value = 0.7; U.uLiso.value = 0;
+    const ancho = innerWidth > innerHeight; this.camara.fov = 48; this.camara.setViewOffset(innerWidth, innerHeight, ancho && !this.arma && !this.pieza ? -innerWidth * 0.17 : 0, ancho ? 0 : innerHeight * 0.16, innerWidth, innerHeight); this.camara.position.set(m.x + Math.sin(a) * r, m.y + 26, m.z + Math.cos(a) * r); this.camara.up.set(0, 1, 0); this.camara.lookAt(m.x, m.y + 12, m.z); this.mundo(g, dt, this.camara.position); if (actual === 'alba') { this.portada(a); U.uRango.value.set(260, 900, 0.5); } else { const az = a + Math.PI - 0.06; U.uSol.value.set(Math.sin(az) * Math.cos(0.2), Math.sin(0.2), Math.cos(az) * Math.cos(0.2)); U.uDia.value = 1; U.uRango.value.set(150, 700, 0.62); U.uAire.value = 0.12; U.uFondo.value = 0.5; const o = this.sol.target.position, lz = a - 0.75; this.sol.position.set(o.x + Math.sin(lz) * 100, o.y + 80, o.z + Math.cos(lz) * 100); } this.efectos!.actualizar(g, dt, this.camara, g.jugador.pos); this.pieza?.exhibir(dt, this.calma); this.arma?.exhibir(dt, this.mira.copy(U.uSol.value).applyQuaternion(this.camara.quaternion.clone().invert()), this.calma); const f = this.rev.u; f.uAvisa.value = f.uVel.value = f.uHerido.value = f.uAb.value = f.uLento.value = f.uNoche.value = f.uHondo.value = f.uBandas.value = f.uDora.value = 0; this.render(); U.uRango.value.set(22, 190, 0.9); U.uAire.value = 1; U.uFondo.value = 0.7; U.uLiso.value = 0;
   }
   /** El cielo del título: el sol detrás del castillo, a medio tapar por la luna, y la piedra en sombra. */
   private portada(a: number): void {

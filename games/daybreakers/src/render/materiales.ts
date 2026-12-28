@@ -72,10 +72,10 @@ export function matCastillo(): MeshLambertMaterial {
 
 const VERT = /* glsl */ `varying vec3 vMundo; varying vec3 vNorm; varying vec2 vUv; void main(){ vUv = uv; vec4 w = modelMatrix*vec4(position,1.); vMundo = w.xyz; vNorm = normalize(mat3(modelMatrix)*normal+1e-5); gl_Position = projectionMatrix*viewMatrix*w; }`;
 /** El vacío: la noche que falta arriba quedó abajo, con estrellas de cuatro puntas que titilan. `uFase` distinta de cero es el velo de arriba. */
-export const matBruma = (): ShaderMaterial => new ShaderMaterial({ transparent: true, depthWrite: false, side: DoubleSide, uniforms: { uT: U.uT, uNiebla: U.uNiebla, uRango: U.uRango, uAlfa: { value: 1 }, uFase: { value: 0 } }, vertexShader: VERT, fragmentShader: /* glsl */ `
-  uniform float uT,uAlfa,uFase; uniform vec3 uNiebla,uRango; varying vec3 vMundo; varying vec2 vUv; ${RUIDO}
+export const matBruma = (): ShaderMaterial => new ShaderMaterial({ transparent: true, depthWrite: false, side: DoubleSide, uniforms: { uT: U.uT, uNiebla: U.uNiebla, uRango: U.uRango, uTono: L.uTono, uRoca: L.uRoca, uAlfa: { value: 1 }, uFase: { value: 0 } }, vertexShader: VERT, fragmentShader: /* glsl */ `
+  uniform float uT,uAlfa,uFase; uniform float uTono; uniform vec3 uNiebla,uRango,uRoca[3]; varying vec3 vMundo; varying vec2 vUv; ${RUIDO}
   void main(){ vec2 w = floor(vMundo.xz*6.)/6., p = w*.17 + uFase; float f = ruido(p*1.6+vec2(ruido(p+uT*.12),ruido(p.yx+4.-uT*.14))*2.6);
-    vec3 c = f > .66 ? vec3(.30,.10,.62) : f > .46 ? vec3(.16,.045,.40) : vec3(.075,.02,.22);
+    vec3 c = f > .66 ? vec3(.30,.10,.62) : f > .46 ? vec3(.16,.045,.40) : vec3(.075,.02,.22); if (uTono > 0.) c = f > .66 ? mix(uRoca[1],uNiebla,.45) : f > .46 ? mix(uRoca[0],uRoca[1],.45) : mix(uRoca[0],uNiebla,.12);
     if (uFase < .5) { vec2 g = w/3.4, id = floor(g), q = abs(floor(((fract(g)-.5)*3.4 - (vec2(h21(id),h21(id+9.))-.5)*1.6)*6.+.5)/6.); float s = (.3+.75*h21(id+7.))*(.6+.4*sin(uT*(.8+h21(id+2.))+h21(id+3.)*6.28)); if (h21(id+5.) > .42 && sqrt(q.x)+sqrt(q.y) < sqrt(s)) c = max(q.x,q.y) < .1 ? vec3(1.15,1.1,.95) : h21(id+4.) > .6 ? vec3(.55,.78,1.) : vec3(1.,.86,.55); }
     float l = smoothstep(uRango.x,uRango.y,distance(vMundo,cameraPosition))*uRango.z; gl_FragColor = vec4(mix(c,uNiebla,l*.8), uAlfa*(uFase < .5 ? 1. : step(.5,f)*.55)); }` });
 /** Salsa picante: hierve a cuadros. */

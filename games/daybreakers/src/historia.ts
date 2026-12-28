@@ -8,14 +8,16 @@
 // Los cinco le habían dado algo al sol para que aguantara: filo, fuego, cuerda, hilo y sombra. Suben a quitárselo y a cerrarle la luna encima. En la punta está Everday: el sol, trabado entre las dos mitades.
 import { NOMBRES_NUEVOS } from './sim/lotes/indice.ts';
 import type { ClaseId } from './sim/clases.ts';
+import type { LienzoId } from './sim/lienzos.ts';
 import type { Clave } from './sim/enemigos.ts';
 
-export const TITULO = 'DAYBREAKERS', LEMA = 'Siempre es mediodía.', LEMA_FIN = 'Por fin anocheció.';
+export const TITULO = 'DAYBREAKERS', LEMA = 'Siempre es mediodía. Detrás de cada puerta, no.', LEMA_FIN = 'Por fin anocheció.';
 export const PROLOGO: string[] = [
   'El pueblo le pidió un día más al sol. Para la cosecha, para la fiesta, para no despedirse todavía.',
   'El castillo rezó por todos: con el martillo, con el viento, con la campana y con la vela. Rezó tanto que el sol bajó a escuchar, y ya no lo dejaron irse.',
   'Desde entonces siempre es mediodía. Nadie duerme, nadie se despide y la fiesta sigue aunque ya nadie quiera bailar.',
   'De tanto rezo se les prendió un alma a la espada, a la veleta y a la campana, y ahora cuidan al sol. Los que vivían de noche se quedaron sin noche: llevan tanto sin dormir que ya no se acuerdan de cómo se hace.',
+  'Como nadie duerme, los sueños se quedaron sin dónde ir y se metieron en los cuartos. Cada puerta da al sueño de otro, y adentro mandan las reglas de quien lo hubiera soñado.',
   'La luna quedó afuera, partida en dos. Cada tanto junta fuerzas y se va cerrando, pero sola no aguanta: se vuelve a quebrar y otra vez es mediodía.',
   'Alguien tiene que estar arriba para trabarla. Subí antes de que termine el eclipse y, esta vez, cerrásela.',
 ];
@@ -109,6 +111,7 @@ export const TITULO_FIN: Record<Fin, string> = { gano: 'ANOCHECIÓ', murio: 'CA�
 export const cierre = (fin: Fin, clase: ClaseId, infinito: boolean, n = 0): string => (fin === 'gano' ? OFICIO[clase].final : infinito ? 'Se acabó la luz. La torre sigue subiendo sin vos.' : fin === 'tiempo' ? 'La luna se cerró sola, no aguantó y se volvió a quebrar.' : CAIDAS[n % CAIDAS.length]);
 /** Las salas, por su nombre de adentro. Las usa el museo y sirven para hablar de ellas. */
 export const NOMBRE_SALA: Record<string, string> = {
+  aldea: 'SMALL HOURS', mercado: 'STAIRCASE MARKET', mano: 'HELPING HAND', zigurat: 'SUNDIAL', caverna: 'STILL WATER', geoda: 'GEODE', islas: 'LOOSE ENDS', molino: 'SECOND WIND', galeon: 'DRY DOCK', faro: 'LANTERN',
   raiz: 'TAPROOT', zaguan: 'FOYER', cocina: 'KITCHEN', chimenea: 'CHIMNEY', cuba: 'MELTING POT', sangradera: 'TAP ROOM', fundicion: 'FOUNDRY', martillos: 'HAMMER TIME', cornisa: 'LEDGE', crisol: 'CRUCIBLE', comedor: 'MESS HALL', arenaFragua: 'ANVIL',
   organo: 'PIPE DREAM', puenteRoto: 'BROKEN BRIDGE', galeria: 'WIND TUNNEL', campanario: 'BELFRY', salonColgante: 'HANGOUT', cano: 'DRAINPIPE', azotea: 'ROOFTOP', arenaViento: 'HEADWIND',
   noria: 'WATER WHEEL', acequia: 'CANAL', cisterna: 'CISTERN', valvulas: 'PRESSURE POINT', esclusas: 'LOCKDOWN', acueducto: 'AQUEDUCT', sumidero: 'SINKHOLE', rebosadero: 'SPILLWAY', banos: 'BATHHOUSE', arenaTemple: 'DEEP END',
@@ -122,3 +125,18 @@ export const NOMBRE_REGION = { fragua: 'EMBERHOLD', viento: 'WINDWARD', temple: 
 export const APUNTES: ReadonlySet<string> = new Set<string>(['prologo', ...HERRAMIENTAS.map((h) => h.k), ...HOJAS.map((_, i) => `hoja${i + 1}`)]);
 /** La próxima hoja que falta encontrar, o null si ya están todas. */
 export const hojaNueva = (cuaderno: readonly string[]): string | null => { const i = HOJAS.findIndex((_, k) => !cuaderno.includes(`hoja${k + 1}`)); return i < 0 ? null : `hoja${i + 1}`; };
+/** Los mundos: nombre, qué se siente adentro, la regla en pocas palabras (se ve antes de cruzar) y la ayuda, que se cuenta la primera vez. */
+export const MUNDO: Record<LienzoId, { nombre: string; animo: string; regla: string; ayuda: string }> = {
+  alba: { nombre: 'DAYBREAK', animo: 'mediodía', regla: 'El castillo de siempre', ayuda: 'Acá las cosas pesan lo que pesan. Aprovechá.' },
+  maqueta: { nombre: 'DOLLHOUSE', animo: 'curiosidad', regla: 'Tinajas por todos lados · curar rinde menos', ayuda: 'Rompé lo que encuentres: cada tinaja devuelve impulso. Alguien ordenó esta casa y se va a enojar.' },
+  tinta: { nombre: 'INKWELL', animo: 'rabia', regla: 'Cada baja salpica a los de al lado · todos van más rápido', ayuda: 'Juntalos y matá al del medio: la tinta hace el resto.' },
+  ps1: { nombre: 'SAVE ROOM', animo: 'miedo', regla: 'No se ve lejos · pegan más fuerte · curar rinde más', ayuda: 'Se mueven lento, pero salen de la niebla. Escuchalos antes de verlos y quedate cerca de la luz.' },
+  roja: { nombre: 'BLOOD MASS', animo: 'furor', regla: 'Pegás más y te pegan más · las bajas dan tiempo', ayuda: 'Retroceder es peor. Cada baja cierra lo que te abrió la anterior.' },
+  medianoche: { nombre: 'MIDNIGHT 98', animo: 'melancolía', regla: 'Los enemigos van lento · pegás un poco menos', ayuda: 'Hay tiempo para leer cada golpe: es la sala para devolverlos justo a tiempo.' },
+  damero: { nombre: 'CHECKMATE', animo: 'vértigo', regla: 'Casi no pesás · el estilo vale más', ayuda: 'Un salto dura el doble y te ven venir. Cambiá de rumbo en el aire con el impulso.' },
+  cuento: { nombre: 'STORYBOOK', animo: 'calma', regla: 'Curar rinde mucho más · pegás un poco menos', ayuda: 'Es el lugar para recuperar tiempo. Los hongos te lanzan: pisalos.' },
+  crepusculo: { nombre: 'LAST LIGHT', animo: 'nostalgia', regla: 'El reloj corre a la mitad · curar rinde menos', ayuda: 'Por una vez no hay apuro. Buscá el camino alto y el sello que nadie busca.' },
+  verde: { nombre: 'SICK DAY', animo: 'asco', regla: 'Cada baja contagia · el reloj corre más rápido', ayuda: 'El que muere enferma a los que tiene cerca. Empezá por los débiles.' },
+  sol: { nombre: 'HIGH NOON', animo: 'euforia', regla: 'Todos van más rápido, vos también', ayuda: 'No frenes nunca. La velocidad es daño, estilo y distancia.' },
+  taller: { nombre: 'WORKSHOP', animo: 'foco', regla: 'Golpes críticos sin mejora · te pegan un poco más', ayuda: 'Uno de cada cinco golpes entra de lleno. Elegí bien a quién.' },
+};

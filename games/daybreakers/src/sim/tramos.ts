@@ -8,6 +8,7 @@ import { acequia, acueducto, cisterna, esclusas, rebosadero, sumidero, valvulas 
 import { crisol, noria, organo, telar } from './salas.ts';
 import { caracol, estrella, medialuna, panal, quebrada, trebol } from './formas.ts';
 import { NUEVAS } from './lotes/indice.ts';
+import { REINOS } from './reinos.ts';
 import { trapecios } from './trapecios.ts';
 import { asomar, colgar, limpiar } from './fuera.ts';
 import { perfilar } from './perfil.ts';
@@ -15,7 +16,7 @@ import { v3 } from './vec.ts';
 
 const PI = Math.PI;
 /** `gira`: además de seguir de frente, el tramo sabe salir por un costado (variante `id/l`). */
-export interface Ficha { id: string; regiones: Region[]; hacer: (l: boolean) => Obra; gira?: boolean; /** Cuánto se estira la planta (x, z) una vez dibujada: donde se sube mucho hace falta lugar para pelear. */ ancho?: [number, number] }
+export interface Ficha { id: string; regiones: Region[]; hacer: (l: boolean) => Obra; gira?: boolean; /** Un reino: aldea, monumento, cueva, isla… El generador pone varios por región. */ reino?: boolean; /** Cuánto se estira la planta (x, z) una vez dibujada: donde se sube mucho hace falta lugar para pelear. */ ancho?: [number, number] }
 
 // ── Inicio ──
 function raiz(): Obra {
@@ -377,7 +378,7 @@ export const TRAMOS: Ficha[] = [
   { id: 'comedor', regiones: F, hacer: comedor }, { id: 'azotea', regiones: W, hacer: azotea }, { id: 'banos', regiones: A, hacer: banos }, { id: 'biblioteca', regiones: L, hacer: biblioteca }, { id: 'escalinata', regiones: T, hacer: escalinata },
   { id: 'torreon', regiones: T, hacer: torreon, gira: true }, { id: 'callejon', regiones: ['viento', 'filo'], hacer: callejon },
   { id: 'trebol', regiones: ['viento', 'temple'], hacer: trebol }, { id: 'estrella', regiones: ['fragua', 'filo'], hacer: estrella }, { id: 'caracol', regiones: ['temple', 'filo'], hacer: caracol }, { id: 'quebrada', regiones: ['fragua', 'viento', 'temple'], hacer: quebrada }, { id: 'medialuna', regiones: ['viento', 'temple'], hacer: medialuna }, { id: 'panal', regiones: ['fragua', 'filo'], hacer: panal },
-  ...NUEVAS,
+  ...NUEVAS, ...REINOS,
 ];
 export const RAMAS: Ficha[] = [
   { id: 'ramaPuente', regiones: T, hacer: ramaPuente }, { id: 'ramaPozo', regiones: T, hacer: ramaPozo },

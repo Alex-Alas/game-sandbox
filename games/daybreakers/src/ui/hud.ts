@@ -1,4 +1,8 @@
 // HUD: la hoja vista de canto. Trazos finos, casi sin palabras. Solo lee la partida y sus sucesos.
+import { aConector } from '../sim/castillo.ts';
+import { MUNDO } from '../historia.ts';
+import type { LienzoId } from '../sim/lienzos.ts';
+import { ESTAMPA } from '../render/estampa.ts';
 import { Artillera, Cazador, KIT, PATEA, Pendulo, type ClaseId } from '../sim/clases.ts';
 import { Hilandera } from '../sim/hilandera.ts';
 import { Veladora } from '../sim/veladora.ts';
@@ -64,6 +68,17 @@ export class Hud {
   cine(si: boolean): void { this.raiz.classList.toggle('cine', si); if (!si && this.llega) this.llega.t = 0.15; }
   /** Solo nombres propios: dónde estás y a quién tenés enfrente. Qué hacer lo muestra el castillo, y la historia está en el cuaderno. */
   private region(r: Region): void { this.avisos.querySelectorAll('.region').forEach((e) => { e.remove(); }); this.flota(this.avisos, nombreRegion[r], 'region', 2600); }
+  /** Al cruzar: el nombre del mundo y su regla; la ayuda larga, solo la primera vez que se entra. */
+  private conocidos = new Set<string>();
+  private mundo(l: LienzoId): void { const m = MUNDO[l]; this.avisos.querySelectorAll('.mundo').forEach((e) => { e.remove(); }); const nueva = !this.conocidos.has(l) && l !== 'alba'; this.conocidos.add(l); this.flota(this.avisos, `<b>${m.nombre}</b><i>${m.animo}</i>${l === 'alba' ? '' : `<span>${m.regla}</span>`}${nueva ? `<em>${m.ayuda}</em>` : ''}`, `mundo${nueva ? ' nueva' : ''}`, nueva ? 5600 : 2600); }
+  /** Los colores y la letra de la interfaz siguen al mundo. */
+  private piel(g: Partida): void { if (this.raiz.dataset.mundo !== g.lienzo) { this.raiz.dataset.mundo = g.lienzo; const [a, b, c] = ESTAMPA[g.lienzo].portal.map((h) => `#${h.toString(16).padStart(6, '0')}`), s = this.raiz.style; s.setProperty('--m0', a); s.setProperty('--m1', b); s.setProperty('--m2', c); this.rotulo.textContent = g.lienzo === 'alba' ? '' : MUNDO[g.lienzo].nombre; } this.umbral(g); }
+  /** Al acercarse a una puerta abierta dice qué hay del otro lado: en una horqueta se elige sabiendo. */
+  private rotulo = $('#rotulo'); private cartel = $('#umbral'); private cartelDe = '';
+  private umbral(g: Partida): void {
+    const c = g.castillo.tramos[g.tramo], j = g.jugador; let hacia: LienzoId | '' = ''; if (c && !(g.director.encuentro?.cierre && g.director.encuentro.tramo === g.tramo)) c.dato.salidas.forEach((s, n) => { const p = aConector(c, s).p, x = p.x - j.pos.x, y = p.y - j.pos.y, z = p.z - j.pos.z, d = Math.hypot(x, z); if (d < 13 && d > 0.5 && Math.abs(y) < 5 && (Math.sin(j.yaw) * x + Math.cos(j.yaw) * z) / d > 0.75) { const l = g.mundoTras(g.tramo, n); if (l !== g.lienzo) hacia = l; } });
+    if (hacia === this.cartelDe) return; this.cartelDe = hacia; this.cartel.classList.toggle('ve', !!hacia); if (hacia) { const m = MUNDO[hacia as LienzoId]; this.cartel.innerHTML = `<b>${m.nombre}</b><span>${m.regla}</span>`; this.cartel.style.setProperty('--c', `#${ESTAMPA[hacia as LienzoId].portal[1].toString(16).padStart(6, '0')}`); }
+  }
   suelta(): void { this.flota(this.avisos, icono('libro'), 'libre', 1800); }
   /** Quién llegó y no se ve: su retrato en el borde de la pantalla, hacia donde está. En PRESAGIO se queda, tenue, y se enciende cuando va a pegar. */
   private acecho = (() => { const e = document.createElement('div'); e.id = 'acecho'; $('#hud').append(e); return e; })(); private caras = new Map<number, { el: HTMLElement; t: number }>();
@@ -90,7 +105,7 @@ export class Hud {
       case 'premio': this.flota(this.avisos, icono(d.p === 'tiempo' ? 'reloj' : d.p === 'vida' ? 'temple' : 'filo'), 'libre', 1600); break;
       case 'golpe': this.marca = 1; break;
       case 'muerte': this.marca = 1; this.mata = 1; break;
-      case 'region': this.region(d.region); break; case 'evento': if (NOMBRE_EVENTO[d.k as Evento]) this.flota(this.avisos, NOMBRE_EVENTO[d.k as Evento], 'region evento', 2000); break;
+      case 'portal': this.mundo(d.a); break; case 'region': this.region(d.region); break; case 'evento': if (NOMBRE_EVENTO[d.k as Evento]) this.flota(this.avisos, NOMBRE_EVENTO[d.k as Evento], 'region evento', 2000); break;
       case 'despierta': this.culpar(d.causa, 0, true); this.repite(this.raiz, 'suena'); break; case 'presagio-cobra': this.repite(this.puntos, 'pega'); break;
       case 'herido': if (d.causa) this.culpar(d.causa, d.s); if (d.desde) this.golpes.push({ a: Math.atan2(d.desde.x - g.jugador.pos.x, d.desde.z - g.jugador.pos.z), t: 1 }); this.repite(this.vida, 'pega'); break;
       case 'duo': this.flota(this.lista, `${icono('eslabon')}<span>DÚO${d.n > 1 ? ` ×${d.n}` : ''}</span>`, 'ent combo', 1700); break;
@@ -114,7 +129,7 @@ export class Hud {
     { const c = g.enemigos.find((e) => e.elite === 4 && e.vida > 0 && e.estado !== 'nace') ?? null, id = c?.id ?? 0; if (id !== this.capoId) { this.capoId = id; this.capo.hidden = !c; if (c) { this.capo.innerHTML = `<h3>${CAPOS[c.k] ?? ''}</h3><div><i></i></div>`; this.repite(this.capo, 'nace'); } } if (c) this.capo.style.setProperty('--k', String(c.vida / c.vidaMax)); }
     const q0 = g.prueba; if (q0 && !this.jefe.hidden) { this.jefe.classList.remove('abierto'); this.jefe.style.setProperty('--k', String(q0.fase === 'va' ? Math.max(0, Math.min(1, q0.queda / q0.limite)) : 1)); this.jefe.querySelectorAll('h3 b').forEach((e, i) => { e.classList.toggle('va', i < q0.n); }); }
     else if (!this.jefe.hidden) { const e = g.jefe?.en ?? g.final?.dia, nu = g.final?.fase === 1 ? g.enemigos.filter((x) => x.k === 'nucleo') : null, k = nu ? nu.reduce((a, x) => a + x.vida / x.vidaMax, 0) / 3 : e ? e.vida / e.vidaMax : 0; this.jefe.style.setProperty('--k', String(Math.max(0, k))); this.jefe.classList.toggle('abierto', !!e && e.abierto > 0); }
-    if (g.infinito) { const p = g.estilo.pureza; this.puntos.innerHTML = `<b>${g.puntaje.toLocaleString('es')}</b><span>${icono('sube')}${Math.round(g.alturaMax)} m${g.record > 5 ? ` / ${Math.round(g.record)}` : ''}</span><em>×${p.toFixed(1)}</em>`; if (this.pura - p > 0.3) this.repite(this.puntos, 'pega'); this.pura = p; } else if (g.pres) { const s = g.pres.hecha ? 0 : vale(g, g.pres); this.puntos.innerHTML = s ? `<b class="junta-t">${icono('ojo')}+${s.toFixed(1)}</b>` : ''; } else this.puntos.textContent = '';
+    this.piel(g); if (g.infinito) { const p = g.estilo.pureza; this.puntos.innerHTML = `<b>${g.puntaje.toLocaleString('es')}</b><span>${icono('sube')}${Math.round(g.alturaMax)} m${g.record > 5 ? ` / ${Math.round(g.record)}` : ''}</span><em>×${p.toFixed(1)}</em>`; if (this.pura - p > 0.3) this.repite(this.puntos, 'pega'); this.pura = p; } else if (g.pres) { const s = g.pres.hecha ? 0 : vale(g, g.pres); this.puntos.innerHTML = s ? `<b class="junta-t">${icono('ojo')}+${s.toFixed(1)}</b>` : ''; } else this.puntos.textContent = '';
     const c = g.estilo.carga; this.tajo.style.setProperty('--k', String(c)); this.tajo.classList.toggle('llena', c >= 1);
     this.barraE.parentElement!.style.setProperty('--f', String(g.estilo.flujo)); this.barraE.parentElement!.classList.toggle('fluye', g.estilo.flujo > 0.85); const R = N.estilo.rangos, q = g.estilo.rango, on = g.estilo.puntos > 8; this.letra.textContent = on ? LETRAS[q] : ''; this.letra.dataset.r = String(q); this.barraE.hidden = !on; this.barraE.style.setProperty('--k', String(on ? (g.estilo.puntos - R[q]) / ((R[q + 1] ?? N.estilo.max) - R[q]) : 0));
     const cl = g.clase, ag = Math.min(1, j.aguante); let listo: number[];
