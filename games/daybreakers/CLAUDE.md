@@ -42,4 +42,7 @@ Versión alternativa de ASCENSO, copiada de él y con vida propia: un arreglo en
 - **Las salas se tallan antes de llegar** (`labra`, hasta 5 pasos adelante). `acaba(1)` solo termina de golpe la sala que se pisa.
 - **Lo de adentro de una sala vecina de otro mundo no se dibuja** hasta estar a 9 m de su portal (`asoma`), salvo que las dos sean al aire libre. Por eso la membrana cuelga de la piedra y no del grupo de adentro.
 - **`adaptar`** no juzga los cuadros de un cruce ni los tirones sueltos, y devuelve la resolución que quitó cuando la máquina va al ritmo del monitor.
+- **Lo que aparece peleando se ensaya en `Efectos.ensayar`** (materiales de avisos, gritos y útiles; las texturas de los gritos se suben ahí) y en `Hud.ensayar` (lo que el navegador pinta por primera vez, detrás del telón). Un material de efecto nuevo va en `raros`.
+- **La interfaz escribe solo lo que cambió.** Tocar un texto en cada cuadro, aunque sea con el mismo valor, rehace el estilo de toda la página por las reglas `body:has(…)`: eran 8 ms por cuadro con cincuenta enemigos encima. Tampoco se pregunta `clientWidth` por cuadro.
+- **`#acecho` tiene capa propia** (`will-change`): sin ella, cada primer golpe recibido trababa 170 ms.
 - `lineas` de `ESTAMPA` no baja de 400: con menos, en ventanas bajas los enemigos no se leen.

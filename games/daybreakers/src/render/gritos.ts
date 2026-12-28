@@ -1,5 +1,5 @@
 // Las palabras que se gritan solas: una estrella de cómic con su onomatopeya, impresa fuera de registro, que cae de golpe y se arranca. Se dibujan una vez cada una.
-import { AlwaysDepth, CanvasTexture, Mesh, MeshBasicMaterial, type Object3D, PlaneGeometry, SRGBColorSpace } from 'three';
+import { AlwaysDepth, CanvasTexture, Mesh, MeshBasicMaterial, type Object3D, PlaneGeometry, SRGBColorSpace, type Texture } from 'three';
 import type { V3 } from '../sim/vec.ts';
 
 /** Papel, tinta de la letra y la que se corre. */
@@ -21,11 +21,12 @@ function pinta(txt: string, [papel, tinta, corre]: Tintas): CanvasTexture {
   for (const q of txt) { const a = x.measureText(q).width; x.save(); x.translate(X + a / 2, H / 2 + (az() - 0.5) * 24); x.rotate((az() - 0.5) * 0.24); const e = 0.94 + az() * 0.2; x.scale(e, e); x.textAlign = 'center'; x.lineJoin = 'round'; x.strokeStyle = '#0c0a10'; x.lineWidth = 26; x.strokeText(q, 0, 4); x.fillStyle = corre; x.fillText(q, 7, 9); x.fillStyle = tinta; x.fillText(q, 0, 4); x.restore(); X += a; }
   const tx = new CanvasTexture(c); tx.colorSpace = SRGBColorSpace; return tx;
 }
+export const matGrito = (map: Texture): MeshBasicMaterial => new MeshBasicMaterial({ map, transparent: true, alphaTest: 0.4, depthFunc: AlwaysDepth, depthWrite: true, fog: false });
 /** Cuándo salió el último: dos gritos encimados no se leen. */ let ultimo = -9;
 export function gritar(k: string, p: V3, t: number, pone: (o: Object3D, dura: number, f: (k: number) => void) => void, cam: () => Object3D | null): void {
   const G = GRITO[k]; if (!G || (t - ultimo < 0.3 && t >= ultimo && G.k < 2)) return; ultimo = t; const w = G.p[Math.floor(Math.random() * G.p.length)], id = `${w}${G.t}`; let tx = hechas.get(id); if (!tx) hechas.set(id, (tx = pinta(w, T[G.t])));
-  const m = new Mesh(CHAPA, new MeshBasicMaterial({ map: tx, transparent: true, alphaTest: 0.4, depthFunc: AlwaysDepth, depthWrite: true, fog: false })), gira = (Math.random() - 0.5) * 0.4, la = Math.random() < 0.5 ? -1 : 1; m.renderOrder = 8;
+  const m = new Mesh(CHAPA, matGrito(tx)), gira = (Math.random() - 0.5) * 0.4, la = Math.random() < 0.5 ? -1 : 1; m.renderOrder = 8;
   pone(m, 0.62, (q) => { const c = cam(), n = Math.floor(q * 0.62 * 12), e = [1.7, 0.86, 1.1, 1, 1.02, 1, 0.6][n] ?? 0; if (c) { const d = Math.hypot(c.position.x - p.x, c.position.y - p.y, c.position.z - p.z), a = G.k * Math.max(0.42, Math.min(2.4, d / 9)); m.position.set(p.x, p.y + 0.5 * a + n * 0.02, p.z); m.quaternion.copy(c.quaternion); m.translateX(la * 0.45 * a); m.scale.setScalar(Math.max(0.001, e * a)); } m.rotateZ(gira + (n % 2 ? 0.05 : -0.04)); m.visible = q < 0.97; });
 }
-/** Deja pintadas las más comunes: la primera vez que se grita no puede tironear. */
-export const ensayarGritos = (): void => { for (const k of Object.keys(GRITO)) for (const w of GRITO[k].p) if (!hechas.has(`${w}${GRITO[k].t}`)) hechas.set(`${w}${GRITO[k].t}`, pinta(w, T[GRITO[k].t])); };
+/** Deja pintadas y en la placa de video todas: la primera vez que se grita no puede tironear. */
+export const ensayarGritos = (sube: (t: Texture) => void): void => { for (const k of Object.keys(GRITO)) for (const w of GRITO[k].p) { const id = `${w}${GRITO[k].t}`; if (!hechas.has(id)) hechas.set(id, pinta(w, T[GRITO[k].t])); sube(hechas.get(id)!); } };

@@ -14,15 +14,21 @@ const calco = (modo: number, a: number, b: number): ShaderMaterial => new Shader
   fragmentShader: `uniform float k,m,z; uniform vec3 a,b; varying vec2 u; float h(vec2 p){ return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5); } float r(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
     void main(){ if (m < .5) { float y = abs(u.y-.5)*2., cerda = r(vec2(u.x*z*.5,u.y*34.)), borde = .62+.34*r(vec2(u.x*z*1.1,floor(u.y*2.)*9.)); float llega = step(u.x, k*22.); float seco = step(k*1.15 + .32*smoothstep(.55,1.,u.x), cerda*.75+.3); if (y > borde || llega*seco < .5) discard; gl_FragColor = vec4(mix(a,b,step(.8,cerda)*.8+step(borde-.13,y)), 1.); }
       else { vec2 q = (u-.5)*2.; float d = length(q), frente = min(1.,.35+k*7.), g = r(q*5.); if (d > frente*(.86+.14*g) || d < (k-.28)*1.5+.2*g) discard; vec2 c = floor(q*4.); float t = mod(c.x+c.y,2.); gl_FragColor = vec4(d > frente*(.86+.14*g)-.05 ? b : mix(a,b,t), 1.); } }` });
+const CHAPITA = new PlaneGeometry(0.1, 0.1);
 /** Bajan de a doce por segundo, como todo lo recortado. */
 const pasos = (k: number, dura: number): number => Math.floor(k * dura * 12) / (dura * 12);
 
+/** El atlas de iconos, una sola vez para todas las partidas. */ let hoja: Texture | null = null;
+const cargar = (sube?: (t: Texture) => void): Texture => { const x = new TextureLoader().load(foto, sube); x.colorSpace = SRGBColorSpace; return x; };
+
 export class Utiles {
-  private E: Efectos; private hoja: Texture | null = null; private ficha: Group | null = null; private haz: Mesh | null = null; private punto: Mesh | null = null; private charco: Group | null = null; private pica = 0;
+  private E: Efectos; private ficha: Group | null = null; private haz: Mesh | null = null; private punto: Mesh | null = null; private charco: Group | null = null; private pica = 0;
   constructor(E: Efectos) { this.E = E; }
+  /** Un ejemplar de cada material de acá. No se tiran nunca: al tirar el último, su programa se pierde y el próximo uso lo compila de nuevo. */
+  ensayar(sube: (t: Texture) => void): Mesh[] { hoja ??= cargar(sube); return [this.pegatina('ps1', 0.1), new Mesh(CHAPITA, calco(0, TINTA, PAPEL)), new Mesh(CHAPITA, new MeshBasicMaterial({ side: DoubleSide }))]; }
   /** El icono del útil, en grande. */
   private pegatina(k: string, lado: number): Mesh {
-    const t = (this.hoja ??= (() => { const x = new TextureLoader().load(foto); x.colorSpace = SRGBColorSpace; return x; })()), i = ATLAS.indexOf(`p-${k}`), g = new PlaneGeometry(lado, lado), uv = g.attributes.uv, c = i % COLUMNAS, f = Math.floor(i / COLUMNAS);
+    const t = (hoja ??= cargar()), i = ATLAS.indexOf(`p-${k}`), g = new PlaneGeometry(lado, lado), uv = g.attributes.uv, c = i % COLUMNAS, f = Math.floor(i / COLUMNAS);
     for (let n = 0; n < uv.count; n++) uv.setXY(n, (c + 0.01 + uv.getX(n) * 0.98) / COLUMNAS, 1 - (f + 0.99 - uv.getY(n) * 0.98) / FILAS); const m = new Mesh(g, new MeshBasicMaterial({ map: t, alphaTest: 0.5, side: DoubleSide })); m.frustumCulled = false; return m;
   }
   /** Sale en `p`, mira a la cámara y hace su gesto. */
