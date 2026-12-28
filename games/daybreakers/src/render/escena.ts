@@ -1,5 +1,5 @@
 // La escena: cielo, sol con sombras, cámara con peso, efectos y posproceso. Lee la partida; nunca la cambia.
-import { type BufferGeometry, Color, DirectionalLight, Group, HemisphereLight, Mesh, NoToneMapping, type Object3D, PCFShadowMap, PerspectiveCamera, PointLight, Quaternion, Scene, SphereGeometry, Vector3, WebGLRenderer } from 'three';
+import { type BufferGeometry, Color, DirectionalLight, Group, HemisphereLight, Mesh, NoToneMapping, type Object3D, PCFShadowMap, PerspectiveCamera, PointLight, Quaternion, Scene, type ShaderMaterial, SphereGeometry, type Texture, Vector3, WebGLRenderer } from 'three';
 import { Cazador, HIERROS, Pendulo, type ClaseId } from '../sim/clases.ts';
 import { N } from '../sim/numeros.ts';
 import type { Clave, Enemigo } from '../sim/enemigos.ts';
@@ -56,12 +56,12 @@ export class Vista {
   empezar(g: Partida, conArma = true): void {
     if (this.castillo) { this.escena.remove(this.castillo.raiz); this.castillo.liberar(); } if (this.efectos) { this.escena.remove(this.efectos.raiz); this.efectos.liberar(); }
     this.casa = null; this.sonado = null; this.partida = g; Figura.presagio = !!g.pres; Figura.sinFalla = this.calma || this.ajustes.destellos < 0.05; this.castillo = new Castillo3D(g); this.tareas.length = 0; if (conArma) this.castillo.alTallar = (o) => { this.calentar(o); }; this.efectos = new Efectos(); this.efectos.alCaer = (p, a) => { this.alCaer(p, a); }; this.cita = null; this.tFranja = this.franja = 0; this.escena.add(this.castillo.raiz, this.efectos.raiz); this.vitrina(conArma ? g.clase.id : null, HIERROS[g.clase.id].indexOf(g.clase.arma), 0, false, g.clase.kit[0]);
-    this.linea = this.borde = fraccion(g.reloj); this.aire = g.castillo.tramos[g.tramo].region; this.pintarAire(1); this.roll = this.herido = this.temblor = this.baja = this.ocaso = this.avisa = 0; this.previa = copia(g.jugador.pos); this.yaw = g.jugador.yaw; this.medir(); if (conArma && !this.ensayado) { this.ensayado = true; this.efectos.ensayar(); this.rev.compilar(this.escena, this.camara); this.rev.ensayar(); }
+    this.linea = this.borde = fraccion(g.reloj); this.aire = g.castillo.tramos[g.tramo].region; this.pintarAire(1); this.roll = this.herido = this.temblor = this.baja = this.ocaso = this.avisa = 0; this.previa = copia(g.jugador.pos); this.yaw = g.jugador.yaw; this.medir(); if (conArma && !this.ensayado) { this.ensayado = true; this.efectos.ensayar((t) => { this.r.initTexture(t); }); this.rev.compilar(this.escena, this.camara); this.rev.ensayar(); }
     if (conArma) { for (const l of new Set(g.castillo.tramos.map((c) => g.mundoDe(c.i)))) if (!this.telones.has(l)) this.tareas.push(() => { const h = hacerHorizonte(l); this.telones.set(l, h); this.calentar(h); }); for (const k of Object.keys(ELENCO) as Clave[]) if (!this.forjados.has(k)) this.tareas.push(() => { this.forjados.add(k); this.calentar(new Figura(k).raiz); }); }
   }
   /** Lo que se prepara de a poco para que nada se compile ni se suba justo cuando aparece: detrás del telón, varias por cuadro; jugando, una cada tanto. */
   private tareas: (() => void)[] = []; private forjados = new Set<Clave>();
-  private calentar(o: Object3D): void { const fs = new Set<BufferGeometry>(); this.rev.compilar(o, this.camara, this.escena); o.traverse((m) => { if (m instanceof Mesh) fs.add(m.geometry as BufferGeometry); }); for (const f of fs) this.tareas.unshift(() => { this.rev.sube(f); }); }
+  private calentar(o: Object3D): void { const fs = new Set<BufferGeometry>(); this.rev.compilar(o, this.camara, this.escena); const ts = new Set<Texture>(); o.traverse((m) => { if (m instanceof Mesh) { fs.add(m.geometry as BufferGeometry); const t = (m.material as ShaderMaterial).uniforms?.uPiel?.value as Texture | null | undefined; if (t) ts.add(t); } }); for (const f of fs) this.tareas.unshift(() => { this.rev.sube(f); }); for (const t of ts) this.tareas.unshift(() => { this.r.initTexture(t); }); }
   private prepara(): void { if (!this.tareas.length || (!this.prisa && this.cuadros % 2)) return; const t = performance.now(), ms = this.prisa ? 12 : 1.5; do this.tareas.shift()!(); while (this.tareas.length && performance.now() - t < ms); }
   /** Cambia el arma en pantalla: en el menú se exhibe, en la partida se empuña. */
   /** `corre`: cuánto se aparta hacia la derecha, en anchos de pantalla. */
