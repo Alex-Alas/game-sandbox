@@ -64,7 +64,7 @@ export class Partida {
   sucesos: Sucedido[] = []; private ids = 0; private seguro: { p: V3; yaw: number }; private tSeguro = 0; private fuera = 0; private turno = 0; private tMuestra = 0; private cada = 0.5; private cercanos: Peligro[] = []; private tCaida = 9; /** Lo que va a pasar en un rato. */ luego: { t: number; f: () => void }[] = []; private cortados = new Set<number>(); private superado = false; private rielado = 0;
 
   constructor(o: Opciones) {
-    this.o = o; this.semilla = o.semilla; this.infinito = !!o.infinito; this.castillo = o.castillo ?? (o.infinito ? infinito(o.semilla) : generar(o.semilla)); this.lev = levantar(this.castillo); this.mundo = this.lev.mundo; this.conEnemigos = o.conEnemigos ?? true; const casa = efecto(o.casa ?? [], o.ayuda), D = DIFICULTADES[o.dificultad ?? 1]; this.dif = { ...D, dano: D.dano * casa.dano, gasto: D.gasto * casa.gasto, vida: D.vida * casa.vida }; this.reloj += casa.reloj; this.ritmo = this.dif.ritmo; this.record = o.record ?? 0; this.jura = new Set(jurar(o.juramentos ?? [])); if (this.jura.has('marea')) this.mareaRitmo = this.mareaBase = N.juramento.marea; if (this.jura.has('hoja-corta')) this.reloj = N.juramento.hoja; this.az = new Azar(o.semilla * 53 + 11); this.azCaldero = new Azar(o.semilla * 71 + 29); this.azRaro = new Azar(o.semilla * 97 + 13);
+    this.o = o; this.semilla = o.semilla; this.infinito = !!o.infinito; this.castillo = o.castillo ?? (o.infinito ? infinito(o.semilla) : generar(o.semilla)); this.lev = levantar(this.castillo, (i) => this.mundoDe(i)); this.mundo = this.lev.mundo; this.conEnemigos = o.conEnemigos ?? true; const casa = efecto(o.casa ?? [], o.ayuda), D = DIFICULTADES[o.dificultad ?? 1]; this.dif = { ...D, dano: D.dano * casa.dano, gasto: D.gasto * casa.gasto, vida: D.vida * casa.vida }; this.reloj += casa.reloj; this.ritmo = this.dif.ritmo; this.record = o.record ?? 0; this.jura = new Set(jurar(o.juramentos ?? [])); if (this.jura.has('marea')) this.mareaRitmo = this.mareaBase = N.juramento.marea; if (this.jura.has('hoja-corta')) this.reloj = N.juramento.hoja; this.az = new Azar(o.semilla * 53 + 11); this.azCaldero = new Azar(o.semilla * 71 + 29); this.azRaro = new Azar(o.semilla * 97 + 13);
     const r = this.lev.rutas[0][0], a = r[0].p, b = r[1].p; this.jugador = new Jugador(v3(a.x, a.y + 0.05, a.z)); this.jugador.yaw = Math.atan2(b.x - a.x, b.z - a.z); this.mejoras = new Mejoras(o.clase, o.abiertas, o.kit, this.jura.has('ayuno') ? ['sangria', 'sanguijuela'] : []);
     this.seguro = { p: copia(this.jugador.pos), yaw: this.jugador.yaw }; this.clase = nuevaClase(o.clase, o.arma, o.kit); this.director = new Director(o.semilla); this.cerca(); if (o.presagio) { this.reloj = N.presagio.inicio; entrarSala(this, 0, this.seguro); } if (o.don && !o.presagio) this.porOfrecer.push('don'); if (casa.chispa) this.porOfrecer.push('nivel'); this.director.entrar(this, 0);
   }
@@ -143,6 +143,7 @@ export class Partida {
   /** Lleva la partida a otro tramo sin contar como avance: las puertas selladas. */
   pasarA(i: number, seguro: { p: V3; yaw: number }): void { this.tramo = i; this.seguro = seguro; this.fuera = this.tSeguro = 0; this.cerca(); }
   /** De qué mundo es una sala. */
+  /** Los segundos que trae una sala nueva: los de siempre y los de sus huecos. */ private paga(c: Castillo['tramos'][number]): number { return N.reloj.tramo + N.reloj.reto * Math.min(4, c.dato.retos?.length ?? 0); }
   mundoDe(i: number): LienzoId { return this.o.lienzo ?? (this.o.mundos ? lienzoDe(this.castillo, i) : 'alba'); }
   /** Y de cuál es lo que hay detrás de su salida `n`. En el infinito puede no haber brotado todavía. */
   mundoTras(i: number, n = 0): LienzoId { const k = this.castillo, p = k.tramos[i].paso + 1, l = k.pasos[p] ?? [], j = l[l.length > 1 ? n : 0]; return j !== undefined ? this.mundoDe(j) : this.o.lienzo ?? (this.o.mundos && this.infinito ? turno(k.semilla, p) : 'alba'); }
@@ -159,7 +160,7 @@ export class Partida {
       const deRama = k.tramos[this.tramo].dato.premio; this.tramo = i; this.cerca(); const c = k.tramos[i], nuevo = !this.visitados.includes(i); if (nuevo) this.visitados.push(i);
       if (nuevo && c.id === 'nudo' && deRama) this.premiar(deRama);
       if (nuevo) { const r = this.lev.rutas[i].slice().sort((a, b) => dist(a[0].p, j.pos) - dist(b[0].p, j.pos))[0]; this.seguro = { p: copia(r[0].p), yaw: Math.atan2(r[1].p.x - r[0].p.x, r[1].p.z - r[0].p.z) }; }
-      if (c.paso > this.paso) { if (k.tramos[k.pasos[this.paso][0]].region !== c.region) { this.sumarReloj(N.reloj.region); this.ev('region', { region: c.region }); } this.paso = c.paso; this.sumarReloj(N.reloj.tramo); this.ev('tramo', { i, id: c.id }); if (this.infinito) this.crecer(); }
+      if (c.paso > this.paso) { if (k.tramos[k.pasos[this.paso][0]].region !== c.region) { this.sumarReloj(N.reloj.region); this.ev('region', { region: c.region }); } this.paso = c.paso; this.sumarReloj(this.paga(c)); this.ev('tramo', { i, id: c.id }); if (this.infinito) this.crecer(); }
       if (this.pres && nuevo) entrarSala(this, i, this.seguro); if (!this.eco) this.director.entrar(this, i); if (!this.eco) this.enemigos = this.enemigos.filter((x) => k.tramos[x.tramo] && Math.abs(k.tramos[x.tramo].paso - c.paso) <= 1); if (c.id === 'cima' && this.conEnemigos && !this.final && !this.eco) this.final = { fase: 0, tramo: i, t: 0, n: 0, dia: null };
     }
     this.tSeguro = j.enSuelo && j.pisado && !j.pisado.movil && j.pisado.mat !== 'fragil' && !j.slide && !perdido ? this.tSeguro + dt : 0;
@@ -168,7 +169,7 @@ export class Partida {
   }
   /** El compañero pisó una sala antes que este: el camino avanza para los dos. */
   avanzar(i: number): void {
-    const c = this.castillo.tramos[i]; if (!c || c.paso <= this.paso) return; const antes = this.castillo.tramos[this.castillo.pasos[this.paso][0]].region; this.paso = c.paso; this.sumarReloj(N.reloj.tramo + (antes === c.region ? 0 : N.reloj.region)); if (antes !== c.region) this.ev('region', { region: c.region }); this.director.entrar(this, i); if (c.dato.cierre) this.traerA(i); if (c.id === 'cima' && this.conEnemigos && !this.final) { this.final = { fase: 0, tramo: i, t: 0, n: 0, dia: null }; this.traerA(i); }
+    const c = this.castillo.tramos[i]; if (!c || c.paso <= this.paso) return; const antes = this.castillo.tramos[this.castillo.pasos[this.paso][0]].region; this.paso = c.paso; this.sumarReloj(this.paga(c) + (antes === c.region ? 0 : N.reloj.region)); if (antes !== c.region) this.ev('region', { region: c.region }); this.director.entrar(this, i); if (c.dato.cierre) this.traerA(i); if (c.id === 'cima' && this.conEnemigos && !this.final) { this.final = { fase: 0, tramo: i, t: 0, n: 0, dia: null }; this.traerA(i); }
   }
   /** Lo lleva a la entrada de una sala que se cerró sin él. */
   traerA(i: number): void {
@@ -176,7 +177,7 @@ export class Partida {
   }
   /** El infinito brota por delante y suelta lo que quedó muy abajo. */
   private crecer(): void {
-    const k = this.castillo; while (k.pasos.length - this.paso < 7) { const l = brotar(k); for (const c of l) alzar(this.lev, c); this.ev('brota', { tramos: l.map((c) => c.i) }); }
+    const k = this.castillo; while (k.pasos.length - this.paso < 7) { const l = brotar(k); for (const c of l) alzar(this.lev, c, this.mundoDe(c.i)); this.ev('brota', { tramos: l.map((c) => c.i) }); }
     const fuera = podar(k, this.lev, this.paso - 4); if (!fuera.size) return; this.enemigos = this.enemigos.filter((e) => !fuera.has(e.tramo)); this.visitados = this.visitados.filter((i) => !fuera.has(i)); this.director.olvidar(fuera); this.cerca(); this.ev('poda', { tramos: [...fuera] });
   }
   /** El premio que prometía el icono de la rama. */

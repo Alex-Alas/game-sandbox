@@ -11,7 +11,9 @@ export type Region = 'fragua' | 'viento' | 'temple' | 'filo';
 export type Tipo = 'pozo' | 'pasillo' | 'sala' | 'ducto' | 'puente' | 'caida';
 export interface Conector { p: V3; q: number } // q: cuartos de vuelta; 0 mira a +Z, 1 a +X
 export interface Caja3 { min: V3; max: V3 }
-export interface SolidoDato { c: V3; ejes: [V3, V3, V3]; h: V3; mat: Mat; casco?: V3[] }
+export interface SolidoDato { c: V3; ejes: [V3, V3, V3]; h: V3; mat: Mat; casco?: V3[]; /** Rampa que se deja sana. */ entera?: boolean; /** Pedazo de una rampa partida. */ roto?: boolean }
+/** Un hueco en el camino: desde dónde se salta, a dónde se llega y qué ancho tiene. */
+export interface Reto { a: V3; b: V3; w: number; /** El camino lo cruza de arriba para abajo. */ baja?: boolean }
 export type PeligroDato =
   | { t: 'fundido' | 'vacio'; caja: Caja3 }
   | { t: 'viento'; caja: Caja3; dir: V3; vel: number }
@@ -39,7 +41,7 @@ export interface TramoDato {
   solidos: SolidoDato[]; peligros: PeligroDato[]; puestos: Puesto[]; adornos: Adorno[]; discos: Disco[]; anclas: V3[]; rieles: RielDato[]; barras: BarraDato[]; /** Pasos de barra en barra, con dónde empiezan y dónde terminan. */ columpios: Columpio[];
   /** Un camino hecho con el kit común, por cada par entrada/salida (casi siempre uno). */
   rutas: Hito[][]; /** Los rombos de una sala sellada; el último queda sobre el altar. */ rombos?: Rombo[];
-  /** Un reino: lo viste `render/paisaje.ts` y no el decorado del castillo. */ paisaje?: Paisaje;
+  /** Un reino: lo viste `render/paisaje.ts` y no el decorado del castillo. */ paisaje?: Paisaje; /** Los huecos del camino, que cada mundo llena a su manera. */ retos?: Reto[];
   cierre: boolean; premio?: string; /** Por dónde se sale al techo: centro y lado del hueco. Por ahí entra la luz. */ boca?: { p: V3; s: number }; /** Torre redonda: por fuera se viste distinto. */ redondo?: boolean; /** Planta dibujada a mano: los muros siguen este polígono y miran hacia adentro. */ planta?: V3[]; /** Planta torcida, sin un centro desde donde se vea todo. */ quiebra?: boolean; /** Puertas y ventanas del cascarón, para no taparlas. */ huecos: { lado: Hueco['lado']; c: number; w: number; y: number; h: number }[]; /** Caminos por fuera del muro, de ventana a ventana. */ desvios: Desvio[]; /** Se armó sin exterior: no había lugar. */ encerrada?: boolean;
 }
 export interface Hueco { lado: 'n' | 's' | 'e' | 'o'; c: number; y: number; w?: number; h?: number }

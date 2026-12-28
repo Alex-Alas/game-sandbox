@@ -111,7 +111,7 @@ export const TITULO_FIN: Record<Fin, string> = { gano: 'ANOCHECIÓ', murio: 'CA�
 export const cierre = (fin: Fin, clase: ClaseId, infinito: boolean, n = 0): string => (fin === 'gano' ? OFICIO[clase].final : infinito ? 'Se acabó la luz. La torre sigue subiendo sin vos.' : fin === 'tiempo' ? 'La luna se cerró sola, no aguantó y se volvió a quebrar.' : CAIDAS[n % CAIDAS.length]);
 /** Las salas, por su nombre de adentro. Las usa el museo y sirven para hablar de ellas. */
 export const NOMBRE_SALA: Record<string, string> = {
-  aldea: 'SMALL HOURS', mercado: 'STAIRCASE MARKET', mano: 'HELPING HAND', zigurat: 'SUNDIAL', caverna: 'STILL WATER', geoda: 'GEODE', islas: 'LOOSE ENDS', molino: 'SECOND WIND', galeon: 'DRY DOCK', faro: 'LANTERN',
+  aldea: 'SMALL HOURS', mercado: 'STAIRCASE MARKET', mano: 'HELPING HAND', zigurat: 'STEP BY STEP', caverna: 'STILL WATER', geoda: 'GEODE', islas: 'LOOSE ENDS', loma: 'SECOND WIND', galeon: 'HULL HOUSE', atalaya: 'LANTERN',
   raiz: 'TAPROOT', zaguan: 'FOYER', cocina: 'KITCHEN', chimenea: 'CHIMNEY', cuba: 'MELTING POT', sangradera: 'TAP ROOM', fundicion: 'FOUNDRY', martillos: 'HAMMER TIME', cornisa: 'LEDGE', crisol: 'CRUCIBLE', comedor: 'MESS HALL', arenaFragua: 'ANVIL',
   organo: 'PIPE DREAM', puenteRoto: 'BROKEN BRIDGE', galeria: 'WIND TUNNEL', campanario: 'BELFRY', salonColgante: 'HANGOUT', cano: 'DRAINPIPE', azotea: 'ROOFTOP', arenaViento: 'HEADWIND',
   noria: 'WATER WHEEL', acequia: 'CANAL', cisterna: 'CISTERN', valvulas: 'PRESSURE POINT', esclusas: 'LOCKDOWN', acueducto: 'AQUEDUCT', sumidero: 'SINKHOLE', rebosadero: 'SPILLWAY', banos: 'BATHHOUSE', arenaTemple: 'DEEP END',

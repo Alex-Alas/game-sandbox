@@ -2,6 +2,7 @@
 // mirando a +Z y se sale por su conector. Los pasos de la ruta común caben en un salto doble (hasta 3 m de alto y 6 m de largo).
 import { callejon, torreon } from './alturas.ts';
 import { azotea, banos, biblioteca, cocina, comedor, escalinata, zaguan } from './mansion.ts';
+import { correrHitos, descalzar, quebrar } from './retos.ts';
 import { selloAire, selloCadena, selloRiel } from './pruebas.ts';
 import { ensanchar, Obra, type Region, type TramoDato } from './obra.ts';
 import { acequia, acueducto, cisterna, esclusas, rebosadero, sumidero, valvulas } from './temple.ts';
@@ -393,12 +394,14 @@ export const FIJOS: Ficha[] = [
 export const SELLADAS: Ficha[] = [{ id: 'selloAire', regiones: T, hacer: selloAire }, { id: 'selloRiel', regiones: T, hacer: selloRiel }, { id: 'selloCadena', regiones: T, hacer: selloCadena }];
 /** Por dónde se puede entrar al castillo. */
 export const INICIOS = ['raiz', 'zaguan', 'cocina'];
+/** Donde el reto es otro: los jefes, la cima y las salas selladas. */
+const SANAS = new Set(['arenaFragua', 'arenaViento', 'arenaTemple', 'arenaFilo', 'cima', 'raiz', 'selloAire', 'selloRiel', 'selloCadena']);
 const hechos = new Map<string, TramoDato>();
 /** Los datos de un tramo por su nombre, dibujados una sola vez. */
 export function tramo(id: string): TramoDato {
   const ya = hechos.get(id); if (ya) return ya;
   const [base, lado] = id.split('/'), f = [...TRAMOS, ...RAMAS, ...FIJOS, ...SELLADAS].find((t) => t.id === base); if (!f || (lado === 'l' && !f.gira)) throw new Error(`No existe el tramo ${id}`);
-  const entera = !lado?.includes('i'); colgar(entera); const o = f.hacer(!!lado?.includes('l')), d = o.d; if (f.ancho) ensanchar(d, ...f.ancho); perfilar(d); if (!lado?.includes('l')) trapecios(d); asomar(o); colgar(true); if (!entera) limpiar(d); hechos.set(id, d); return d;
+  const entera = !lado?.includes('i'); colgar(entera); const o = f.hacer(!!lado?.includes('l')), d = o.d; if (f.ancho) ensanchar(d, ...f.ancho); if (!SANAS.has(base)) { quebrar(d); descalzar(d); correrHitos(d); } perfilar(d); if (!lado?.includes('l')) trapecios(d); asomar(o); colgar(true); if (!entera) limpiar(d); hechos.set(id, d); return d;
 }
 /** Las formas en que puede salir un tramo. */
 export const formas = (id: string): string[] => ([...TRAMOS, ...FIJOS].find((f) => f.id === id)?.gira ? [id, `${id}/l`] : [id]);

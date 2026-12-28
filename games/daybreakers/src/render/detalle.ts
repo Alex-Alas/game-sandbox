@@ -2,7 +2,8 @@
 // se desarma, escalones sobre las rampas, tejas en los techos, estratos y raíces en la roca. Lo chico va instanciado y no choca con nadie.
 import { type BufferGeometry, type Group, InstancedMesh, type Material, Matrix4, Mesh, Quaternion, Vector3 } from 'three';
 import { Azar } from '../sim/azar.ts';
-import type { Colocado } from '../sim/castillo.ts';
+import { aDir, aMundo, type Colocado } from '../sim/castillo.ts';
+import { DEDOS } from '../sim/reinos.ts';
 import type { Solido } from '../sim/colision.ts';
 import type { LienzoId } from '../sim/lienzos.ts';
 import type { Partida } from '../sim/partida.ts';
@@ -60,7 +61,7 @@ export class Siembra {
   }
   *suelta(gr: Group, mat: Material): Generator<void, void> {
     for (const [id, ms] of this.l) { const c = `${id}|${this.mundo}|${this.reg}`; let g = GEO.get(c); if (!g) { const [k, v] = id.split('|'), t = new Talla(); t.extra = [9999, 9998, 3 + this.reg]; t.bisel = k === 'canto' || k === 'ladrillo' ? 0.04 : 0; MOLDE[k](t, this.R, Number(v) * 1.37 + 0.2); g = t.geometria(); g.userData.compartida = true; GEO.set(c, g); }
-      for (let i = 0; i < ms.length; i += 700) { const l = ms.slice(i, i + 700), o = new InstancedMesh(g, mat, l.length); l.forEach((m, j) => { o.setMatrixAt(j, m); }); o.receiveShadow = true; o.castShadow = /laja|canto|estrato|teja|raiz/.test(id) === false && l.length < 260; o.computeBoundingSphere(); gr.add(o); yield; } }
+      for (let i = 0; i < ms.length; i += 700) { const l = ms.slice(i, i + 700), o = new InstancedMesh(g, mat, l.length); l.forEach((m, j) => { o.setMatrixAt(j, m); }); o.receiveShadow = true; o.castShadow = /laja|canto|estrato|teja|raiz/.test(id) === false && l.length < 260; o.computeBoundingSphere(); if (/^(pasto|fleco|hiedra|hoja|flor)/.test(id)) { o.renderOrder = 2; o.onBeforeRender = () => { mat.depthWrite = false; }; o.onAfterRender = () => { mat.depthWrite = true; }; } /* lo fino no escribe profundidad: si no, la tinta lo vuelve todo contorno */ gr.add(o); yield; } }
   }
 }
 /** Las caras de un sólido, como polígonos ordenados con su normal. */
@@ -70,19 +71,42 @@ function caras(s: Solido): { n: V3; ps: V3[]; c: V3 }[] {
   else for (const k of [0, 1, 2]) for (const g of [1, -1]) { const h = [s.h.x, s.h.y, s.h.z], u = s.ejes[k], a = s.ejes[(k + 1) % 3], b = s.ejes[(k + 2) % 3], c = mas(s.c, u, g * h[k]), A = h[(k + 1) % 3], B = h[(k + 2) % 3]; o.push({ n: v3(u.x * g, u.y * g, u.z * g), c, ps: ([[1, 1], [-1, 1], [-1, -1], [1, -1]] as const).map(([i, j]) => mas(mas(c, a, i * A), b, j * B)) }); }
   return o;
 }
+/** Corta una cara en franjas de ancho `an` a lo largo de `u`: da los dos extremos de cada una. */
+function franjas(f: { n: V3; ps: V3[]; c: V3 }, u: V3, an: number, hace: (a: V3, b: V3, k: number) => void): void {
+  const l = unidad(mas(u, f.n, -punto(u, f.n))), v = cruz(f.n, l), P = f.ps.map((p) => ({ a: punto(resta(p, f.c), l), b: punto(resta(p, f.c), v) })), b0 = Math.min(...P.map((p) => p.b)), b1 = Math.max(...P.map((p) => p.b)), n = Math.max(1, Math.round((b1 - b0) / an));
+  for (let k = 0; k < n; k++) { const b = b0 + ((k + 0.5) * (b1 - b0)) / n, xs: number[] = []; P.forEach((p, i) => { const q = P[(i + 1) % P.length]; if ((p.b <= b) !== (q.b <= b)) xs.push(p.a + ((q.a - p.a) * (b - p.b)) / (q.b - p.b)); }); if (xs.length > 1) { const x0 = Math.min(...xs), x1 = Math.max(...xs); if (x1 - x0 > 0.3) hace(mas(mas(f.c, l, x0), v, b), mas(mas(f.c, l, x1), v, b), k); } }
+}
 const area = (f: { ps: V3[]; c: V3 }): number => f.ps.reduce((s, p, i) => s + largo(cruz(resta(p, f.c), resta(f.ps[(i + 1) % f.ps.length], f.c))) / 2, 0);
 /** Un punto al azar, parejo, dentro de una cara. */
 function alAzar(f: { ps: V3[]; c: V3 }, az: Azar): V3 { const n = f.ps.length, T = f.ps.map((p, i) => largo(cruz(resta(p, f.c), resta(f.ps[(i + 1) % n], f.c)))); let q = az.sig() * T.reduce((a, b) => a + b, 0), i = 0; while (i < n - 1 && (q -= T[i]) > 0) i++; let a = az.sig(), b = az.sig(); if (a + b > 1) { a = 1 - a; b = 1 - b; } return mas(mas(f.c, resta(f.ps[i], f.c), a), resta(f.ps[(i + 1) % n], f.c), b); }
 
+/** La mano de cerca: pliegues en cada nudillo, uñas, las líneas de la palma, brazaletes en la muñeca y la hiedra que ya la reclama. */
+function manosear(t: Talla, R: Ropa, L: (p: readonly number[]) => V3, D: (x: number, y: number, z: number) => V3): void {
+  for (const [ps, rs] of DEDOS) {
+    t.tinte(0xd9a878).tubo(ps.map(L), rs.map((r) => r + 0.12), 14, { pasos: 4 });
+    for (let i = 1; i < ps.length - 1; i++) { const a = L(ps[i - 1]), b = L(ps[i]), e = L(ps[i + 1]), u = unidad(mas(unidad(resta(b, a)), unidad(resta(e, b)), 1)), l = unidad(cruz(u, D(1, 0, 0))), w = cruz(l, u); t.tinte(0xc08a60); for (const [q, r, g] of [[-0.55, 0.3, 0.16], [0, 0.42, 0.24], [0.55, 0.3, 0.16]]) t.rosca(mas(b, u, q), l, w, rs[i] + r - 0.12, g, 16, 5); }
+    for (const q of [0.35, 0.6]) { const i = 1, a = L(ps[i]), b = L(ps[i + 1]), u = unidad(resta(b, a)), l = unidad(cruz(u, D(1, 0, 0))); t.tinte(0x9a6a4c).rosca(mas(a, resta(b, a), q), l, cruz(l, u), rs[i] * (1 - q) + rs[i + 1] * q + 0.02, 0.07, 16, 4); }
+    const a = L(ps.at(-2)!), b = L(ps.at(-1)!), u = unidad(resta(b, a)), x = D(1, 0, 0), n = unidad(cruz(x, u)), arriba = n.y > 0 ? n : v3(-n.x, -n.y, -n.z), m = mas(mas(b, u, -1.3), arriba, rs.at(-1)! * 1.08); // la yema y su uña
+    t.tinte(0xc08a60).tubo([mas(b, u, -0.5), mas(b, u, 0.6), mas(b, u, 1.3)], [rs.at(-1)! * 1.02, rs.at(-1)! * 0.8, 0.2], 12); t.tinte(0xf4dfb0).tubo([mas(m, u, -1.3), mas(m, u, 0.2), mas(m, u, 2)], [[1, 0.16], [1.22, 0.22], [0.7, 0.1]], 10).tinte(0x6a6476).rosca(mas(m, u, -1.25), x, arriba, 1.02, 0.12, 12, 4);
+  }
+  const palma = (p: [number, number][], g: number): void => { t.tinte(0x7a4a3a).tubo(p.map(([x, z]) => L([x, 8.03, z])), p.map((_, i) => (i === 0 || i === p.length - 1 ? 0.03 : g)) as number[], 5); }; palma([[13, 55], [6, 57.4], [-2, 61], [-9, 64.6]], 0.22); palma([[14, 59], [5, 62], [-6, 66.4], [-13, 67]], 0.2); palma([[12, 53.4], [4, 54], [0.4, 57], [-1.4, 62], [-1, 66]], 0.24); palma([[-4, 53], [-5.4, 58], [-5, 63]], 0.14);
+  for (const [z, g] of [[25.4, 0.7], [28.4, 0.5], [36, 0.62], [42.6, 0.8]]) { const k = (z - 24) / 20, w = 6.7 + k * 2.6, y = k * 8, h = 3.6; for (const [p, q] of [[[-w, y + 0.12], [-w, y - h]], [[w, y + 0.12], [w, y - h]], [[-w, y - h], [w, y - h]], [[-w, y + 0.04], [w, y + 0.04]]] as const) t.tinte(R.luz, 0.72).barra(L([p[0], p[1], z]), L([q[0], q[1], z]), g, p[1] === q[1] && p[1] > y ? 0.1 : g); for (const s of [-1, 1]) for (let i = 0; i < 3; i++) t.tinte(i % 2 ? R.tela[0] : R.cristal).tubo([L([s * w, y - 0.6 - i * 1.05, z]), L([s * (w + g * 0.5 + 0.16), y - 0.6 - i * 1.05, z])], [0.4, 0.1], 6, { suave: false }); }
+}
 /** Viste todas las superficies de un reino. */
 export function* detallar(g: Partida, c: Colocado, gr: Group, mat: Material, R: Ropa): Generator<void, void> {
   const mundo = g.mundoDe(c.i), S = SUELO[mundo], az = new Azar(g.semilla * 419 + c.i * 53 + 3), si = new Siembra(mundo, R, DE_REGION[c.region]), t = new Talla(), cueva = c.dato.paisaje === 'cueva', barco = c.dato.paisaje === 'barco', Y = v3(0, 1), sol = g.mundo.solidos.filter((s) => s.tramo === c.i && s.mat !== 'invisible' && s.mat !== 'correr' && s.mat !== 'puerta');
   t.extra = [9999, 9998, 3 + DE_REGION[c.region]]; t.bisel = 0.03; const ruta = g.lev.rutas[c.i].flat().map((h) => h.p), azul = g.mundo.solidos.filter((s) => s.tramo === c.i && s.mat === 'correr');
   const lejosDeRuta = (p: V3): number => { let m = 99; for (let i = 1; i < ruta.length; i++) { const a = ruta[i - 1], d = resta(ruta[i], a), q = Math.max(0, Math.min(1, punto(resta(p, a), d) / Math.max(0.01, punto(d, d)))); m = Math.min(m, largo(resta(p, mas(a, d, q)))); } return m; };
   const tapado = (p: V3, yo: Solido): boolean => sol.some((s) => { if (s === yo) return false; if (s.casco) return s.casco.pl.every((f) => punto(f.n, p) - f.d < -0.02); const d = resta(p, s.c); return Math.abs(punto(d, s.ejes[0])) < s.h.x && Math.abs(punto(d, s.ejes[1])) < s.h.y && Math.abs(punto(d, s.ejes[2])) < s.h.z; }), junto = (p: V3): boolean => azul.some((s) => largo(resta(p, s.c)) < s.h.y + s.h.x + 1);
+  const casas = g.lev.adornos.filter((q) => q.tramo === c.i && q.a.t === 'casa').map((q) => q.a.p);
+  const L = (p: readonly number[]): V3 => aMundo(c, v3(p[0], p[1], p[2])), D = (x: number, y: number, z: number): V3 => aDir(c, v3(x, y, z));
+  if (c.id === 'mano') manosear(t, R, L, D);
+  /** Tablas de barco: angostas, de largos distintos, cada una con su veta, sus clavos y un poco levantada. */
+  const tablas = (f: { n: V3; ps: V3[]; c: V3 }, u: V3, an: number, tono: number): void => franjas(f, u, an, (a, b, k) => { const d = resta(b, a), l = largo(d), w = unidad(d), v = cruz(f.n, w); let q = -((k * 1.7) % 4); while (q < l) { const q1 = Math.min(l, q + 4.6), q0 = Math.max(0, q); q += 4.6; if (q1 - q0 < 0.2) continue; const m = mas(mas(a, w, (q0 + q1) / 2), f.n, 0.03 + ((k * 7 + Math.round(q)) % 3) * 0.012); t.tinte(tono, 0.8 + ((k * 5 + Math.round(q * 3)) % 7) * 0.06).caja(m, [w, f.n, v], v3((q1 - q0) / 2 - 0.03, 0.045, an / 2 - 0.035)); t.tinte(0x2a2230); for (const e of [q0 + 0.22, q1 - 0.22]) t.caja(mas(mas(a, w, e), f.n, 0.1), [w, f.n, v], v3(0.045, 0.02, 0.045)); } });
   for (const s of sol) {
     yield; for (const f of caras(s)) {
-      const A = area(f), arriba = f.n.y > 0.99, rampa = f.n.y > 0.6 && !arriba, pared = Math.abs(f.n.y) < 0.55;
+      if (barco && s.h.z > 3 && (s.casco?.v.length ?? 0) < 15 && area(f) > 6 && s.mat !== 'pieza' && f.n.y > -0.75) { const roble = mundo === 'taller' ? 0xc08a5a : R.madera; tablas(f, D(0, 0, 1).x || D(0, 0, 1).z ? (Math.abs(punto(f.n, D(0, 0, 1))) > 0.9 ? D(1, 0, 0) : D(0, 0, 1)) : D(0, 0, 1), s.mat === 'muro' ? 0.8 : 0.58, s.mat === 'muro' ? R.madera : roble); if (s.mat === 'muro') continue; }
+      const A = area(f), arriba = f.n.y > 0.99, rampa = f.n.y > 0.6 && !arriba, pared = Math.abs(f.n.y) < 0.55, panza = f.n.y <= -0.55 && f.n.y > -0.95;
       if (s.mat === 'piso' && arriba && A > 5) {
         // siembra: menos sobre el camino, y agrupada como crece de verdad
         const n = Math.min(900, Math.round(A * S.denso * (barco ? 0.18 : 1))); for (let i = 0; i < n; i++) { const p = alAzar(f, az), q = lejosDeRuta(p), m = 0.5 + 0.5 * Math.sin(p.x * 0.7 + Math.sin(p.z * 0.4) * 2) * Math.sin(p.z * 0.6 + 1); if ((q < 1.7 && az.sig() < 0.8) || m < az.sig() * 0.8 || tapado(mas(p, Y, 0.08), s)) continue; const k = S.hay[az.sig() < 0.55 ? 0 : 1 + az.entero(3)]; si.pon(k, az.entero(3), p, Y, v3(az.sig() - 0.5, 0, az.sig() - 0.5), 0.75 + az.sig() * 0.7); }
@@ -92,12 +116,12 @@ export function* detallar(g: Partida, c: Colocado, gr: Group, mat: Material, R: 
         // escalones sobre la rampa: la pendiente se pisa igual, pero se ve tallada
         const [x, y, z] = s.ejes, alto = Math.abs(z.y) * s.h.z * 2, n = Math.max(3, Math.round(alto / 0.3)), F = unidad(v3(z.x, 0, z.z)), sube = z.y > 0 ? 1 : -1; if (s.h.y * 2 > 0.6) for (let i = 0; i < n; i++) { const q = ((i + 0.5) / n) * 2 - 1, p = mas(mas(s.c, y, s.h.y), z, q * s.h.z * sube), an = (Math.hypot(z.x, z.z) * s.h.z * 2) / n; t.tinte(0x8c8896, 0.9 + ((i * 7) % 3) * 0.06).caja(mas(p, Y, -0.1), [x, Y, v3(F.x, 0, F.z)], v3(s.h.x - 0.02, 0.17, an / 2)); }
         for (const k of [-1, 1]) t.tinte(R.madera, 1.1).barra(mas(mas(mas(s.c, x, k * (s.h.x + 0.12)), y, s.h.y + 0.05), z, -s.h.z), mas(mas(mas(s.c, x, k * (s.h.x + 0.12)), y, s.h.y + 0.05), z, s.h.z), 0.3, 0.5);
-      } else if (s.mat === 'pieza' && pared && A > 9) {
+      } else if (s.mat === 'pieza' && (pared || panza) && A > 9 && !(c.id === 'mano' && s.casco?.v.length === 14)) {
         // roca: estratos que asoman, raíces y algo que crece
         const m = Math.min(46, Math.round(A * (cueva ? 0.13 : 0.16))); for (let i = 0; i < m; i++) { const p = alAzar(f, az); if (tapado(mas(p, f.n, 0.5), s)) continue; const e = 0.6 + az.sig() * 1.1; si.pon('estrato', az.entero(3), p, mas(Y, f.n, -f.n.y), f.n, [e, e * 0.9, e * 0.8]); }
         if (!cueva && !barco) for (let i = 0; i < Math.min(9, A / 14); i++) { const p = alAzar(f, az); if (!tapado(mas(p, f.n, 0.5), s) && f.n.y < 0.2) si.pon('raiz', az.entero(3), p, Y, f.n, 0.8 + az.sig() * 0.8); }
       } else if (s.mat === 'muro' && pared && A > 12) {
-        for (let i = 0; i < Math.min(26, A * 0.16); i++) { const p = alAzar(f, az); if (!tapado(mas(p, f.n, 0.3), s) && !junto(p)) si.pon('ladrillo', az.entero(3), p, Y, f.n, 0.8 + az.sig() * 0.5); }
+        if (!R.pared || !casas.some((q) => Math.hypot(q.x - s.c.x, q.z - s.c.z) < 0.6)) for (let i = 0; i < Math.min(26, A * 0.16); i++) { const p = alAzar(f, az); if (!tapado(mas(p, f.n, 0.3), s) && !junto(p)) si.pon('ladrillo', az.entero(3), p, Y, f.n, 0.8 + az.sig() * 0.5); }
         const top = Math.max(...f.ps.map((p) => p.y)), bajo = Math.min(...f.ps.map((p) => p.y)); if (top - bajo > 3 && !barco) { const l = f.ps.filter((p) => p.y > top - 0.3); if (l.length > 1) for (let i = 0; i < 3; i++) { const p = mas(l[0], resta(l[1], l[0]), 0.08 + az.sig() * 0.84); if (az.sig() < 0.6 && !tapado(mas(p, f.n, 0.3), s) && !junto(p)) si.pon('hiedra', az.entero(3), v3(p.x, top - 0.1, p.z), Y, f.n, 1 + az.sig() * 0.9); } }
       } else if (s.mat === 'pieza' && f.n.y > 0.3 && rampa && A > 14 && s.casco && c.dato.paisaje !== 'cueva' && g.lev.adornos.some((q) => q.tramo === c.i && q.a.t === 'casa' && Math.hypot(q.a.p.x - s.c.x, q.a.p.z - s.c.z) < 1.2)) {
         // techos: tejas por hileras, cada una montada sobre la de abajo

@@ -1,6 +1,7 @@
 // Los reinos: lugares que no son salas del castillo. Aldeas, monumentos, cuevas e islas, a cielo abierto o adentro de la roca.
 // Coordenadas locales como en `tramos.ts`: se entra por el origen mirando a +Z. El paisaje (árboles, ventanas, velas…) son adornos que dibuja `render/paisaje.ts`.
 import type { Mat } from './colision.ts';
+import { v3 } from './vec.ts';
 import { Obra, PUERTA, type Adorno, type Paisaje } from './obra.ts';
 import type { Ficha } from './tramos.ts';
 import type { Region } from './obra.ts';
@@ -51,8 +52,8 @@ export function aldea(): Obra {
   o.casco([...aro(0, 0, 29, 4.2, 8, 1, 0), ...aro(0, 1, 29, 4, 8, 1, 0)], 'pieza').prisma(0, 1, 29, 1.6, 1.6, 0.9, 0.9, 4.2); pon(o, 'fuente', '', 0, 1, 29, [4, 4.2, 4]);
   for (const [x, z] of [[-7, 19], [7, 19], [-7, 40], [7, 40]]) pon(o, 'farol', '', x, 0, z, [1, 4.4, 1]); for (const [x, z, h] of [[-27, 20, 8], [27, 37, 9], [-27.5, 53, 7], [27, 4, 7]] as const) pon(o, 'arbol', '', x, 0, z, [3.4, h, 3.4]); for (const [x, z] of [[-10, 36], [11, 21]]) { o.caja(x, 0, z, 3.6, 1.1, 1.8, 'pieza'); pon(o, 'toldo', '', x, 1.1, z, [4, 2.8, 3]); }
   pon(o, 'banderines', '', 0, 9, 20, [24, 1, 1]); pon(o, 'banderines', '', 0, 9.4, 38, [24, 1, 1]); porton(o, 6, 83.4, 60); o.correr(-12.6, 2.4, 45, 9, 4);
-  o.riel('cadena', [[-16, 10.6, 14], [-6, 9.4, 22], [6, 10, 30], [17, 10.4, 38], [16, 13.4, 46]]).vacio(0, -14, 42, 66, 84).puesto('suelo', [-8, 0, 24], [8, 0, 24], [-9, 0, 45], [9, 0, 38], [-6, 6, 70], [7, 6, 68]).puesto('percha', [-18, 12.2, 28], [18, 9.6, 29], [-17, 16.6, 74]).puesto('aire', [-9, 12, 34], [10, 13, 24], [0, 15, 58]);
-  return o.ancla([0, 17, 30], [0, 19, 58]).disco('tiempo', [-18, 13.6, 28], [18, 13, 73]).disco('vida', [25, 1.4, 21]).cierra().ruta([0, 0, 2], [0, 0, 14], [6.5, 0, 24], [6.5, 0, 34], [0, 0, 45], [0, 0, 48], [0, 6, 62], [0, 6, 83]);
+  o.riel('cadena', [[-16, 11.4, 14], [-6, 10.4, 21], [5, 11.4, 30], [11, 13, 38], [15, 14.8, 45]]).vacio(0, -14, 42, 66, 84).puesto('suelo', [-8, 0, 24], [8, 0, 24], [-9, 0, 45], [9, 0, 38], [-6, 6, 70], [7, 6, 68]).puesto('percha', [-18, 12.2, 28], [18, 9.6, 29], [-17, 16.6, 74]).puesto('aire', [-9, 12, 34], [10, 13, 24], [0, 15, 58]);
+  return o.ancla([0, 17, 30], [0, 19, 58]).disco('tiempo', [-18, 13.6, 28], [18, 16.6, 73]).disco('vida', [25, 1.4, 21]).cierra().ruta([0, 0, 2], [0, 0, 14], [6.5, 0, 24], [6.5, 0, 34], [0, 0, 45], [0, 0, 48], [0, 6, 62], [0, 6, 83]);
 }
 /** El mercado: una calle en escalones entre casas altas, con puentes de lado a lado y toldos para rebotar. */
 export function mercado(): Obra {
@@ -66,17 +67,19 @@ export function mercado(): Obra {
 }
 
 // ── Monumentos ──
+/** Los huesos de la mano: por dónde va cada dedo y qué tan gordo es. */
+export const DEDOS: [P3[], number[]][] = [...([[-14.4, 0.8], [-7.4, 1.05], [7.4, 1], [14.4, 0.86]] as const).map(([x, l]): [P3[], number[]] => [[[x, 6, 68], [x * 1.05, 10 * l + 4, 77], [x * 1.05, 21 * l + 2, 78], [x, 27 * l + 1, 71]], [2.9, 2.7, 2.4, 1.7]]), [[[15, 5.4, 53], [22, 9, 57], [24.4, 15, 62], [21, 20, 64]], [3.1, 2.9, 2.4, 1.7]]];
 /** La mano: una mano de piedra del tamaño de una plaza, con la palma hacia arriba. Se sube por la muñeca y se sale entre los dedos. */
 export function mano(): Obra {
   const o = lugar('mano', 'sala', 'monumento'); o.volumen(-32, -20, 0, 32, 34, 90).salida(0, 8, 90); isla(o, 0, 0, 13, 15, 15, 3);
-  o.casco([[-6.5, 0, 24], [6.5, 0, 24], [-6.5, -4, 23], [6.5, -4, 23], [-9, 8, 44], [9, 8, 44], [-9, 1, 45], [9, 1, 45]], 'piso');
-  o.casco([[-9, 8, 43.6], [9, 8, 43.6], [-17, 8, 52], [17, 8, 52], [-17.5, 8, 70], [17.5, 8, 70], [-7, 2, 45], [7, 2, 45], [-14, 2, 54], [14, 2, 54], [-15, 3, 69], [15, 3, 69]], 'piso').losa(0, 8, 79.6, 7.4, 21, 1.4);
-  const dedo = (ps: P3[], rs: number[]): void => { for (let i = 0; i + 1 < ps.length; i++) { const [a, b] = [ps[i], ps[i + 1]], d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d), f = d.map((q) => q / l), lx = Math.hypot(f[1], f[2]) || 1, v: P3[] = []; for (const [q, r] of [[a, rs[i]], [b, rs[i + 1]]] as const) for (let k = 0; k < 7; k++) { const g = (k / 7) * TAU, c = Math.cos(g) * r, s = Math.sin(g) * r; v.push([q[0] + c, q[1] + (s * f[2]) / lx, q[2] - (s * f[1]) / lx]); } o.casco(v, 'pieza'); } };
-  for (const [x, l] of [[-14.4, 0.8], [-7.4, 1.05], [7.4, 1], [14.4, 0.86]] as const) dedo([[x, 6, 68], [x * 1.05, 10 * l + 4, 77 * 1], [x * 1.05, 21 * l + 2, 78], [x, 27 * l + 1, 71]], [2.9, 2.7, 2.4, 1.7]);
-  dedo([[15, 5.4, 53], [22, 9, 57], [24.4, 15, 62], [21, 20, 64]], [3.1, 2.9, 2.4, 1.7]); isla(o, -23, 5, 44, 5, 8, 21); isla(o, 25, 3, 34, 5.4, 9, 31);
+  // el antebrazo, partido en tres: se sube de pulsera en pulsera
+  const brazo = (z0: number, z1: number): void => { const f = (z: number, y: number): P3[] => { const k = (z - 24) / 20, w = 6.5 + k * 2.5; return [[-w, k * 8 + y, z], [w, k * 8 + y, z]]; }; o.casco([...f(z0, 0), ...f(z1, 0), ...f(z0, -3.4), ...f(z1, -3.4)], 'piso'); }; brazo(24, 29.4); brazo(33.4, 37.4); brazo(41, 44.2); o.d.retos = [{ a: v3(0, 2.16, 29.4), b: v3(0, 3.76, 33.4), w: 13 }, { a: v3(0, 5.36, 37.4), b: v3(0, 6.8, 41), w: 14 }, { a: v3(0, 8, 70), b: v3(0, 8, 75), w: 7.4 }];
+  o.casco([[-9, 8, 43.6], [9, 8, 43.6], [-17, 8, 52], [17, 8, 52], [-17.5, 8, 70], [17.5, 8, 70], [-7, 2, 45], [7, 2, 45], [-14, 2, 54], [14, 2, 54], [-15, 3, 69], [15, 3, 69]], 'piso').losa(0, 8, 82.5, 7.4, 15, 1.4);
+  const dedo = (ps: P3[], rs: number[]): void => { /* el casco de cada falange lleva catorce puntas: por eso el dibujo las reconoce */ for (let i = 0; i + 1 < ps.length; i++) { const [a, b] = [ps[i], ps[i + 1]], d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d), f = d.map((q) => q / l), lx = Math.hypot(f[1], f[2]) || 1, v: P3[] = []; for (const [q, r] of [[a, rs[i]], [b, rs[i + 1]]] as const) for (let k = 0; k < 7; k++) { const g = (k / 7) * TAU, c = Math.cos(g) * r, s = Math.sin(g) * r; v.push([q[0] + c, q[1] + (s * f[2]) / lx, q[2] - (s * f[1]) / lx]); } o.casco(v, 'pieza'); } };
+  for (const [ps, rs] of DEDOS) dedo(ps, rs); isla(o, -23, 5, 44, 5, 8, 21); isla(o, 25, 3, 34, 5.4, 9, 31);
   for (const [x, y, z, h] of [[-9, 0, 9, 7], [9, 0, 13, 8], [-23, 5, 45, 6], [26, 3, 35, 6]] as const) pon(o, 'arbol', '', x, y, z, [3, h, 3]); pon(o, 'anillo', '', 7.8, 15, 77.6, [3.4, 1, 3.4]); porton(o, 8, 89.4, 7.6, 4);
   o.riel('cadena', [[-15, 9.4, 48], [-20, 13, 58], [-13, 18, 66], [0, 21, 70], [13, 18, 66]]).vacio(0, -17, 45, 64, 90).viento(-23, 6, 52, 5, 18, 5, 15).puesto('suelo', [-7, 8, 52], [7, 8, 52], [-10, 8, 63], [10, 8, 62], [0, 8, 66]).puesto('percha', [-23, 5, 43]).puesto('aire', [-9, 18, 56], [10, 19, 58], [0, 22, 66]);
-  return o.ancla([0, 20, 46], [0, 23, 62]).disco('tiempo', [-23, 6.6, 42], [25, 4.6, 32]).disco('vida', [0, 9.4, 58]).cierra().ruta([0, 0, 2], [0, 0, 22], [0, 7.2, 42], [0, 8, 50], [0, 8, 68], [0, 8, 89]);
+  return o.ancla([0, 20, 46], [0, 23, 62]).disco('tiempo', [-23, 6.6, 42], [25, 4.6, 32]).disco('vida', [0, 9.4, 58]).cierra().ruta([0, 0, 2], [0, 0, 22], [0, 1.4, 28], [0, 4.2, 35], [0, 7.4, 43], [0, 8, 50], [0, 8, 68], [0, 8, 89]);
 }
 /** El zigurat: cuatro escalones de gigante, una escalera recta y, arriba, el aro que enmarca el sol. */
 export function zigurat(): Obra {
@@ -119,16 +122,16 @@ export function islas(): Obra {
   isla(o, -23, 4, 24, 5.6, 9, 71); isla(o, 23, 12, 52, 6, 10, 83); isla(o, 24, -3, 8, 4.4, 8, 91); o.viento(18, -14, 41, 6, 20, 6, 15).viento(-17, -14, 34, 5, 16, 5, 15);
   for (const [x, y, z, h] of [[-5, 0, 6, 8], [17, 2.4, 30, 7], [-11, 5, 47, 9], [-21, 8.6, 66, 7], [9, 12, 82, 9], [-8, 12, 84, 7], [24, 12, 54, 8], [-24, 4, 25, 6]] as const) pon(o, 'arbol', '', x, y, z, [3.4, h, 3.4]); for (const [x, y, z] of [[4.6, 0, 11], [9, 2.4, 23], [-2, 5, 40], [-13, 8.6, 60], [6, 12, 74]]) pon(o, 'hongo', '', x, y, z, [1, 1.5, 1]); casa(o, 24, -3, 8, 3.6, 3.6, 3, Math.PI / 2, 1.8);
   pon(o, 'cascada', '', 4, 12, 69, [3, 15, 1], Math.PI); pon(o, 'cascada', '', 21.2, 2.4, 25, [2.4, 13, 1], Math.PI / 2); porton(o, 12, 91.4, 9, 4);
-  o.riel('cadena', [[18, 3.8, 32], [23, 9, 42], [20, 14, 55], [12, 16, 66], [6, 15, 76]]).vacio(0, -21, 46, 72, 92).puesto('suelo', [3, 0, 12], [13, 2.4, 29], [-4, 5, 48], [-16, 8.6, 62], [0, 12, 82]).puesto('percha', [23, 12, 51]).puesto('aire', [4, 10, 34], [-16, 14, 46], [10, 18, 70]);
+  o.riel('cadena', [[18, 3.8, 32], [20, 11, 40], [15, 15.4, 52], [11, 16, 66], [6, 15, 76]]).vacio(0, -21, 46, 72, 92).puesto('suelo', [3, 0, 12], [13, 2.4, 29], [-4, 5, 48], [-16, 8.6, 62], [0, 12, 82]).puesto('percha', [23, 12, 51]).puesto('aire', [4, 10, 34], [-16, 14, 46], [10, 18, 70]);
   return o.ancla([4, 15, 36], [-10, 19, 60]).disco('tiempo', [23, 13.4, 50], [-23, 5.4, 22]).disco('vida', [21, -1.6, 7]).ruta([0, 0, 2], [0, 0, 8], [13, 2.4, 27], [-6, 5, 44], [-17, 8.6, 63], [0, 12, 79], [0, 12, 91]);
 }
 /** El molino: una loma en terrazas que flota sola, y arriba las aspas, que no paran por nadie. */
-export function molino(): Obra {
-  const o = lugar('molino', 'sala', 'islas'); o.volumen(-32, -20, 0, 32, 36, 84).salida(0, 7, 84); isla(o, 0, 0, 30, 30, 18, 5); o.losa(0, 0, 4, 8, 8, 1.2); o.casco([...aro(1, 3.5, 36, 21, 11, 40, 0.08), ...aro(1, -0.4, 36, 21.6, 11, 40, 0.08)], 'piso').casco([...aro(0, 7, 43, 13.4, 10, 60, 0.06), ...aro(0, 3, 43, 14, 10, 60, 0.06)], 'piso');
+export function loma(): Obra {
+  const o = lugar('loma', 'sala', 'islas'); o.volumen(-32, -20, 0, 32, 36, 84).salida(0, 7, 84); isla(o, 0, 0, 30, 30, 18, 5); o.losa(0, 0, 4, 8, 8, 1.2); o.casco([...aro(1, 3.5, 36, 21, 11, 40, 0.08), ...aro(1, -0.4, 36, 21.6, 11, 40, 0.08)], 'piso').casco([...aro(0, 7, 43, 13.4, 10, 60, 0.06), ...aro(0, 3, 43, 14, 10, 60, 0.06)], 'piso');
   o.rampa(-8, 0, 7, -8, 3.5, 20, 6).rampa(7, 3.5, 20.6, 7, 7, 33.4, 6).losa(0, 7, 69.4, 7, 29, 1.2); o.casco([...aro(-10.4, 7, 47, 4.4, 8, 7, 0), ...aro(-10.4, 19, 47, 3, 8, 7, 0)], 'muro').casco([...aro(-10.4, 19, 47, 3.8, 8, 7, 0), [-10.4, 23, 47]], 'pieza'); pon(o, 'molino', '', -10.4, 7, 47, [4.4, 12, 4.4], Math.PI);
   o.cuchilla(-10.4, 17.6, 41.8, 'z', 8, 1.1).cuchilla(-10.4, 17.6, 41.8, 'z', 8, 1.1, Math.PI / 2).cuchilla(-10.4, 17.6, 41.8, 'z', 8, 1.1, Math.PI).cuchilla(-10.4, 17.6, 41.8, 'z', 8, 1.1, Math.PI * 1.5); casa(o, 18.6, 0, 14, 7, 7, 4.6, -Math.PI / 2, 2.8); casa(o, -21, 0, 24, 6.6, 7, 4.4, Math.PI / 2, 2.6);
   for (const [x, y, z, h] of [[-14, 0, 9.6, 8], [23.6, 0, 34, 9], [-22.6, 0, 40, 8], [15.4, 3.5, 44, 7], [9, 7, 50, 7]] as const) pon(o, 'arbol', '', x, y, z, [3.4, h, 3.4]); for (const [x, y, z, w] of [[8, 0, 9.4, 7], [16, 3.5, 30, 6], [-13, 3.5, 30, 6]] as const) pon(o, 'trigo', '', x, y, z, [w, 1.1, 5]); pon(o, 'cerca', '', 0, 7, 56.6, [10, 1, 1]); porton(o, 7, 83.4, 7.2, 4);
-  o.riel('cadena', [[19, 8.4, 14], [22, 9, 28], [16, 12, 42], [6, 13, 52], [0, 11, 62]]).vacio(0, -17, 42, 64, 84).viento(26, -8, 24, 5, 16, 5, 15).puesto('suelo', [3, 0, 12], [-14, 0, 17], [13, 3.5, 26], [-10, 3.5, 34], [4, 7, 40], [2, 7, 51]).puesto('percha', [18.6, 7.4, 14]).puesto('aire', [10, 13, 24], [-6, 15, 30], [8, 17, 46]);
+  o.riel('cadena', [[19, 8.4, 14], [22, 9, 28], [16, 12, 42], [6, 13, 52], [0, 11, 62]]).vacio(0, -17, 42, 64, 84).viento(26, -8, 24, 5, 16, 5, 15).puesto('suelo', [3, 0, 12], [-14, 0, 17], [13, 3.5, 26], [-15, 3.5, 34], [4, 7, 40], [2, 7, 51]).puesto('percha', [18.6, 7.4, 14]).puesto('aire', [10, 13, 24], [-6, 15, 30], [8, 17, 46]);
   return o.ancla([0, 19, 30], [0, 18, 60]).disco('tiempo', [-21, 9.2, 24], [21, 4.9, 37]).disco('vida', [4, 8.4, 47]).cierra().ruta([0, 0, 2], [-8, 0, 6.6], [-8, 3.5, 21.4], [0, 3.5, 21], [7, 3.5, 20.4], [7, 7, 34.6], [0, 7, 54], [0, 7, 83]);
 }
 /** El galeón: un barco anclado en el cielo. Se aborda por la tabla y se sale por el castillo de popa. */
@@ -136,17 +139,17 @@ export function galeon(): Obra {
   const o = lugar('galeon', 'sala', 'barco'); o.volumen(-26, -16, 0, 26, 42, 92).salida(0, 5, 92); isla(o, 0, 0, 5, 7, 10, 9); tablon(o, [0, 0.02, 9.6], [0, 1, 17.4], 4.4);
   o.casco([[0, 1, 14.4], [-4, 1, 16], [4, 1, 16], [-8.4, 1, 26], [8.4, 1, 26], [-9.4, 1, 44], [9.4, 1, 44], [-8.6, 1, 72], [8.6, 1, 72], [0, -1, 17], [-8.6, -0.4, 44], [8.6, -0.4, 44], [-8, -0.4, 72], [8, -0.4, 72]], 'piso').casco([[0, -1, 16.6], [-7.6, -0.4, 28], [7.6, -0.4, 28], [-8.6, -0.4, 46], [8.6, -0.4, 46], [-8, -0.4, 72], [8, -0.4, 72], [0, -8, 28], [-3, -9.6, 46], [3, -9.6, 46], [-2, -8, 71], [2, -8, 71]], 'muro');
   o.caja(0, 1, 66.6, 17, 4, 11, 'piso').rampa(-5.6, 1, 50, -5.6, 5, 61.6, 4.4).rampa(5.6, 1, 50, 5.6, 5, 61.6, 4.4).losa(0, 5, 81.6, 7, 21, 1); for (const s of [-1, 1]) { o.casco([[s * 8.8, 1, 27], [s * 9.4, 1, 44], [s * 8.7, 1, 61], [s * 8.2, 1, 27], [s * 8.8, 1, 44], [s * 8.1, 1, 61], [s * 8.8, 2.1, 27], [s * 9.4, 2.1, 44], [s * 8.7, 2.1, 61], [s * 8.2, 2.1, 27], [s * 8.8, 2.1, 44], [s * 8.1, 2.1, 61]], 'viga'); for (const z of [33, 41, 49]) { o.caja(s * 7, 1, z, 2.2, 1.2, 1.2, 'pieza'); pon(o, 'canon', '', s * 7, 2.2, z, [1, 1, 2.6], (s * Math.PI) / 2); } }
-  for (const [z, h] of [[30, 27], [47, 32]] as const) { o.prisma(0, 1, z, 1.7, 1.7, 0.9, 0.9, h, 'viga').caja(0, h * 0.52, z, 15, 0.7, 0.7, 'viga').losa(0, h * 0.78, z, 4.4, 4.4, 0.5); pon(o, 'vela', '', 0, h * 0.52, z - 0.7, [14, h * 0.4, 1]); } pon(o, 'mascaron', '', 0, 1, 15, [1, 1, 5]); pon(o, 'farol', '', -7.4, 5, 71, [1, 3.4, 1]); pon(o, 'farol', '', 7.4, 5, 71, [1, 3.4, 1]); isla(o, -19, 6, 38, 4.6, 8, 14); isla(o, 20, 12, 58, 4.8, 8, 19); pon(o, 'arbol', '', 20, 12, 59, [2.6, 6, 2.6]); porton(o, 5, 91.4, 7.2, 4);
-  o.riel('cadena', [[-7, 3.4, 28], [-10, 9, 38], [-4, 15, 50], [6, 17, 60], [4, 12, 72]]).vacio(0, -14, 46, 52, 92).viento(-13.6, -10, 46, 5, 14, 6, 15).viento(14, -10, 52, 5, 18, 6, 15).puesto('suelo', [-4, 1, 27], [4, 1, 34], [-4, 1, 43], [4, 1, 54], [0, 5, 65]).puesto('percha', [1.4, 25, 47], [-19, 6, 38]).puesto('aire', [-9, 10, 34], [10, 13, 44], [0, 14, 60]);
+  for (const [z, h] of [[30, 27], [47, 32]] as const) { o.prisma(0, 1, z, 1.7, 1.7, 0.9, 0.9, h, 'viga').caja(0, h * 0.52, z, 15, 0.7, 0.7, 'viga').losa(0, h * 0.78, z, 4.4, 4.4, 0.5); pon(o, 'vela', '', 0, h * 0.52, z - 0.7, [14, h * 0.27, 1]); } pon(o, 'mascaron', '', 0, 1, 15, [1, 1, 5]); pon(o, 'farol', '', -7.4, 5, 71, [1, 3.4, 1]); pon(o, 'farol', '', 7.4, 5, 71, [1, 3.4, 1]); isla(o, -19, 6, 38, 4.6, 8, 14); isla(o, 20, 12, 58, 4.8, 8, 19); pon(o, 'arbol', '', 20, 12, 59, [2.6, 6, 2.6]); porton(o, 5, 91.4, 7.2, 4);
+  o.riel('cadena', [[-7, 3.4, 28], [-10, 9, 38], [-4, 15, 50], [6, 17, 60], [4, 12, 72]]).vacio(0, -14, 46, 52, 92).viento(-13.6, -10, 46, 5, 14, 6, 15).viento(14, -10, 52, 5, 18, 6, 15).puesto('suelo', [-4, 1, 27], [4, 1, 34], [-4, 1, 43], [0, 1, 55], [0, 5, 65]).puesto('percha', [1.4, 25, 47], [-19, 6, 38]).puesto('aire', [-9, 10, 34], [10, 13, 44], [0, 14, 60]);
   return o.ancla([5, 17, 38], [0, 19, 62]).disco('tiempo', [-19, 7.4, 37], [20, 13.4, 56]).disco('vida', [0, 2.4, 57]).cierra().ruta([0, 0, 2], [0, 0, 8], [0, 1, 19], [3.4, 1, 28], [3.4, 1, 40], [5.6, 1, 49.4], [5.6, 5, 63], [0, 5, 70], [0, 5, 91]);
 }
 /** El faro: un peñasco solo, el camino que lo rodea y la luz arriba de todo. */
-export function faro(): Obra {
-  const o = lugar('faro', 'pozo', 'monumento'); o.volumen(-24, -20, 0, 24, 48, 48).salida(0, 20, 48); isla(o, 0, 0, 23, 22, 17, 25); o.losa(0, 0, 2.4, 8, 4.8, 1.2);
+export function atalaya(): Obra {
+  const o = lugar('atalaya', 'pozo', 'monumento'); o.volumen(-24, -20, 0, 24, 48, 48).salida(0, 20, 48); isla(o, 0, 0, 23, 22, 17, 25); o.losa(0, 0, 2.4, 8, 4.8, 1.2);
   const c = (x: number, y: number, z: number, r: number, s: number, h: number, m: Mat): Obra => o.casco([...aro(x, y, z, r, 10, 0, 0), ...aro(x, y + h, z, s, 10, 0, 0)], m); c(0, 0, 23, 7.2, 5.6, 26, 'muro'); c(0, 26, 23, 7.6, 7.6, 0.9, 'piso'); c(0, 33, 23, 5.4, 0.4, 4.4, 'pieza'); for (let k = 0; k < 6; k++) { const a = (k / 6) * TAU; o.caja(Math.sin(a) * 4.6, 26.9, 23 + Math.cos(a) * 4.6, 0.5, 6.1, 0.5, 'viga'); }
   const ruta = espiral(o, 0, 23, 6.6, 12, 0, 20, 0.42, -1, 1.2); o.losa(0, 20, 39.4, 6.6, 17.4, 1.2); pon(o, 'faro', '', 0, 26.9, 23, [3, 6, 3]); casa(o, 15, 0, 14, 6, 6, 4.2, -Math.PI / 2, 2.6); for (const [x, z, h] of [[-15, 14, 7], [-16, 31, 8], [14, 33, 7]]) pon(o, 'arbol', '', x, 0, z, [3, h, 3]); porton(o, 20, 47.4, 6.8, 4);
-  o.riel('cadena', [[14, 2, 24], [17, 8, 32], [10, 15, 40], [-6, 21, 40], [-14, 25, 28], [-7, 28.6, 22]]).vacio(0, -17, 24, 48, 48).viento(-17, -10, 22, 5, 24, 5, 15).puesto('suelo', [-9, 0, 8], [15, 0, 24], [0, 20, 38]).puesto('percha', [-6.4, 26.9, 23]).puesto('aire', [17, 12, 24], [-16, 17, 30]);
+  o.riel('cadena', [[14, 2, 24], [17, 8, 32], [11, 15.6, 39], [5, 21.4, 42.4], [-6, 23, 41], [-14, 25, 28], [-7, 28.6, 22]]).vacio(0, -17, 24, 48, 48).viento(-17, -10, 22, 5, 24, 5, 15).puesto('suelo', [-9, 0, 8], [15, 0, 24], [0, 20, 38]).puesto('percha', [-6.4, 26.9, 23]).puesto('aire', [17, 12, 24], [-16, 17, 30]);
   return o.ancla([0, 27, 41]).disco('tiempo', [-14.6, 1.4, 23], [6.4, 28.3, 23]).ruta([0, 0, 1], [6, 0, 5], ...ruta, [0, 20, 36], [0, 20, 47]);
 }
 
-export const REINOS: Ficha[] = [aldea, mercado, mano, zigurat, caverna, geoda, islas, molino, galeon, faro].map((hacer) => ({ id: hacer.name, regiones: T, hacer, reino: true }));
+export const REINOS: Ficha[] = [aldea, mercado, mano, zigurat, caverna, geoda, islas, loma, galeon, atalaya].map((hacer) => ({ id: hacer.name, regiones: T, hacer, reino: true }));
