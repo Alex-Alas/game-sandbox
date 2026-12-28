@@ -13,8 +13,8 @@ export const OSEO: Rampa = { tonos: [0x3a2a4c, 0x6e5a72, 0xa8927e, 0xd8c49a, 0xf
 export const TOGA: Rampa = { tonos: [0x1c1038, 0x34185c, 0x562484, 0x7e3aac, 0xb062d0, 0xe0a0f0], mancha: 0.12, corre: [0.8, 3, 0.8], canto: 0.12 }, HUECO: Rampa = { tonos: [0x0c0818, 0x140c26, 0x221438, 0x34205a], mancha: 0.2 };
 export const FIERRO: Rampa = { tonos: [0x232448, 0x3d4672, 0x6478a2, 0x98aecb, 0xd0e2ee, 0xffffff], mancha: 0.16, corre: [1, 0.7, 2.6] }, DORADO: Rampa = { tonos: [0x5a2426, 0x9a501e, 0xd48c22, 0xf8c444, 0xfff09a], mancha: 0.2 }, DIENTE: Rampa = { tonos: [0x6a4a58, 0xa88a78, 0xdcc498, 0xf8ecc4], mancha: 0.2 };
 
-/** Sol bordado, de nueve por nueve. */
-export const SOL9 = ['....#....', '.#..#..#.', '..#####..', '..#ooo#..', '###ooo###', '..#ooo#..', '..#####..', '.#..#..#.', '....#....'];
+/** El escudo del régimen, bordado: la pluma con corona, de nueve por nueve. */
+export const PLUMA9 = ['#...#...#', '##.###.##', '.#######.', '.........', '..#####..', '..##o##..', '...#o#...', '....o....', '....o....'];
 /** Hueso largo con sus dos nudos, de `a` a `b`. */
 export const canilla = (x: Talla, a: V3, b: V3, r: number): void => { const q = (k: number): V3 => v3(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k, a.z + (b.z - a.z) * k); x.tubo([a, q(0.16), q(0.5), q(0.84), b], [r * 1.5, r * 1.15, r * 0.85, r * 1.15, r * 1.55], 6, { ...F, pasos: 1 }); };
 /** Resto que nunca es negativo. */

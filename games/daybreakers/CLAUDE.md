@@ -35,3 +35,11 @@ Versión alternativa de ASCENSO, copiada de él y con vida propia: un arreglo en
 - `src/red.ts` es el hilo directo entre navegadores (WebRTC); `src/sala.ts` solo los presenta con un código de cuatro letras, por el servidor de salas de DOWNCASTLE. Ese servidor tiene que estar desplegado para que el código sirva fuera del desarrollo; si no contesta, la pantalla ofrece la invitación por enlace.
 - Si el hilo se corta y la sala sigue viva, `cortado()` en `main.ts` ata otro durante 25 s con el juego en espera. `__daybreakers.cortar()` lo provoca.
 - El reloj es uno para los dos y manda el del anfitrión. Al llegar a cero quedan nueve segundos (`N.duo.rescoldo`) para juntarse y quedarse juntos segundo y medio; cada vez devuelve menos y a la cuarta se termina.
+
+## Rendimiento: cruzar un portal no puede trabar
+
+- **Nada se compila ni se sube al aparecer.** `Escena.tareas` prepara de a poco (varias por cuadro detrás del telón, una cada dos cuadros jugando): horizontes de los mundos del castillo, un ejemplar de cada enemigo y las formas de las salas vecinas (`Castillo3D.alTallar` → `calentar`). `Revelado.ensayar()` dibuja la variante del paso final que solo se usa al cruzar. Un material nuevo que aparezca a mitad de partida tiene que pasar por `calentar`.
+- **Las salas se tallan antes de llegar** (`labra`, hasta 5 pasos adelante). `acaba(1)` solo termina de golpe la sala que se pisa.
+- **Lo de adentro de una sala vecina de otro mundo no se dibuja** hasta estar a 9 m de su portal (`asoma`), salvo que las dos sean al aire libre. Por eso la membrana cuelga de la piedra y no del grupo de adentro.
+- **`adaptar`** no juzga los cuadros de un cruce ni los tirones sueltos, y devuelve la resolución que quitó cuando la máquina va al ritmo del monitor.
+- `lineas` de `ESTAMPA` no baja de 400: con menos, en ventanas bajas los enemigos no se leen.
