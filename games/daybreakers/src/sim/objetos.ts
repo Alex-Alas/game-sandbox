@@ -1,8 +1,10 @@
 // Lo que hay en las salas y responde a los golpes sin pelear: el caldero explota, la tinaja guarda luz y el gong calla a todos.
 import { VOLADOR, type Clave, type Enemigo } from './enemigos.ts';
+import type { LienzoId } from './lienzos.ts';
 import { N } from './numeros.ts';
+import type { MundoConUtil } from './prestadas.ts';
 import type { Partida } from './partida.ts';
-import { clavado } from './patada.ts';
+import { clavado, despedir } from './patada.ts';
 import { dentro } from './peligros.ts';
 import { maullar, sacudir } from './raros.ts';
 import { dist, resta, unidad, v3, type V3 } from './vec.ts';
@@ -15,8 +17,24 @@ function estallar(g: Partida, en: Enemigo, tipo: string): void {
   en.vida = 0; const p = en.centro, C = N.caldero; // uno prende al otro con un respiro en el medio: se ve la cadena
   g.trasUn(tipo === 'explosion' ? 0.11 : 0.001, () => { g.ev('caldero', { p }); for (const o of g.enemigos) if (o.vida > 0 && !o.neutro && clavado(o) && dist(o.centro, p) < C.radio + o.radio) { g.golpear(o, C.jefe, 'caldero', unidad(resta(o.centro, p))); if (o.jefe && o.vida > 0) o.aturdir(); } g.explotar(p, C.radio, C.dano); });
 }
+/** Hasta dónde llega lo que suelta el trasto de cada reino al romperse; 0 si es solo para quien lo rompe. */
+export const TRASTO: Record<MundoConUtil, number> = { maqueta: 0, tinta: 5, ps1: 0, roja: 4.5, medianoche: 9, damero: 4.5, cuento: 0, crepusculo: 0, verde: 5.5, sol: 4.5, taller: 13 };
+/** En cada reino se rompe otra cosa y pasa otra cosa: conviene mirar qué hay cerca antes de darle. */
+function desparramar(g: Partida, p: V3, m: LienzoId): void {
+  if (m === 'alba' || m === 'maqueta') return; const j = g.jugador, r = TRASTO[m], cerca = dist(j.centro, p) < 5, otros = r ? g.cercanosA(p, r, 10).filter((e) => !e.neutro && e.vida > 0 && e.estado !== 'nace') : [], fuera = (e: Enemigo): V3 => unidad(resta(e.centro, p));
+  switch (m) {
+    case 'tinta': for (const e of otros) g.golpear(e, 38, 'mancha', fuera(e)); break; case 'damero': for (const e of otros) g.golpear(e, 60, 'peligro', fuera(e)); break;
+    case 'ps1': g.curar(2.5); break; case 'crepusculo': g.sumarReloj(1.2); break;
+    case 'roja': for (const e of otros) if (!clavado(e)) { const u = fuera(e); despedir(e, v3(u.x * 15, 6, u.z * 15)); } g.curar(1); break;
+    case 'medianoche': for (const e of otros) if (!clavado(e) && e.lanzado <= 0) { e.aturdir(); e.t = -0.7; } break;
+    case 'cuento': if (cerca) { j.lanzar(v3(j.vel.x, Math.max(j.vel.y, 15), j.vel.z)); j.recargarAire(); } break;
+    case 'verde': for (const e of otros) { e.arde = 3; e.ardeDano = Math.max(e.ardeDano, 12); } break;
+    case 'sol': g.trasUn(0.12, () => { g.reventar(p, r, 55, 'peligro'); }); break;
+    case 'taller': g.bolas = g.bolas.filter((b) => b.de !== 'enemigo' || dist(b.pos, p) > r); break;
+  }
+}
 /** Las tinajas guardan la luz que sobró de cada tarde: devuelven un poco de tiempo y de aguante. */
-function romper(g: Partida, en: Enemigo): void { const j = g.jugador, T = N.tinaja; en.vida = 0; g.ev('anicos', { p: en.centro }); g.sumarReloj(T.tiempo * (1 + 0.6 * j.mods.alfarero)); if (j.mods.alfarero) g.curar(1.5 * j.mods.alfarero); j.aguante = Math.min(j.cargas, j.aguante + T.aguante); }
+function romper(g: Partida, en: Enemigo): void { const j = g.jugador, T = N.tinaja, mundo = g.mundoDe(en.tramo); en.vida = 0; g.ev('anicos', { p: en.centro, mundo, r: mundo === 'alba' ? 0 : TRASTO[mundo] }); desparramar(g, en.centro, mundo); g.sumarReloj(T.tiempo * (1 + 0.6 * j.mods.alfarero)); if (j.mods.alfarero) g.curar(1.5 * j.mods.alfarero); j.aguante = Math.min(j.cargas, j.aguante + T.aguante); }
 /** El gong deja quietos a todos los que lo oyen, y a los que vuelan los baja. Después necesita dejar de vibrar. */
 function sonar(g: Partida, en: Enemigo): void {
   const G = N.gong, q = g.jugador.mods.badajo; if (en.t < G.cada / (1 + 0.5 * q)) return; en.t = 0; const p = en.centro; g.ev('gong', { p, r: G.radio }); g.estilo.sumar(g, 'gong', 40);

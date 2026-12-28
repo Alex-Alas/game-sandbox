@@ -6,7 +6,9 @@ import { ELENCO } from './bestiario.ts';
 import { matEnemigo, U } from './materiales.ts';
 import { P } from './paleta.ts';
 import { pintar } from './pintor.ts';
-import type { Partes } from './oficio.ts';
+import type { Criatura, Partes } from './oficio.ts';
+import { TRASTOS } from './trastos.ts';
+import type { LienzoId } from '../sim/lienzos.ts';
 
 export const ALTO: Record<Clave, number> = { enjambre: 1.85, tirador: 2.2, guardian: 2.75, vigia: 1.5, plomada: 1.8, zarza: 2, arpia: 1.1, guiverno: 2.3, mortero: 2, anguila: 1, rondana: 1.7, muela: 1.7, devana: 1.8, desvelado: 2, coro: 1.9, nodriza: 3.8, alfil: 2.6, tintero: 1.9, gota: 0.7, estatica: 1.9, sahumador: 2.3, rezagado: 2, seta: 1.9, armazon: 2.1, ratero: 1.9, gato: 0.5, tinaja: 0.85, gong: 2.3, caldero: 1.2, campana: 6, fraguador: 7.4, veleta: 3.8, astro: 5.2, nucleo: 2.3, dia: 9 };
 /** Color del canto de cada élite: ígneo, veloz, acorazado. */
@@ -33,7 +35,7 @@ const CLASICOS = new Set<Clave>(['enjambre', 'tirador', 'guardian', 'vigia']);
 /** Mancha del cuerpo que solo se pinta donde algo lo tapa: así se sabe quién llegó detrás de una columna. */
 const matSilueta = (): ShaderMaterial => new ShaderMaterial({ depthWrite: false, depthFunc: GreaterDepth, uniforms: { uK: { value: 0 }, uColor: { value: new Color(P.aviso) } }, vertexShader: 'void main(){ gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'uniform float uK; uniform vec3 uColor; void main(){ vec2 g = mod(floor(gl_FragCoord.xy),4.), m = mod(g,2.), n = floor(g*.5); float t = (4.*(2.*mod(m.x+m.y,2.)+m.y)+2.*mod(n.x+n.y,2.)+n.y+.5)/16.; if (t > uK) discard; gl_FragColor = vec4(uColor,1.); }' });
 /** Las piezas de las criaturas nuevas se tallan una vez. */
-const hechas: Partial<Record<Clave, Partes>> = {}, pieles: Partial<Record<Clave, Texture>> = {};
+const hechas: Record<string, Partes> = {}, pieles: Partial<Record<Clave, Texture>> = {};
 /** Segundos entre un dibujo y el siguiente: el cuerpo se desliza, las piezas saltan de pose en pose. */
 
 export class Figura {
@@ -42,9 +44,11 @@ export class Figura {
   /** Segundos que le quedan de verse a través de los muros. */ private seVe = 1.5; private silueta = matSilueta(); private tapadas: Mesh[] = []; /** En PRESAGIO se lo ve más rato, y también cuando está por pegar. */ static presagio = false;
   /** Ya terminó de forjarse: no vuelve a aparecer. */ hecha = false;
   /** Cuánto se ve plantado, de 0 a 1. */ private firme = 0; raiz = new Group(); mat: ShaderMaterial; k: Clave; p: Record<string, Mesh> = {}; private fase = Math.random() * 6; private golpe = 0; private nace = 0; private talla: number; private elite: number; private linea: ShaderMaterial | null = null; private lineas: Mesh[] = [];
-  constructor(k: Clave, elite = 0) {
+  private mueve: Criatura['mueve']; /** La tinaja es otra cosa en cada reino. */ private mundo: LienzoId;
+  constructor(k: Clave, elite = 0, mundo: LienzoId = 'alba') {
+    this.mundo = mundo;
     this.elite = elite; this.talla = (k === 'vigia' ? 1.15 : k === 'devana' ? 1.15 : CLASICOS.has(k) ? 1.08 : 1) * (elite === 4 ? N.elite.capo : elite ? 1.22 : 1);
-    const c = ELENCO[k], m = (hechas[k] ??= c.partes()), piel = c.piel ? (pieles[k] ??= pintar(m, c.piel)) : null; this.k = k; this.mat = matEnemigo(ALTO[k], piel); if (!SIN_LINEA.has(k)) this.linea = matContorno(P.canto, piel); this.mat.uniforms.uCanto.value = new Color(ELITE[elite]).multiplyScalar(elite ? 1.9 : 1); const mk = (n: string, g = n): Mesh => { const x = new Mesh(m[g], this.mat); x.castShadow = true; this.p[n] = x; this.raiz.add(x); x.renderOrder = 3; { const s = new Mesh(m[g], this.silueta); s.renderOrder = 2; s.visible = false; this.tapadas.push(s); x.add(s); } if (this.linea) { const l = new Mesh(suavizar(m[g]), this.linea); this.lineas.push(l); x.add(l); } return x; };
+    const otro = k === 'tinaja' && mundo !== 'alba', c: Criatura = otro ? TRASTOS[mundo] : ELENCO[k], m = (hechas[otro ? mundo : k] ??= c.partes()), piel = c.piel ? (pieles[k] ??= pintar(m, c.piel)) : null; this.k = k; this.mueve = c.mueve.bind(c); this.mat = matEnemigo(ALTO[k], piel); if (!SIN_LINEA.has(k)) this.linea = matContorno(P.canto, piel); this.mat.uniforms.uCanto.value = new Color(ELITE[elite]).multiplyScalar(elite ? 1.9 : 1); const mk = (n: string, g = n): Mesh => { const x = new Mesh(m[g], this.mat); x.castShadow = true; this.p[n] = x; this.raiz.add(x); x.renderOrder = 3; { const s = new Mesh(m[g], this.silueta); s.renderOrder = 2; s.visible = false; this.tapadas.push(s); x.add(s); } if (this.linea) { const l = new Mesh(suavizar(m[g]), this.linea); this.lineas.push(l); x.add(l); } return x; };
     for (const n of Object.keys(m)) { mk(n); if (c.pares?.includes(n)) mk(`${n}S`, n).scale.x = -1; } for (const n in c.cuelga) this.p[c.cuelga[n]].add(this.p[n]);
     this.raiz.scale.setScalar(this.talla); this.raiz.rotation.order = 'YXZ'; if (k === 'caldero' || k === 'tinaja' || k === 'gong') this.mat.uniforms.uAlto.value = -1; // encendida la colada, no la olla
   }
@@ -58,9 +62,9 @@ export class Figura {
     if (!cae && !e.jefe && !e.neutro && e.vida > 0) { const c = a * a, q = golpe * Math.max(0, 1 - e.t * 5), x = s * (nace ? 0.03 + 0.97 * this.nace * this.nace : 1); this.raiz.scale.set(x * (1 + 0.13 * c - 0.1 * q), s * (1 - 0.17 * c + 0.05 * q), s * (1 + 0.08 * c + 0.3 * q)); if (a > 0.72) { const w = Math.sin(this.fase * 31) * 0.035 * (a - 0.72) * 3.5; this.raiz.position.x += Math.cos(e.yaw) * w; this.raiz.position.z -= Math.sin(e.yaw) * w; } } // se encoge al cargar, tiembla justo antes y se estira al pegar
     this.firme += ((e.planta > 0 ? 1 : 0) - this.firme) * Math.min(1, dt * 16); if (this.firme > 0.02 && !cae) { const f = this.firme; this.raiz.scale.x *= 1 + 0.34 * f; this.raiz.scale.z *= 1 + 0.2 * f; this.raiz.scale.y *= 1 - 0.3 * f; this.raiz.rotation.x += 0.3 * f; } // plantado: ancho, bajo y echado adelante. Al que se planta no se lo patea
     if (e.jefe && e.abierto > 0 && !cae) { const h = Math.sin(this.fase * 1.6) * 0.035; this.raiz.scale.y *= 1 + h; this.raiz.scale.x *= 1 - h * 0.6; this.raiz.scale.z *= 1 - h * 0.6; } // sin aire: es el momento de pegarle
-    this.reloj += dt; this.falta -= dt; if (this.falta <= 0) { this.falta = Math.max(this.falta + Figura.dibujo, 0); ELENCO[e.k].mueve(this.p, e, this.reloj, this.fase * 0.9); }
+    this.reloj += dt; this.falta -= dt; if (this.falta <= 0) { this.falta = Math.max(this.falta + Figura.dibujo, 0); this.mueve(this.p, e, this.reloj, this.fase * 0.9); }
   }
   /** Cuánto de su cuerpo ya se forjó: así su sombra crece con él. */ get presencia(): number { return this.raiz.visible ? this.nace : 0; }
   /** Se parte en dos por el plano del tajo: esta figura queda como una mitad y devuelve la otra. */
-  partir(n: { x: number; y: number; z: number }, c: { x: number; y: number; z: number }): Figura { const o = new Figura(this.k, this.elite); for (const l of [...this.lineas, ...o.lineas, ...this.tapadas, ...o.tapadas]) l.removeFromParent(); for (const k in this.p) { const a = this.p[k], b = o.p[k]; b.position.copy(a.position); b.rotation.copy(a.rotation); b.scale.copy(a.scale); b.visible = a.visible; } o.raiz.position.copy(this.raiz.position); o.raiz.rotation.copy(this.raiz.rotation); for (const [f, s] of [[this, 1], [o, -1]] as const) { f.mat.uniforms.uAviso.value = 0; f.mat.uniforms.uGolpe.value = 0; f.mat.uniforms.uPlano.value = new Vector4(n.x * s, n.y * s, n.z * s, (n.x * c.x + n.y * c.y + n.z * c.z) * s); } return o; }
+  partir(n: { x: number; y: number; z: number }, c: { x: number; y: number; z: number }): Figura { const o = new Figura(this.k, this.elite, this.mundo); for (const l of [...this.lineas, ...o.lineas, ...this.tapadas, ...o.tapadas]) l.removeFromParent(); for (const k in this.p) { const a = this.p[k], b = o.p[k]; b.position.copy(a.position); b.rotation.copy(a.rotation); b.scale.copy(a.scale); b.visible = a.visible; } o.raiz.position.copy(this.raiz.position); o.raiz.rotation.copy(this.raiz.rotation); for (const [f, s] of [[this, 1], [o, -1]] as const) { f.mat.uniforms.uAviso.value = 0; f.mat.uniforms.uGolpe.value = 0; f.mat.uniforms.uPlano.value = new Vector4(n.x * s, n.y * s, n.z * s, (n.x * c.x + n.y * c.y + n.z * c.z) * s); } return o; }
 }
