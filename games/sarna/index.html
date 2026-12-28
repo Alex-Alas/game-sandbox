@@ -12,7 +12,7 @@
 <div id="carga">Abriendo la perrera…</div>
 
 <header id="hud">
-  <div id="vidas" role="img"></div>
+  <div id="estado"><div id="vidas" role="img"></div><div id="rabia" title="Rabia"></div><span id="noche"></span><b id="combo"></b></div>
   <button id="pausar" aria-label="Pausa"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3h4v14H5zM11 3h4v14h-4z" /></svg></button>
 </header>
 <div id="cartel" role="status"></div>
@@ -29,23 +29,44 @@
   <h1>Sarna<small>La Perrera</small></h1>
   <p>Una perra callejera, un imperdible y la mano que la encerró.</p>
   <button id="jugar" class="gordo">Jugar</button>
-  <div class="vars" role="group" aria-label="Estilo visual"></div>
-  <p id="lema"></p>
-  <p class="teclas">WASD moverse, J tajo, K morder, espacio dash. 1, 2 y 3 cambian el estilo.</p>
+  <div class="fila"><button id="estilos">Estilos</button><button id="movimiento">Animación</button><button class="mudo"></button></div>
+  <p class="teclas">WASD moverse, J o clic tajo, K o clic derecho morder, espacio dash.</p>
   <p class="toque">Arrastra a la izquierda para moverte. Los golpes están a la derecha.</p>
-  <button class="mudo"></button>
 </main>
 <section id="pausa" class="capa" aria-label="Pausa">
   <h2>Pausa</h2>
   <button id="seguir" class="gordo">Seguir</button>
   <div class="vars" role="group" aria-label="Estilo visual"></div>
-  <p class="teclas">WASD o flechas: moverse. J o clic: tajo. K o clic derecho: morder. Espacio: dash. R: reiniciar.</p>
+  <p class="teclas">WASD o flechas: moverse. J o clic: tajo, tres seguidos rematan. K o clic derecho: morder. Espacio: dash. R: reiniciar.</p>
   <button class="mudo"></button><button id="salir">Salir al título</button>
 </section>
+<section id="placas" class="capa" aria-label="Elige una mejora">
+  <h2 id="p-t">Elige una placa</h2>
+  <div id="p-lista"></div>
+</section>
 <section id="fin" class="capa" aria-label="Resultado">
-  <h2 id="f-t"></h2><p id="f-x"></p>
+  <h2 id="f-t"></h2><p id="f-x"></p><p id="f-p"></p>
   <button id="otra" class="gordo">Otra vez</button><button id="salir2">Salir al título</button>
 </section>
+<aside id="v-estilos" class="panel" aria-label="Estilos">
+  <div class="cab"><button class="volver">Volver</button><button id="e-jugar">Jugar así</button></div>
+  <div id="e-lista" class="chips" role="group" aria-label="Estilo"></div>
+  <h3 id="e-nombre"></h3><p id="e-lema"></p>
+  <ul id="e-tec"></ul>
+  <h4 id="e-n"></h4><div id="e-refs"></div>
+</aside>
+<aside id="v-movimiento" class="panel" aria-label="Animación">
+  <div class="cab"><button class="volver">Volver</button><div id="m-quien" class="chips"><button data-q="sarna">Sarna</button><button data-q="mano">La Mano</button></div></div>
+  <div id="m-clips" class="chips" role="group" aria-label="Animación"></div>
+  <p>Izquierda: el motor rellena los huecos y flota. Derecha: cada pose se duplica, se sostiene y salta a la siguiente.</p>
+  <canvas id="m-tira" aria-label="Poses del clip"></canvas>
+  <label>Pose sostenida <output id="m-sosten-v"></output><input id="m-sosten" type="range" min="0" max="1" step="0.02"></label>
+  <label>Dibujos <output id="m-fps-v"></output><input id="m-fps" type="range" min="0" max="24" step="1"></label>
+  <label>Giro y avance de los enemigos <output id="m-raiz-v"></output><input id="m-raiz" type="range" min="0" max="24" step="1"></label>
+  <div class="fila"><button id="m-def">Como venía</button><button id="m-copia">Copiar valores</button></div>
+</aside>
+<div class="rotulos" aria-hidden="true"><span>Interpolada</span><span>Poses duplicadas</span></div>
+<dialog id="grande"><img id="g-img" alt=""><p id="g-txt"></p></dialog>
 <script type="module" src="./src/main.js"></script>
 </body>
 </html>

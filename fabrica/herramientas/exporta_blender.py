@@ -6,7 +6,7 @@ Cada clip es una lista de fotograma x cuadros que se sostiene (a 24 por segundo)
 La parte de cada vértice es el nombre de su material: con ese nombre se le asigna [luz, sombra] en colores.js.
 La malla tiene que conservar sus vértices en todas las poses (huesos y shape keys sí; booleanos animados no).
 """
-import sys, json, base64, argparse
+import sys, json, base64, argparse, pathlib
 import bpy, numpy as np
 
 
@@ -43,7 +43,7 @@ def main(argv):
     assert len(base[1]) < 65536, 'más de 65 mil vértices: decimá el modelo'
     b = lambda x, t: base64.b64encode(np.asarray(x).astype(t).tobytes()).decode()
     m = {'id': a.id, 'nombre': a.nombre or a.id, 'alto': float(max(p[:, 1].max() for p in poses)), 'partes': list(partes), 'vp': b(base[1], '<u1'), 'tri': b(base[0], '<u2'), 'clips': clips, 'poses': [b(np.round(p * 4096), '<i2') for p in poses]}
-    json.dump([m], open(a.salida, 'w')); print(f"{a.salida}: {len(base[1])} vértices, {len(base[0]) // 3} triángulos, {len(poses)} poses, partes {list(partes)}")
+    pathlib.Path(a.salida).write_text(json.dumps([m])); print(f"{a.salida}: {len(base[1])} vértices, {len(base[0]) // 3} triángulos, {len(poses)} poses, partes {list(partes)}")
 
 
 if __name__ == '__main__': main(sys.argv[sys.argv.index('--') + 1:])

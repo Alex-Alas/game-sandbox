@@ -1,3 +1,4 @@
+from pathlib import Path
 import sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))) 
 import geo; from geo import *
 OUT=sys.argv[1]; W,H=int(sys.argv[2]),int(sys.argv[3])
@@ -161,6 +162,6 @@ CAM=camera((.62,-3.30,.42),(.80,0,1.26),19,-8)
 
 if 'macro' in sys.argv: camera((3.0,.95,1.62),(3.0,2.9,1.60),30,3)
 setup(W,H,OUT); from bpy_extras.object_utils import world_to_camera_view as wc; import json
-bpy.context.view_layer.update(); KP={k:[wc(sc,CAM,V(p)).x,1-wc(sc,CAM,V(p)).y] for k,p in dict(pinA=pinA,pinB=pinB,cab=hdc,botaL=(.545,-1.3,.2),manoI=hL,boca=(3.05,2.8,1.7),farol=(-1.1,2.5,2.5)).items()}; json.dump(KP,open(os.path.dirname(OUT)+'/kp.json','w')); 
+bpy.context.view_layer.update(); KP={k:[wc(sc,CAM,V(p)).x,1-wc(sc,CAM,V(p)).y] for k,p in dict(pinA=pinA,pinB=pinB,cab=hdc,botaL=(.545,-1.3,.2),manoI=hL,boca=(3.05,2.8,1.7),farol=(-1.1,2.5,2.5)).items()}; Path(os.path.dirname(OUT)+'/kp.json').write_text(json.dumps(KP)); 
 bpy.ops.render.render(write_still=True); print('polis',sum(len(o.data.polygons) for o in bpy.data.objects if o.type=='MESH'),bpy.context.view_layer.name)
-import json; json.dump(I,open(os.path.dirname(OUT)+'/ids.json','w'))
+import json; Path(os.path.dirname(OUT)+'/ids.json').write_text(json.dumps(I))

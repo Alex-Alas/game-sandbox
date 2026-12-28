@@ -54,7 +54,7 @@ const GAMES = {
   sarna: {
     // el piloto pelea contra La Mano en la maqueta gótica
     url: '/games/sarna/?estilo=maqueta', view: [960, 540], size: [960, 540], secs: 6, seed: 5, crf: 32, keep: ['#lienzo'],
-    async setup(page) { await page.waitForFunction(() => window.__sarna, null, { timeout: 60000, polling: 200 }); await pumpFor(page, 0.2); await page.evaluate(() => { __sarna.empieza(); __sarna.auto(); __sarna.avanza(10.4); __sarna.app.negro = 0; }); await pumpFor(page, 0.3); },
+    async setup(page) { await page.waitForFunction(() => window.__sarna, null, { timeout: 60000, polling: 200 }); await pumpFor(page, 0.2); await page.evaluate(() => { __sarna.empieza(154); __sarna.auto(); __sarna.avanza(20.9); __sarna.app.negro = 0; }); await pumpFor(page, 0.3); },
   },
   ascenso: {
     // el bot sube con el Cazador por las cadenas y los rieles de la fragua, contra enemigos de verdad (conviene un navegador con GPU)

@@ -1,8 +1,9 @@
+from pathlib import Path
 import sys,os,json,time; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from actores import *; import guion as G
 from bpy_extras.object_utils import world_to_camera_view as wc
 sal=sys.argv[1]; F=[int(x) for x in sys.argv[2].split(',')]; HI=len(sys.argv)<4
-init(I); ciudad(); S=luces(); ajustes(); fijo=set(bpy.data.objects); json.dump(I,open(os.path.dirname(os.path.abspath(__file__))+'/ids.json','w')); prev=None; cam=None; sc=bpy.context.scene
+init(I); ciudad(); S=luces(); ajustes(); fijo=set(bpy.data.objects); Path(os.path.dirname(os.path.abspath(__file__))+'/ids.json').write_text(json.dumps(I)); prev=None; cam=None; sc=bpy.context.scene
 def nuca(P): T,_=Tw(P); return T(V(P['chs']).lerp(V(P['hd']),.46)+V((0,.06,0)))
 for f in F:
     d=f-f%2; d=max(d,G.CORTES[G.toma(f)]); t0=time.time()      # poses en dos, camara en uno
@@ -28,4 +29,4 @@ for f in F:
             x0,x1=max(0,min(c[0] for c in co)/640),min(1,max(c[0] for c in co)/640); y0,y1=max(0,min(c[1] for c in co)/360),min(1,max(c[1] for c in co)/360)
             if x1-x0>.02 and y1-y0>.02:
                 px=[int(x0*640)*3,int(math.ceil(x1*640))*3,int(y0*360)*3,int(math.ceil(y1*360))*3]; pinta(r+'_h',*S,1920,1080,(px[0]/1920+1e-6,px[1]/1920+1e-6,1-px[3]/1080+1e-6,1-px[2]/1080+1e-6)); K['bb']=px
-    json.dump(K,open(r+'.json','w')); print('F',f,round(time.time()-t0,2),flush=True)
+    Path(r+'.json').write_text(json.dumps(K)); print('F',f,round(time.time()-t0,2),flush=True)

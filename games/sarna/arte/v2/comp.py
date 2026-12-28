@@ -1,3 +1,4 @@
+from pathlib import Path
 import sys,os,json,random,time; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from est import *; import guion as G
 from PIL import ImageDraw,ImageFont,ImageFilter
@@ -126,7 +127,7 @@ def _duo():
 DUO=_duo()
 IMP={110:1.,192:1.}      # impactos
 def cuadro(f,ruta):
-    global capa; r=f'{ruta}/{f:03d}'; D=carga(r); K=json.load(open(r+'.json')); s=G.toma(f); d=max(f-f%2,G.CORTES[s]); R=rayos(K); C=mundo(D,R); f0=None
+    global capa; r=f'{ruta}/{f:03d}'; D=carga(r); K=json.loads(Path(r+'.json').read_text()); s=G.toma(f); d=max(f-f%2,G.CORTES[s]); R=rayos(K); C=mundo(D,R); f0=None
     hit=[a for a in IMP if 0<=f-a<40 and G.toma(a)==s]; t=f-hit[0] if hit else None; bo=K['boca']; ip=np.array(bo[:2]) if bo else np.array((320.,150.))
     if t is not None and t>=0: ip=ip+np.array((-10,8))
     # cuadros de impacto: el mundo entero se vuelve una sola tinta

@@ -1,6 +1,7 @@
+from pathlib import Path
 import struct,numpy as np
 def read(p):   # EXR de lineas sin compresion, una o varias partes
-    b=open(p,'rb').read(); ver,=struct.unpack_from('<i',b,4); multi=bool(ver&0x1000); i=8; parts=[]
+    b=Path(p).read_bytes(); ver=struct.unpack_from('<i',b,4)[0]; multi=bool(ver&0x1000); i=8; parts=[]
     def z(i): j=b.index(0,i); return b[i:j].decode(),j+1
     while b[i]:
         ch=[]; dw=None; nm=''

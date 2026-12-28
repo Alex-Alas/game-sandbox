@@ -4,11 +4,14 @@
 <meta charset="utf-8" />
 <title>__NOMBRE__</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<style>html,body{margin:0;height:100%;overflow:hidden;background:#07060f;color:#f4efe0;font:700 16px/1.4 sans-serif}#lienzo{position:fixed;left:0;top:0;image-rendering:pixelated;touch-action:none}#ayuda{position:fixed;left:16px;bottom:14px;text-shadow:0 1px 3px #000}</style>
+<link rel="stylesheet" href="./src/estilo.css" />
 </head>
-<body>
+<body data-modo="titulo">
 <canvas id="lienzo"></canvas>
-<div id="ayuda">WASD o arrastrar: moverse. 1, 2 y 3: estilo.</div>
+<div id="vida" aria-live="polite"></div>
+<div id="tacto"><div id="palanca"><i></i></div><button data-accion="dash">Dash</button><button data-accion="tajo">Tajo</button></div>
+<main id="menu"><h1 id="t">__NOMBRE__</h1><button id="jugar">Jugar</button><p class="teclas">WASD moverse, J o clic tajo, espacio dash.</p><p class="toque">Arrastra a la izquierda para moverte.</p></main>
+<p id="carga">Cargando</p>
 <script type="module" src="./src/main.js"></script>
 </body>
 </html>
