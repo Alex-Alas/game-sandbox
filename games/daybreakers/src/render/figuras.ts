@@ -35,8 +35,9 @@ const matSilueta = (): ShaderMaterial => new ShaderMaterial({ depthWrite: false,
 /** Las piezas de las criaturas nuevas se tallan una vez. */
 const hechas: Partial<Record<Clave, Partes>> = {}, pieles: Partial<Record<Clave, Texture>> = {};
 /** Segundos entre un dibujo y el siguiente: el cuerpo se desliza, las piezas saltan de pose en pose. */
-const DIBUJO = 1 / 15;
+
 export class Figura {
+  /** Segundos que se sostiene cada dibujo: cada mundo anima a su paso. */ static dibujo = 1 / 15;
   private falta = 0; private reloj = Math.random() * 9;
   /** Segundos que le quedan de verse a través de los muros. */ private seVe = 1.5; private silueta = matSilueta(); private tapadas: Mesh[] = []; /** En PRESAGIO se lo ve más rato, y también cuando está por pegar. */ static presagio = false;
   /** Ya terminó de forjarse: no vuelve a aparecer. */ hecha = false;
@@ -57,7 +58,7 @@ export class Figura {
     if (!cae && !e.jefe && !e.neutro && e.vida > 0) { const c = a * a, q = golpe * Math.max(0, 1 - e.t * 5), x = s * (nace ? 0.03 + 0.97 * this.nace * this.nace : 1); this.raiz.scale.set(x * (1 + 0.13 * c - 0.1 * q), s * (1 - 0.17 * c + 0.05 * q), s * (1 + 0.08 * c + 0.3 * q)); if (a > 0.72) { const w = Math.sin(this.fase * 31) * 0.035 * (a - 0.72) * 3.5; this.raiz.position.x += Math.cos(e.yaw) * w; this.raiz.position.z -= Math.sin(e.yaw) * w; } } // se encoge al cargar, tiembla justo antes y se estira al pegar
     this.firme += ((e.planta > 0 ? 1 : 0) - this.firme) * Math.min(1, dt * 16); if (this.firme > 0.02 && !cae) { const f = this.firme; this.raiz.scale.x *= 1 + 0.34 * f; this.raiz.scale.z *= 1 + 0.2 * f; this.raiz.scale.y *= 1 - 0.3 * f; this.raiz.rotation.x += 0.3 * f; } // plantado: ancho, bajo y echado adelante. Al que se planta no se lo patea
     if (e.jefe && e.abierto > 0 && !cae) { const h = Math.sin(this.fase * 1.6) * 0.035; this.raiz.scale.y *= 1 + h; this.raiz.scale.x *= 1 - h * 0.6; this.raiz.scale.z *= 1 - h * 0.6; } // sin aire: es el momento de pegarle
-    this.reloj += dt; this.falta -= dt; if (this.falta <= 0) { this.falta = Math.max(this.falta + DIBUJO, 0); ELENCO[e.k].mueve(this.p, e, this.reloj, this.fase * 0.9); }
+    this.reloj += dt; this.falta -= dt; if (this.falta <= 0) { this.falta = Math.max(this.falta + Figura.dibujo, 0); ELENCO[e.k].mueve(this.p, e, this.reloj, this.fase * 0.9); }
   }
   /** Cuánto de su cuerpo ya se forjó: así su sombra crece con él. */ get presencia(): number { return this.raiz.visible ? this.nace : 0; }
   /** Se parte en dos por el plano del tajo: esta figura queda como una mitad y devuelve la otra. */

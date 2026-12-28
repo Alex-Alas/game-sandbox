@@ -17,6 +17,8 @@ import { abrir, anotar, apodar, prestadas } from './progreso.ts';
 import { Sonido } from './sonido.ts';
 import { icono } from './ui/iconos.ts';
 import { Lecciones } from './ui/lecciones.ts';
+import * as estampa from './render/estampa.ts';
+import type { LienzoId } from './sim/lienzos.ts';
 import type { ClaseId } from './sim/clases.ts';
 import { diario } from './sim/juramentos.ts';
 import { N } from './sim/numeros.ts';
@@ -53,7 +55,7 @@ const semillaNueva = (): number => Number(parametros.get('semilla')) || 1 + Math
 /** Subir de a dos: el hilo, quién manda, la partida unida y si el otro está con un menú encima. */
 let hilo: Hilo | null = null, juntos: Juntos | null = null, amigo: Companero | null = null, manda = false, ajena = false, oido = 0, acuerdo: { semilla: number; dificultad: number; otro: ClaseId } | null = null; const cartel = document.querySelector<HTMLElement>('#juntos')!, par = new PanelPareja(document.querySelector<HTMLElement>('#hud')!);
 const esClase = (x: unknown): x is ClaseId => typeof x === 'string' && Object.hasOwn(OFICIO, x), avisar = (m: unknown): void => { hilo?.manda('fijo', m); };
-function subirJuntos(): void { const a = acuerdo!, u = progreso.ultima; delDia = false; const p = new Partida({ don: true, semilla: a.semilla, clase: u.clase, arma: u.arma, kit: progreso.kits[u.clase], dificultad: a.dificultad, abiertas: progreso.mejoras, casa: progreso.casa }); poner(p); juntos = new Juntos(p, { manda: (c, m) => { hilo?.manda(c, m); } }, manda, a.otro); antes = copia(p.jugador.pos); amigo = new Companero(p.socio!, a.otro, vista.escena); par.empezar(a.otro); escuchar(juntos, a.otro); avisar({ q: 'espera', on: false }); }
+function subirJuntos(): void { const a = acuerdo!, u = progreso.ultima; delDia = false; const p = new Partida({ mundos: true, don: true, semilla: a.semilla, clase: u.clase, arma: u.arma, kit: progreso.kits[u.clase], dificultad: a.dificultad, abiertas: progreso.mejoras, casa: progreso.casa }); poner(p); juntos = new Juntos(p, { manda: (c, m) => { hilo?.manda(c, m); } }, manda, a.otro); antes = copia(p.jugador.pos); amigo = new Companero(p.socio!, a.otro, vista.escena); par.empezar(a.otro); escuchar(juntos, a.otro); avisar({ q: 'espera', on: false }); }
 /** Lo que el otro hace se ve, se oye desde donde está y se nota en su cuerpo. */
 function escuchar(j: Juntos, otro: ClaseId): void {
   const vivo = (): boolean => juntos === j && !!partida.socio; j.oidos = {
@@ -78,15 +80,15 @@ function soltarHilo(): void { const h = hilo; hilo = null; juntos = null; acuerd
 function nuevoHilo(anfitrion: boolean): Hilo { soltarHilo(); manda = anfitrion; const h = new Hilo(); hilo = h; h.oye = oir; h.cae = () => { if (hilo === h) quedarSolo(); }; h.lista = () => { oido = performance.now(); if (manda) proponer(); }; return h; }
 async function invitar(): Promise<void> { pantalla = 'clase'; menus.verJuntos({ paso: 'arma' }); const h = nuevoHilo(true), c = await h.invita().catch(() => null); if (hilo !== h) return; if (!c) { menus.verJuntos({ paso: 'roto' }); return; } menus.verJuntos({ paso: 'invita', texto: `${location.origin}${location.pathname}#juntos=${c}`, pega: (r) => h.acepta(r.replace(/^.*#respuesta=/, '')) }); }
 async function acudir(c: string): Promise<void> { pantalla = 'clase'; menus.verJuntos({ paso: 'llega', acepta: () => { menus.verJuntos({ paso: 'arma' }); const h = nuevoHilo(false); void h.contesta(c).then((r) => { if (hilo === h) menus.verJuntos(r ? { paso: 'contesta', texto: r } : { paso: 'roto' }); }); } }); }
-function subirDuelo(): void { const d = reto!; delDia = false; poner(new Partida({ ...d.reglas, don: true, abiertas: progreso.mejoras }), d); }
+function subirDuelo(): void { const d = reto!; delDia = false; poner(new Partida({ ...d.reglas, mundos: true, don: true, abiertas: progreso.mejoras }), d); }
 async function leerReto(): Promise<void> { const v = /^#juntos=(.+)$/.exec(location.hash); if (v) { history.replaceState(null, '', location.pathname + location.search); if (pantalla === 'titulo' || pantalla === 'clase') void acudir(v[1]); return; } const m = /^#duelo=(.+)$/.exec(location.hash); if (!m) return; reto = await descifrar(m[1]); if (pantalla === 'titulo' || pantalla === 'clase') { if (pantalla === 'clase') { menus.alElegir('titulo'); } menus.verReto(reto); } }
 /** El enlace para que otro suba este mismo castillo contra tu vela. */
 async function enlace(p: Partida): Promise<string> { return `${location.origin}${location.pathname}#duelo=${await cifrar(retar(p, cinta))}`; }
 function poner(p: Partida, contra: Duelo | null = null): void { par.quitar(); amigo?.soltar(); amigo = null; juntos = null; fantasma?.soltar(); duelo = contra; fantasma = contra && new Fantasma(contra, vista.escena); empezarDuelo(contra); cinta = new Cinta(); partida = p; antes = copia(p.jugador.pos); acumulado = 0; mando.yaw = p.jugador.yaw; mando.pitch = 0; bot = null; vista.empezar(p); hud.empezar(p); lecciones.empezar(p); menus.cerrar(); apuntes = []; pantalla = 'juego'; }
 function jugarDia(): void { mando.tomar(); void cargar(subirDia); }
 function jugar(): void { mando.tomar(); void cargar(subir); }
-function subirDia(): void { const f = hoy(), d = diario(f); delDia = true; poner(new Partida({ semilla: d.semilla, clase: d.clase, arma: 0, dificultad: d.dificultad, juramentos: d.juramentos, diario: f, abiertas: progreso.mejoras })); }
-function subir(): void { delDia = false; const u = progreso.ultima; guardar(); poner(new Partida({ don: true, semilla: menus.semilla, clase: u.clase, arma: u.arma, kit: progreso.kits[u.clase], dificultad: u.dificultad, infinito: u.infinito, presagio: u.presagio, juramentos: u.juramentos, abiertas: progreso.mejoras, record: u.infinito ? progreso.infinito[u.clase].altura : 0, casa: progreso.casa, ayuda: prestadas(progreso) })); }
+function subirDia(): void { const f = hoy(), d = diario(f); delDia = true; poner(new Partida({ mundos: true, semilla: d.semilla, clase: d.clase, arma: 0, dificultad: d.dificultad, juramentos: d.juramentos, diario: f, abiertas: progreso.mejoras })); }
+function subir(): void { delDia = false; const u = progreso.ultima; guardar(); poner(new Partida({ mundos: true, don: true, semilla: menus.semilla, clase: u.clase, arma: u.arma, kit: progreso.kits[u.clase], dificultad: u.dificultad, infinito: u.infinito, presagio: u.presagio, juramentos: u.juramentos, abiertas: progreso.mejoras, record: u.infinito ? progreso.infinito[u.clase].altura : 0, casa: progreso.casa, ayuda: prestadas(progreso) })); }
 /** Lleva las opciones a la imagen, el sonido y los controles, y las guarda. */
 const calma = matchMedia('(prefers-reduced-motion: reduce)'); calma.addEventListener('change', () => { aplicar(); });
 function aplicar(): void { const o = progreso.opciones; document.querySelector<HTMLElement>('#mira')!.style.transform = `scale(${o.mira})`; vista.calma = calma.matches; vista.ajustar({ fov: o.fov, sacudida: o.sacudida, destellos: o.destellos, calidad: o.calidad, retro: o.retro, impacto: o.impacto }); CONTORNO.on = o.contorno > 0; sonido.volumen(o); mando.sensibilidad = o.sensibilidad; if (mando.bloqueo !== o.atajo > 0) { mando.bloqueo = o.atajo > 0; if (mando.bloqueo) mando.cuidar(); else mando.descuidar(); } mando.invertir = o.invertir === 1; mando.poner(progreso.teclas); hud.teclas = progreso.teclas; quieta = 0; guardar(); }
@@ -155,9 +157,9 @@ aplicar(); vista.empezar(fondo, false); menus.verTitulo(); addEventListener('has
 const depurar = {
   N, tramos: TODOS, vista, sonido, progreso, get partida(): Partida { return partida; },
   /** Empieza una partida: jugar('cazador', 42). */
-  jugar(clase: ClaseId = 'cazador', semilla = 1, mas: Partial<Opciones> = {}): void { menus.semilla = semilla; poner(new Partida({ semilla, clase, ...mas })); mando.activo = true; },
+  jugar(clase: ClaseId = 'cazador', semilla = 1, mas: Partial<Opciones> = {}): void { menus.semilla = semilla; poner(new Partida({ mundos: true, semilla, clase, ...mas })); mando.activo = true; },
   /** Un solo tramo aislado, sin reloj. */
-  probar(id: string, clase: ClaseId = 'cazador', enemigos = false): void { const p = new Partida({ semilla: 1, clase, castillo: suelto(id), conEnemigos: enemigos }); p.conReloj = false; poner(p); mando.activo = true; },
+  probar(id: string, clase: ClaseId = 'cazador', enemigos = false, lienzo?: LienzoId): void { const p = new Partida({ lienzo, semilla: 1, clase, castillo: suelto(id), conEnemigos: enemigos }); p.conReloj = false; poner(p); mando.activo = true; },
   /** Salta al tramo i del castillo actual, o al primero con ese nombre. */
   ir(q: number | string): string { const c = typeof q === 'number' ? partida.castillo.tramos[q] : partida.castillo.tramos.find((t) => t.id === q); if (!c) return 'no está en este castillo'; const [a, b] = partida.lev.rutas[c.i][0].map((h) => h.p); depurar.mirar(a.x, a.y + 0.05, a.z, Math.atan2(b.x - a.x, b.z - a.z)); return c.id; },
   /** Pone el cuerpo en un punto, mirando hacia yaw y pitch. */
@@ -165,6 +167,7 @@ const depurar = {
   /** Avanza la simulación sin esperar cuadros. */
   avanzar(s: number): void { for (let i = 0; i < s / DT && !partida.fin; i++) { if (partida.oferta) partida.elegir(0); paso(); } repartir(); },
   get museo(): Museo | null { return museo; }, pasear,
+  estampa,
   congelar(si = true): void { congelada = si; }, bot(si = true, lento = false): void { bot = si ? new Bot(partida) : null; muestra = lento; },
   /** La carta que tomaría el bot. */
   carta(): number { return partida.oferta ? (bot ?? new Bot(partida)).elige(partida) : -1; },

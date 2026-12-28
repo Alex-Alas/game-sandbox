@@ -33,6 +33,7 @@ export const N = {
   caldero: { vida: 1, radio: 5.4, dano: 120, jefe: 260, cada: 14 }, dorada: { dura: 7, espera: 26, dano: 1.25 },
   /** Actos: cuánto tarda en bajar un andamio, el silencio antes del último, cada cuánto entra uno y lo que dura el remate en cámara lenta. */
   acto: { /** Segundos que se dejan ver al llegar; en PRESAGIO, más. */ saluda: 0.35, saludaP: 0.95, guarda: 9, tinajas: 3, baja: 1.5, silencio: 1.1, entra: 0.16, sube: 0.7, remate: 0.75, lento: 0.28 },
+  /** Los mundos (lienzos.ts): lo que dejan las bajas. */ lienzo: { tinta: 34, tintaR: 5.5, peste: 16, pesteR: 7, sangre: 3 },
   evento: { desde: 3, prob: 0.6, horda: 0.45, hordaN: 8, /** Gravedad, segundos de más por baja y rapidez de los que no ven. */ nube: 0.42, feliz: 1.6, noche: 0.72 },
   embiste: { alcance: 30, cono: 0.34, velocidad: 64, llega: 1.5, dano: 48, salida: 14, arriba: 4.4, espera: 0.45 },
   tajo: { alcance: 60, cono: 0.96, objetivos: 8, marca: 0.45, /** Entre tajo y tajo: el primero se saborea y cada uno llega antes. */ paso: 0.34, apura: 0.035, minimo: 0.12, lento: 0.1, dano: 260, final: 0.3 },
