@@ -127,8 +127,14 @@
   @font-face { font-family: "Pirata"; src: url("/sarna/fonts/pirata.woff2") format("woff2"); font-display: swap; }
   .g-sarna { --bg: #0d0a1c; --fg: #f4efe0; --dim: #b9b0d6; --acc: #e01c33; --acc-ink: #fff; }
   .g-sarna .logo { font: 400 clamp(54px, 7vw, 96px)/.85 "Pirata", serif; color: #f4efe0; text-shadow: 4px 4px 0 #e01c33; }
-  .g-daybreakers { --bg: #3d1668; --fg: #fff3cf; --dim: #d9c4ef; --acc: #ffc53d; --acc-ink: #2a0f3d; }
-  .g-daybreakers .logo { font: 400 clamp(38px, 5vw, 66px)/1 "Runa", "Palatino Linotype", Georgia, serif; letter-spacing: -.01em; color: #ffe9b0; text-shadow: 0 3px 0 #b8325e, 0 8px 26px rgba(20, 4, 40, .55); }
+  .g-daybreakers { --bg: #5b2bff; --fg: #fff; --dim: #ddd2ff; --acc: #ffd51f; --acc-ink: #0c0a10; }
+  /* nota de rescate: cada letra recortada de otro lado, como en su pantalla de título */
+  .g-daybreakers .logo { display: inline-flex; flex-wrap: wrap; gap: 4px 14px; font: 800 clamp(30px, 3.7vw, 50px)/1 "Bricolage Grotesque", sans-serif; }
+  .g-daybreakers .logo span { display: inline-flex; gap: 2px; align-items: center; }
+  .g-daybreakers .logo i { font-style: normal; padding: .08em .14em; background: #f4efe2; color: #0c0a10; box-shadow: 3px 3px 0 #0c0a10; rotate: -3deg; }
+  .g-daybreakers .logo i:nth-child(2n) { background: #0c0a10; color: #f4efe2; font-family: Georgia, serif; font-size: 1.12em; rotate: 2deg; box-shadow: 3px 3px 0 #ff2e88; }
+  .g-daybreakers .logo i:nth-child(3n) { background: #ff2e88; color: #fff; font-family: "Courier New", monospace; rotate: 4deg; }
+  .g-daybreakers .logo i:nth-child(5n) { background: #ffd51f; color: #0c0a10; font-family: "Runa", serif; font-weight: 400; rotate: -2deg; }
   .g-ascenso { --bg: #11121f; --fg: #f7edd6; --dim: #b9b7cb; --acc: #e0c878; --acc-ink: #11121f; }
   .g-ascenso .logo { font: 700 clamp(38px, 4.8vw, 62px)/1 "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; letter-spacing: .02em; padding-bottom: 10px;
     background: linear-gradient(180deg, #f7edd6 45%, #e0c878 62%, #b46a35 78%, #6f4a9c 92%); -webkit-background-clip: text; background-clip: text; color: transparent; }
@@ -234,8 +240,8 @@
         <video muted loop playsinline preload="none" poster="/hub/daybreakers.webp" aria-hidden="true"><source src="/hub/daybreakers.webm" type="video/webm" /><source src="/hub/daybreakers.mp4" type="video/mp4" /></video>
       </div>
       <div class="body">
-        <h2 class="name"><a href="./games/daybreakers/"><span class="logo">DRAWN APART</span></a></h2>
-        <p class="hook">El mundo era un solo dibujo y se partió en reinos. Cada puerta da a otra mano: tinta, óleo, píxeles, papel recortado. Corré por las paredes, deslizate por las cadenas y cruzá ciudades, cuevas e islas que cambian de estilo y de reglas.</p>
+        <h2 class="name"><a href="./games/daybreakers/" aria-label="DRAWN APART"><span class="logo" aria-hidden="true"><span><i>D</i><i>R</i><i>A</i><i>W</i><i>N</i></span><span><i>A</i><i>P</i><i>A</i><i>R</i><i>T</i></span></span></a></h2>
+        <p class="hook">El sol es un dictador: partió el mundo en reinos y en cada uno manda un solo estilo de dibujo. Cruzá los portales, rompé jaulas, tumbá tiranos y dejá que todo se mezcle. Correr por las paredes está prohibido. Hacelo igual.</p>
         <ul class="facts">
           <li><svg aria-hidden="true"><use href="#i-desk"/></svg>Primera persona, teclado y ratón</li>
           <li><svg aria-hidden="true"><use href="#i-star"/></svg>Cinco personajes, doce estilos de dibujo, castillo del día, modo infinito y partida de a dos</li>

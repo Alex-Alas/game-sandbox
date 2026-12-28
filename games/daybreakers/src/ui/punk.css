@@ -66,3 +66,7 @@ button:disabled { filter: brightness(.6) saturate(.4); }
 .reinos-lista q { padding-right: 46px; } .reinos-lista u { right: auto; left: -6px; top: 62px; bottom: auto; font-size: 17px; border-width: 3px; }
 .cuaderno section { display: flex; flex-direction: column; } .cuaderno section > * { flex: none; } .cuaderno section::after { margin-top: auto; } .cuaderno section h2 { display: block; }
 button:disabled { filter: brightness(.8) saturate(.4); }
+/* el sello va sobre el icono, nunca sobre el texto; los que acechan de fondo no tapan la letra de estilo */
+.reinos-lista u { right: auto !important; left: 0; top: 40px; bottom: auto !important; width: 58px; padding: 2px 0 0 !important; font-size: 13px !important; border-width: 2px !important; text-align: center; }
+#estilo { z-index: 2; }
+.grita > b { zoom: .86; }

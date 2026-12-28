@@ -1,62 +1,63 @@
-// Dibuja los iconos como fotos recortadas de una revista y pasadas por la fotocopiadora: luz de estudio, mugre, trama de puntos, y un filo de papel roto. Gris, con a lo sumo una mancha de color. No se publica.
+// Dibuja los iconos como calcomanías de historieta: tres cuartos, contorno a pincel, tintas planas por material, sombra en negro con trama, brillo duro y rebote celeste. No se publica.
 // Las mallas vienen de iconos.py en `window.mallas`; `window.hoja(claves, col, lado)` las dibuja sin fondo. Lo maneja arte/iconos.mjs.
-import { BufferAttribute, BufferGeometry, GLSL3, HalfFloatType, Mesh, NearestFilter, NoToneMapping, OrthographicCamera, PerspectiveCamera, PlaneGeometry, Scene, ShaderMaterial, Vector2, WebGLRenderer, WebGLRenderTarget } from 'three';
+import { BufferAttribute, BufferGeometry, Euler, GLSL3, HalfFloatType, Matrix4, Mesh, NearestFilter, NoToneMapping, OrthographicCamera, PerspectiveCamera, PlaneGeometry, Scene, ShaderMaterial, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget } from 'three';
 import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 type Malla = Record<string, [number, number, number][]>; declare global { interface Window { mallas: Record<string, Malla>; hoja: (ks: string[], col: number, lado: number) => void; lista: boolean } }
-/** Cuánto gris es cada material, cuánto metal (0 a 1) y de qué tinta sale: 0 gris de fotocopia, 1 rojo, 2 verde ácido, 3 blanco quemado. Un icono es una foto en blanco y negro con, a lo sumo, una mancha de color. */
-const TINTAS: Record<string, [number, number, number]> = {
-  laton: [0.62, 0.9, 0], cobre: [0.42, 0.8, 0], acero: [0.72, 1, 0], hierro: [0.34, 0.85, 0], negro: [0.13, 0.55, 0], hueso: [0.8, 0.12, 0], cera: [0.84, 0.1, 0], papel: [0.88, 0, 0], cuero: [0.27, 0.2, 0], madera: [0.36, 0.05, 0], piedra: [0.5, 0, 0],
-  rojo: [0.5, 0.3, 1], violeta: [0.24, 0.3, 0], mora: [0.44, 0.4, 1], azul: [0.3, 0.5, 0], noche: [0.17, 0.4, 0], verde: [0.6, 0.25, 2], fuego: [0.62, 0, 1], luz: [1, 0, 3],
+/** Las tres tintas planas de cada material (sombra, propio, luz), cuánto brilla (0 mate, 1 metal) y qué textura lleva: 1 piedra, 2 madera, 3 papel, 4 cuero. */
+const TINTAS: Record<string, [string, string, string, number, number?]> = {
+  laton: ['c2410c', 'ffc21a', 'fff08a', 1], cobre: ['8f1d4f', 'ff7a18', 'ffc06b', 1], acero: ['5b6ad8', 'cfe4ff', 'ffffff', 1], hierro: ['1d1746', '5a55a8', 'a9b4ff', 0.8], negro: ['0c0a10', '2b2350', '6b5cc8', 0.4],
+  hueso: ['b77fd6', 'f8efdc', 'ffffff', 0], cera: ['e08a5c', 'fdeed0', 'ffffff', 0.1], papel: ['a79ae0', 'f4efe2', 'ffffff', 0, 3], cuero: ['2a0f6e', '6a35ff', 'a98bff', 0.15, 4], madera: ['5c1548', 'c4532a', 'ff9a4d', 0, 2], piedra: ['3c3480', '8f8bd0', 'd6d6ff', 0, 1],
+  rojo: ['7a0a52', 'ff2e88', 'ff9ac4', 0.25], violeta: ['24107a', '6a35ff', 'b79dff', 0.2], mora: ['4a0a68', 'c026d3', 'ff8af2', 0.5], azul: ['10359c', '18b8f0', '9ff0ff', 0.4], noche: ['0c0a2a', '2c2690', '6f7cff', 0.2], verde: ['066a5c', '37f58a', 'c8ffd0', 0.2], fuego: ['ff2e5a', 'ff8a12', 'ffe14a', 0], luz: ['ffb21a', 'fff3a0', 'ffffff', 0],
 };
 const NOMBRES = Object.keys(TINTAS), LADO = 768;
-const G = (k: string): ShaderMaterial => { const [gris, metal, tinta] = TINTAS[k]; return new ShaderMaterial({ glslVersion: GLSL3, side: 2, uniforms: { gris: { value: gris }, metal: { value: metal }, tinta: { value: tinta }, marca: { value: k === 'piedra' ? 1 : k === 'madera' ? 2 : k === 'papel' ? 3 : 0 }, id: { value: (NOMBRES.indexOf(k) + 1) / 32 } },
+const G = (k: string): ShaderMaterial => { const [, , , metal, marca = 0] = TINTAS[k]; return new ShaderMaterial({ glslVersion: GLSL3, side: 2, uniforms: { metal: { value: metal }, solo: { value: k === 'luz' || k === 'fuego' ? 1 : 0 }, marca: { value: marca }, id: { value: NOMBRES.indexOf(k) } },
   vertexShader: 'out vec3 n; out float z; out vec3 p; void main(){ n = normalMatrix*normal; p = position; vec4 v = modelViewMatrix*vec4(position,1.); z = -v.z; gl_Position = projectionMatrix*v; }',
-  fragmentShader: `precision highp float; in vec3 n; in vec3 p; in float z; layout(location=0) out vec4 a; layout(location=1) out vec4 b; uniform float gris, metal, tinta, id; uniform int marca;
+  fragmentShader: `precision highp float; in vec3 n; in vec3 p; in float z; layout(location=0) out vec4 a; layout(location=1) out vec4 b; uniform float metal, solo, id; uniform int marca;
     float h(vec2 q){ return fract(sin(dot(q, vec2(12.98,78.23)))*43758.5); } float ru(vec2 q){ vec2 i = floor(q), f = fract(q); f = f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
-    float mu(vec2 q){ return ru(q)*.5 + ru(q*2.1+7.)*.27 + ru(q*4.3+3.)*.15 + ru(q*9.+1.)*.08; }
-    void main(){ vec3 m = normalize(n); if (!gl_FrontFacing) m = -m; vec3 L = normalize(vec3(-.55,.7,.55)); vec2 q = abs(m.y) > .75 ? p.xz : abs(m.x) > .75 ? p.zy : p.xy;
-      float mugre = mu(q*3.4+id*90.), fino = ru(q*vec2(46.,9.)); // desgaste y rayones: lo que delata una foto
-      vec3 t = normalize(m + (mugre-.5)*.16); float d = max(0., dot(t,L)), relleno = .5+.5*t.y, canto = pow(1.-max(0.,t.z), 3.);
-      float mate = pow(gris,.72)*(.2 + 1.0*d + .2*relleno + .12*dot(p.xy, vec2(-.4,.6))) * (.72 + .56*mugre);
-      float y = t.y*.85 + t.x*-.3 + dot(p.xy, vec2(-.2,.34)) + .12 + (fino-.5)*.07, espejo = smoothstep(-.05,.1,y)*(1.-.62*smoothstep(.2,.62,y)) + .95*smoothstep(.7,.86,y) + .38*smoothstep(-.35,-.8,y); // horizonte de estudio reflejado
-      float brillo = pow(max(0., dot(t, normalize(L+vec3(0,0,1)))), 46.);
-      float l = mix(mate, pow(gris,.7)*(.2+1.12*espejo)*(.7+.5*mugre) + d*.12, metal) + brillo*(.25+.75*metal) + canto*.2*(1.-d);
-      if (tinta > 2.5) l = .95 + .1*t.z - .25*(1.-t.z); else if (metal == 0. && tinta == 1. && gris > .6) l = .2 + .32*t.z + .1*mugre;
-      if (marca == 1) { float f = floor(q.y/.26), v = fract(q.y/.26)*.26, x = fract(q.x/.44 + .5*mod(f,2.))*.44; if (min(v, x) < .022) l *= .35; l *= .8+.4*h(vec2(f, floor(q.x/.44+.5*mod(f,2.)))); }
-      if (marca == 2) { float w = q.y + .07*sin(q.x*4.) + .04*mugre; l *= .62 + .6*smoothstep(.0,.5,abs(fract(w/.11)-.5)*2.) * (.7+.6*ru(vec2(q.x*2.,w*30.))); }
-      if (marca == 3) l *= .9 + .16*ru(q*22.);
-      a = vec4(l, tinta, 0., 1.); b = vec4(m.xy, id, z); }` }); };
-const MAT = Object.fromEntries(NOMBRES.map((k) => [k, G(k)])), ALTO = 2;
+    void main(){ vec3 m = normalize(n); if (!gl_FrontFacing) m = -m; vec2 q = abs(m.y) > .75 ? p.xz : abs(m.x) > .75 ? p.zy : p.xy; float w = ru(p.xy*3.+p.z*2.), raya = 0.;
+      vec3 t = normalize(m + (w-.5)*.22); float d = dot(t, normalize(vec3(-.42,.6,.68)));
+      float l = d*.6 + .27 + dot(p.xy, vec2(-.07,.1)) + (w-.5)*.14; if (solo > .5) l = .42 + .5*t.z + .1*p.y; // la llama se alumbra sola
+      float br = 0.; if (metal > .3) { float y = t.y*.8 - t.x*.45 + p.y*.16 + (w-.5)*.1; br = max(step(.52,y)*step(y,.74), step(.82,y)*step(y,.89)); l = mix(l, l + .06 - .3*smoothstep(-.1,-.75,y), metal); } // reflejo de historieta: una franja gorda y una fina
+      else br = step(.955 - metal*.1, dot(t, normalize(vec3(-.42,.52,.75))))*step(solo, .5)*step(.1, metal);
+      if (marca == 1) { float f = floor(q.y/.26), v = fract(q.y/.26)*.26, x = fract(q.x/.44 + .5*mod(f,2.))*.44; raya = step(min(v,x), .02); l += .16*(h(vec2(f, floor(q.x/.44+.5*mod(f,2.))))-.5); }
+      if (marca == 2) { float v = fract((q.y + .05*sin(q.x*5.) + .05*w)/.15); raya = step(v, .09 + .1*ru(q*vec2(4.,20.)))*step(.4, ru(q*vec2(3.,9.)+4.)); }
+      if (marca == 4) raya = step(.9, ru(q*vec2(17.,6.)))*step(l, .7);
+      a = vec4(l, br*(metal > .3 ? 1. : .8), raya, 1.); b = vec4(m.xy, id, z); }` }); };
+const MAT = Object.fromEntries(NOMBRES.map((k) => [k, G(k)])), ALTO = 2, paleta = NOMBRES.flatMap((k) => TINTAS[k].slice(0, 3).map((c) => { const n = parseInt(c as string, 16); return new Vector3((n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255); }));
 const figura = (m: Malla): Scene => {
   const s = new Scene(), a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9]; for (const k in m) for (const p of m[k]) for (let i = 0; i < 3; i++) { a[i] = Math.min(a[i], p[i]); b[i] = Math.max(b[i], p[i]); }
+  const gira = new Matrix4().makeRotationFromEuler(new Euler(0.2, -0.42, 0)); for (const k in m) for (const p of m[k]) { const v = new Vector3(...p).applyMatrix4(gira); p[0] = v.x; p[1] = v.y; p[2] = v.z; }
+  a.fill(1e9); b.fill(-1e9); for (const k in m) for (const p of m[k]) for (let i = 0; i < 3; i++) { a[i] = Math.min(a[i], p[i]); b[i] = Math.max(b[i], p[i]); }
   const e = ALTO / Math.max(b[0] - a[0], b[1] - a[1]); for (const k in m) { const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(m[k].flatMap((p) => p.map((v, i) => (v - (a[i] + b[i]) / 2) * e))), 3)); s.add(new Mesh(toCreasedNormals(g, 0.9), MAT[k])); } return s;
 };
 const r = new WebGLRenderer({ antialias: false, preserveDrawingBuffer: true, alpha: true, premultipliedAlpha: false }); r.setPixelRatio(1); r.toneMapping = NoToneMapping; r.autoClear = false; document.body.append(r.domElement);
 const T = new WebGLRenderTarget(LADO, LADO, { type: HalfFloatType, count: 2, minFilter: NearestFilter, magFilter: NearestFilter }), fin = new Scene(), uSem = { value: 0 };
-fin.add(new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({ depthTest: false, glslVersion: GLSL3, uniforms: { ta: { value: T.textures[0] }, tb: { value: T.textures[1] }, px: { value: new Vector2(1 / LADO, 1 / LADO) }, uSem }, vertexShader: 'out vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy,0.,1.); }',
-  fragmentShader: `precision highp float; in vec2 u; out vec4 o; uniform sampler2D ta, tb; uniform vec2 px; uniform float uSem;
+fin.add(new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({ depthTest: false, glslVersion: GLSL3, uniforms: { ta: { value: T.textures[0] }, tb: { value: T.textures[1] }, px: { value: new Vector2(1 / LADO, 1 / LADO) }, uSem, tin: { value: paleta } }, vertexShader: 'out vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy,0.,1.); }',
+  fragmentShader: `precision highp float; in vec2 u; out vec4 o; uniform sampler2D ta, tb; uniform vec2 px; uniform float uSem; uniform vec3 tin[57];
     float hay(vec2 d){ return texture(ta, u + d*px).a; }
     float h(vec2 p){ return fract(sin(dot(p, vec2(12.98,78.23)) + uSem)*43758.5); } float ru(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
-    void main(){ vec2 q = floor(u/px/4.8)*4.8 + 2.4; float roto = ru(q/17.)*.6 + ru(q/7.)*.4; vec4 c = texture(ta,u), g = texture(tb,u); float negro = 0., blanco = 0.;
-      // recorte a mano: una franja negra y, afuera, el papel roto; fina y despareja
-      for (int i = 0; i < 24; i++) { float a = float(i)*.2618; vec2 d = vec2(cos(a),sin(a)) + (q-u/px)*0.; for (int k = 1; k <= 3; k++) { negro = max(negro, texture(ta, (q + d*(3.+9.*roto)*float(k)/3.)*px).a); blanco = max(blanco, texture(ta, (q + d*(15.+15.*roto)*float(k)/3.)*px).a); } }
-      float l = 0.; vec3 k = vec3(.05,.045,.055);
+    void main(){ vec2 q = u/px; const vec3 N = vec3(.047,.039,.063); float mano = ru(q/60.)*.65 + ru(q/22.)*.35, negro = 0., papel = 0.;
+      // contorno a pincel: más gordo abajo a la derecha, del lado de la sombra; afuera, el borde de la calcomanía cortado a tijera
+      for (int i = 0; i < 48; i++) { float a = float(i)*.1309; vec2 d = vec2(cos(a),sin(a)); float g = 7. + 9.*mano + 9.*max(0., dot(d, vec2(-.7,.7))), t = 27. + 7.*step(.5, ru(q/90.+9.)) + 5.*mano; negro = max(negro, max(hay(d*g), hay(d*g*.5))); for (int k = 1; k <= 4; k++) papel = max(papel, hay(d*t*float(k)*.25)); }
+      vec4 c = texture(ta,u), g = texture(tb,u); vec3 k = N;
       if (c.a > .5) {
-        float oc = 0., borde = 0.; for (int i = 0; i < 16; i++) { float a = float(i)*.3927 + h(u*99.)*.39; for (int j = 1; j <= 3; j++) { vec2 d = vec2(cos(a),sin(a))*float(j)*float(j)*4.5; vec4 v = texture(tb, u+d*px); if (hay(d) > .5) oc += smoothstep(.015,.12,g.w-v.w)*(1.-smoothstep(.5,1.1,g.w-v.w)); } }
-        for (int i = 0; i < 8; i++) { vec2 d = vec2(cos(float(i)*.785),sin(float(i)*.785))*3.; vec4 v = texture(tb, u+d*px); if (hay(d) > .5 && (abs(v.w-g.w) > .1 || abs(v.z-g.z) > .01)) borde = 1.; }
-        l = c.r * (1. - .85*min(1., oc/22.)); l = mix(l, l*.3, borde*.8);
-        l = clamp((l-.05)*1.42, 0., 1.); l = mix(l, l*l*(3.-2.*l), .75); // contraste de fotocopiadora
-        l += (h(q)-.5)*.13;
-        vec2 r = mat2(.7071,-.7071,.7071,.7071)*(u/px)/19.; float p = length(fract(r)-.5), punto = smoothstep(.06,-.06, p - .72*sqrt(clamp(1.-l,0.,1.))); // trama a 45 grados: punto grande en la sombra
-        float medio = smoothstep(.04,.2,l)*(1.-smoothstep(.62,.86,l)); l = mix(l, mix(l*1.35+.08, l*.42, punto), .72*medio);
-        l = clamp(l,0.,1.); vec3 gr = mix(vec3(.045,.042,.055), vec3(.93,.93,.9), l);
-        vec3 ro = l < .5 ? mix(vec3(.16,.01,.04), vec3(.82,.05,.12), min(1.,l*2.3)) : mix(vec3(.74,.05,.12), vec3(1.,.78,.74), l*2.-1.), ve = l < .5 ? mix(vec3(.06,.08,.02), vec3(.62,.72,.1), l*2.) : mix(vec3(.62,.72,.1), vec3(.97,1.,.82), l*2.-1.);
-        k = c.g > 2.5 ? gr : c.g > 1.5 ? ve : c.g > .5 ? ro : gr; }
-      float dentro = max(c.a, negro); vec3 pa = vec3(.93,.92,.89)*(.86+.14*h(q)); o = vec4(dentro > .5 ? k : pa, max(dentro, blanco)); }` })));
+        // líneas de adentro: salto de profundidad, cambio de material y pliegue; el grosor respira
+        vec2 cae = g.xy/max(.25, sqrt(max(0., 1.-dot(g.xy,g.xy))))*.00323; // cuánto se aleja el propio plano por punto: eso no es un hueco
+        float raya = 0., pliegue = 0., r = 3.4 + 3.6*mano; for (int i = 0; i < 12; i++) { vec2 e = vec2(cos(float(i)*.5236),sin(float(i)*.5236)), d = e*r; if (hay(d) < .5) continue; vec4 v = texture(tb, u+d*px), f = texture(tb, u+d*.45*px); if (abs(v.w-g.w-dot(cae,d)) > .085 || v.z != g.z) raya = 1.; if (dot(f.xy-g.xy, f.xy-g.xy) > .3) pliegue = 1.; }
+        float oc = 0.; for (int i = 0; i < 16; i++) { float a = float(i)*.3927; for (int j = 1; j <= 3; j++) { vec2 d = vec2(cos(a),sin(a))*float(j)*float(j)*5.; if (hay(d) > .5) { float w = g.w + dot(cae,d) - texture(tb, u+d*px).w; oc += smoothstep(.02,.12,w)*(1.-smoothstep(.5,1.1,w)); } } }
+        int m = int(g.z + .5)*3; float l = c.r - .5*min(1., oc/18.); vec3 so = tin[m], pr = tin[m+1], lu = tin[m+2];
+        vec2 R = mat2(.7071,-.7071,.7071,.7071)*q/21.; float p = length(fract(R)-.5); // trama a 45 grados
+        k = l > .74 ? lu : pr; float medio = clamp((.5-l)/.2, 0., 1.); k = mix(k, so, smoothstep(.05,-.05, p - .74*sqrt(medio))); if (l < .3) k = so; // de la tinta propia a la sombra, por puntos
+        if (l > .66 && l < .74) k = mix(pr, lu, smoothstep(.05,-.05, p - .74*sqrt((l-.66)/.08)));
+        float ray = abs(fract((q.x*.8 + q.y*.6)/13. + mano*.8)-.5)*2.; if (l < .17) k = mix(k, N, step(1.-clamp((.17-l)/.16,0.,1.)*.95, ray + .02)); if (l < .0) k = N; // sombra honda: rayado que se cierra en negro
+        vec3 nn = vec3(g.xy, sqrt(max(0., 1.-dot(g.xy,g.xy)))); if (nn.z < .52 && nn.x > .2 && nn.y < .55 && l < .5) k = vec3(.1,.85,.95); // rebote celeste en el canto oscuro
+        if (c.g > .5 && l > .22) k = c.g > .9 ? vec3(1.) : mix(k, vec3(1.), .9);
+        k = mix(k, k*vec3(.3,.22,.42), c.b); k = mix(k, N, max(raya, pliegue*.9)); }
+      float dentro = max(c.a, negro); vec3 pa = vec3(.957,.937,.886); o = vec4(dentro > .5 ? k : pa, max(dentro, papel)); }` })));
 /** Un cuadro de 768 por icono; quien lo pide lo achica, y de ahí sale el suavizado. */
 window.hoja = (ks, col, lado): void => {
-  const W = col * lado, H = Math.ceil(ks.length / col) * lado, c = new PerspectiveCamera(18, 1, 0.1, 100), d = (ALTO * 1.1) / 2 / Math.tan(Math.PI / 20); c.position.set(0, 0, d + 0.4); r.setSize(W, H); r.setClearColor(0, 0); r.setRenderTarget(null); r.clear();
+  const W = col * lado, H = Math.ceil(ks.length / col) * lado, c = new PerspectiveCamera(18, 1, 0.1, 100), d = (ALTO * 1.24) / 2 / Math.tan(Math.PI / 20); c.position.set(0, 0, d + 0.4); r.setSize(W, H); r.setClearColor(0, 0); r.setRenderTarget(null); r.clear();
   ks.forEach((k, i) => { uSem.value = i * 1.7; r.setRenderTarget(T); r.clear(); r.render(figura(window.mallas[k]), c); r.setRenderTarget(null); r.setViewport((i % col) * lado, H - (Math.floor(i / col) + 1) * lado, lado, lado); r.render(fin, new OrthographicCamera(-1, 1, 1, -1, 0, 1)); }); r.setViewport(0, 0, W, H);
 };
 window.lista = true;
