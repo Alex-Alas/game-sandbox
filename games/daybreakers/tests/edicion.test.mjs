@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Anuncios, CADA, anunciante } from '../src/anuncios.ts';
+import { DEMO, acotar, alcanza, juega } from '../src/edicion.ts';
+import { nuevo } from '../src/progreso.ts';
+import { CLASES } from '../src/sim/clases.ts';
+test('la completa no recorta nada', () => { const p = nuevo(); p.ultima = { clase: 'veladora', arma: 1, dificultad: 3, infinito: true, presagio: false, juramentos: ['suelo'] }; const q = structuredClone(p); assert.equal(DEMO, false); assert.deepEqual(acotar(p), q); assert.ok(CLASES.every((c) => juega(c))); assert.ok(alcanza(p.ultima)); });
+test('la demo deja dos personajes y no borra lo ganado', () => { const p = nuevo(); p.armas = ['veladora']; p.dificultades = 4; p.ultima = { clase: 'veladora', arma: 1, dificultad: 3, infinito: true, presagio: false, juramentos: ['suelo'] }; acotar(p, true); assert.deepEqual(p.ultima, { clase: 'cazador', arma: 0, dificultad: 1, infinito: false, presagio: false, juramentos: [] }); assert.deepEqual([p.armas, p.dificultades], [['veladora'], 4]); assert.equal(CLASES.filter((c) => juega(c, true)).length, 2); });
+test('un reto de afuera de la demo no entra', () => { assert.ok(alcanza({ clase: 'artillera', dificultad: 1 }, true)); for (const r of [{ clase: 'pendulo' }, { clase: 'cazador', arma: 1 }, { clase: 'cazador', infinito: true }, { clase: 'cazador', dificultad: 2 }, { clase: 'cazador', juramentos: ['suelo'] }]) assert.equal(alcanza(r, true), false); });
+test('sin proveedor no hay anuncios, y la completa nunca tiene', async () => { assert.equal(anunciante(false, 'h5:ca-pub-1234567890123456'), null); assert.equal(anunciante(true, ''), null); const a = new Anuncios(null, () => 1e9); assert.equal(a.toca, false); await a.entre(); });
+test('un anuncio respeta la pausa entre cortes', async () => { let t = 0, n = 0; const a = new Anuncios({ corte: (abre, fin) => { n++; abre(); fin(); } }, () => t); await a.entre(); assert.equal(n, 0); t = CADA; await a.entre(); await a.entre(); assert.equal(n, 1); t *= 2; await a.entre(); assert.equal(n, 2); });
+test('si el anuncio no contesta o falla, se sigue jugando', async () => { let t = 0; const a = new Anuncios({ corte: () => {} }, () => t), b = new Anuncios({ corte: () => { throw new Error('bloqueado'); } }, () => t); t = CADA; await Promise.all([a.entre(), b.entre()]); });

@@ -146,3 +146,5 @@ button:disabled { filter: brightness(.8) saturate(.4); }
 .aca { text-align: left; margin: 14px 0; } .aca h3 { margin: 0 0 4px; } .aca > p { margin: 0 0 6px; font: 600 17px/1.25 var(--cond); } .aca .util { gap: 12px; } .aca .util svg.pz { font-size: 46px; } .aca .util b { font-size: 16px; } .aca .util span { font-size: 16px; margin-top: 3px; }
 @media (max-width: 700px) { #ficha section { padding-inline: 22px; } #ficha h2 { font-size: 9vw; } #ficha em { font-size: 15px; } }
 @media (prefers-reduced-motion: reduce) { #ficha section { animation: none; } }
+/* ── lo que trae el juego completo (demo) ── */
+.completa ul { list-style: none; margin: 14px 0 20px; padding: 0; display: grid; gap: 8px; text-align: left; } .completa li { display: flex; align-items: center; gap: 14px; font: 600 20px/1.25 var(--cond); } .completa li svg.pz { flex: none; width: 1em; height: 1em; font-size: 46px; } nav.izq [data-falta] { opacity: .72; }

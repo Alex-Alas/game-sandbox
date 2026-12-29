@@ -15,6 +15,8 @@ import { Bot } from './sim/bot.ts';
 import type { Enemigo } from './sim/enemigos.ts';
 import { suelto } from './sim/castillo.ts';
 import { abrir, anotar, apodar, prestadas, tocaFicha } from './progreso.ts';
+import { Anuncios, anunciante } from './anuncios.ts';
+import { DEMO, acotar, alcanza } from './edicion.ts';
 import { Ficha } from './ui/reino.ts';
 import { Sonido } from './sonido.ts';
 import { icono, traerIconos } from './ui/iconos.ts';
@@ -43,7 +45,7 @@ import { Panel } from './ui/panel.ts';
 type Pantalla = 'titulo' | 'clase' | 'juego' | 'oferta' | 'pausa' | 'fin';
 /** Corre un trabajo largo de a ratos, para que la página nunca se quede dura. */
 const turnar = async (g: Generator<void, void>): Promise<void> => { let t = performance.now(); while (!g.next().done) if (performance.now() - t > 12) { await new Promise((r) => { setTimeout(r); }); t = performance.now(); } };
-const { p: progreso, guardar } = abrir(() => localStorage), sonido = new Sonido();
+const { p: progreso, guardar } = abrir(() => localStorage), sonido = new Sonido(), anuncios = new Anuncios(anunciante()); acotar(progreso);
 const lienzo = document.querySelector<HTMLCanvasElement>('#juego')!, vista = new Vista(lienzo), mando = new Mando(lienzo), hud = new Hud(), menus = new Menus(document.querySelector('#menu')!, progreso), panel = new Panel(document.querySelector('#panel')!);
 const lecciones = new Lecciones(document.querySelector('#leccion')!, progreso.aprendido, (l) => `${icono(l.icono)}<span>${l.icono === 'mapa' ? '<kbd>Tab</kbd>' : l.teclas.map((t) => `<kbd${l.sosten ? ' class="sosten"' : ''}>${nombreTecla(progreso.teclas[t])}</kbd>`).join('')}</span>`); lecciones.alAprender = guardar;
 await turnar(templar());
@@ -134,12 +136,14 @@ function titulo(): void { ficha.quitar(); museo?.cerrar(); museo = null; gira?.c
 function pausar(): void { if (pantalla !== 'juego' && pantalla !== 'oferta') return; museo?.dejar(); avisar({ q: 'espera', on: true }); pantalla = 'pausa'; mando.soltar(); sonido.callar(); if (museo) menus.verMuseo(museo); else if (gira) menus.verPausaGira(); else menus.verPausa(partida); }
 menus.semilla = semillaNueva(); menus.hoy = hoy;
 menus.alElegir = (o) => {
+  if (menus.vista === 'fin' && (o === 'otra' || o === 'elegir' || o === 'titulo') && !hilo && anuncios.toca) { void anuncios.entre().then(() => { if (menus.vista === 'fin') menus.alElegir(o); }); return; }
+  if (o === 'completa' || (DEMO && (o === 'dia' || o === 'subir-dia'))) { menus.verCompleta(); return; }
   if ((o === 'elegir' || o === 'dia') && !progreso.cuaderno.includes('prologo') && !progreso.aprendido.includes('gira')) { luego = o; menus.verMedida(true, () => { menus.verTitulo(); }); return; }
   if (o === 'gira') { girar(); return; } if (o === 'sin-gira') { if (!progreso.aprendido.includes('gira')) { progreso.aprendido.push('gira'); guardar(); } const q = luego; luego = null; if (gira) titulo(); if (q) menus.alElegir(q); return; }
   if ((o === 'elegir' || o === 'dia') && !progreso.cuaderno.includes('prologo')) { progreso.cuaderno.push('prologo'); guardar(); menus.verPrologo(o); return; }
   if (o === 'museo') { pasear(); return; } if (o === 'museo-hall') { menus.cerrar(); pantalla = 'juego'; mando.tomar(); void cargar(() => { museo?.hall(); }, 350); return; }
   if (o === 'juntos') { void invitar(); return; } if (o === 'otra' && hilo) { if (manda) proponer(); else avisar({ q: 'otra' }); return; }
-  if (o === 'dia') { if (partida !== fondo) { partida = fondo; vista.empezar(fondo, false); } pantalla = 'clase'; menus.verDia(diario(hoy())); } else if (o === 'subir-dia') jugarDia(); else if (o === 'duelo') { if (!reto) return; mando.tomar(); void cargar(subirDuelo); }
+  if (o === 'dia') { if (partida !== fondo) { partida = fondo; vista.empezar(fondo, false); } pantalla = 'clase'; menus.verDia(diario(hoy())); } else if (o === 'subir-dia') jugarDia(); else if (o === 'duelo') { if (!reto) return; if (!alcanza(reto.reglas)) { menus.verCompleta(reto.reglas.clase); return; } mando.tomar(); void cargar(subirDuelo); }
   else if (o === 'elegir') { menus.semilla = semillaNueva(); if (partida !== fondo) { partida = fondo; vista.empezar(fondo, false); } pantalla = 'clase'; menus.verClase(); } else if (o === 'jugar') jugar();
   else if (o === 'seguir') { menus.cerrar(); pantalla = 'juego'; if (partida.oferta) ofrecer(); else { mando.tomar(); avisar({ q: 'espera', on: !!ficha.abierta }); } } else if (o === 'otra' && duelo) { mando.tomar(); void cargar(subirDuelo); } else if (o === 'otra' && delDia) jugarDia(); else if (o === 'otra') { menus.semilla = semillaNueva(); jugar(); } else titulo();
 };

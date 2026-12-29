@@ -10,6 +10,8 @@ const juegos = Object.fromEntries(readdirSync(resolve(import.meta.dirname, 'game
 // BASE_PATH lo fija el workflow de GitHub Pages (/game-sandbox/); en local queda '/'
 export default defineConfig({
   base: process.env.BASE_PATH ?? '/',
+  // DRAWN APART: EDICION=demo recorta a dos personajes; TIENDA es la página de compra y ANUNCIOS el proveedor (games/daybreakers/src/edicion.ts)
+  define: { __EDICION__: JSON.stringify(process.env.EDICION ?? 'completa'), __TIENDA__: JSON.stringify(process.env.TIENDA ?? ''), __ANUNCIOS__: JSON.stringify(process.env.ANUNCIOS ?? '') },
   server: { port: +process.env.PORT || 5173, open: false }, // PORT: otra sesión de vista previa
   plugins: [downcastleRelay(), notasMuseo()], // salas de DOWNCASTLE en /downcastle-ws (dev y preview)
   build: {
