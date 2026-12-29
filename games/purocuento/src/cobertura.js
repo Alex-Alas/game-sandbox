@@ -1,0 +1,14 @@
+// Cobertura de contenido: ¿cada elemento pertenece al mundo por todos los lados, o es un parche? Cruza referencias; no juzga si es divertido.
+import { PRETEXTOS, MODOS, INTERRUPCIONES, RUMORES, FAMOSOS, CUENTEROS, FAMILIAS, VERBOS, BASE } from './datos.js';
+const hay = (t, n = 4) => typeof t === 'string' && t.trim().length >= n, P = new Map(PRETEXTOS.map(p => [p.id, p])), M = new Map(MODOS.map(m => [m.id, m])), unico = (l, k) => { const c = {}; for (const x of l) c[x[k]] = (c[x[k]] ?? 0) + 1; return (x) => c[x[k]] === 1; };
+const u = { pv: unico(PRETEXTOS, 've'), ps: unico(PRETEXTOS, 'suena'), pp: unico(PRETEXTOS, 'pretexto'), ml: unico(MODOS, 'lugar'), mv: unico(MODOS, 'vivo') };
+export const EJES = {
+  pretexto: { verbo: p => !!VERBOS[FAMILIAS[p.familia]?.verbo], cambio: p => Object.keys({ ...p.cambios.suma, ...p.cambios.mult }).length > 0 && Object.keys({ ...p.cambios.suma, ...p.cambios.mult }).every(k => k in BASE), historia: p => hay(p.pretexto) && u.pp(p), efecto: p => hay(p.efecto, 12), imagen: p => hay(p.ve) && u.pv(p), sonido: p => hay(p.suena) && u.ps(p), respuesta: p => p.contras.length >= 3 && p.contras.every(c => P.has(c) && c !== p.id), combo: p => FAMOSOS.some(f => f.de.includes(p.id)) || PRETEXTOS.some(q => q.contras.includes(p.id)) },
+  modo: { verbo: m => !!VERBOS[m.verbo], victoria: m => hay(m.gana, 8), consigna: m => /^¡.+!$/.test(m.consigna), historia: m => hay(m.cuento, 20), lugar: m => hay(m.lugar) && u.ml(m), ambiente: m => hay(m.ambiente, 20), vivo: m => hay(m.vivo, 12) && u.mv(m), verdad: m => hay(m.verdad, 12) },
+  interrupcion: { verbo: i => !!VERBOS[i.verbo], consigna: i => /^¡.+!$/.test(i.consigna), accion: i => hay(i.hacer), historia: i => hay(i.cuento, 12), breve: i => i.seg >= 3 && i.seg <= 6 },
+  rumor: { cambio: r => Object.keys({ ...r.cambios.suma, ...r.cambios.mult, ...r.mundo }).length > 0, historia: r => r.nombre.startsWith('Dicen que'), efecto: r => hay(r.efecto), imagen: r => hay(r.ve) },
+  famoso: { cartas: f => f.de.length === 2 && f.de.every(c => P.has(c)), historia: f => hay(f.cuento, 12), nombre: f => hay(f.nombre) },
+  cuentero: { historia: c => hay(c.quien, 12) && hay(c.chisme, 12), casa: c => M.has(c.casa), imagen: c => hay(c.ve, 20), color: c => /^#[0-9a-f]{6}$/.test(c.color) },
+};
+export const LISTAS = { pretexto: PRETEXTOS, modo: MODOS, interrupcion: INTERRUPCIONES, rumor: RUMORES, famoso: FAMOSOS, cuentero: CUENTEROS };
+export function cobertura() { const faltan = [], por = {}; let bien = 0, tot = 0; for (const t in EJES) { let b = 0, n = 0; for (const x of LISTAS[t]) for (const e in EJES[t]) { n++; if (EJES[t][e](x)) b++; else faltan.push(`${t} ${x.id}: ${e}`); } por[t] = { elementos: LISTAS[t].length, ejes: Object.keys(EJES[t]).length, bien: b, total: n }; bien += b; tot += n; } return { bien, total: tot, parte: bien / tot, por, faltan }; }
