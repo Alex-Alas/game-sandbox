@@ -39,11 +39,11 @@ const AJUSTE: Record<keyof Opciones, [string, string[]?]> = { sensibilidad: ['Se
 const reloj = (t: number): string => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 
 export class Menus {
-  private el: HTMLElement; private p: Progreso; semilla = 0; /** La fecha de hoy; la pone quien arranca el juego. */ hoy: () => string = () => ''; private listo = 0; private espera: Accion | null = null; private cursor: HTMLElement; private cx = 0; private cy = 0; private oferta: Oferta | null = null; private volver: () => void = () => {};
+  private el: HTMLElement; private p: Progreso; semilla = 0; /** La fecha de hoy; la pone quien arranca el juego. */ hoy: () => string = () => ''; private listo = 0; private espera: Accion | null = null; private movio = false; private oferta: Oferta | null = null; private volver: () => void = () => {};
   private cajon = false; /** Qué arma se muestra detrás del menú. */ alLucir: (c: ClaseId, arma: number, corre: number) => void = () => {}; private luce = ''; /** Qué pieza se pone sobre la mesa del cuaderno. */ alMostrar: (k: Clave | `heroe:${ClaseId}` | null) => void = () => {}; private hoja = 0; private sel = 0;
   alElegir: (o: Orden) => void = () => {}; alMejorar: (i: number) => boolean = () => false; alCambiar: () => void = () => {}; alTocar: (fuerte: boolean) => void = () => {};
-  constructor(el: HTMLElement, cursor: HTMLElement, p: Progreso) {
-    this.el = el; this.cursor = cursor; this.p = p;
+  constructor(el: HTMLElement, p: Progreso) {
+    this.el = el; this.p = p;
     addEventListener('keydown', (e) => {
       if (el.hidden) return; if (this.espera) { e.preventDefault(); e.stopImmediatePropagation(); if (e.code !== 'Escape') this.asignar(e.code); else { this.espera = null; this.verOpciones(); } return; }
       const v = this.vista, d = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Numpad1', 'Numpad2', 'Numpad3', 'Numpad4'].indexOf(e.code), n = d < 0 ? -1 : d % 4; if (e.repeat) return;
@@ -51,15 +51,15 @@ export class Menus {
       if (e.code === 'Escape' && this.cajon) { this.cajon = false; this.verClase(); return; } if (e.code === 'Escape' && (v === 'opciones' || v === 'records' || v === 'cuaderno' || v === 'despensa')) { this.volver(); return; } if (e.code === 'Escape' && (v === 'clase' || v === 'dia' || v === 'reto')) { this.alElegir('titulo'); return; }
       if (e.code === 'Enter' || (e.code === 'KeyR' && v === 'fin')) { const b = el.querySelector<HTMLElement>('[data-p]'); if (b) { e.preventDefault(); b.click(); } }
     }, true);
-    addEventListener('mousedown', (e) => { if (this.espera) { e.preventDefault(); e.stopImmediatePropagation(); this.asignar(`Mouse${e.button}`); return; } if (document.pointerLockElement && this.vista === 'oferta' && e.button === 0) document.elementFromPoint(this.cx, this.cy)?.closest<HTMLElement>('[data-i]')?.click(); }, true);
+    addEventListener('mousedown', (e) => { if (this.espera) { e.preventDefault(); e.stopImmediatePropagation(); this.asignar(`Mouse${e.button}`); return; } }, true);
     addEventListener('resize', () => { this.caber(); });
-    el.addEventListener('mousemove', (e) => { if (this.vista === 'oferta' && !document.pointerLockElement) this.apuntar(e.target as Element, e.clientX, e.clientY); });
+    el.addEventListener('mousemove', (e) => { if (this.vista !== 'oferta') return; if (e.movementX || e.movementY) this.movio = true; this.apuntar(e.target as Element, e.clientX, e.clientY); });
     el.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('button')) this.alTocar(false); });
   }
   /** Qué arma está elegida. */ get arma(): number { return this.p.ultima.arma; }
   get vista(): string { return this.el.hidden ? '' : this.el.dataset.v ?? ''; }
-  cerrar(): void { this.luce = ''; this.cajon = false; this.el.hidden = true; this.cursor.hidden = true; this.oferta = null; }
-  private abrir(v: string, html: string): void { this.el.hidden = false; this.cursor.hidden = true; this.el.dataset.v = v; this.el.innerHTML = html; recortar(this.el, 'h2, .cab > b'); this.el.querySelectorAll<HTMLElement>('[data-o]').forEach((b) => { b.onclick = () => { this.alElegir(b.dataset.o as Orden); }; }); this.en('[data-ajustes]', () => { this.verOpciones(true); }); this.en('[data-records]', () => { this.verRecords(); }); }
+  cerrar(): void { this.luce = ''; this.cajon = false; this.el.hidden = true; this.oferta = null; }
+  private abrir(v: string, html: string): void { this.el.hidden = false; this.el.dataset.v = v; this.el.innerHTML = html; recortar(this.el, 'h2, .cab > b'); this.el.querySelectorAll<HTMLElement>('[data-o]').forEach((b) => { b.onclick = () => { this.alElegir(b.dataset.o as Orden); }; }); this.en('[data-ajustes]', () => { this.verOpciones(true); }); this.en('[data-records]', () => { this.verRecords(); }); }
   private en(s: string, f: (b: HTMLElement) => void): void { this.el.querySelectorAll<HTMLElement>(s).forEach((b) => { b.onclick = () => { f(b); }; }); }
   /** Quien ya tenía guardado ve una sola vez qué trae la actualización. */
   private novedades(): string {
@@ -123,12 +123,10 @@ export class Menus {
 
   // ── Mejoras ──
   verOferta(o: Oferta, g: Partida): void {
-    this.listo = performance.now() + 350;
+    this.listo = performance.now() + 350; this.movio = false;
     this.abrir('oferta', `<div class="oferta"><div class="cab m-${o.motivo}"><span class="rayos"></span>${icono(o.motivo)}${o.motivo === 'nivel' ? `<b>${g.nivel}</b>` : ''}</div><div class="cartas">${o.ops.map((q, i) => carta(q, i, g)).join('')}</div>${o.motivo === 'altar' ? '<button class="pasa" data-i="-1">SEGUIR <kbd>4</kbd></button>' : ''}</div>`);
-    this.oferta = o; this.en('[data-i]', (b) => { this.tomar(Number(b.dataset.i)); }); if (document.pointerLockElement) { this.cx = innerWidth / 2; this.cy = innerHeight * 0.86; this.cursor.hidden = false; this.mover(0, 0); }
+    this.oferta = o; this.en('[data-i]', (b) => { if (this.movio || performance.now() > this.listo + 550) this.tomar(Number(b.dataset.i)); }); // el cursor vuelve donde estaba, quizá sobre una carta: el clic de quien venía atacando no elige
   }
-  /** Con el ratón tomado, el cursor lo dibujamos nosotros: así no hay que soltar y volver a pedir el ratón en cada nivel. */
-  mover(dx: number, dy: number): void { this.cx = Math.min(innerWidth - 4, Math.max(4, this.cx + dx)); this.cy = Math.min(innerHeight - 4, Math.max(4, this.cy + dy)); this.cursor.style.transform = `translate(${this.cx}px, ${this.cy}px)`; this.apuntar(document.elementFromPoint(this.cx, this.cy), this.cx, this.cy); }
   private apuntado: Element | null = null;
   private apuntar(e: Element | null, x: number, y: number): void { const b = e?.closest('[data-i]') ?? null; this.el.querySelectorAll('[data-i]').forEach((q) => { q.classList.toggle('sobre', q === b); }); inclinar(this.el.querySelectorAll<HTMLElement>('.mej'), b, x, y); if (b !== this.apuntado) { this.apuntado = b; if (b) this.alTocar(false); } }
   private tomar(i: number): void { if (!this.oferta || performance.now() < this.listo) return; const l = [...this.el.querySelectorAll<HTMLElement>('.mej')]; soltar(l, i); if (this.alMejorar(i)) this.alTocar(true); else document.getElementById('sueltas')?.remove(); }
