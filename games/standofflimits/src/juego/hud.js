@@ -1,7 +1,7 @@
 // Lo que va encima del juego: marcador, vida, verbos, nombres, marcas de objetivo y avisos. Solo escribe en el DOM cuando algo cambió.
 import { PRETEXTOS, FAMILIAS, MODOS, INTERRUPCIONES, RUMORES, BASE } from '../datos.js';
 import { ARENAS } from '../arenas.js';
-import { REGLA, veo, h2 } from '../sim.js';
+import { REGLA, veo, h2, enlazables } from '../sim.js';
 import { tecla, boton } from './ajustes.js';
 
 export const $ = (s) => document.querySelector(s), esc = (t) => String(t ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), FIG = ['●', '▲', '■', '◆', '★', '✚'], P = Object.fromEntries(PRETEXTOS.map(p => [p.id, p])), M = Object.fromEntries(MODOS.map(m => [m.id, m])), colP = (p) => FAMILIAS[p.familia].color;
@@ -9,11 +9,21 @@ export const NOMBRES = { clasica: ['Coral', 'Turquesa'], daltonica: ['Naranja', 
 const VERBO = [['laza', 'Lazar', 'lazo', 'lazoCd'], ['niega', '¡Mentira!', 'men', 'menCd'], ['rueda', 'Rodar', 'rod', 'rodCd'], ['salta', 'Saltar']];
 export function creaHud(aj, vista) {
   const cache = new Map(), pon = (el, h) => { if (cache.get(el) !== h) { cache.set(el, h); el.innerHTML = h; } }, nom = $('#nombres'), mar = $('#marcas'), H = {}, ve = new Map(); let tC, tS, cuadros = 0, ultT = 99; const eN = [], eM = [];
+  const pip = (c, v, cd, q) => `<q class="${c}" style="--q:${q};--f:${(1 - Math.max(0, Math.min(1, Math.round(v / cd * 8) / 8))).toFixed(2)}"></q>`; // rueda: soga; rombo: «¡Mentira!»
   const pieza = (l, cont, i) => l[i] ??= cont.appendChild(document.createElement('span'));
   H.cartel = (t, s = '', seg = 2) => { const c = $('#cartel'); c.classList.remove('v'); c.innerHTML = `<b>${esc(t)}</b>${s ? `<span>${esc(s)}</span>` : ''}`; c.style.setProperty('--s', seg + 's'); void c.offsetWidth; c.classList.add('v'); clearTimeout(tC); tC = setTimeout(() => { c.classList.remove('v'); c.innerHTML = ''; }, seg * 1000); };
   H.dice = (quien, t, seg = 4) => { if (quien === 'Don Nadie' && !aj().subtitulos) return; const c = $('#subtitulo'); c.innerHTML = `<b>${esc(quien)}:</b> ${esc(t)}`; c.classList.add('v'); clearTimeout(tS); tS = setTimeout(() => c.classList.remove('v'), seg * 1000); };
   H.oye = (t, a) => { const s = document.createElement('span'), r = Math.min(innerWidth, innerHeight) * 0.3; s.textContent = t; s.style.left = Math.sin(a) * r + 'px'; s.style.top = -Math.cos(a) * r + 'px'; const o = $('#oidos'); while (o.children.length > 5) o.firstChild.remove(); o.append(s); setTimeout(() => s.remove(), 1100); };
   H.boton = (a, disp) => disp === 'mando' ? boton(aj().mando[a]?.[0]) : tecla(aj().teclas[a]?.[0]); H.dio = () => { const m = $('#mira'); m.classList.add('dio'); setTimeout(() => m.classList.remove('dio'), 90); };
+  // Soga y «¡Mentira!» junto a la mira
+  const mira = $('#mira'), arco = { laza: mira.querySelector('.soga'), niega: mira.querySelector('.ment') }, pinta = (el, k, v) => { const t = v.toFixed(2); if (cache.get(k) !== t) { cache.set(k, t); el.style.setProperty(k, t); } }, brinca = (el, c, ms) => { el.classList.remove(c); void el.getBoundingClientRect(); el.classList.add(c); setTimeout(() => el.classList.remove(c), ms); }; let alcanza = false;
+  const estado = (yo, s, arriba, rapido) => {
+    mira.classList.toggle('arriba', arriba); if (rapido) alcanza = yo.lazo <= 0 && !(yo.atonta > 0) && enlazables(s, yo).length > 0;
+    for (const [a, k, cd] of [['laza', 'lazo', 'lazoCd'], ['niega', 'men', 'menCd']]) { const f = 1 - Math.max(0, Math.min(1, yo[k] / yo.e[cd])), el = arco[a], v = f.toFixed(2); if (el.dataset.f !== v) { el.dataset.f = v; el.style.setProperty('--a', v); el.classList.toggle('lista', f >= 1); } }
+    arco.laza.classList.toggle('alcanza', alcanza && yo.lazo <= 0); mira.classList.toggle('niega', yo.menOn > 0); if (yo.menOn > 0) pinta(mira, '--n', Math.min(1, yo.menOn / yo.e.menT));
+  };
+  /** Se apretó antes de tiempo. */
+  H.apura = (a, yo) => { const el = arco[a]; if (el && yo && yo[a === 'laza' ? 'lazo' : 'men'] > 0.12) brinca(el, 'falta', 450); }; H.nego = () => brinca(mira, 'gano', 450);
   H.equipo = (eq, e) => e.reglas.modo === 'todos' ? e.asientos.find(a => a.eq === eq)?.nombre ?? '' : NOMBRES[aj().paleta][eq];
   const marcador = (Pt, e, s, yo) => {
     if (e.fase === 'pueblo') { pon($('#marcador'), ''); return; } const t = Math.max(0, Math.ceil(REGLA[s.modo].seg - s.t)), mio = yo?.eq; if (e.fase === 'juego' && t !== ultT && t < 6 && t > 0) H.alSegundo?.(); ultT = t;
@@ -40,8 +50,9 @@ export function creaHud(aj, vista) {
         const n = Math.round(E.balas); pon($('#mira b'), yo.rec > 0 ? '<em>Recargando</em>' : n > 12 ? `<em>${yo.balas}</em>` : Array.from({ length: n }, (_, i) => `<u class="${i < yo.balas ? '' : 'no'}"></u>`).join('')); $('#mira').classList.toggle('on', V.mirando != null); }
       const v = $('#verbos'); if (dispositivo !== 'tactil') { pon(v, VERBO.map(([a, t]) => `<div><s></s>${t}<small>${H.boton(a, dispositivo)}</small></div>`).join('')); v.hidden = !vivo; } if (vivo) VERBO.forEach(([a, , k, cd], i) => { const f = k ? Math.max(0, Math.min(1, yo[k] / yo.e[cd])) : 0; for (const el of [v.children[i], $(`#tactil [data-a=${a}]`)]) if (el) { const t = f.toFixed(2); if (el.dataset.f !== t) { el.dataset.f = t; el.style.setProperty('--f', t); el.classList.toggle('no', f > 0); } } });
     }
+    if (yo?.vivo) estado(yo, s, V.cual === 'maqueta', rapido);
     let n = 0; if (e.fase !== 'anuncio') s.js.forEach((j, i) => { const a = e.asientos[e.mapa.indexOf(i)]; if (i === Pt.yo || !j.vivo || !a || a.blanco || j.disfraz && yo && j.eq !== yo.eq) return; const q = V.js[i].position, d = h2(q.x - V.pos.x, q.z - V.pos.z), mio = yo && j.eq === yo.eq && e.fase !== 'pueblo'; if (d > 42) return; if (!mio && cuadros % 6 === i % 6) ve.set(i, !yo || veo(s, yo, j)); const chisme = yo?.e.chisme; if (!mio && !ve.get(i) && !chisme) return;
-      const p = V.aPantalla(q.x, q.y + 2.55 * (0.35 + j.e.radio * 1.3), q.z); if (!p.dentro) return; const el = pieza(eN, nom, n++), k = V.color(j.eq), h = `${aj().formas && e.fase !== 'pueblo' ? `<em>${FIG[j.eq]}</em> ` : ''}${esc(a.nombre)}${!mio && !ve.get(i) && chisme ? ' (psst)' : ''}<b><i style="width:${Math.max(0, Math.round(j.hp / j.e.vida * 100))}%"></i></b>`; pon(el, h); el.style.setProperty('--c', k); el.style.transform = `translate(${p.x | 0}px,${p.y | 0}px) translate(-50%,-100%)`; el.hidden = false; });
+      const p = V.aPantalla(q.x, q.y + 2.55 * (0.35 + j.e.radio * 1.3), q.z); if (!p.dentro) return; const el = pieza(eN, nom, n++), k = V.color(j.eq), h = `${aj().formas && e.fase !== 'pueblo' ? `<em>${FIG[j.eq]}</em> ` : ''}${esc(a.nombre)}${!mio && !ve.get(i) && chisme ? ' (psst)' : ''} ${pip('', j.lazo, j.e.lazoCd, '#ffc62e')}${pip(j.menOn > 0 ? 'm va' : 'm', j.men, j.e.menCd, '#ff5fa8')}<b><i style="width:${Math.max(0, Math.round(j.hp / j.e.vida * 100))}%"></i></b>`; pon(el, h); el.style.setProperty('--c', k); el.style.transform = `translate(${p.x | 0}px,${p.y | 0}px) translate(-50%,-100%)`; el.hidden = false; });
     for (let i = n; i < eN.length; i++) eN[i].hidden = true; n = 0; for (const [x, y, z, t, c] of marcas(e, s, yo)) { const p = V.aPantalla(x, y, z), el = pieza(eM, mar, n++), mg = 54; let X = p.x, Y = p.y; if (!p.dentro) { const cx = tw / 2, cy = th / 2, dx = X - cx, dy = Y - cy, k = Math.min((cx - mg) / Math.abs(dx || 1), (cy - mg * 1.6) / Math.abs(dy || 1)); X = cx + dx * Math.min(1, k); Y = cy + dy * Math.min(1, k); } const d = Math.round(h2(x - V.pos.x, z - V.pos.z)); pon(el, `${esc(t)}${d > 6 ? ` · ${d} m` : ''}`); el.style.setProperty('--c', c); el.style.transform = `translate(${X | 0}px,${Math.max(100, Math.min(th - 60, Y)) | 0}px) translate(-50%,-50%)`; el.hidden = false; } for (let i = n; i < eM.length; i++) eM[i].hidden = true;
   };
   return H;
