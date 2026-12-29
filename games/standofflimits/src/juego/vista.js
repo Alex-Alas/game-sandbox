@@ -1,4 +1,5 @@
 // Dibuja una partida en tercera persona. Lee la simulación (o su gemela en red) y sus sucesos; nunca le escribe.
+import { holgura } from './camara.js';
 import * as THREE from 'three';
 import { suelo, h2, veo } from '../sim.js';
 import { VISTE, CIELOS, cosa, dicho } from '../libro/partida.js';
@@ -12,6 +13,7 @@ import { visteP, visteL } from './atrezo.js';
 
 const D = new THREE.Object3D(), C = new THREE.Color(), V = new THREE.Vector3(), V2 = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), N = 200;
 export const PALETAS = { clasica: ['#ff5a3c', '#1fd0c4', '#ffc62e', '#b06bff', '#ff6fc0', '#8fe04a'], daltonica: ['#e69f00', '#2f8fe8', '#f7f0c8', '#cc79a7', '#009e73', '#b5b5c9'], contraste: ['#ffe600', '#00e5ff', '#ff3df2', '#ffffff', '#7dff3d', '#ff7a1a'] };
+const P0 = { x: 0, y: 0, z: 0 };
 export const VISTAS = { primera: { d: 0, h: 1.5, lado: 0, ojos: true }, cerca: { d: 4.3, h: 1.9, lado: 0.85 }, media: { d: 6.4, h: 2.3, lado: 0.8 }, lejos: { d: 9.5, h: 3, lado: 0 }, maqueta: { d: 17, h: 1, lado: 0, el: 0.92 } };
 
 
@@ -140,8 +142,8 @@ export class Vista {
     if (libre) { const t = this.t * 0.16, r = Math.min(24, this.modo === 'pueblo' ? 30 : (s.cajas[0]?.w ?? 12) * 1.05); c.position.set(Math.sin(t) * r, 9 + Math.sin(t * 0.7) * 1.5, Math.cos(t) * r * 0.62); c.lookAt(0, 1.2, 0); this.dist = d; return; }
     if (v.ojos) { const j = s.js[this.P.yo], k = 0.95 * (0.35 + j.e.radio * 1.3), va = Math.min(1, h2(j.vx, j.vz) / 5) * (j.piso ? 1 : 0.15), m = a.calma ? 0 : 1; this.saco = Math.max(0, this.saco - dt * 1.6); this.anda = (this.anda ?? 0) + dt * va * 10; this.agacha = (this.agacha ?? 0) + ((j.rodOn > 0 ? 0.62 : 0) - (this.agacha ?? 0)) * Math.min(1, dt * 14); const q = this.saco * this.saco * 0.35; c.position.set(yo.x, Math.max(-6, yo.y) + v.h * k * (1 - this.agacha) + Math.sin(this.anda * 2) * 0.035 * va * m, yo.z); c.rotation.set(-el + Math.sin(this.t * 53) * q, this.yaw + Math.sin(this.t * 61) * q, m * (Math.sin(this.anda) * 0.006 * va + this.agacha * 0.16), 'YXZ'); this.dist = 0; return; }
     const cy = Math.cos(this.yaw), sy = Math.sin(this.yaw), ce = Math.cos(el), se = Math.sin(el), lado = v.lado, px = yo.x + cy * lado, py = Math.max(-1.5, yo.y) + v.h, pz = yo.z - sy * lado, bx = sy * ce, by = se, bz = cy * ce;
-    if (!v.el) { const A = s.cajas[0]; for (let k = 0.6; k < d; k += 0.3) { const x = px + bx * k, y = py + by * k, z = pz + bz * k; let tapa = y < suelo(s, x, z, y + 3) + 0.25 && suelo(s, x, z, y + 3) > y - 0.25; for (const q of s.cajas) if (y > q.b - 0.1 && y < q.t + 0.15 && Math.abs(x - q.x) < q.w + 0.25 && Math.abs(z - q.z) < q.d + 0.25) { tapa = true; break; } if (!s.vacio && (Math.abs(x) > A.w + ({ bandera: -1.1, escondite: -0.2, dinamita: 0.2, duelo: 1.1, robo: -1.3, rodeo: -0.6 }[this.modo] ?? 2.2) || Math.abs(z) > A.d - 0.1)) tapa = true; if (tapa) { d = Math.max(0.5, k - 0.3); break; } } }
-    this.dist += (d - this.dist) * Math.min(1, dt * (d < this.dist ? 22 : 5)); const D = this.dist; c.position.set(px + bx * D, py + by * D + Math.max(0, Math.min(4, v.d) - D) * 0.32, pz + bz * D); this.saco = Math.max(0, this.saco - dt * 1.6); const q = this.saco * this.saco * 1.6, t = this.t; V2.set(c.position.x - bx * 10, c.position.y - by * 10, c.position.z - bz * 10); if (q > 0.001) { V2.x += Math.sin(t * 61) * q * 2; V2.y += Math.sin(t * 53 + 1) * q * 2; } c.lookAt(V2);
+    if (!v.el) { const A = s.cajas[0], lim = s.vacio ? null : [A.w + ({ bandera: -1.1, escondite: -0.2, dinamita: 0.2, duelo: 1.1, robo: -1.3, rodeo: -0.6 }[this.modo] ?? 2.2), A.d - 0.1]; d = holgura(s.cajas, lim, (y) => { P0.x = yo.x + Math.cos(y) * lado; P0.y = py; P0.z = yo.z - Math.sin(y) * lado; return P0; }, this.yaw, el, d); }
+    this.dist += (d - this.dist) * Math.min(1, dt * (d < this.dist ? 10 : 3)); const D = this.dist; c.position.set(px + bx * D, py + by * D + Math.max(0, Math.min(4, v.d) - D) * 0.32, pz + bz * D); this.saco = Math.max(0, this.saco - dt * 1.6); const q = this.saco * this.saco * 1.6, t = this.t; V2.set(c.position.x - bx * 10, c.position.y - by * 10, c.position.z - bz * 10); if (q > 0.001) { V2.x += Math.sin(t * 61) * q * 2; V2.y += Math.sin(t * 53 + 1) * q * 2; } c.lookAt(V2);
   }
   cuadro(dt, { libre = false, fx = null } = {}) {
     const P = this.P, s = P.s, t = this.t += dt, e = P.estado, foto = e.fase === 'pueblo' || e.fase === 'juego' || e.fase === 'fin'; let ns = 0, na = 0; this.s = s;
