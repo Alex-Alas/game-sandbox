@@ -19,7 +19,7 @@ Versión alternativa de ASCENSO, copiada de él y con vida propia: un arreglo en
 - **Lugares que no son salas:** `src/sim/reinos.ts` (aldeas, monumentos, cuevas, islas). `src/sim/retos.ts` le pone a cada sala su prueba de movimiento, y las pruebas verifican que se pueda llegar a la salida.
 - Criaturas de un solo reino: mentes en `src/sim/foraneos.ts`. Follaje en `src/render/follaje.ts`: hojas recortadas, nunca esferas.
 - **Interfaz: cómic-punk.** Tres hojas en orden: `estilo.css` (dónde va cada cosa), `fotocopia.css` (papel negro roto y letras de nota de rescate, `recortes.ts`) y `punk.css` (tintas de color, paneles torcidos, estallidos, globos y falla; manda sobre las otras). Los papeles los hace `arte/papeles.py`; el afiche del título (paneles a dos tintas y la banda recortada), `arte/portada.py`, con `hoja.html?k=heroe-cazador,…&col=5&sinfondo=1`.
-- **Iconos:** calcomanías de cómic: tintas planas de color, trama, contorno de pincel y borde crema a tijera. La vista gira la pieza 48°: lo que tiene frente va dentro de `mira(…)`. La calavera (`craneo`) y la bota (`borcego`) son un solo modelo que se estampa en todos los iconos que las usan. Se modelan en `arte/iconos.py`, `arte/mejoras.py` y `arte/resistencia.py`, los entinta `arte/iconos.ts`, los retratos salen de `arte/retratos.py` y todo se pega con `arte/agrega.py`; `src/ui/atlas.ts` es generado, no se toca a mano.
+- **Iconos:** calcomanías de cómic: tintas planas de color, trama, contorno de pincel y borde crema a tijera. La vista gira la pieza 48°: lo que tiene frente va dentro de `mira(…)`. La calavera (`craneo`) y la bota (`borcego`) son un solo modelo que se estampa en todos los iconos que las usan. Se modelan en `arte/iconos.py`, `arte/mejoras.py` y `arte/resistencia.py`, los entinta `arte/iconos.ts`, los retratos salen de `arte/retratos.py` y todo se pega con `arte/agrega.py`; `src/ui/atlas.ts` es generado, no se toca a mano. `iconos.webp` es la hoja maestra y el juego no la carga: usa `src/ui/iconos/<fila>.webp`, que `recorte.py` escribe a la vez (descomprimir la hoja entera trababa 0,8 s).
 
 ## La resistencia
 
@@ -29,6 +29,13 @@ Versión alternativa de ASCENSO, copiada de él y con vida propia: un arreglo en
 - **Jaulas** (`src/sim/presos.ts`, modelo en `src/render/presos.ts`): tres golpes o una patada. Vaciar una sala con dos o más es un levantamiento (`alza`). El capo de un reino que no es `alba` es su tirano: baja más seguido mientras siga en pie y al caer abre lo que quede (`derroca`). La gente y los tiranos se guardan en `libres` y `tiranos`.
 - **La falla:** en pantalla es `uGlitch` (`revelado.ts`), que se pide con `fallar(cuánto, segundos)` en `escena.ts`; en los cuerpos, `uFalla` (`materiales.ts`); en la interfaz, `corre-tinta` y `fallaA/B`. Siempre a doce por segundo, corta, y apagada con menos movimiento o con Destellos en 0.
 - **Gritos** (`src/render/gritos.ts`): las onomatopeyas; `GRITO` dice qué suceso grita qué. Escriben profundidad para que el entintado no las raye.
+
+## La primera visita
+
+- Orden: título → «A TU MEDIDA» (`verMedida`; `src/ui/medida.ts` pasa la sensibilidad de otros juegos y `src/ui/probador.ts` es el campo de tiro) → gira → prólogo → clase. Solo para guardados sin `prologo` en el cuaderno ni `gira` en lo aprendido; después está en Opciones. `__daybreakers.girar()` la abre.
+- La gira: `src/sim/gira.ts` es pura (salas, pasos y cuándo se cumple cada uno) y `src/gira.ts` es el cartel. A los 14 s sin lograr un paso se puede saltear con Enter.
+- Mientras se juega la gira se prepara lo de los otros reinos (`luego` en `escena.ts`), de a una cosa.
+- **El ratón:** no se juega sin tenerlo fijo. Se suelta en la pausa y en las mejoras; el mapa no lo suelta. Si el navegador lo niega, se pide de nuevo con un clic.
 
 ## De a dos
 
@@ -41,6 +48,8 @@ Versión alternativa de ASCENSO, copiada de él y con vida propia: un arreglo en
 - **Armas:** los diez modelos, la bota y lo de la mano izquierda están en `src/render/rayadas.ts` (paleta rosa, amarillo, violeta, celeste y naranja, con púas, cintas y goteos); `arsenal.ts` guarda los materiales y `armas.ts` las poses. `heroes.ts` pone esas mismas armas en el cuerpo entero con `lleva`: se dibujan una sola vez.
 - **Probá la versión compilada** (`npm run build` + `npx vite preview`), no solo el dev server: el minificador cambia los nombres de las funciones, así que ningún id puede salir de `fn.name` (`tests/compilado.test.mjs` lo cuida).
 - **Nada se compila ni se sube al aparecer.** `Escena.tareas` prepara de a poco (varias por cuadro detrás del telón, una cada dos cuadros jugando): horizontes de los mundos del castillo, un ejemplar de cada enemigo y las formas de las salas vecinas (`Castillo3D.alTallar` → `calentar`). `Revelado.ensayar()` dibuja la variante del paso final que solo se usa al cruzar. Un material nuevo que aparezca a mitad de partida tiene que pasar por `calentar`.
+- **Al abrir y detrás del telón también va todo de a ratos:** los sombreadores se piden por tandas (`pide`/`pidiendo`), nadie dibuja con uno a medias (`Revelado.listo`, `presto`) y las texturas de los gritos se suben de a una (`turno`). Preguntarle algo a un programa sin terminar frena la página entera.
+- **Cambiar de personaje no rehace el reino:** los fondos de la selección quedan armados en `casas`.
 - **Las salas se tallan antes de llegar** (`labra`, hasta 5 pasos adelante). `acaba(1)` solo termina de golpe la sala que se pisa.
 - **Lo de adentro de una sala vecina de otro mundo no se dibuja** hasta estar a 9 m de su portal (`asoma`), salvo que las dos sean al aire libre. Por eso la membrana cuelga de la piedra y no del grupo de adentro.
 - **`adaptar`** no juzga los cuadros de un cruce ni los tirones sueltos, y devuelve la resolución que quitó cuando la máquina va al ritmo del monitor.

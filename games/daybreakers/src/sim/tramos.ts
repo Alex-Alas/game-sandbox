@@ -403,6 +403,8 @@ export function tramo(id: string): TramoDato {
   const [base, lado] = id.split('/'), f = [...TRAMOS, ...RAMAS, ...FIJOS, ...SELLADAS].find((t) => t.id === base); if (!f || (lado === 'l' && !f.gira)) throw new Error(`No existe el tramo ${id}`);
   const entera = !lado?.includes('i'); colgar(entera); const o = f.hacer(!!lado?.includes('l')), d = o.d; if (f.ancho) ensanchar(d, ...f.ancho); if (!SANAS.has(base)) { quebrar(d); descalzar(d); correrHitos(d); } perfilar(d); if (!lado?.includes('l')) trapecios(d); asomar(o); colgar(true); if (!entera) limpiar(d); hechos.set(id, d); return d;
 }
+/** Dibuja todos los tramos, de a uno por vuelta: quien arranca el juego lo reparte para no frenar la página. */
+export function* templar(): Generator<void, void> { for (const id of TODOS) if (!hechos.has(id)) { tramo(id); yield; } }
 /** Las formas en que puede salir un tramo. */
 export const formas = (id: string): string[] => ([...TRAMOS, ...FIJOS].find((f) => f.id === id)?.gira ? [id, `${id}/l`] : [id]);
 export const TODOS = [...TRAMOS, ...RAMAS, ...FIJOS].flatMap((t) => formas(t.id));

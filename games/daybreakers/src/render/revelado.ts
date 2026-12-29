@@ -10,13 +10,12 @@ export const REVELA = /* glsl */ `vec3 revela(vec3 c){ c = max(c,0.)*1.12; float
   vec3 acaba(vec3 c){ float g0 = dot(c,vec3(.3,.55,.15)); c = max(mix(vec3(g0),c,1.16),0.); return mix(c, c*c*(3.-2.*c), .34); }`;
 /** La imagen final: viñeta, estelas de velocidad, avisos en los bordes, bandas de presentación y el azul de estar bajo el agua. */
 const ESTILO = /* glsl */ `
-  uniform sampler2D tHondo,tPrevia; uniform vec2 uTam,uCam; uniform float uGro,uSat,uCon,uExp,uVin,uNiv,uGra,uOle,uPez,uCrt,uTra,uDuo,uEs,uPasa,uFunde; uniform vec3 uTin,uDA,uDB,uDC,uPal[16],uBorde; uniform int uNP;
+  uniform sampler2D tHondo,tPrevia; uniform vec2 uTam,uCam; uniform float uGro,uSat,uCon,uExp,uVin,uNiv,uGra,uOle,uCrt,uTra,uDuo,uEs,uFunde; uniform vec3 uTin,uDA,uDB,uDC,uPal[16],uBorde; uniform int uNP;
   float h2(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }
   // Inversa de la distancia, que en una cara plana cambia en línea recta: lo que se quiebra es un canto. Lo que está en la mano vive en el primer 2 % de la profundidad.
   float inv(vec2 u){ float d = texture2D(tHondo,u).r; if (d < .02) return 30.; d = (d-.02)/.98; return 1./uCam.x-d*(1./uCam.x-1./uCam.y); }
   float canto(vec2 u, float g){ vec2 e = g/uTam; float m = inv(u); if (m > 29.) { float o = min(min(inv(u+vec2(e.x,0.)),inv(u-vec2(e.x,0.))),min(inv(u+vec2(0.,e.y)),inv(u-vec2(0.,e.y)))); return o < 29. ? 1. : 0.; }
     float a = inv(u+vec2(e.x,0.)), b = inv(u-vec2(e.x,0.)), c = inv(u+vec2(0.,e.y)), d = inv(u-vec2(0.,e.y)); if (max(max(a,b),max(c,d)) > 29.) return 0.; float k = max(abs(a+b-2.*m),abs(c+d-2.*m))/max(m,.002), z = 1./max(m,.0001); return smoothstep(.035,.09,k)*(1.-smoothstep(45.,130.,z)); }
-  vec3 oleo(vec2 u){ vec3 mj = vec3(0.); float v = 99.; for (int c = 0; c < 4; c++) { vec2 g = vec2(float(c&1)*2.-1.,float(c&2)-1.)*max(1.,uTam.y/620.)/uTam; vec3 s = vec3(0.); float s2 = 0.; for (int y = 0; y < 4; y++) for (int x = 0; x < 4; x++) { vec3 e = min(texture2D(tMundo,u+g*vec2(float(x),float(y))).rgb,vec3(2.)); s += e; s2 += dot(e,e); } s /= 16.; float w = s2/16.-dot(s,s); if (w < v) { v = w; mj = s; } } return mj; }
   // Lo muy saturado (paneles para correr, peligros, rieles) se salva del teñido: son señales y tienen que leerse igual en todos los mundos.
   vec3 tine(vec3 k, vec2 u){ vec2 p = floor(gl_FragCoord.xy); vec2 g = mod(p,4.), m = mod(g,2.), n = floor(g*.5); float tr = (4.*(2.*mod(m.x+m.y,2.)+m.y)+2.*mod(n.x+n.y,2.)+n.y+.5)/16.; if (uTra > .5) { vec2 t = mat2(.707,.707,-.707,.707)*p/5.; tr = clamp(length(fract(t)-.5)*1.5,0.,1.); }
     k *= uExp; float mx = max(k.r,max(k.g,k.b)), mn = min(k.r,min(k.g,k.b)), viva = smoothstep(.55,.85,(mx-mn)/max(mx,.05))*smoothstep(.30,.6,mx);
@@ -25,8 +24,13 @@ const ESTILO = /* glsl */ `
     k += (h2(p+floor(uT*12.)*7.)-.5)*uGra; if (uNiv > 0.) k = floor(k*uNiv+tr)/uNiv;
     if (uNP > 0) { vec3 q = k+(tr-.5)*.075, b = uPal[0]; float d = 9.; for (int i = 0; i < uNP; i++) { vec3 e = (uPal[i]-q)*vec3(.9,1.2,.75); float w = dot(e,e); if (w < d) { d = w; b = uPal[i]; } } k = mix(b,k,.12+.6*viva); }
     if (uCrt > 0.) { k *= 1.-uCrt*.5*mod(p.y,2.); float t = mod(p.x,3.); k *= mix(vec3(1.),vec3(step(t,.5),step(abs(t-1.),.5),step(1.5,t))*.9+.72,uCrt*.5); } return k; }`;
-const FINAL = /* glsl */ `
-  uniform sampler2D tMundo,tLuz,tLuz2; uniform float uT,uVel,uHerido,uAb,uAsp,uLento,uNoche,uAvisa,uHondo,uBandas,uBrillo,uDora; uniform vec2 uPx; uniform float uRetro,uTinta,uVelo,uVela; uniform vec2 uTajo; uniform float uGlitch,uImp; varying vec2 vUv; float h(float n){ return fract(sin(n*127.1)*43758.5); }
+/** El pincel de óleo: de cuatro cuadrantes, el más parejo. Son 64 lecturas por punto, así que va en su propio lienzo, a 620 líneas: es lo que mide la pincelada. */
+const OLEO = 'uniform sampler2D t; uniform vec2 p; varying vec2 vUv; void main(){ vec3 mj = vec3(0.); float v = 99.; for (int c = 0; c < 4; c++) { vec2 g = vec2(float(c&1)*2.-1.,float(c&2)-1.)*p; vec3 s = vec3(0.); float s2 = 0.; for (int y = 0; y < 4; y++) for (int x = 0; x < 4; x++) { vec3 e = min(texture2D(t,vUv+g*vec2(float(x),float(y))).rgb,vec3(2.)); s += e; s2 += dot(e,e); } s /= 16.; float w = s2/16.-dot(s,s); if (w < v) { v = w; mj = s; } } gl_FragColor = vec4(mj,1.); }';
+/** Lo que casi siempre está apagado. Con todo en reposo se usa un paso final sin nada de esto. */
+const RAROS = { uHondo: 0, uDora: 0, uRetro: 0.5, uTinta: 0.01, uVelo: 0.005, uVela: 0.01, uGlitch: 0.01, uPez: 0 } as const;
+const final = (quieto: boolean): string => /* glsl */ `
+  ${quieto ? `const float uPasa = 1.,${Object.keys(RAROS).map((k) => `${k} = 0.`).join()};` : `uniform float uPasa,${Object.keys(RAROS).join()};`}
+  uniform sampler2D tMundo,tLuz,tLuz2,tOleo; uniform float uT,uVel,uHerido,uAb,uAsp,uLento,uNoche,uAvisa,uBandas,uBrillo; uniform vec2 uPx; uniform vec2 uTajo; uniform float uImp; varying vec2 vUv; float h(float n){ return fract(sin(n*127.1)*43758.5); }
   ${ESTILO}
   // Hombro suave por el canal mayor (conserva el tono y quema hacia el blanco cálido, nunca al rosa) y paso a sRGB. Sin pie: las sombras frías no se ensucian.
   ${REVELA}
@@ -41,7 +45,7 @@ const FINAL = /* glsl */ `
   }
   void main(){ vec2 u = vUv, q = vUv-.5; if (uPez > 0.) { vec2 a = vec2(uAsp,1.)*1.; vec2 z = q*a; float rr = dot(z,z); u = .5+q*(1.+uPez*rr)/(1.+uPez*.25*(uAsp*uAsp+1.)); } if (uHondo > 0.) u += vec2(sin(vUv.y*22.+uT*2.6),cos(vUv.x*18.+uT*2.1))*.0035*uHondo; float r = length(q*vec2(uAsp,1.)); vec2 d = q*r*(uAb*(1.-.5*uRetro)+uImp*.0055);
     float gt = floor(uT*12.); if (uGlitch > .01) { float ba = floor(vUv.y*(7.+9.*h(gt))), b2 = floor(vUv.y*41.+h(gt+3.)*7.), s = h(ba+gt*13.), z = h(b2+gt*5.); u.x += (s-.5)*.16*uGlitch*step(1.-uGlitch*.5,h(ba*3.1+gt)) + (z-.5)*.05*uGlitch*step(.72,z); u = clamp(u,vec2(.001),vec2(.999)); float an = floor(h(gt+9.)*4.)*1.5708+.4; d += vec2(cos(an),sin(an)*.6)*.011*uGlitch; } // tajadas corridas y las planchas fuera de registro, a doce por segundo
-    vec3 c = dot(d,d) > 1e-7 ? vec3(texture2D(tMundo,u-d).r, texture2D(tMundo,u).g, texture2D(tMundo,u+d).b) : uOle > .5 ? oleo(u) : bordes(u);
+    vec3 c = dot(d,d) > 1e-7 ? vec3(texture2D(tMundo,u-d).r, texture2D(tMundo,u).g, texture2D(tMundo,u+d).b) : uOle > .5 ? texture2D(tOleo,u).rgb : bordes(u);
     c += (texture2D(tLuz,u).rgb*.35 + texture2D(tLuz2,u).rgb*.35)*uBrillo; c = mix(c, c*vec3(.35,.8,.95)+vec3(.004,.04,.055), uHondo); float ca = uGro > 0. ? canto(u, max(1.,uGro*uTam.y/900.)) : 0.; c = acaba(revela(c)); if (ca > 0.) c = mix(c, uTin, ca*(.62+.38*step(1.5,uGro))); if (uEs > .5) c = tine(c,u); // color de juguete: más saturado, con un poco más de contraste
     if (uImp > .01) { // impreso barato: trama de puntos en las sombras, siempre quieta sobre el papel
       float L = dot(c,vec3(.3,.55,.15)); vec2 tp = fract(mat2(.707,.707,-.707,.707)*gl_FragCoord.xy*vec2(1.)/(uTam.y/150.))-.5; float so = smoothstep(.46,.06,L); c = mix(c, c*vec3(.40,.30,.62), uImp*.62*(1.-smoothstep(so*.56-.09,so*.56+.02,length(tp)))*step(.02,so)); }
@@ -67,36 +71,50 @@ export class Revelado {
   /** Lo que la escena escribe en cada cuadro. */
   u = { uT: { value: 0 }, uVel: { value: 0 }, uHerido: { value: 0 }, uAb: { value: 0 }, uAsp: { value: 1 }, uLento: { value: 0 }, uNoche: { value: 0 }, uAvisa: { value: 0 }, uHondo: { value: 0 }, uBandas: { value: 0 }, uDora: { value: 0 }, uBrillo: { value: 1 }, uPx: { value: new Vector2() }, uRetro: { value: 1 }, /** Cuadro de impacto: 0 nada, 1 pura tinta. */ uTinta: { value: 0 }, /** Velo blanco del impacto. */ uVelo: { value: 0 }, /** Ángulo del último tajo y cuánto le queda. */ uTajo: { value: new Vector2() }, /** Cuánto falla la imagen, de 0 a 1. */ uGlitch: { value: 0 }, /** Cuánto se nota que está impresa: trama y registro. */ uImp: { value: 0 }, /** Volviendo atrás. */ uVela: { value: 0 } };
   private previa = new WebGLRenderTarget(1, 1, { depthBuffer: false }); /** El cruce de un mundo a otro: 0 recién congelado, 1 terminado. */ cruce = { uPasa: { value: 1 }, uFunde: { value: 0 }, uBorde: { value: new Vector3(1, 1, 1) }, uTam: { value: new Vector2(1, 1) }, uCam: { value: new Vector2(0.08, 1600) } };
-  resplandor = true; private r: WebGLRenderer; private mundo: WebGLRenderTarget; private luz: WebGLRenderTarget[]; private cam = new OrthographicCamera(); private tri: Mesh; private escena = new Scene(); private final: ShaderMaterial;
+  private get enReposo(): boolean { const u = this.final.uniforms; return u.uPasa.value >= 1 && (Object.keys(RAROS) as (keyof typeof RAROS)[]).every((k) => u[k].value <= RAROS[k]); }
+  resplandor = true; private r: WebGLRenderer; private mundo: WebGLRenderTarget; private luz: WebGLRenderTarget[]; private cam = new OrthographicCamera(); private tri: Mesh; private escena = new Scene(); private final: ShaderMaterial; private quieto: ShaderMaterial; private pincel = pase({ t: { value: null }, p: { value: new Vector2() } }, OLEO); private oleo = new WebGLRenderTarget(1, 1, { format: RGBFormat, type: UnsignedInt101111Type, depthBuffer: false });
   private criba = pase({ t: { value: null }, p: { value: new Vector2() } }, 'uniform sampler2D t; uniform vec2 p; varying vec2 vUv; void main(){ vec3 c = vec3(0.); for (int i = 0; i < 4; i++) { vec3 s = texture2D(t, vUv + (vec2(float(i/2),mod(float(i),2.))-.5)*2.*p).rgb; float l = max(s.r,max(s.g,s.b)); c += min(s*smoothstep(.95,1.25,l), 4.); } gl_FragColor = vec4(c*.25,1.); }');
   private funde = pase({ t: { value: null }, p: { value: new Vector2() } }, 'uniform sampler2D t; uniform vec2 p; varying vec2 vUv; void main(){ vec3 c = texture2D(t,vUv).rgb*.227; c += (texture2D(t,vUv+p*1.385).rgb+texture2D(t,vUv-p*1.385).rgb)*.316; c += (texture2D(t,vUv+p*3.231).rgb+texture2D(t,vUv-p*3.231).rgb)*.0702; gl_FragColor = vec4(c,1.); }');
   constructor(r: WebGLRenderer) {
-    this.r = r; const f = { format: RGBFormat, type: UnsignedInt101111Type } as const; this.mundo = new WebGLRenderTarget(1, 1, { ...f, samples: 4, depthTexture: new DepthTexture(1, 1, UnsignedIntType) }); this.luz = [0, 1, 2, 3].map(() => new WebGLRenderTarget(1, 1, { ...f, depthBuffer: false }));
-    this.final = pase({ ...this.u, ...R, ...this.cruce, tHondo: { value: this.mundo.depthTexture }, tPrevia: { value: this.previa.texture }, tMundo: { value: this.mundo.texture }, tLuz: { value: this.luz[0].texture }, tLuz2: { value: this.luz[2].texture } }, FINAL);
+    this.r = r; r.debug.checkShaderErrors = import.meta.env.DEV; /* preguntar por errores hace esperar a la placa */ const f = { format: RGBFormat, type: UnsignedInt101111Type } as const; this.mundo = new WebGLRenderTarget(1, 1, { ...f, samples: 4, depthTexture: new DepthTexture(1, 1, UnsignedIntType) }); this.luz = [0, 1, 2, 3].map(() => new WebGLRenderTarget(1, 1, { ...f, depthBuffer: false }));
+    const us = { ...this.u, ...R, ...this.cruce, tHondo: { value: this.mundo.depthTexture }, tPrevia: { value: this.previa.texture }, tMundo: { value: this.mundo.texture }, tLuz: { value: this.luz[0].texture }, tLuz2: { value: this.luz[2].texture }, tOleo: { value: this.oleo.texture } }; this.final = pase(us, final(false)); this.quieto = pase(us, final(true));
     const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)); g.setAttribute('uv', new BufferAttribute(new Float32Array([0, 0, 2, 0, 0, 2]), 2)); this.tri = new Mesh(g, this.final); this.tri.frustumCulled = false; this.escena.add(this.tri);
   }
   /** Muestras por píxel. Con 0, los bordes se suavizan en el paso final: cuesta un tercio menos de cuadro en gráficas integradas. */
   get muestras(): number { return this.mundo.samples; }
   set muestras(n: number) { if (n !== this.mundo.samples) { this.mundo.samples = n; this.mundo.dispose(); } if (this.u.uRetro.value) n = 4; this.u.uPx.value.set(n ? 0 : 1 / this.mundo.width, n ? 0 : 1 / this.mundo.height); }
   /** Tamaño en píxeles reales. */
-  medir(w: number, h: number): void { w = Math.max(1, Math.floor(w)); h = Math.max(1, Math.floor(h)); this.mundo.setSize(w, h); this.cruce.uTam.value.set(w, h); this.muestras = this.mundo.samples; this.luz.forEach((l, i) => { l.setSize(Math.max(1, w >> (i < 2 ? 2 : 4)), Math.max(1, h >> (i < 2 ? 2 : 4))); }); }
+  medir(w: number, h: number): void { w = Math.max(1, Math.floor(w)); h = Math.max(1, Math.floor(h)); this.mundo.setSize(w, h); this.cruce.uTam.value.set(w, h); const k = Math.min(1, 620 / h); this.oleo.setSize(Math.round(w * k), Math.round(h * k)); this.muestras = this.mundo.samples; this.luz.forEach((l, i) => { l.setSize(Math.max(1, w >> (i < 2 ? 2 : 4)), Math.max(1, h >> (i < 2 ? 2 : 4))); }); }
   private pinta(m: ShaderMaterial, a: WebGLRenderTarget | null, t?: Texture, x = 0, y = 0): void { if (t) { m.uniforms.t.value = t; (m.uniforms.p.value as Vector2).set(x, y); } this.tri.material = m; this.r.setRenderTarget(a); this.r.render(this.escena, this.cam); }
   /** Guarda la imagen como estaba: hay que llamarlo antes de vestir el mundo nuevo. */
-  congela(borde: number, funde: boolean): void { const c = this.cruce; c.uPasa.value = 1; this.previa.setSize(this.mundo.width, this.mundo.height); const t = this.final.uniforms.tPrevia; t.value = null; this.pinta(this.final, this.previa); t.value = this.previa.texture; this.r.setRenderTarget(null); // no puede leerse a sí misma mientras se pinta
+  congela(borde: number, funde: boolean): void { if (!this.ya) return; const c = this.cruce; c.uPasa.value = 1; this.previa.setSize(this.mundo.width, this.mundo.height); const t = this.final.uniforms.tPrevia; t.value = null; this.pinta(this.final, this.previa); t.value = this.previa.texture; this.r.setRenderTarget(null); // no puede leerse a sí misma mientras se pinta
     c.uPasa.value = 0; c.uFunde.value = funde ? 1 : 0; c.uBorde.value.set(((borde >> 16) & 255) / 255, ((borde >> 8) & 255) / 255, (borde & 255) / 255); }
   /** Compila de antemano todo lo que hay en una escena, para que nada tironee al aparecer. */
   compilar(que: Object3D, cam: PerspectiveCamera, escena?: Scene): void { this.r.setRenderTarget(this.mundo); this.r.compile(que, cam, escena ?? null); this.r.setRenderTarget(null); }
+  /** Lo mismo que `compilar`, en tandas: un pedido por cada material distinto (con su manera de dibujarse), para repartirlos entre cuadros. */
+  pedidosDe(que: Object3D, cam: PerspectiveCamera, escena: Scene): (() => void)[] {
+    const vistos = new Set<string>(), l: (() => void)[] = []; que.traverse((o) => { const m = o as Mesh & { isInstancedMesh?: boolean; isSkinnedMesh?: boolean; instanceColor?: unknown }; if (!m.material) return; const ms = Array.isArray(m.material) ? m.material : [m.material], id = `${ms.map((x) => x.uuid).join()}|${m.isInstancedMesh}|${!!m.instanceColor}|${m.isSkinnedMesh}|${m.receiveShadow}|${Object.keys(m.geometry?.attributes ?? {}).join()}`; if (vistos.has(id)) return; vistos.add(id);
+      const uno = { traverse: (f: (o: Object3D) => void) => { f(o); }, traverseVisible: () => {} } as unknown as Object3D; /* sin las luces de adentro: ya se cuentan con la escena */ l.push(() => { this.compilar(uno, cam, escena); }); }); return l;
+  }
+  /** Pide los programas de los pases, sin esperarlos. */
+  private pases(): void { for (const [m, a] of [[this.criba, this.gota], [this.funde, this.gota], [this.pincel, this.oleo], [this.final, this.gota], [this.final, null], [this.quieto, null]] as const) { this.tri.material = m; this.r.setRenderTarget(a); this.r.compile(this.escena, this.cam); } this.r.setRenderTarget(null); }
+  /** Si ya se puede subir geometría: el programa del molde es el primero que se pide, y usarlo antes de tiempo frena la página. */
+  get presto(): boolean { if (!this.molde.parent) { this.bano.add(this.molde); this.r.setRenderTarget(this.gota); this.r.compile(this.bano, this.cam); this.r.setRenderTarget(null); } return this.moldeado ||= (this.r.properties.get(this.molde.material) as { currentProgram?: { isReady(): boolean } }).currentProgram?.isReady() ?? true; }
+  private moldeado = false; private pedidos = false; /** Los pases ya se pudieron usar una vez. */ private ya = false;
+  /** Los programas se compilan en otros hilos mientras nadie pregunte por ellos: dibujar con uno a medias frena la página entera hasta que esté. Esto pregunta sin frenar. */
+  get listo(): boolean { if (!this.pedidos) { this.pedidos = true; this.pases(); } const si = (this.r.info.programs as unknown as { isReady(): boolean }[] | null)?.every((p) => p.isReady()) ?? true; this.ya ||= si; return si; }
   /** Dibuja una vez, en un solo píxel, la variante del paso final que solo se usa al cruzar: si no, se compila justo en el primer portal. */
   ensayar(): void { const t = this.final.uniforms.tPrevia, v = t.value as Texture; t.value = null; this.pinta(this.final, this.gota); t.value = v; this.r.setRenderTarget(null); }
   private gota = new WebGLRenderTarget(1, 1, { depthBuffer: false }); private bano = new Scene(); private molde = Object.assign(new Mesh(undefined, new MeshBasicMaterial({ colorWrite: false, depthTest: false, depthWrite: false })), { frustumCulled: false });
   /** Lleva una forma a la placa de video antes de que haga falta, para que no suban todas juntas al entrar a una sala. */
-  sube(g: BufferGeometry): void { if (!this.molde.parent) this.bano.add(this.molde); this.molde.geometry = g; const s = this.r.shadowMap.needsUpdate; this.r.shadowMap.needsUpdate = false; this.r.setRenderTarget(this.gota); this.r.render(this.bano, this.cam); this.r.setRenderTarget(null); this.r.shadowMap.needsUpdate = s; }
+  sube(g: BufferGeometry): void { this.molde.geometry = g; const s = this.r.shadowMap.needsUpdate; this.r.shadowMap.needsUpdate = false; this.r.setRenderTarget(this.gota); this.r.render(this.bano, this.cam); this.r.setRenderTarget(null); this.r.shadowMap.needsUpdate = s; }
   dibujar(escena: Scene, cam: PerspectiveCamera, arma: { escena: Scene; camara: PerspectiveCamera } | null): void {
     const r = this.r, [a, b, c, d] = this.luz; r.autoClear = false; const gl = r.getContext(); this.cruce.uCam.value.set(cam.near, cam.far); r.setRenderTarget(this.mundo); r.clear(); gl.depthRange(0.02, 1); r.render(escena, cam); if (arma) { gl.depthRange(0, 0.02); r.render(arma.escena, arma.camara); } gl.depthRange(0, 1); // el arma va delante de todo sin borrar la profundidad: la tinta la necesita
    
     if (this.resplandor) {
       const auto = r.shadowMap.needsUpdate; r.shadowMap.needsUpdate = false; this.pinta(this.criba, a, this.mundo.texture, 1 / this.mundo.width, 1 / this.mundo.height); this.pinta(this.funde, b, a.texture, 1 / a.width, 0); this.pinta(this.funde, a, b.texture, 0, 1 / a.height); this.pinta(this.funde, c, a.texture, 1.5 / a.width, 0); this.pinta(this.funde, d, c.texture, 0, 1 / c.height); this.pinta(this.funde, c, d.texture, 1.6 / c.width, 0); r.shadowMap.needsUpdate = auto;
     } else for (const l of [a, c]) { r.setRenderTarget(l); r.clear(); }
-    this.pinta(this.final, null);
+    if (R.uOle.value > 0.5) this.pinta(this.pincel, this.oleo, this.mundo.texture, 1 / this.oleo.width, 1 / this.oleo.height);
+    this.pinta(this.enReposo ? this.quieto : this.final, null);
   }
 }
