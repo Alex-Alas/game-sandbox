@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="es" data-pagina="portada">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Puro Cuento</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sancreek&family=Alfa+Slab+One&family=Bitter:ital,wght@0,400;0,700;0,800;1,500&display=swap">
+<link rel="stylesheet" href="./estilo.css">
+</head>
+<body>
+<canvas id="escena" aria-label="Libro en 3D: cada página levanta una arena donde se juega una partida"></canvas>
+<div id="cartel" aria-live="polite"></div>
+<div id="marcador" hidden></div>
+<div id="mandos" hidden></div>
+<div id="eleccion" hidden role="dialog" aria-label="Elegí un pretexto"></div>
+<main id="pagina" tabindex="-1">
+  <h1>Puro Cuento</h1>
+  <p>Un party game de duelos en un Viejo Oeste mágico donde el que pierde pone un pretexto, y el pretexto se vuelve verdad.</p>
+</main>
+<nav id="indice" aria-label="Páginas del libro"></nav>
+<script type="module" src="./src/libro/main.js"></script>
+</body>
+</html>

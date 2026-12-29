@@ -23,7 +23,7 @@ export function crea({ modo = 'duelo', semilla = 1, bandos = [[[], []], [[], []]
   for (const r of rumores) { const m = RUMORES.find(x => x.id === r).mundo; if (m.g) s.g *= m.g; if (m.roce) s.roce = m.roce; }
   bandos.forEach((b, eq) => b.forEach((ids, i) => {
     const lado = (eq === 1) !== cruza ? 1 : -1, e = arma(ids, rumores), [sx, sz] = A.sale[i % A.sale.length], k = 1 + (i / A.sale.length | 0) * 0.12;
-    const j = { id: s.js.length, k: '', de: -1, eq, lado, ids, e, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, hp: e.vida, esc: e.escudo, balas: e.balas, tiro: 0, rec: 0, lazo: 0, men: 0, menOn: 0, rod: 0, rodOn: 0, saltos: 0, piso: true, atonta: 0, frio: 0, ven: 0, venDe: -1, vivo: true, revive: 0, terco: 0, terqUsada: false, carga: 1, susto: 0, lleva: null, uso: {}, kos: 0, cae: 0, toco: -1, tocoT: 0, golT: 0, galT: 1, nopT: 3, resc: e.rescate, mira: { x: 1, y: 0, z: 0 }, inmune: 0, anima: false, dolor: 0, choca: 0, apreto: false, disfraz: 0, quieto: 0, busca: false, nubeT: 0, pego: -1, rdx: 0, rdz: 0, lazadoT: -9, lazoT: -9, nego: -9, fallo: false, volo: false, rodoI: false, lento: 0, bot: { t: 0, atora: 0, px: 0, pz: 0, lado: 1, err: 0, vag: [0, 0], nervio: 0, rodea: 0, rl: 0, esc: null }, sx: sx * -lado * k, sz: sz * -lado };
+    const j = { id: s.js.length, k: '', de: -1, eq, lado, ids, e, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, hp: e.vida, esc: e.escudo, balas: e.balas, tiro: 0, rec: 0, lazo: 0, men: 0, menOn: 0, rod: 0, rodOn: 0, saltos: 0, piso: true, atonta: 0, frio: 0, ven: 0, venDe: -1, vivo: true, revive: 0, terco: 0, terqUsada: false, carga: 1, susto: 0, lleva: null, uso: {}, kos: 0, cae: 0, toco: -1, tocoT: 0, golT: 0, galT: 1, nopT: 3, resc: e.rescate, mira: { x: 1, y: 0, z: 0 }, inmune: 0, anima: false, dolor: 0, choca: 0, apreto: false, disfraz: 0, quieto: 0, busca: false, nubeT: 0, robT: 0, pego: -1, rdx: 0, rdz: 0, lazadoT: -9, lazoT: -9, nego: -9, fallo: false, volo: false, rodoI: false, lento: 0, bot: { t: 0, atora: 0, px: 0, pz: 0, lado: 1, err: 0, vag: [0, 0], nervio: 0, rodea: 0, rl: 0, esc: null }, sx: sx * -lado * k, sz: sz * -lado };
     s.js.push(j); pon(s, j);
   }));
   const L = (c) => { s.cosas.push({ k: '', eq: -1, x: 0, y: 0.5, z: 0, vx: 0, vz: 0, r: 0.7, de: -1, casa: 0, quieta: 0, tieso: 0, tiesoDe: -1, gol: 0, vivo: true, ...c }); };
@@ -50,7 +50,7 @@ export function hiere(s, v, q, por, { dx = 0, dz = 0, emp = 0, tipo = 'tiro' } =
   if (emp) { const f = emp * e.firme / (0.6 + e.radio * 0.8); if (e.firme < 1) usa(v, 'firme'); v.vx += dx * f; v.vz += dz * f; v.vy = Math.max(v.vy, f * 0.28); v.golT = 0.25; if (a?.e.empuje > 5) usa(a, 'empuje'); }
   if (e.susto && q > 0) { v.susto = 1.6; usa(v, 'susto'); }
   if (v.terco > 0) return 0; if (s.inter) q = Math.min(q, Math.max(0, v.hp - 1)); // nadie muere mientras Don Nadie habla
-  if (s.modo === 'dinamita' && tipo !== 'bomba') q *= 0.25; if (s.modo === 'mina') q *= 0.3; if (s.modo === 'rodeo' || s.modo === 'robo') q *= 0.7; if (s.modo === 'bandera') q *= 0.6; // el objetivo es otro
+  if (s.modo === 'dinamita' && tipo !== 'bomba') q *= 0.25; if (s.modo === 'mina') q *= 0.45; if (s.modo === 'rodeo' || s.modo === 'robo') q *= 0.7; if (s.modo === 'bandera') q *= 0.6; // el objetivo es otro
   if (v.esc > 0 && q > 0) { const t = Math.min(v.esc, q); v.esc -= t; q -= t; usa(v, 'escudo'); }
   if (v.lleva?.k === 'sombrero') q *= 0.72; if (s.modo === 'colina' && v.y > 2.5) q *= 1.2; // en la cima te ven todos
   if (e.rodNube && q > 0 && a && !(v.nubeT > s.t)) { v.nubeT = s.t + 4; s.nubes.push({ k: 'polvo', x: v.x, y: v.y, z: v.z, r: e.rodNube, eq: v.eq, de: v.id, t: 3 }); }
@@ -60,7 +60,8 @@ export function hiere(s, v, q, por, { dx = 0, dz = 0, emp = 0, tipo = 'tiro' } =
     if (e.espinas && tipo !== 'espina' && tipo !== 'veneno') { usa(v, 'espinas'); hiere(s, a, q * e.espinas, v.id, { tipo: 'espina' }); }
   }
   if (v.lleva && v.lleva.k !== 'sombrero' && q > 14) suelta(s, v); else if (v.lleva && (v.lleva.gol = v.lleva.gol + q) > 55) { v.lleva.gol = 0; suelta(s, v); }
-  if (v.hp <= 0) { if (e.terquedad && !v.terqUsada) { v.terqUsada = true; v.terco = e.terquedad; v.hp = 1; usa(v, 'terquedad'); } else cae(s, v, tipo); }
+  if (v.hp <= 0) { if (e.terquedad && !v.terqUsada) { v.terqUsada = true; v.terco = e.terquedad; v.hp = 1; usa(v, 'terquedad'); suelta(s, v); } // un fantasma pelea, pero ni carga ni puntúa
+    else cae(s, v, tipo); }
   return q;
 }
 function suelta(s, j) { const c = j.lleva; if (!c) return; c.de = -1; c.quieta = 0.6; c.x = j.x; c.z = j.z; c.y = Math.max(0.5, j.y + 0.5); c.vx = c.vz = 0; j.lleva = null; if (suelo(s, c.x, c.z, 9) < -5) { c.x = c.casa ?? 0; c.z = 0; } }
@@ -115,7 +116,8 @@ function laza(s, j) {
     const f = e.lazoF * o.e.firme; o.vx = -dx * f; o.vz = -dz * f; o.vy = Math.max(o.vy, 2.5); o.golT = 0.3; o.atonta = Math.max(o.atonta, e.lazoAtonta); o.toco = j.id; o.tocoT = 5; o.lazadoT = s.t; j.lazoT = s.t; if (o.disfraz) o.disfraz = 0; if (o.e.firme < 1) usa(o, 'firme');
     if (e.lazoAtonta > 0.3) usa(j, 'lazoAtonta'); if (o.lleva) suelta(s, o);
     if (e.lazoDano) { usa(j, 'lazoDano'); hiere(s, o, e.lazoDano, j.id, { tipo: 'lazo' }); }
-    if (e.lazoRoba) { usa(j, 'lazoRoba'); hiere(s, o, e.lazoRoba, j.id, { tipo: 'lazo' }); if (j.lleva?.k !== 'sombrero') j.hp = Math.min(e.vida, j.hp + e.lazoRoba); }
+    if (e.lazoRoba && !(o.robT > s.t)) { o.robT = s.t + 3; usa(j, 'lazoRoba'); // a nadie lo asaltan dos veces seguidas
+      hiere(s, o, e.lazoRoba, j.id, { tipo: 'lazo' }); if (j.lleva?.k !== 'sombrero') j.hp = Math.min(e.vida, j.hp + e.lazoRoba); }
   }
 }
 function premia(s, j) {
@@ -223,7 +225,7 @@ function reglas(s, reg) {
     if (c.de >= 0) { const j = s.js[c.de]; if (c.k === 'bandera') s.paseo[j.eq] += DT; c.x = j.x; c.z = j.z; c.y = j.y + 1.9; continue; }
     if (c.quieta > 0) c.quieta -= DT; const f = c.k === 'armadillo' ? 0.75 : c.k === 'nudo' || c.k === 'carreta' ? 1.6 : 4; c.vx -= c.vx * f * DT; c.vz -= c.vz * f * DT;
     c.x += c.vx * DT; if (!['nudo', 'carreta'].includes(c.k)) c.z += c.vz * DT; const A = s.cajas[0]; if (Math.abs(c.z) > A.d - c.r) { c.z = lim(c.z, -A.d + c.r, A.d - c.r); c.vz *= -0.8; } if (Math.abs(c.x) > A.w - c.r && c.k !== 'armadillo') { c.x = lim(c.x, -A.w + c.r, A.w - c.r); c.vx *= -0.8; }
-    if (['saco', 'bandera', 'sombrero'].includes(c.k) && !(c.quieta > 0)) for (const j of s.vez ? s.js : s.js.toReversed()) if (j.vivo && !j.lleva && h2(j.x - c.x, j.z - c.z) < c.r + j.e.radio + 0.3 && Math.abs(j.y - c.y) < 1.8) {
+    if (['saco', 'bandera', 'sombrero'].includes(c.k) && !(c.quieta > 0)) for (const j of s.vez ? s.js : s.js.toReversed()) if (j.vivo && !(j.terco > 0) && !j.lleva && h2(j.x - c.x, j.z - c.z) < c.r + j.e.radio + 0.3 && Math.abs(j.y - c.y) < 1.8) {
       if (c.k === 'bandera' && c.eq === j.eq) { if (Math.abs(c.x - c.casa) > 1) { c.x = c.casa; c.z = 0; c.vx = c.vz = 0; } continue; }
       if (c.k === 'saco' && Math.sign(c.x) === j.lado && Math.abs(c.x) > 12) continue; c.de = j.id; j.lleva = c; break;
     }
@@ -231,7 +233,7 @@ function reglas(s, reg) {
   if (m === 'duelo' || m === 'mina') { if (!viv[0] || !viv[1]) cierra(s, viv[0] ? 0 : viv[1] ? 1 : null); }
   if (m === 'mina' && !s.inter) for (const l of s.cajas) { if (l.cae < 0) { for (const j of s.js) if (j.vivo && j.piso && Math.abs(j.x - l.x) < l.w && Math.abs(j.z - l.z) < l.d) { l.peso = l.peso + DT; if (l.peso > 1.1) l.cae = 0.8; } if (s.verdad > 0 && h2(l.x, l.z) > 13 * (1 - s.verdad)) l.cae = 1; } else { l.cae -= DT; if (l.cae <= 0) l.fuera = true; } }
   if (m === 'mina') s.cajas = s.cajas.filter(l => !l.fuera);
-  if (m === 'colina') { const q = [0, 0]; for (const j of s.js) if (j.vivo && j.y > 2.5 && h2(j.x, j.z) < 4) q[j.eq]++; if (q[0] !== q[1] && !(q[0] && q[1])) s.pts[q[0] ? 0 : 1] += DT; }
+  if (m === 'colina') { const q = [0, 0]; for (const j of s.js) if (j.vivo && !(j.terco > 0) && j.y > 2.5 && h2(j.x, j.z) < 4) q[j.eq]++; if (q[0] !== q[1] && !(q[0] && q[1])) s.pts[q[0] ? 0 : 1] += DT; }
   if (m === 'soga' || m === 'carreta') {
     const c = s.cosas[0]; let f = 0; for (const j of s.js) if (j.vivo && h2(j.x - c.x, j.z - c.z) < 4 && j.atonta <= 0) { if (j.e.fuerza > 1) usa(j, 'fuerza', DT); f += (m === 'soga' ? j.lado : j.eq === s.ataca ? s.meta : -s.meta * 0.9) * (0.4 + 0.6 * j.e.fuerza); }
     if (m === 'soga') f *= 1.15 - 0.6 * Math.max(0, c.x * Math.sign(f)) / reg.meta; // cuanto más cerca de ganar, más pesa el gigante
