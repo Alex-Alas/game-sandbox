@@ -107,11 +107,11 @@
 
   @media (min-width: 700px) {
     .games { grid-template-columns: repeat(2, 1fr); }
-    .g-sarna, .g-daybreakers, .g-ascenso, .g-catapum, .g-bananazo, .g-flechazo, .g-filo, .g-downcastle, .g-chibolazo, .g-abismo, .g-chispazo { grid-column: span 2; }
+    .g-standofflimits, .g-sarna, .g-daybreakers, .g-ascenso, .g-catapum, .g-bananazo, .g-flechazo, .g-filo, .g-downcastle, .g-chibolazo, .g-abismo, .g-chispazo { grid-column: span 2; }
   }
   @media (min-width: 1080px) {
     .games { grid-template-columns: repeat(3, 1fr); }
-    .g-sarna, .g-daybreakers, .g-ascenso, .g-catapum, .g-bananazo, .g-flechazo, .g-filo, .g-chibolazo, .g-abismo, .g-chispazo { grid-column: span 3; }
+    .g-standofflimits, .g-sarna, .g-daybreakers, .g-ascenso, .g-catapum, .g-bananazo, .g-flechazo, .g-filo, .g-chibolazo, .g-abismo, .g-chispazo { grid-column: span 3; }
     .g-downcastle { grid-column: span 2; }
   }
   @media (max-width: 699px) {
@@ -120,11 +120,14 @@
     .phone .media { aspect-ratio: 1; }
     .wide .body { padding: 18px 20px 20px; justify-content: flex-start; }
   }
-  @media (min-width: 700px) { .g-sarna .media, .g-daybreakers .media, .g-ascenso .media, .g-catapum .media, .g-bananazo .media, .g-flechazo .media, .g-filo .media { aspect-ratio: 16 / 9; } .wide .hook { font-size: 19px; } .g-daybreakers, .g-bananazo, .g-filo { flex-direction: row-reverse; } }
+  @media (min-width: 700px) { .g-standofflimits .media, .g-sarna .media, .g-daybreakers .media, .g-ascenso .media, .g-catapum .media, .g-bananazo .media, .g-flechazo .media, .g-filo .media { aspect-ratio: 16 / 9; } .wide .hook { font-size: 19px; } .g-daybreakers, .g-bananazo, .g-filo { flex-direction: row-reverse; } }
 
   /* ── Voz de cada juego (colores y logo de su propia pantalla de título) ── */
   @font-face { font-family: "Runa"; src: url("/hub/fonts/runa.woff2") format("woff2"); font-display: swap; }
   @font-face { font-family: "Pirata"; src: url("/sarna/fonts/pirata.woff2") format("woff2"); font-display: swap; }
+  @font-face { font-family: "Sancreek"; src: url("/hub/fonts/sancreek.woff2") format("woff2"); font-display: swap; }
+  .g-standofflimits { --bg: #4a1a6e; --fg: #fff0d6; --dim: #dcc4ee; --acc: #ff3f93; --acc-ink: #1c0a26; }
+  .g-standofflimits .logo { display: inline-block; font: 400 clamp(38px, 4.8vw, 66px)/.9 "Sancreek", Georgia, serif; color: #ffc62e; } .g-standofflimits .logo i { font-style: normal; color: #ff6fae; }
   .g-sarna { --bg: #0d0a1c; --fg: #f4efe0; --dim: #b9b0d6; --acc: #e01c33; --acc-ink: #fff; }
   .g-sarna .logo { font: 400 clamp(54px, 7vw, 96px)/.85 "Pirata", serif; color: #f4efe0; text-shadow: 4px 4px 0 #e01c33; }
   .g-daybreakers { --bg: #5b2bff; --fg: #fff; --dim: #ddd2ff; --acc: #ffd51f; --acc-ink: #0c0a10; }
@@ -205,6 +208,21 @@
 
 <main class="wrap">
   <ul class="games">
+    <li class="game wide g-standofflimits">
+      <div class="media">
+        <video muted loop playsinline preload="none" poster="/hub/standofflimits.webp" aria-hidden="true"><source src="/hub/standofflimits.webm" type="video/webm" /><source src="/hub/standofflimits.mp4" type="video/mp4" /></video>
+      </div>
+      <div class="body">
+        <h2 class="name"><a href="./games/standofflimits/"><span class="logo">Stand-<i>Off</i>-Limits</span></a></h2>
+        <p class="hook">Duelos en un Viejo Oeste mágico donde el que pierde pone un pretexto, y el pretexto se vuelve verdad. Doce lugares, doce formas de ganar y un pueblo para tontear mientras llegan los demás.</p>
+        <ul class="facts">
+          <li><svg aria-hidden="true"><use href="#i-desk"/></svg>Teclado, mando o teléfono</li>
+          <li><svg aria-hidden="true"><use href="#i-star"/></svg>De 1 a 4 en línea, con bots</li>
+        </ul>
+        <span class="play" aria-hidden="true"><svg><use href="#i-play"/></svg>Jugar</span>
+      </div>
+    </li>
+
     <li class="game wide g-sarna">
       <div class="media">
         <video muted loop playsinline preload="none" poster="/hub/sarna.webp" aria-hidden="true"><source src="/hub/sarna.webm" type="video/webm" /><source src="/hub/sarna.mp4" type="video/mp4" /></video>

@@ -27,7 +27,13 @@ El inventario completo vive en `src/datos.js` y es la única fuente: lo leen la 
 | # | Tema | Quedó | Por qué |
 |---|---|---|---|
 | DD-00 | Nombre | STAND-OFF-LIMITS, elegido por Alex (2026-12-29); antes se llamó Puro Cuento | *Standoff* y *off limits* comparten el OFF: duelo sin límites. Libre en Steam ese día |
-| DD-01 | Cámara | Tercera persona | El chiste es verte a vos convertido en un disparate. Falta probarla: hoy se ve el diorama entero |
+| DD-01 | Cámara | Tercera persona | El chiste es verte a vos convertido en un disparate. Cuatro distancias; «desde arriba» apunta casi sola |
+| DD-12 | Entrada | Un pueblo jugable, no un menú | Se aprende y se tontea desde el primer minuto; cada puerta es una función |
+| DD-13 | Primera vez | Calibrar, cuatro verbos y perder a propósito | La única regla rara es que perder da algo: hay que sentirla. No se cuenta qué más hay |
+| DD-14 | Todos contra todos | 4 o 6 asientos, nunca 3 | Medido: con 3, quien nace solo en su lado gana casi siempre |
+| DD-15 | Dibujo | Una malla por lugar, luz por vértice, sin texturas ni postproceso | Teléfonos y gráficos integrados primero. Lujo suma sombras; lo demás vendrá encima, no en lugar de esto |
+| DD-16 | Duelo y mina | Dos caídas de tres, las cuenta el anfitrión | La simulación sigue siendo de una caída: la medición no cambia |
+| DD-17 | Notas | Se clavan donde se te ocurren, con el contexto pegado | Una nota sin saber dónde ni con qué no sirve para arreglar nada |
 | DD-02 | Botones | Cuatro verbos para todo | Aprender una vez, jugar doce |
 | DD-03 | Personajes | Sin ventajas | El poder sale de los pretextos; así cada quien elige por gusto |
 | DD-04 | Tira y afloja, carreta | Todo golpe al objetivo cuenta para tu bando | Medido: dispararle al rival te hacía perder el nudo |
@@ -55,6 +61,6 @@ Las pruebas exigen 95 % global y 90 % por elemento y por modo. Los resultados al
 
 ## Qué sigue
 
-1. **F1, primera entrega jugable:** cámara en tercera persona, peso de los golpes y tres lugares terminados (Calle Mayor, Ranchos, Feria).
-2. **F2, con amigos:** online sobre el servidor de salas de DOWNCASTLE y prueba con gente.
-3. **F3, el libro completo:** los doce lugares, música y el final en La Última Palabra.
+1. **Noche con gente.** Lo que ningún bot dice: si da risa, si se entiende y qué pretexto nadie elige. Las notas del correo son la entrada.
+2. **Teléfonos de verdad.** Pulgares, calor y batería en uno barato; ajustar qué elige «Que elija solo».
+3. **Edición de lujo.** Más luz, sombras suaves, contorno, agua y partículas como nivel aparte, sin tocar Boceto ni Libro.

@@ -6,7 +6,7 @@ import { createRooms } from '../../downcastle/server/room.js';
 import { abre, capitulo, cierra, dice, reglas, tres, TODOS } from '../src/cuento.js';
 import { MODOS, PRETEXTOS } from '../src/datos.js';
 import { ARENAS } from '../src/arenas.js';
-import { crea, paso, juega, h2, DT } from '../src/sim.js';
+import { crea, paso, juega, h2, suelo } from '../src/sim.js';
 import { piensa } from '../src/bot.js';
 
 const asientos = (n, todos) => Array.from({ length: n }, (_, i) => ({ eq: todos ? i : i % 2 }));
@@ -43,5 +43,12 @@ test('quien se cae de la conexión deja un bot y vuelve a su lugar', () => {
   const S = sala(2); S.corre(1); S.loc.manda({ t: 'empieza', reglas: { paginas: 5 } }); S.corre(6, botin); const q = S.clientes[0], lugar = S.a.asientos.findIndex(a => a.de === q.r.id); assert.ok(lugar >= 0); q.x.close(); q.fuera = true; S.corre(3, botin); assert.equal(S.a.gente.get(q.r.id).conectado, false); const n = S.mete(1); S.corre(1, botin); assert.equal(n.r.id, q.r.id); assert.equal(S.a.asientos.findIndex(a => a.de === n.r.id), lugar); assert.ok(S.a.gente.get(n.r.id).conectado);
 });
 test('entrar tarde toma el lugar de un bot, y el quinto no cabe', () => { const S = sala(1); S.loc.manda({ t: 'empieza', reglas: {} }); S.corre(5); const q = [1, 2, 3].map(k => S.mete(k)); S.corre(1); for (const x of q) assert.ok(x.r.yo >= 0); assert.ok(S.a.asientos.every(a => a.de != null)); assert.ok(S.mete(9).fuera); });
+test('duelo y mina se ganan a dos caídas', () => { for (const m of ['duelo', 'mina']) { const S = sala(1); S.loc.manda({ t: 'empieza', reglas: { lugares: m, paginas: 2 } }); let caidas = 0, antes = ''; for (let k = 0; k < 900 && S.a.fase !== 'fin'; k++) { S.corre(0.25, botin); if (S.a.fase === 'caida' && antes !== 'caida') caidas++; antes = S.a.fase; } assert.equal(S.a.fase, 'fin'); assert.equal(Math.max(...S.a.caidas), 2); assert.ok(caidas >= 1 && caidas <= 2); assert.equal(S.a.c.marca.reduce((a, b) => a + b), 1); } });
 test('basura por la red no tumba al anfitrión', () => { const S = sala(2); S.corre(1); const id = S.clientes[0].r.id; for (const m of [null, 5, {}, { t: 'e', n: 1e9, e: [NaN, 'x', {}, null, 1e99, 'z'] }, { t: 'e', n: 'a' }, { t: 'elige', p: '__proto__' }, { t: 'prueba', ids: 'hola' }, { t: 'prueba', ids: ['olfato', 'olfato', 'nada', 'trio', 'eco', 'reloj'] }, { t: 'frase', f: 1e9 }, { t: 'usa', q: {} }, { t: 'empieza', reglas: { paginas: 2 } }, { t: 'yo', nombre: '<b>x</b>'.repeat(50), cuentero: 'zzz' }]) S.a.recibe(id, m); S.corre(1); assert.equal(S.a.fase, 'pueblo'); assert.ok(S.a.s.js.every(j => Number.isFinite(j.x + j.y + j.z))); assert.ok(!/[<>]/.test(S.a.gente.get(id).nombre)); assert.deepEqual(S.a.gente.get(id).prueba, ['olfato', 'trio', 'eco']); });
 test('el tomate se puede negar y el gordo tumba', () => { const S = sala(1); S.corre(1.5); const j = S.a.s.js[0]; S.loc.manda({ t: 'tomate' }); let nego = false; for (let k = 0; k < 120 && !nego; k++) { S.corre(1 / 60, () => ({ niega: S.a.s.ps.some(p => h2(p.x - j.x, p.z - j.z) < 1.9) })); nego = S.a.ev.some(e => e.k === 'mentira'); } assert.ok(nego); S.corre(1); S.loc.manda({ t: 'tomate', gordo: 1 }); S.corre(1.2); assert.ok(j.cae >= 1); });
+test('las notas ajenas llegan limpias y el pueblo no tiene puertas sueltas', async () => {
+  const { sana } = await import('../src/juego/notas.js'), n = sana({ texto: 'x'.repeat(9999), tipo: 'constructor', quien: {}, x: 'a', z: 3.14159, lugar: 7 }); assert.equal(n.texto.length, 600); assert.equal(n.tipo, 'idea'); assert.equal(n.quien, ''); assert.equal(n.x, null); assert.equal(n.z, 3.1); assert.equal(sana({ texto: '  ' }), null); assert.equal(sana('hola'), null);
+  const { ADORNOS } = await import('../src/juego/adornos.js'); for (const p of PRETEXTOS) assert.ok(ADORNOS[p.id], p.id);
+  const { PUNTOS } = await import('../src/juego/pueblo.js'), s = crea({ modo: 'pueblo', semilla: 1, bandos: [[[]]] });
+  for (const q of PUNTOS) { let libres = 0; for (let a = 0; a < 16; a++) { const x = q.x + Math.cos(a / 16 * 6.283) * q.r * 0.8, z = q.z + Math.sin(a / 16 * 6.283) * q.r * 0.8, y = q.y ?? 0; if (Math.abs(suelo(s, x, z, y + 0.1) - y) < 0.6 && !s.cajas.some(c => c.muro && Math.abs(x - c.x) < c.w + 0.5 && Math.abs(z - c.z) < c.d + 0.5)) libres++; } assert.ok(libres >= 5, `${q.id}: ${libres} de 16`); }
+});

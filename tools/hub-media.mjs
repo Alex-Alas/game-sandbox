@@ -51,6 +51,11 @@ const hideUI = (keep = []) => {
 // `size` es la salida del video; `secs` lo que dura el loop; `dpr` y `zoom` capturan con más resolución y
 // recortan el centro (acerca la cámara sin perder nitidez).
 const GAMES = {
+  standofflimits: {
+    // el piloto en los Ranchos del Cielo, con pretextos ya puestos
+    url: '/games/standofflimits/?ya&calidad=1', view: [960, 540], size: [960, 540], secs: 6, seed: 5, crf: 31, keep: ['#lienzo'],
+    async setup(page) { await page.waitForFunction(() => window.__standofflimits, null, { timeout: 60000, polling: 200 }); await page.waitForTimeout(1800); await pumpFor(page, 0.2); await page.evaluate(() => { const S = __standofflimits, J = S.J, L = [['trio', 'gallina'], ['confeti', 'mariachi'], ['olfato', 'zopilote'], ['obesa', 'cactus']], a = J.P.a; S.piloto = true; J.aj.vista = 'lejos'; for (const q of ['#hud', '#arriba', '#subtitulo', '#cartel']) document.querySelector(q).style.display = 'none'; J.manda({ t: 'empieza', reglas: { lugares: 'nubes', paginas: 2 } }); a.asientos.forEach((q, i) => { a.c.mano[i] = L[i]; }); a.op.bandos = [[L[0], L[2]], [L[1], L[3]]]; a.op.semilla = 34; a.op.cruza = false; a.op.interrumpe = null; a.nueva(); a.clave++; a.pasa('juego'); }); await pumpFor(page, 3.4); },
+  },
   sarna: {
     // el piloto pelea contra La Mano en la maqueta gótica
     url: '/games/sarna/?estilo=maqueta', view: [960, 540], size: [960, 540], secs: 6, seed: 5, crf: 32, keep: ['#lienzo'],

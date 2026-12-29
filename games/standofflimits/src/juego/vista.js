@@ -41,7 +41,8 @@ export class Vista {
           else if (v.isla !== false) o.isla(c.x, c.t, c.z, c.w * 1.05, c.d * 1.05, primera ? 9 : 4.5, { techo: v.techo, canto: v.canto, arriba: v.arriba, abajo: v.abajo, semilla: i + 2, exp: primera ? 0.32 : 0.5, n: v.n }); else o.caja(c.x, c.b + 0.9, c.z, c.w * 2, 0.3, c.d * 2, v.techo); primera = false;
         }
         if (!s.losas && s.modo !== 'mina') piso(o, s, v.techo ?? T.arena);
-        const dec = new THREE.Group(); v.mas(vuelta, dec); g.add(dec); this.suelto(s, o, g);
+        const dec = new THREE.Group(); const atras = s.modo === 'sombrero' ? 5 : 0; if (atras) vuelta.chueco = (a, h, d) => [a, h, d - atras]; v.mas(vuelta, dec); vuelta.chueco = null; for (const m of dec.children) m.position.z -= atras; g.add(dec); // en la Feria las carpas grandes se metían a la pista
+        this.suelto(s, o, g);
         if (!['nubes', 'robo', 'mina'].includes(s.modo)) { const d2 = new THREE.Group(); d2.rotation.y = Math.PI; for (const m of dec.children) { const c = m.clone(); d2.add(c); } g.add(d2); this.doble = true; } else this.doble = false;
       }
     });
@@ -82,7 +83,7 @@ export class Vista {
     const s = this.P.s, P = this.js, yo = this.P.yo, v = e.de != null && s.js[e.de], p = P[e.de];
     if (e.k === 'tiro' && p) { p.pum = 1; if (e.de === yo) this.sacude(0.05); }
     else if (e.k === 'pega') { const a = s.js[e.a], q = P[e.a]; if (!a) return; q.golpe = 1; this.papelitos(a.x, a.y + 0.9, a.z, 6, ['#fff', T.sol]); if (e.a === yo) this.sacude(0.22); }
-    else if (e.k === 'boom') { this.papelitos(e.x, e.y, e.z, 24, [T.rosa, T.sol, T.magia, '#fff'], 1.2); const q = new THREE.Mesh(this.balas.geometry, comun(0.55)); q.position.set(e.x, e.y, e.z); this.g.add(q); this.fx.push({ q, t: 0.2, T: 0.2, r: e.r }); const j = s.js[yo]; if (j && h2(j.x - e.x, j.z - e.z) < 9) this.sacude(0.2); }
+    else if (e.k === 'boom') { this.papelitos(e.x, e.y, e.z, 24, [T.rosa, T.sol, T.magia, '#fff'], 1.2); const q = new THREE.Mesh(this.balas.geometry, comun(0.26)); q.position.set(e.x, e.y, e.z); this.g.add(q); this.fx.push({ q, t: 0.2, T: 0.2, r: e.r }); const j = s.js[yo]; if (j && h2(j.x - e.x, j.z - e.z) < 9) this.sacude(0.2); }
     else if (e.k === 'mentira' && p) this.dice(p, '¡MENTIRA!'); else if (e.k === 'grita' && p) p.boca = 0.35;
     else if (e.k === 'cae' && v) { this.papelitos(v.x, Math.max(-5, v.y) + 0.9, v.z, 34, [this.color(v.eq), '#fff', T.sol], 1.3); if (e.de === yo) this.sacude(0.35); }
     else if (e.k === 'lazo' && v) this.lazos.push([e.de, e.a, 0.3]); else if (e.k === 'brinco' && v) this.papelitos(v.x, v.y + 0.3, v.z, 14, [T.rosa, '#fff']);
@@ -99,8 +100,8 @@ export class Vista {
   camara(dt, s, libre) {
     const c = this.ca, a = this.aj, v = VISTAS[a.vista], yo = this.pos; let el = v.el ?? this.pitch, d = v.d * (this.modo === 'nubes' ? 1.1 : 1); const f = a.fov + this.fovR; if (c.fov !== f) c.fov = f; const w = this.lienzo.clientWidth, h = this.lienzo.clientHeight, q0 = this.hueco; if (q0) c.setViewOffset(w, h, q0[0], q0[1], w, h); else if (c.view) c.clearViewOffset(); c.updateProjectionMatrix();
     if (libre) { const t = this.t * 0.16, r = Math.min(24, this.modo === 'pueblo' ? 30 : (s.cajas[0]?.w ?? 12) * 1.05); c.position.set(Math.sin(t) * r, 9 + Math.sin(t * 0.7) * 1.5, Math.cos(t) * r * 0.62); c.lookAt(0, 1.2, 0); this.dist = d; return; }
-    const cy = Math.cos(this.yaw), sy = Math.sin(this.yaw), ce = Math.cos(el), se = Math.sin(el), lado = v.lado * (a.zurdo ? -1 : 1), px = yo.x + cy * lado, py = yo.y + v.h, pz = yo.z - sy * lado, bx = sy * ce, by = se, bz = cy * ce;
-    if (!v.el) { const A = s.cajas[0]; for (let k = 0.6; k < d; k += 0.3) { const x = px + bx * k, y = py + by * k, z = pz + bz * k; let tapa = y < suelo(s, x, z, y + 3) + 0.25 && suelo(s, x, z, y + 3) > y - 0.25; for (const q of s.cajas) if (y > q.b - 0.1 && y < q.t + 0.15 && Math.abs(x - q.x) < q.w + 0.25 && Math.abs(z - q.z) < q.d + 0.25) { tapa = true; break; } if (!s.vacio && (Math.abs(x) > A.w - (this.modo === 'bandera' ? 1.1 : 0.2) || Math.abs(z) > A.d - 0.1)) tapa = true; if (tapa) { d = Math.max(0.5, k - 0.3); break; } } }
+    const cy = Math.cos(this.yaw), sy = Math.sin(this.yaw), ce = Math.cos(el), se = Math.sin(el), lado = v.lado * (a.zurdo ? -1 : 1), px = yo.x + cy * lado, py = Math.max(-1.5, yo.y) + v.h, pz = yo.z - sy * lado, bx = sy * ce, by = se, bz = cy * ce;
+    if (!v.el) { const A = s.cajas[0]; for (let k = 0.6; k < d; k += 0.3) { const x = px + bx * k, y = py + by * k, z = pz + bz * k; let tapa = y < suelo(s, x, z, y + 3) + 0.25 && suelo(s, x, z, y + 3) > y - 0.25; for (const q of s.cajas) if (y > q.b - 0.1 && y < q.t + 0.15 && Math.abs(x - q.x) < q.w + 0.25 && Math.abs(z - q.z) < q.d + 0.25) { tapa = true; break; } if (!s.vacio && (Math.abs(x) > A.w + ({ bandera: -1.1, escondite: -0.2, dinamita: 0.2, duelo: 1.1, robo: 1 }[this.modo] ?? 2.2) || Math.abs(z) > A.d - 0.1)) tapa = true; if (tapa) { d = Math.max(0.5, k - 0.3); break; } } }
     this.dist += (d - this.dist) * Math.min(1, dt * (d < this.dist ? 22 : 5)); const D = this.dist; c.position.set(px + bx * D, py + by * D + Math.max(0, Math.min(4, v.d) - D) * 0.32, pz + bz * D); this.saco = Math.max(0, this.saco - dt * 1.6); const q = this.saco * this.saco * 1.6, t = this.t; V2.set(c.position.x - bx * 10, c.position.y - by * 10, c.position.z - bz * 10); if (q > 0.001) { V2.x += Math.sin(t * 61) * q * 2; V2.y += Math.sin(t * 53 + 1) * q * 2; } c.lookAt(V2);
   }
   cuadro(dt, { libre = false, fx = null } = {}) {

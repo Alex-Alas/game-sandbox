@@ -11,7 +11,7 @@ export class Local {
   get s() { return this.a.s; } get yo() { return indice(this.a, this.id); } get clave() { return this.a.clave; } get ev() { return this.a.ev; }
   manda(m) { this.a.recibe(this.id, m); }
   avanza(dt, entrada) { const g = this.a.gente.get(this.id); if (g) { g.cola.length = 0; g.ult = entrada; } this.a.tick(dt); }
-  pose(i) { const a = this.a.ant[i], j = this.a.s.js[i], k = this.a.acum / DT, l = Math.abs(j.x - a.x) + Math.abs(j.z - a.z) + Math.abs(j.y - a.y) > 4 || this.a.fase === 'fin' ? 1 : k, p = this.p; p.x = a.x + (j.x - a.x) * l; p.y = a.y + (j.y - a.y) * l; p.z = a.z + (j.z - a.z) * l; return p; }
+  pose(i) { const a = this.a.ant[i], j = this.a.s.js[i], k = this.a.acum / DT, l = Math.abs(j.x - a.x) + Math.abs(j.z - a.z) + Math.abs(j.y - a.y) > 4 || this.a.fase === 'fin' || this.a.fase === 'caida' ? 1 : k, p = this.p; p.x = a.x + (j.x - a.x) * l; p.y = a.y + (j.y - a.y) * l; p.z = a.z + (j.z - a.z) * l; return p; }
 }
 const ATRAS = 0.12; // los demás se ven un pelo en el pasado
 export class Remoto {
