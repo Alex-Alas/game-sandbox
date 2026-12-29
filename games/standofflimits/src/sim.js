@@ -22,7 +22,7 @@ export function crea({ modo = 'duelo', semilla = 1, bandos = [[[], []], [[], []]
   if (A.tablas) s.cajas.push(...LOSAS().map(fija));
   for (const r of rumores) { const m = RUMORES.find(x => x.id === r).mundo; if (m.g) s.g *= m.g; if (m.roce) s.roce = m.roce; }
   bandos.forEach((b, eq) => b.forEach((ids, i) => {
-    const lado = (eq === 1) !== cruza ? 1 : -1, e = arma(ids, rumores), [sx, sz] = A.sale[i % A.sale.length], k = 1 + (i / A.sale.length | 0) * 0.12;
+    const lado = (eq === 1) !== cruza ? 1 : -1, e = arma(ids, rumores), [sx, sz] = A.sale[i % A.sale.length], k = 1 + Math.trunc(i / A.sale.length) * 0.12;
     const j = { id: s.js.length, k: '', de: -1, eq, lado, ids, e, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, hp: e.vida, esc: e.escudo, balas: e.balas, tiro: 0, rec: 0, lazo: 0, men: 0, menOn: 0, rod: 0, rodOn: 0, saltos: 0, piso: true, atonta: 0, frio: 0, ven: 0, venDe: -1, vivo: true, revive: 0, terco: 0, terqUsada: false, carga: 1, susto: 0, lleva: null, uso: {}, kos: 0, cae: 0, toco: -1, tocoT: 0, golT: 0, galT: 1, nopT: 3, resc: e.rescate, mira: { x: 1, y: 0, z: 0 }, inmune: 0, anima: false, dolor: 0, choca: 0, apreto: false, disfraz: 0, quieto: 0, busca: false, nubeT: 0, robT: 0, pego: -1, rdx: 0, rdz: 0, lazadoT: -9, lazoT: -9, nego: -9, fallo: false, volo: false, rodoI: false, lento: 0, bot: { t: 0, atora: 0, px: 0, pz: 0, lado: 1, err: 0, vag: [0, 0], nervio: 0, rodea: 0, rl: 0, esc: null }, sx: sx * -lado * k, sz: sz * -lado };
     s.js.push(j); pon(s, j);
   }));
@@ -30,10 +30,10 @@ export function crea({ modo = 'duelo', semilla = 1, bandos = [[[], []], [[], []]
   if (modo === 'soga') L({ k: 'nudo', r: 1.1, y: 0.8 });
   if (modo === 'carreta') { s.ataca = cruza ? 1 : 0; const l = s.js.find(j => j.eq === s.ataca).lado; s.meta = -l; L({ k: 'carreta', r: 1.5, y: 0.9, x: l * 9 }); }
   if (modo === 'bandera') for (const eq of [0, 1]) { const x = s.js.find(j => j.eq === eq).lado * 13; L({ k: 'bandera', eq, x, casa: x, r: 0.6 }); }
-  if (modo === 'robo') for (let i = 0; i < 9; i++) L({ k: 'saco', x: (i % 3 - 1) * 1.5, z: ((i / 3 | 0) - 1) * 1.3, y: 0.9, r: 0.5 });
+  if (modo === 'robo') for (let i = 0; i < 9; i++) L({ k: 'saco', x: (i % 3 - 1) * 1.5, z: (Math.trunc(i / 3) - 1) * 1.3, y: 0.9, r: 0.5 });
   if (modo === 'sombrero') L({ k: 'sombrero', y: 1.2, r: 0.7 });
   if (modo === 'rodeo') L({ k: 'armadillo', r: 0.9, y: 0.8 });
-  if (modo === 'dinamita') { const v = s.js[azar(s) * s.js.length | 0]; s.bomba = { de: v.id, t: 8, paso: 0 }; }
+  if (modo === 'dinamita') { const v = s.js[Math.trunc(azar(s) * s.js.length)]; s.bomba = { de: v.id, t: 8, paso: 0 }; }
   if (modo === 'escondite') for (const j of s.js) j.busca = (j.eq === 1) !== cruza;
   return s;
 }
@@ -142,7 +142,7 @@ export function paso(s, entradas) {
     if (!j.vivo) continue;
     if (i.mira) { const n = h2(i.mira.x, i.mira.z) || 1; j.mira = { x: i.mira.x / n, y: lim(i.mira.y ?? 0, -1, 1), z: i.mira.z / n }; }
     if (i.niega) niega(s, j); if (i.laza) laza(s, j); if (i.dispara) dispara(s, j);
-    for (const k of ['tiro', 'lazo', 'men', 'menOn', 'rod', 'susto', 'tocoT', 'golT', 'inmune', 'dolor', 'frio']) if (j[k] > 0) j[k] -= DT * (k === 'tiro' ? 1 : 1);
+    for (const k of ['tiro', 'lazo', 'men', 'menOn', 'rod', 'susto', 'tocoT', 'golT', 'inmune', 'dolor', 'frio']) if (j[k] > 0) j[k] -= DT;
     if (j.atonta > 0) j.atonta -= DT; if (j.rec > 0 && (j.rec -= DT * (j.anima ? 1.2 : 1)) <= 0) j.balas = e.balas;
     if (e.regen && j.hp < e.vida && j.lleva?.k !== 'sombrero') { // el sombrero pesa: quien lo lleva no se cura
        j.hp = Math.min(e.vida, j.hp + e.regen * DT); usa(j, 'regen', DT); }
@@ -245,7 +245,7 @@ function reglas(s, reg) {
   if (m === 'robo') { for (const j of s.js) if (j.lleva && j.x * j.lado > 14) { const c = j.lleva; j.lleva = null; c.de = -1; c.x = j.lado * 16; c.vx = c.vz = 0; c.quieta = 1; } s.pts = [0, 0]; for (const c of s.cosas) if (c.de < 0 && Math.abs(c.x) > 12.5) s.pts[Math.sign(c.x) === s.js[0].lado ? 0 : 1]++; if (s.t > reg.seg || Math.max(...s.pts) >= 6) cierra(s); if ((s.t % 14) > 13.6) for (const j of s.js) if (j.vivo && j.y > 1.2) hiere(s, j, 40 * DT, -1, { dx: -1, emp: 1, tipo: 'tunel' }); }
   if (m === 'sombrero') { const c = s.cosas[0]; if (c.de >= 0) s.pts[s.js[c.de].eq] += DT; }
   if (m === 'rodeo') { const c = s.cosas[0], A = s.cajas[0]; for (const j of s.js) if (j.vivo) { const dx = c.x - j.x, dz = c.z - j.z, d = h2(dx, dz) || 1, r = c.r + j.e.radio; if (d < r && j.y < 1.6) { c.x = j.x + dx / d * r; c.z = j.z + dz / d * r; const v = (4 + h2(j.vx, j.vz) * 0.9 + (j.rodOn > 0 ? 6 : 0)) * (0.6 + 0.4 * j.e.fuerza); if (j.e.fuerza > 1) usa(j, 'fuerza'); if (j.rodOn > 0 && j.e.rodDano) usa(j, 'rodDano'); c.vx = dx / d * v; c.vz = dz / d * v; } } const V = h2(c.vx, c.vz); if (V > 20) { c.vx *= 20 / V; c.vz *= 20 / V; } if (Math.abs(c.x) > A.w - 0.4) { if (Math.abs(c.z) < 3) { s.pts[Math.sign(c.x) === s.js[0].lado ? 1 : 0]++; c.x = c.z = c.vx = c.vz = 0; for (const j of s.js) if (j.vivo) { j.x = j.sx; j.z = j.sz; j.vx = j.vz = 0; } } else { c.x = lim(c.x, -A.w + 0.4, A.w - 0.4); c.vx *= -0.8; } } }
-  if (m === 'dinamita') { const b = s.bomba; b.paso -= DT; if (!s.inter) b.t -= DT; let v = s.js[b.de]; if (!v.vivo) { b.t = 0; } if (v.lazoT === s.t && b.paso <= 0) { const o = s.js.find(x => x.lazadoT === s.t && x.eq !== v.eq && x.vivo); if (o) { daBomba(s, o); v = o; } } if (b.t <= 0) { if (v.vivo) { v.esc = 0; v.inmune = 0; hiere(s, v, 200, -1, { tipo: 'bomba' }); } const q = s.js.filter(j => j.vivo && !j.terco); if (q.length) { b.de = q[azar(s) * q.length | 0].id; b.t = Math.max(4.5, 8 - s.t * 0.06); b.paso = 0.5; } } const w = [0, 0]; for (const j of s.js) if (j.vivo) w[j.eq]++; if (!w[0] || !w[1]) cierra(s, w[0] ? 0 : w[1] ? 1 : null); }
+  if (m === 'dinamita') { const b = s.bomba; b.paso -= DT; if (!s.inter) b.t -= DT; let v = s.js[b.de]; if (!v.vivo) { b.t = 0; } if (v.lazoT === s.t && b.paso <= 0) { const o = s.js.find(x => x.lazadoT === s.t && x.eq !== v.eq && x.vivo); if (o) { daBomba(s, o); v = o; } } if (b.t <= 0) { if (v.vivo) { v.esc = 0; v.inmune = 0; hiere(s, v, 200, -1, { tipo: 'bomba' }); } const q = s.js.filter(j => j.vivo && !j.terco); if (q.length) { b.de = q[Math.trunc(azar(s) * q.length)].id; b.t = Math.max(4.5, 8 - s.t * 0.06); b.paso = 0.5; } } const w = [0, 0]; for (const j of s.js) if (j.vivo) w[j.eq]++; if (!w[0] || !w[1]) cierra(s, w[0] ? 0 : w[1] ? 1 : null); }
   if (m === 'escondite') { for (const j of s.js) if (j.vivo && !j.busca) { if (h2(j.vx, j.vz) < 0.6) j.quieto = j.quieto + DT; else j.quieto = 0; if (!j.disfraz && j.quieto > 1.1) { j.disfraz = 1; } } const esc = s.js.filter(j => !j.busca), eq = esc[0].eq; if (!viv[eq]) cierra(s, 1 - eq); else if (!viv[1 - eq] || s.t > reg.seg) cierra(s, eq); }
   if (reg.meta && !['soga', 'carreta', 'robo'].includes(m) && !s.fin && (s.pts[0] >= reg.meta || s.pts[1] >= reg.meta)) cierra(s);
   if (!s.fin && reg.revive && s.t > reg.seg && s.pts[0] !== s.pts[1] && !['carreta'].includes(m)) cierra(s);
