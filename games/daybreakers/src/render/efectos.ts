@@ -68,8 +68,8 @@ export class Efectos { private vigilia: Vigilia; private sombras = new Sombras()
     for (let i = 0; i < n; i++) { const r = (): number => Math.random() - 0.5, d = unidad(v3(dir.x + r() * 2 * abre, dir.y + r() * 2 * abre, dir.z + r() * 2 * abre)), e = vel * (0.4 + Math.random()), j = this.ast.length < MAX ? this.ast.push(null as never) - 1 : Math.floor(Math.random() * MAX); this.ast[j] = { p: new Vector3(p.x, p.y, p.z), v: new Vector3(d.x * e, d.y * e, d.z * e), t: 0, dura: dura * (0.6 + Math.random() * 0.8), s: s * (0.5 + Math.random()), q: new Quaternion(), w: new Vector3(r(), r(), r()).multiplyScalar(12), g, y: this.piso }; this.inst.setColorAt(j, new Color(h).multiplyScalar(k)); } this.inst.instanceColor!.needsUpdate = true;
   }
   /** Pone lejos, por un instante, un ejemplar de cada efecto con sombreador propio: así se compilan antes de jugar. */
-  ensayar(sube: (t: Texture) => void): void {
-    const gritos = (): void => { ensayarGritos(sube); }; void document.fonts.load('80px Recorte2').then(gritos, gritos);
+  ensayar(sube: (t: Texture) => void, turno: (f: () => void) => void): void {
+    const gritos = (): void => { ensayarGritos(sube, turno); }; void document.fonts.load('80px Recorte2').then(gritos, gritos);
     const chapa = unica('Plane1,1', () => new PlaneGeometry(1, 1)), blanco = new CanvasTexture(document.createElement('canvas')); blanco.colorSpace = SRGBColorSpace; const onda = matLuz(P.peligro); onda.side = DoubleSide; const raros = new Group(); raros.add(...[matGrito(blanco), matBrillo(), matHaz(P.peligro, 1), matLuz(P.peligro), onda, matRiel(P.hilo)].map((m) => new Mesh(chapa, m)), ...this.utiles.ensayar(sube)); // lo que recién aparece cuando alguien ataca, grita o usa un útil
     const p = v3(0, -4000, 0); this.explosion(p, 0.1); this.bocanada(p, 0.1, P.vapor); this.anillo(p, 0.1, P.paja, 0.2); const z = this.nuevaZona(), f = new Figura('enjambre', 0).raiz; for (const o of [z, f, raros]) { o.position.y = -4000; this.fugaz(o, 0.2, () => {}); }
   }

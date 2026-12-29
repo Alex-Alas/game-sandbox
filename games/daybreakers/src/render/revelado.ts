@@ -92,15 +92,17 @@ export class Revelado {
   /** Compila de antemano todo lo que hay en una escena, para que nada tironee al aparecer. */
   compilar(que: Object3D, cam: PerspectiveCamera, escena?: Scene): void { this.r.setRenderTarget(this.mundo); this.r.compile(que, cam, escena ?? null); this.r.setRenderTarget(null); }
   /** Pide los programas de los pases, sin esperarlos. */
-  private pases(): void { for (const [m, a] of [[this.criba, this.gota], [this.funde, this.gota], [this.pincel, this.oleo], [this.final, this.gota], [this.final, null], [this.quieto, null]] as const) { this.tri.material = m; this.r.setRenderTarget(a); this.r.compile(this.escena, this.cam); } this.bano.add(this.molde); this.r.setRenderTarget(this.gota); this.r.compile(this.bano, this.cam); this.r.setRenderTarget(null); }
-  private pedidos = false; /** Los pases ya se pudieron usar una vez. */ private ya = false;
+  private pases(): void { for (const [m, a] of [[this.criba, this.gota], [this.funde, this.gota], [this.pincel, this.oleo], [this.final, this.gota], [this.final, null], [this.quieto, null]] as const) { this.tri.material = m; this.r.setRenderTarget(a); this.r.compile(this.escena, this.cam); } this.r.setRenderTarget(null); }
+  /** Si ya se puede subir geometría: el programa del molde es el primero que se pide, y usarlo antes de tiempo frena la página. */
+  get presto(): boolean { if (!this.molde.parent) { this.bano.add(this.molde); this.r.setRenderTarget(this.gota); this.r.compile(this.bano, this.cam); this.r.setRenderTarget(null); } return this.moldeado ||= (this.r.properties.get(this.molde.material) as { currentProgram?: { isReady(): boolean } }).currentProgram?.isReady() ?? true; }
+  private moldeado = false; private pedidos = false; /** Los pases ya se pudieron usar una vez. */ private ya = false;
   /** Los programas se compilan en otros hilos mientras nadie pregunte por ellos: dibujar con uno a medias frena la página entera hasta que esté. Esto pregunta sin frenar. */
   get listo(): boolean { if (!this.pedidos) { this.pedidos = true; this.pases(); } const si = (this.r.info.programs as unknown as { isReady(): boolean }[] | null)?.every((p) => p.isReady()) ?? true; this.ya ||= si; return si; }
   /** Dibuja una vez, en un solo píxel, la variante del paso final que solo se usa al cruzar: si no, se compila justo en el primer portal. */
   ensayar(): void { const t = this.final.uniforms.tPrevia, v = t.value as Texture; t.value = null; this.pinta(this.final, this.gota); t.value = v; this.r.setRenderTarget(null); }
   private gota = new WebGLRenderTarget(1, 1, { depthBuffer: false }); private bano = new Scene(); private molde = Object.assign(new Mesh(undefined, new MeshBasicMaterial({ colorWrite: false, depthTest: false, depthWrite: false })), { frustumCulled: false });
   /** Lleva una forma a la placa de video antes de que haga falta, para que no suban todas juntas al entrar a una sala. */
-  sube(g: BufferGeometry): void { if (!this.molde.parent) this.bano.add(this.molde); this.molde.geometry = g; const s = this.r.shadowMap.needsUpdate; this.r.shadowMap.needsUpdate = false; this.r.setRenderTarget(this.gota); this.r.render(this.bano, this.cam); this.r.setRenderTarget(null); this.r.shadowMap.needsUpdate = s; }
+  sube(g: BufferGeometry): void { this.molde.geometry = g; const s = this.r.shadowMap.needsUpdate; this.r.shadowMap.needsUpdate = false; this.r.setRenderTarget(this.gota); this.r.render(this.bano, this.cam); this.r.setRenderTarget(null); this.r.shadowMap.needsUpdate = s; }
   dibujar(escena: Scene, cam: PerspectiveCamera, arma: { escena: Scene; camara: PerspectiveCamera } | null): void {
     const r = this.r, [a, b, c, d] = this.luz; r.autoClear = false; const gl = r.getContext(); this.cruce.uCam.value.set(cam.near, cam.far); r.setRenderTarget(this.mundo); r.clear(); gl.depthRange(0.02, 1); r.render(escena, cam); if (arma) { gl.depthRange(0, 0.02); r.render(arma.escena, arma.camara); } gl.depthRange(0, 1); // el arma va delante de todo sin borrar la profundidad: la tinta la necesita
    

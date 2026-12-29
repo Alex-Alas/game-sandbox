@@ -1,5 +1,5 @@
 // Cómo se ve lo que presta cada mundo: el útil aparece en grande, recortado en papel como su icono, y hace lo suyo; el resto son marcas de tinta sobre la sala.
-import { AdditiveBlending, BoxGeometry, CatmullRomCurve3, Color, DoubleSide, Group, Mesh, MeshBasicMaterial, type Object3D, PlaneGeometry, ShaderMaterial, Shape, ShapeGeometry, SRGBColorSpace, type Texture, TextureLoader, TubeGeometry, Vector3 } from 'three';
+import { AdditiveBlending, BoxGeometry, CanvasTexture, CatmullRomCurve3, Color, DoubleSide, Group, Mesh, MeshBasicMaterial, type Object3D, PlaneGeometry, ShaderMaterial, Shape, ShapeGeometry, SRGBColorSpace, type Texture, TubeGeometry, Vector3 } from 'three';
 import { UTIL, type MundoConUtil } from '../sim/prestadas.ts';
 import type { Partida } from '../sim/partida.ts';
 import { copia, dist, mas, por, resta, unidad, v3, type V3 } from '../sim/vec.ts';
@@ -18,8 +18,11 @@ const CHAPITA = new PlaneGeometry(0.1, 0.1);
 /** Bajan de a doce por segundo, como todo lo recortado. */
 const pasos = (k: number, dura: number): number => Math.floor(k * dura * 12) / (dura * 12);
 
-/** El atlas de iconos, una sola vez para todas las partidas. */ let hoja: Texture | null = null;
-const cargar = (sube?: (t: Texture) => void): Texture => { const x = new TextureLoader().load(foto, sube); x.colorSpace = SRGBColorSpace; return x; };
+/** Los iconos de los útiles, recortados del atlas en una hoja chica: el atlas entero (2400 × 6000) frenaba casi un segundo al subirlo, para usar once. */ let hoja: Texture | null = null; const MIOS = ATLAS.flatMap((n, i) => (n.startsWith('p-') ? [i] : [])), ANCHO = 4, ALTO = Math.ceil(MIOS.length / ANCHO), CELDA = 240;
+const cargar = (sube?: (t: Texture) => void): Texture => {
+  const c = document.createElement('canvas'); c.width = ANCHO * CELDA; c.height = ALTO * CELDA; const g = c.getContext('2d', { willReadFrequently: true })!, x = new CanvasTexture(c); x.colorSpace = SRGBColorSpace;
+  void fetch(foto).then((r) => r.blob()).then((r) => createImageBitmap(r)).then((f) => { /* se descomprime en otro hilo */ const w = f.width / COLUMNAS, h = f.height / FILAS; MIOS.forEach((i, n) => { g.drawImage(f, (i % COLUMNAS) * w, Math.floor(i / COLUMNAS) * h, w, h, (n % ANCHO) * CELDA, Math.floor(n / ANCHO) * CELDA, CELDA, CELDA); }); f.close(); x.needsUpdate = true; sube?.(x); }, () => {}); return x;
+};
 
 export class Utiles {
   private E: Efectos; private ficha: Group | null = null; private haz: Mesh | null = null; private punto: Mesh | null = null; private charco: Group | null = null; private pica = 0;
@@ -28,8 +31,8 @@ export class Utiles {
   ensayar(sube: (t: Texture) => void): Mesh[] { hoja ??= cargar(sube); return [this.pegatina('ps1', 0.1), new Mesh(CHAPITA, calco(0, TINTA, PAPEL)), new Mesh(CHAPITA, new MeshBasicMaterial({ side: DoubleSide }))]; }
   /** El icono del útil, en grande. */
   private pegatina(k: string, lado: number): Mesh {
-    const t = (hoja ??= cargar()), i = ATLAS.indexOf(`p-${k}`), g = new PlaneGeometry(lado, lado), uv = g.attributes.uv, c = i % COLUMNAS, f = Math.floor(i / COLUMNAS);
-    for (let n = 0; n < uv.count; n++) uv.setXY(n, (c + 0.01 + uv.getX(n) * 0.98) / COLUMNAS, 1 - (f + 0.99 - uv.getY(n) * 0.98) / FILAS); const m = new Mesh(g, new MeshBasicMaterial({ map: t, alphaTest: 0.5, side: DoubleSide })); m.frustumCulled = false; return m;
+    const t = (hoja ??= cargar()), i = MIOS.indexOf(ATLAS.indexOf(`p-${k}`)), g = new PlaneGeometry(lado, lado), uv = g.attributes.uv, c = i % ANCHO, f = Math.floor(i / ANCHO);
+    for (let n = 0; n < uv.count; n++) uv.setXY(n, (c + 0.01 + uv.getX(n) * 0.98) / ANCHO, 1 - (f + 0.99 - uv.getY(n) * 0.98) / ALTO); const m = new Mesh(g, new MeshBasicMaterial({ map: t, alphaTest: 0.5, side: DoubleSide })); m.frustumCulled = false; return m;
   }
   /** Sale en `p`, mira a la cámara y hace su gesto. */
   private asoma(k: string, p: V3, lado: number, dura: number, gesto: (m: Mesh, k: number) => void): void { const c = new Group(), m = this.pegatina(k, lado); c.add(m); c.userData.propio = true; c.position.set(p.x, p.y, p.z); this.E.fugaz(c, dura, (q) => { if (this.ojo) c.quaternion.copy(this.ojo.quaternion); gesto(m, pasos(q, dura)); if (q > 0.98) m.visible = false; }); }
