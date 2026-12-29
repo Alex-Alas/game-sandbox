@@ -7,10 +7,11 @@
   "license": "UNLICENSED",
   "main": "src/principal.cjs",
   "scripts": {
-    "web": "vite build --config vite.config.js",
+    "web": "vite build --config vite.config.mjs",
     "start": "npm run web && electron .",
     "arma": "node arma.mjs",
-    "paquete": "node paquete.mjs"
+    "paquete": "node paquete.mjs",
+    "demo": "node demo.mjs"
   },
   "devDependencies": {
     "@electron/asar": "4.3.4",

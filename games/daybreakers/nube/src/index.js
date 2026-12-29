@@ -31,9 +31,14 @@ async function guarda(req, env, id) {
   const r = rev === 0 ? await env.DB.prepare('INSERT INTO guardado (usuario, datos, rev, cuando) VALUES (?, ?, 1, ?) ON CONFLICT (usuario) DO NOTHING').bind(id, s, ahora).run() : await env.DB.prepare('UPDATE guardado SET datos = ?, rev = rev + 1, cuando = ? WHERE usuario = ? AND rev = ?').bind(s, ahora, id, rev).run();
   return r.meta.changes ? json({ rev: rev + 1, cuando: ahora }) : json(sale(await fila(env, id)), 409);
 }
+/** Qué versión hay. Es pública: va firmada, y la aplicación no acepta otra firma. */
+async function novedad(env) { const o = await env.PAQUETES?.get('novedad.json'); return o ? new Response(o.body, { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=300' } }) : mal('no-existe', 404); }
+/** El juego en sí: solo para quien lo compró. */
+async function paquete(req, env, v) { const id = await quien(req, env); if (id instanceof Response) return id; const o = await env.PAQUETES?.get(`${v}.asar`); return o ? new Response(o.body, { headers: { 'content-type': 'application/octet-stream', 'content-length': String(o.size), 'cache-control': 'private, no-store' } }) : mal('no-existe', 404); }
 export default {
   async fetch(req, env) {
-    if (new URL(req.url).pathname !== '/v1/guardado') return mal('no-existe', 404); if (!['GET', 'PUT', 'DELETE'].includes(req.method)) return mal('metodo', 405);
+    const ruta = new URL(req.url).pathname; if (req.method === 'GET' && ruta === '/v1/novedad') return novedad(env); const v = /^\/v1\/paquete\/(\d{1,5}\.\d{1,5}\.\d{1,5})$/.exec(ruta)?.[1]; if (req.method === 'GET' && v) return paquete(req, env, v);
+    if (ruta !== '/v1/guardado') return mal('no-existe', 404); if (!['GET', 'PUT', 'DELETE'].includes(req.method)) return mal('metodo', 405);
     const id = await quien(req, env); if (id instanceof Response) return id;
     try { if (req.method === 'GET') return json(sale(await fila(env, id))); if (req.method === 'PUT') return await guarda(req, env, id); await env.DB.prepare('DELETE FROM guardado WHERE usuario = ?').bind(id).run(); return json({ rev: 0 }); } catch (e) { console.error('guardado', e instanceof Error ? e.message : 'falla'); return mal('base-caida', 503); }
   },

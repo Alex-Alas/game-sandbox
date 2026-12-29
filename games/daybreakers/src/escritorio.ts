@@ -12,8 +12,10 @@ export const direccion = (): string => ESCRITORIO?.web || `${location.origin}${l
 
 export type EstadoNube = 'fuera' | 'yendo' | 'al-dia' | 'sin-compra' | 'sin-red' | 'vieja';
 export const DICE: Record<EstadoNube, string> = { fuera: 'CONECTAR LA NUBE', yendo: 'CONECTANDO…', 'al-dia': 'NUBE AL DÍA', 'sin-compra': 'ESA CUENTA NO TIENE EL JUEGO', 'sin-red': 'NUBE SIN SEÑAL', vieja: 'ACTUALIZÁ EL JUEGO PARA USAR LA NUBE' };
+/** Lo mismo escrito siempre igual: el orden de las listas de nombres y de las llaves depende de qué equipo unió primero. */
+const parejo = (_k: string, x: unknown): unknown => (Array.isArray(x) ? (x.every((y) => typeof y === 'string') ? [...x].sort() : x) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x);
 /** Lo que cambió de verdad: ni la hora ni las opciones de cada equipo cuentan. */
-const sello = (p: Progreso): string => JSON.stringify({ ...p, cuando: 0, opciones: 0, teclas: 0 });
+const sello = (p: Progreso): string => JSON.stringify({ ...p, cuando: 0, opciones: 0, teclas: 0 }, parejo);
 /** Mantiene iguales este equipo y la nube. Nunca pisa: une y reintenta. */
 export class Copia {
   estado: EstadoNube; alCambiar: () => void = () => {}; private e: Pick<Puente, 'trae' | 'lleva' | 'dentro'>; private p: Progreso; private guardar: () => void; private puede: () => boolean; private va: Promise<void> | null = null;

@@ -1,5 +1,5 @@
 // DRAWN APART de escritorio: una ventana, el juego compilado adentro y nada de internet salvo las salas de a dos y la nube.
-const { app, BrowserWindow, Menu, ipcMain, net, protocol, safeStorage, session, shell } = require('electron');
+const { app, BrowserWindow, Menu, dialog, ipcMain, net, protocol, safeStorage, session, shell } = require('electron');
 const fs = require('node:fs'), path = require('node:path');
 const { Disco } = require('./disco.cjs'), { Paquetes } = require('./paquetes.cjs'), { Nube } = require('./nube.cjs');
 const A = require('../ajustes.json'), ORIGEN = 'app://juego', PAGINA = `${ORIGEN}/games/daybreakers/index.html`, ITCH = process.argv.includes('--itch'), PRUEBA = process.argv.includes('--prueba');
@@ -9,6 +9,8 @@ if (!process.argv.includes('--placa-integrada')) app.commandLine.appendSwitch('f
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.txt': 'text/plain; charset=utf-8' };
 const CSP = "default-src 'none'; script-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' data: blob: wss://downcastle.libre-flow.workers.dev; base-uri 'none'; form-action 'none'; frame-src 'none'";
+// En Linux sin llavero, Electron «cifra» con una clave conocida: eso no es un cofre.
+const COFRE = { isEncryptionAvailable: () => safeStorage.isEncryptionAvailable() && (process.platform !== 'linux' || safeStorage.getSelectedStorageBackend() !== 'basic_text'), encryptString: (t) => safeStorage.encryptString(t), decryptString: (b) => safeStorage.decryptString(b) };
 let ventana = null, disco, paquetes, nube, raiz;
 
 /** Entrega un archivo del juego. Nada fuera de su carpeta. */
@@ -23,12 +25,19 @@ const FORMA = () => path.join(app.getPath('userData'), 'ventana.json');
 function forma() { try { const f = JSON.parse(fs.readFileSync(FORMA(), 'utf8')); return { completa: f.completa !== false }; } catch { return { completa: true }; } }
 function alternar() { if (!ventana) return; const si = !ventana.isFullScreen(); ventana.setFullScreen(si); try { fs.writeFileSync(FORMA(), JSON.stringify({ completa: si })); } catch { /* no importa */ } }
 
+/** Se cayó: se recarga y, si no llega al título, se abre la aplicación de nuevo una sola vez. A la segunda se avisa: mejor eso que una ventana negra. */
+let caidas = 0, vigila = null;
+function levanta(w) { clearTimeout(vigila); if (++caidas > 1) { reabre(); return; } vigila = setTimeout(reabre, 45000); setTimeout(() => { if (!w.isDestroyed()) w.reload(); }, 500); }
+function reabre() {
+  if (!process.argv.includes('--otra-vez')) { app.relaunch({ args: [...process.argv.slice(1), '--otra-vez'] }); app.exit(0); return; }
+  console.error('no se pudo abrir'); if (!PRUEBA) dialog.showErrorBox('DRAWN APART', 'El juego no pudo abrirse en esta computadora. Actualizá los controladores de la placa de video y probá de nuevo. Tu progreso está guardado.'); app.exit(1);
+}
 function abrir() {
   ventana = new BrowserWindow({ width: 1280, height: 720, minWidth: 800, minHeight: 500, fullscreen: !PRUEBA && forma().completa, show: false, backgroundColor: '#0c0a10', title: 'DRAWN APART', autoHideMenuBar: true, icon: path.join(__dirname, '../arte/icono.png'), webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, webviewTag: false, spellcheck: false, devTools: !app.isPackaged, backgroundThrottling: false } });
   const w = ventana.webContents; ventana.once('ready-to-show', () => { ventana.show(); }); ventana.on('closed', () => { ventana = null; });
   w.on('will-navigate', (e) => { e.preventDefault(); }); w.setWindowOpenHandler(({ url }) => { if (A.tienda && url === A.tienda) void shell.openExternal(url); return { action: 'deny' }; }); w.on('will-attach-webview', (e) => { e.preventDefault(); });
   w.on('before-input-event', (e, i) => { if (i.type === 'keyDown' && !i.isAutoRepeat && (i.key === 'F11' || (i.key === 'Enter' && i.alt))) { e.preventDefault(); alternar(); } });
-  w.on('render-process-gone', (_e, d) => { console.error('se cayó la página:', d.reason); if (d.reason !== 'clean-exit') w.reload(); });
+  w.on('render-process-gone', (_e, d) => { console.error('se cayó la página:', d.reason); if (d.reason !== 'clean-exit') levanta(w); });
   void ventana.loadURL(PAGINA + (PRUEBA ? '?semilla=3' : ''));
 }
 /** Busca una versión nueva y la deja lista para la próxima vez. */
@@ -40,14 +49,14 @@ else {
   app.on('window-all-closed', () => { app.quit(); });
   void app.whenReady().then(() => {
     const d = app.getPath('userData'); disco = new Disco(path.join(d, 'partida')); paquetes = new Paquetes(path.join(d, 'paquetes'), app.getVersion(), A.llavePublica);
-    nube = new Nube({ url: A.nube, cliente: A.cliente, archivo: path.join(d, 'cuenta'), cofre: safeStorage, abre: (u) => shell.openExternal(u), pide: (u, o) => net.fetch(u, o) });
+    nube = new Nube({ url: A.nube, cliente: A.cliente, archivo: path.join(d, 'cuenta'), cofre: COFRE, abre: (u) => shell.openExternal(u), pide: (u, o) => net.fetch(u, o) });
     raiz = (app.isPackaged && !ITCH && paquetes.elige()) || path.join(__dirname, '../web');
     // Sin menú no hay Ctrl+W ni Ctrl+R que corten una partida. En macOS queda el mínimo para poder salir.
     Menu.setApplicationMenu(process.platform === 'darwin' ? Menu.buildFromTemplate([{ role: 'appMenu' }, { label: 'Edición', submenu: [{ role: 'copy', label: 'Copiar' }, { role: 'paste', label: 'Pegar' }] }]) : null);
     const s = session.defaultSession, deja = new Set(['pointerLock', 'fullscreen', 'keyboardLock', 'clipboard-sanitized-write']); s.setPermissionRequestHandler((_w, p, f) => { f(deja.has(p)); }); s.setPermissionCheckHandler((_w, p) => deja.has(p)); protocol.handle('app', entrega);
     ipcMain.on('arranque', (e) => { e.returnValue = mia(e) || e.sender === ventana?.webContents ? { version: paquetes.usa ?? app.getVersion(), web: A.web, guardado: disco.lee(), nube: nube.hay, dentro: nube.dentro } : {}; });
-    cuando('guardar', (t) => { disco.escribe(t); }); cuando('listo', () => { paquetes.anda(); if (PRUEBA) { console.log('LISTO'); setTimeout(() => app.quit(), 500); } else void actualizar(); }); cuando('salir', () => { app.quit(); }); cuando('pantalla', alternar);
+    cuando('guardar', (t) => { disco.escribe(t); }); cuando('listo', () => { clearTimeout(vigila); caidas = 0; paquetes.anda(); if (PRUEBA) { console.log('LISTO'); setTimeout(() => app.quit(), 500); } else void actualizar(); }); cuando('salir', () => { app.quit(); }); cuando('pantalla', alternar);
     contesta('entra', async () => { const si = await nube.entra(); if (si) { ventana?.focus(); void actualizar(); } return si; }); contesta('olvida', () => { nube.olvida(); }); contesta('trae', () => nube.trae()); contesta('lleva', (t, r) => nube.lleva(t, r));
-    abrir(); if (PRUEBA) setTimeout(() => { console.error('NO LLEGÓ AL TÍTULO'); app.exit(1); }, 90000).unref();
+    abrir(); if (PRUEBA) setTimeout(() => { console.error('NO LLEGÓ AL TÍTULO'); app.exit(1); }, 240000).unref();
   });
 }
