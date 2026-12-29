@@ -45,7 +45,10 @@ Mandan `src/historia.ts` (historia y nombres) y `src/sim/jefes.ts`.
 | `src/render/bestiario.ts`, `bestias.ts`, `difuntos.ts` | Las quince criaturas: `partes`, `pares`, `cuelga`, `piel`, `mueve` |
 | `src/render/pellejos.ts`, `pintor.ts` | Rampas de color, telas, costillas, miembros y el pintor de la piel |
 | `src/render/criaturas.ts`, `reliquias.ts`, `nocturnas.ts`, `colosos.ts` | Jefes, objetos y el elenco viejo |
-| `src/render/heroes.ts` | Los cinco de cuerpo entero (Cuaderno y partida de a dos) |
+| `src/render/vestuario.ts` | Los cinco de cuerpo entero: qué se ponen y cómo se pinta cada prenda (Cuaderno, afiche y partida de a dos) |
+| `src/render/maniqui.ts` | Talla las prendas, las pinta con `pintor.ts` y las funde en una malla con una sola piel |
+| `src/render/sastre.ts` | Botas, puños y púas que comparten los cinco |
+| `src/render/heroes.ts` | Los viste una sola vez, de a ratos, y los guarda |
 | `src/render/ajuar.ts`, `piezas.ts`, `decorado.ts` | Muebles, objetos de región y las reglas con las que se reparten |
 | `src/render/aire.ts` | Estandartes, polvo y haces de luz |
 | `src/render/materiales.ts`, `paleta.ts` | Pintura de castillo, criaturas y vacío; colores por región |
