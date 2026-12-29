@@ -26,6 +26,7 @@ export class Mando {
   /** Para escribir: el ratón no se suelta, así no se escapa a otro monitor. */
   callar(): void { this.limpiar(); this.mudo = true; }
   /** Si se está apretando. */ aprieta(a: Accion): boolean { return this.abajo.has(a); }
+  /** Olvida los toques sueltos, pero no lo que se sigue apretando. */ olvidar(): void { this.tocado.clear(); }
   limpiar(): void { this.abajo.clear(); this.tocado.clear(); }
   tomar(): void { this.activo = this.quiere = true; this.mudo = false; this.limpiar(); if (!this.tomado) { this.desde = performance.now(); this.pedir(); } this.cuidar(); /* el ratón primero: la pantalla completa gasta el permiso del clic */ }
   /** Ctrl+W cierra la pestaña y la página no puede impedirlo, salvo en pantalla completa y con el teclado capturado. Con Escape también capturado, pausar no saca de la pantalla completa. */
