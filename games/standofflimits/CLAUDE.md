@@ -13,7 +13,9 @@ Código en `games/standofflimits/`. Las reglas comunes están en el `CLAUDE.md` 
 ## Juego (`src/juego/`)
 
 - `anfitrion.js` manda: fases `pueblo → anuncio → juego (→ caida) → fin → pretextos → … → final`, asientos y validación de lo que llega. Jugar solo es lo mismo con un invitado. `partido.js`: `Local` y `Remoto` (predice tu cuerpo con `mueve`, interpola a los demás) con la misma cara. `foto.js`: estado compacto; un campo nuevo de la sim que se vea o se prediga va ahí. `red.js`: salas de 4 sobre el servidor de DOWNCASTLE; subí `PROTO` si cambia el protocolo.
-- `dibujo.js`: un material para todo (`pinta`), luz por vértice y escalones en el píxel; `aLuz` marca lo que brilla. `Obra.fabrica` hace que las piezas del libro salgan con él. Niveles 0 Boceto, 1 Libro, 2 Lujo (sombras). Lo fijo de un lugar es **una** malla; lo repetido, instancias. Presupuesto: 60 dibujos y 60 mil triángulos en Libro.
+- `dibujo.js`: cartel del Oeste entintado, un material para todo (`pinta`). Lo caro se hace una vez por lugar en `creaHorno`: sombra del sol y mapa de alturas para los rincones oscuros; por cuadro solo se redibuja la sombra de los personajes. Contorno = la misma malla inflada y de espaldas (`contorno`); `sinTinta` la quita en piezas planas del piso y `viento` mueve la tela. Niveles 0 Boceto (sin contorno del decorado), 1 Libro, 2 Lujo (`creaRevelado`: resplandor y viñeta). Presupuesto en Libro: 60 dibujos y 170 mil triángulos, contorno incluido.
+- `chispas.js`: efectos dibujados (una lámina de 16 y dos mallas). `atrezo.js`: utilería por lugar; va en las orillas, arriba o pegada al piso, porque no choca. `Obra.rico` le pone toldos, barandas y macetas a las casas solo en el juego, no en el libro.
+- **La cámara es regla del modo** (`CAMARAS` y `CAMPO` en `cuento.js`): misma vista y mismo campo para todos, sin opción que dé ventaja. Lo que elige cada quien (y la tecla V) vale solo en el pueblo.
 - `vista.js`: cámara, actores y efectos; solo lee. `adornos.js`: lo que se nota de cada pretexto en el cuerpo (uno por pretexto, con prueba). `pueblo.js`: `PUNTOS` (dónde pararse y qué abre) y juguetes que solo existen en cada pantalla (piano, campana, botellas, gallinas).
 - `ajustes.js`: cada opción es un dato de `GRUPOS`; de ahí salen la calibración y el menú. `entrada.js`: acciones reasignables, mando, dedos, y giro sin captura de ratón si el navegador la niega. `aprende.js`: la lección, que espera a que hagás cada cosa.
 - `notas.js`: notas con contexto, en el equipo + la sala + libreta compartida (base del artefacto, o Supabase con `NUBE.activa`, **apagada**: falta aplicar `tools/notas.sql`). Todo texto ajeno pasa por `sana` y `esc`.
@@ -23,4 +25,3 @@ Código en `games/standofflimits/`. Las reglas comunes están en el `CLAUDE.md` 
 ## Libro (`src/libro/`)
 
 - `piezas.js` (la clase `Obra`; personajes en `F`), `partida.js` (diorama y decorado por modo en `VISTE`, que también usa el juego), `escena.js`, `iconos.js`, `main.js`. La Mera Verdad es el uniforme `verdad.uR`.
-- `node games/standofflimits/tools/artefacto.mjs <carpeta> [juego]` junta el libro, o el juego, para un artefacto.

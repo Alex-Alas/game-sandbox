@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { Obra, T, rotulo, personaje, semilla } from '../libro/piezas.js';
 import { CUENTEROS, MUNDO } from '../datos.js';
 import { malla, conFabrica } from './dibujo.js';
+import { aspas } from './atrezo.js';
 
 export const PUNTOS = [
   { id: 'saloon', x: 0, z: -12.6, r: 3.2, nombre: 'Saloon La Última Palabra', que: 'Contar un cuento', alto: 4.6 },
@@ -28,7 +29,7 @@ function gallina() { const q = new Obra(); q.bola(0, 0.35, 0, 0.32, '#fff', { n:
 export function levanta(g, o) {
   const R = semilla(12), isla = (x, y, z, r, c, k) => o.isla(x, y, z, r, r, r * 1.3, { semilla: k, techo: c, arriba: T.coral, abajo: T.violeta, exp: 0.7, n: 22, capas: 6 });
   o.isla(0, 0, 0, 29, 22, 15, { semilla: 5, techo: '#f7bd84', exp: 0.42, n: 40 });
-  for (const [x, z, w, d, c] of [[0, 3, 4.6, 34, '#fbd09a'], [0, -10.6, 46, 4.4, '#fbd09a'], [17, 14, 15.4, 10.4, '#ffb070']]) o.caja(x, 0.004, z, w, 0.016, d, c);
+  for (const [x, z, w, d, c] of [[0, 3, 4.6, 34, '#fbd09a'], [0, -10.6, 46, 4.4, '#fbd09a'], [17, 14, 15.4, 10.4, '#ffb070']]) o.caja(x, 0.004, z, w, 0.016, d, c, { sinTinta: true });
   const casa = (x, z, w, h, d, c, t, s, ry = 0, f = 0) => { o.casa(x, 0, z, w, h, d, c, { semilla: s, ry, forma: f, techo: s % 2 ? T.violeta : '#b83a4a' }); const r = rotulo(t, { ancho: w * 0.72, w: 1024, h: 200 }), u = d / 2 + 0.34; r.position.set(x + Math.sin(ry) * u, h * 0.97, z + Math.cos(ry) * u); r.rotation.y = ry; g.add(r); };
   casa(0, -17.5, 11.6, 8, 5.6, '#d8322f', 'LA ÚLTIMA PALABRA', 11, 0, 1); casa(-13.5, -17.5, 6.8, 5.4, 4.8, '#3f8fc4', 'CORREO', 4, 0, 2); casa(13.5, -17.5, 6.8, 5.8, 4.8, '#7a4fc0', 'SASTRE', 7, 0, 0);
   casa(-24.5, -9, 7, 5, 4.6, '#23a6a6', 'BOTICA', 8, 1.5708, 3); casa(24.5, -9, 7, 5.4, 4.6, '#ffb52e', 'ÓPTICA', 13, -1.5708, 2);
@@ -36,7 +37,7 @@ export function levanta(g, o) {
   o.cil(0, 0, -3, 3.9, 0.5, '#c98a6a', { n: 12 }).cil(0, 0.5, -3, 3.5, 0.03, '#ffd9a0', { n: 12 }).caja(0, 0.5, -3, 1.7, 1.5, 1.7, '#a88fb0').caja(0, 2, -3, 1.9, 0.2, 1.9, '#c9b3cf'); o.torno(0, 2.2, -3, [[0, 0.02], [1.3, 0], [1.75, 0.35], [1.68, 0.42], [0.8, 0.2]], '#c9b3cf').torno(0, 2.35, -3, [[0.82, 0], [0.7, 1.1], [0.35, 1.25], [0, 1.05]], '#d9c6de');
   // cartelera, diligencia, libro, barriles, cañón
   o.caja(8.5, 0, 4, 0.2, 2.8, 0.2, T.maderaO, { ry: 0 }).caja(7, 0, 4, 0.2, 2.9, 0.2, T.maderaO).caja(10, 0, 4, 0.2, 2.9, 0.2, T.maderaO).caja(8.5, 0.7, 4, 3.4, 1.9, 0.16, T.madera); [['#ff4f9a', 7.35], ['#59e1ff', 8.1], ['#ffc62e', 8.9], ['#7fc93f', 9.65]].forEach(([c, x], i) => { for (const s of [-1, 1]) o.caja(x, 0.95 + i % 2 * 0.12, 4 + s * 0.1, 0.62, 1.2, 0.03, c, { rz: (i - 1.5) * 0.05 }).caja(x, 1.35, 4 + s * 0.12, 0.34, 0.34, 0.03, T.tinta, { rz: 0.4 }); });
-  o.carreta(-25, 0, 11, 1.25, 1.5708, '#ff9ac4'); for (const s of [-1, 1]) o.farol(-24, 2.4, 11 + s * 1.5, 0.22, '#ffcf5a');
+  o.carreta(-25, 0, 11, 1.25, 1.5708, '#ff9ac4'); for (const s of [-1, 1]) o.cil(-24, 0, 11 + s * 1.62, 0.07, 2.9, T.maderaO, { n: 6 }).caja(-24, 2.8, 11 + s * 1.5, 0.07, 0.07, 0.34, T.maderaO).farol(-24, 2.4, 11 + s * 1.42, 0.22, '#ffcf5a', 0.22);
   o.cil(12, 0, -8, 0.7, 0.8, '#a88fb0', { n: 8 }).caja(12.36, 0.9, -8, 0.74, 0.08, 1, T.hueso, { rz: 0.18 }).caja(11.64, 0.9, -8, 0.74, 0.08, 1, T.hueso, { rz: -0.18 }).caja(12, 0.84, -8, 1.6, 0.05, 1.1, '#8a2540');
   for (const [x, z, k] of [[-13, 6.5, 1.35], [-14.3, 7.1, 0.9], [-12.4, 5.2, 1.1]]) o.barril(x, 0, z, k);
   o.cil(25.2, 0.5, 16, 0.75, 2.6, '#3f2a6e', { rz: 0.55, rx: -0.5, r2: 0.62, n: 12 }).aro(25.2, 0.6, 16.7, 0.6, 0.12, T.maderaO, { n: 12 }).aro(25.2, 0.6, 15.2, 0.6, 0.12, T.maderaO, { n: 12 });
@@ -53,7 +54,7 @@ export function levanta(g, o) {
   for (const [x, z] of [[40, 4.6], [34.6, -0.6], [39, -1.4]]) o.cil(x, 3, z, 0.18, 1.2, T.maderaO).cono(x, 4, z, 1, 1.6, T.pastoO, { n: 7 }).cono(x, 4.9, z, 0.7, 1.3, '#3c9474', { n: 7 });
   o.arco(0, -1, 24, 7, { ancho: 1.1 }); o.penon(-27.5, 0, -19, 1.6, 6, { semilla: 4 }).penon(28, 0, 14, 1.3, 4, { semilla: 8 });
   for (let i = 0; i < 26; i++) { const a = R() * 6.283, x = Math.cos(a) * (18 + R() * 8), z = Math.sin(a) * (15 + R() * 5); if (Math.abs(z) < 12 && Math.abs(x) < 21 || x > 8 && z > 8) continue; o.mete(new THREE.DodecahedronGeometry(0.2 + R() * 0.3, 0), i % 2 ? '#e2574f' : '#d98a6a', x, 0.1, z); }
-  for (const x of [-9, 9]) { o.cil(x, 0, 1, 0.1, 4, T.maderaO, { n: 6 }); } for (let i = 0; i <= 8; i++) o.farol(-9 + i * 2.25, 3.9 - Math.sin(i / 8 * 3.1416) * 0.7, 1, 0.16, ['#ff4f9a', '#ffc62e', '#59e1ff'][i % 3]);
+  for (const x of [-9, 9]) { o.cil(x, 0, 1, 0.1, 4, T.maderaO, { n: 6 }); } for (let i = 0; i <= 8; i++) o.farol(-9 + i * 2.25, 4.5 - Math.sin(i / 8 * 3.1416) * 0.7, 1, 0.14, ['#ff4f9a', '#ffc62e', '#59e1ff'][i % 3], 0.16);
   for (const [x, y, z] of [[-9, 0, -9.5], [25.5, 0, 2], [-25.5, 0, 4], [0, 6, -37.5], [38, 3, 4.8], [-38, 3, 6.8]]) o.cil(x, y, z, 1.35, 0.14, T.maderaO, { n: 14 }).cil(x, y + 0.12, z, 1.15, 0.1, T.rosa, { n: 14, luz: 1 }).cil(x, y + 0.16, z, 0.6, 0.1, '#fff', { n: 12, luz: 1 });
   o.caja(3.4, 6, -33, 0.5, 0.5, 0.5, T.madera);
 
@@ -64,7 +65,7 @@ export function levanta(g, o) {
   const boti = Array.from({ length: 8 }, (_, i) => { const m = pon(hace(q => q.cil(0, 0, 0, 0.14, 0.4, ['#7fe0d4', '#ff8a4a', '#a7f06a', '#c07bff'][i % 4], { n: 7 }).cil(0, 0.38, 0, 0.06, 0.24, '#fff0d6', { n: 6 })), -24.3 + i * 0.8, 1.05, 19); m.vuelve = 0; return m; });
   const gall = Array.from({ length: 5 }, (_, i) => { const m = pon(conFabrica(null, gallina), -4 + i * 3, 0, 9 + i % 3); m.va = [m.position.x, m.position.z]; m.t = R() * 3; return m; });
   const vec = conFabrica(null, () => VECINOS.map(([id, x, z, ry]) => { const p = personaje(id); p.scale.setScalar(0.95); p.rotation.y = ry; return pon(p, x, 0, z); })), nadie = pon(conFabrica(null, () => personaje('nadie')), 3.4, 0, 0.4); nadie.scale.setScalar(1.15); nadie.rotation.y = 0.2;
-  const palanca = pon(hace(q => q.cil(0, 0, 0, 0.07, 0.9, T.tinta, { n: 6 }).bola(0, 0.95, 0, 0.16, T.rojo, { n: 1 })), 3.4, 6.45, -33); let bat = 0, gon = 0, rotas = 0;
+  const palanca = pon(hace(q => q.cil(0, 0, 0, 0.07, 0.9, T.tinta, { n: 6 }).bola(0, 0.95, 0, 0.16, T.rojo, { n: 1 })), 3.4, 6.45, -33); const asp = pon(hace(q => aspas(q, 1.35)), -8.4, 7.1, -19.3); let bat = 0, gon = 0, rotas = 0;
   return {
     baja() { palanca.rotation.x = 1.2; },
     cuadro(t, dt, s, pose, fx) {
@@ -74,7 +75,7 @@ export function levanta(g, o) {
       for (const m of boti) { if (m.vuelve > 0) { if ((m.vuelve -= dt) <= 0) m.visible = true; } else if (toca(m, 0.45)) { m.visible = false; m.vuelve = 6; fx.papel(m.position.x, 1.4, m.position.z, 8, ['#7fe0d4', '#fff', '#a7f06a']); fx.toque('botella', m.position); fx.botella(++rotas, boti.every(b => !b.visible)); } }
       for (const m of gall) { let q = null, d = 3.2; for (const j of s.js) if (j.vivo) { const e = Math.hypot(j.x - m.position.x, j.z - m.position.z); if (e < d) { d = e; q = j; } } if (q) { m.va = [m.position.x + (m.position.x - q.x) * 2, m.position.z + (m.position.z - q.z) * 2]; m.susto = 1; } else if ((m.t -= dt) <= 0) { m.t = 1.5 + Math.random() * 4; m.va = [Math.random() * 24 - 12, 5 + Math.random() * 13]; } m.va[0] = Math.max(-15, Math.min(8, m.va[0])); m.va[1] = Math.max(4, Math.min(19, m.va[1])); const x = m.va[0] - m.position.x, z = m.va[1] - m.position.z, e = Math.hypot(x, z), v = m.susto > 0 ? 6 : 1.2; m.susto = Math.max(0, (m.susto ?? 0) - dt); if (e > 0.2) { m.position.x += x / e * v * dt; m.position.z += z / e * v * dt; m.rotation.y = Math.atan2(x, z); m.position.y = Math.abs(Math.sin(t * v * 3)) * 0.12; } }
       const yo = fx.yo; vec.forEach((p, i) => { p.anima(t + i, 0); if (yo && Math.hypot(yo.x - p.position.x, yo.z - p.position.z) < 5) { const d = Math.atan2(yo.x - p.position.x, yo.z - p.position.z) - p.rotation.y; p.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, dt * 4); } }); nadie.anima(t, 0); if (yo) { const d = Math.atan2(yo.x - nadie.position.x, yo.z - nadie.position.z) - nadie.rotation.y; nadie.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, dt * 3); }
-      palanca.rotation.x += (-0.5 - palanca.rotation.x) * Math.min(1, dt * 2);
+      asp.rotation.z = t * 0.7; palanca.rotation.x += (-0.5 - palanca.rotation.x) * Math.min(1, dt * 2);
     },
   };
 }

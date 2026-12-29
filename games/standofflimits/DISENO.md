@@ -34,6 +34,8 @@ El inventario completo vive en `src/datos.js` y es la única fuente: lo leen la 
 | DD-15 | Dibujo | Una malla por lugar, luz por vértice, sin texturas ni postproceso | Teléfonos y gráficos integrados primero. Lujo suma sombras; lo demás vendrá encima, no en lugar de esto |
 | DD-16 | Duelo y mina | Dos caídas de tres, las cuenta el anfitrión | La simulación sigue siendo de una caída: la medición no cambia |
 | DD-17 | Notas | Se clavan donde se te ocurren, con el contexto pegado | Una nota sin saber dónde ni con qué no sirve para arreglar nada |
+| DD-18 | Dibujo | Cartel entintado: contorno, achurado en la sombra, sol horneado y lugares llenos de utilería | La primera versión se veía a medio hacer; hornear lo fijo deja el gasto donde se nota |
+| DD-19 | Cámara | La pone el modo, igual para todos; primera persona en el duelo y el escondite | Elegir cámara en partida daba ventaja |
 | DD-02 | Botones | Cuatro verbos para todo | Aprender una vez, jugar doce |
 | DD-03 | Personajes | Sin ventajas | El poder sale de los pretextos; así cada quien elige por gusto |
 | DD-04 | Tira y afloja, carreta | Todo golpe al objetivo cuenta para tu bando | Medido: dispararle al rival te hacía perder el nudo |
@@ -63,4 +65,4 @@ Las pruebas exigen 95 % global y 90 % por elemento y por modo. Los resultados al
 
 1. **Noche con gente.** Lo que ningún bot dice: si da risa, si se entiende y qué pretexto nadie elige. Las notas del correo son la entrada.
 2. **Teléfonos de verdad.** Pulgares, calor y batería en uno barato; ajustar qué elige «Que elija solo».
-3. **Edición de lujo.** Más luz, sombras suaves, contorno, agua y partículas como nivel aparte, sin tocar Boceto ni Libro.
+3. **Edición de lujo.** Reflejos, luz de faroles sobre las cosas y agua, como nivel aparte.

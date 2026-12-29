@@ -56,7 +56,7 @@ export class Anfitrion {
     const g = this.gente.get(id); if (m?.t === 'yo') { this.entra(id, m); const a = this.asientos.find(a => a.de === id); if (a) Object.assign(a, { nombre: this.gente.get(id).nombre, cuentero: this.gente.get(id).cuentero }); this.cuenta(); return; }
     if (!g || !m) return; const mio = id === this.dueno, i = this.asientos.findIndex(a => a.de === id), j = i < 0 ? null : this.s.js[this.mapa[i]];
     if (m.t === 'e') { const q = m.e; if (!Array.isArray(q) || !Number.isFinite(m.n) || m.n <= (g.cola.at(-1)?.n ?? g.n)) return; g.cola.push({ n: m.n, i: abreE(q) }); if (g.cola.length > 8) g.cola.splice(0, g.cola.length - 3); }
-    else if (m.t === 'frase' && j && !(g.fr > this.s.t - 0.6 && g.fr <= this.s.t)) { g.fr = this.s.t; this.suceso({ k: 'frase', de: j.id, f: Math.abs(num(m.f, FRASES - 1)) | 0 }); }
+    else if (m.t === 'frase' && j && !(g.fr > this.s.t - 0.6 && g.fr <= this.s.t)) { g.fr = this.s.t; this.suceso({ k: 'frase', de: j.id, f: Math.trunc(Math.abs(num(m.f, FRASES - 1))) }); }
     else if (m.t === 'elige' && this.fase === 'pretextos') this.escoge(i, m.p);
     else if (m.t === 'prueba' && this.fase === 'pueblo' && j) { g.prueba = (Array.isArray(m.ids) ? m.ids : []).filter((x, k, l) => PRETEXTOS.some(p => p.id === x) && l.indexOf(x) === k).slice(0, 3); this.asientos[i].mano = g.prueba; j.ids = g.prueba; j.e = arma(g.prueba); j.hp = j.e.vida; j.balas = j.e.balas; j.esc = j.e.escudo; this.cuenta(); }
     else if (m.t === 'usa' && this.fase === 'pueblo' && j) { if (m.q === 'barril') j.disfraz = j.disfraz ? 0 : 1; else if (m.q === 'canon') { j.x = 25.2; j.z = 16; j.y = 1.6; j.vx = -9; j.vy = 21; j.vz = -13; j.golT = 2.4; j.piso = false; j.saltos = j.e.saltos; } this.suceso({ k: 'usa', de: j.id, q: corto(m.q, 14) }); }
@@ -69,7 +69,7 @@ export class Anfitrion {
   escoge(i, p) { if (i < 0 || !this.elige[i]?.includes(p) || this.elegido[i]) return; this.elegido[i] = p; dice(this.c, i, p); this.asientos[i].mano = this.c.mano[i]; if (Object.keys(this.elige).every(k => this.elegido[k])) this.T = Math.min(this.T, 2.2); this.cuenta(); }
   // ── reloj
   tick(dt) {
-    if (this.pausa) { if (this.solo) return; this.pausa = false; } this.ev.length = 0; for (const g of [...this.gente.values()]) if (!g.conectado && (g.se += dt) > 90) { this.sale(g.id, true); this.alSoltar(g.id); }
+    if (this.pausa) { if (this.solo) return; this.pausa = false; } for (const g of [...this.gente.values()]) if (!g.conectado && (g.se += dt) > 90) { this.sale(g.id, true); this.alSoltar(g.id); }
     if (this.fase === 'pueblo' || this.fase === 'juego') { this.acum = Math.min(0.25, this.acum + dt * (this.fase === 'juego' ? this.solo ? this.reglas.ritmo : 1 : 1)); while (this.acum >= DT && (this.fase === 'pueblo' || this.fase === 'juego')) { this.acum -= DT; this.uno(); } if (this.fase === 'pueblo') return; if (this.fase === 'juego') return; }
     if ((this.T -= dt) > 0) { if (this.fase === 'pretextos') for (const k in this.botEn) if (!this.elegido[k] && (this.botEn[k] -= dt) <= 0) this.escoge(+k, this.elige[k][(this.clave + +k) % 3]); return; }
     if (this.fase === 'anuncio') this.pasa('juego');
@@ -87,4 +87,4 @@ export class Anfitrion {
   }
 }
 export const cierraE = (i) => { const m = i.mira ?? { x: 0, y: 0, z: 0 }, r = (v) => Math.round((v ?? 0) * 1000) / 1000; return [r(i.x), r(i.z), r(m.x), r(m.y), r(m.z), (i.salta ? 1 : 0) | (i.rueda ? 2 : 0) | (i.dispara ? 4 : 0) | (i.laza ? 8 : 0) | (i.niega ? 16 : 0)]; };
-export const abreE = (q) => { const b = q[5] | 0, x = num(q[2]), z = num(q[4]); return { x: num(q[0]), z: num(q[1]), mira: x || z ? { x, y: num(q[3]), z } : null, salta: !!(b & 1), rueda: !!(b & 2), dispara: !!(b & 4), laza: !!(b & 8), niega: !!(b & 16) }; };
+export const abreE = (q) => { const b = Math.trunc(num(q[5], 31)), x = num(q[2]), z = num(q[4]); return { x: num(q[0]), z: num(q[1]), mira: x || z ? { x, y: num(q[3]), z } : null, salta: !!(b & 1), rueda: !!(b & 2), dispara: !!(b & 4), laza: !!(b & 8), niega: !!(b & 16) }; };

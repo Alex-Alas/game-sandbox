@@ -7,10 +7,12 @@ export const REGLAS = { modo: 'bandos', porBando: 2, paginas: 5, mana: 'normal',
 export const MANA = { mansos: 0.4, normal: 0.7, bravos: 1 };
 const P = Object.fromEntries(PRETEXTOS.map(p => [p.id, p])), uno = (c, l) => l[Math.trunc(azar(c) * l.length)];
 
+/** La cámara es regla del modo, no preferencia: en una partida todos ven con la misma vista y el mismo campo. En el pueblo, cada quien la suya. */
+export const CAMARAS = { duelo: 'primera', colina: 'media', nubes: 'lejos', soga: 'media', carreta: 'media', bandera: 'cerca', escondite: 'primera', robo: 'cerca', dinamita: 'media', sombrero: 'lejos', rodeo: 'lejos', mina: 'maqueta' }, CAMPO = 72;
 /** Limpia lo que llega de fuera: nadie manda reglas raras por la red. */
 export function reglas(r = {}) {
   const q = { ...REGLAS }, ok = (k, l) => { if (l.includes(r[k])) q[k] = r[k]; };
-  ok('modo', ['bandos', 'todos']); ok('porBando', [1, 2, 3]); ok('paginas', [2, 3, 5]); ok('mana', Object.keys(MANA)); ok('interrupciones', [true, false]); ok('rumores', [true, false]); ok('ritmo', [0.6, 0.8, 1]); ok('lugares', ['todos', ...MODOS.map(m => m.id)]);
+  ok('modo', ['bandos', 'todos']); ok('porBando', [1, 2, 3]); ok('paginas', [2, 3, 5]); ok('mana', Object.keys(MANA)); ok('interrupciones', [true, false]); ok('rumores', [true, false]); ok('ritmo', [0.6, 0.8, 1]); ok('lugares', ['todos', ...(q.modo === 'todos' ? TODOS : MODOS.map(m => m.id))]); // calzones y carreta necesitan dos bandos
   return q;
 }
 /** asientos: [{ eq }] en orden. Con todos contra todos cada quien es su bando. */

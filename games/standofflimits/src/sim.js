@@ -73,7 +73,7 @@ function cae(s, v, tipo) {
   if (v.e.rescate && v.revive) usa(v, 'rescate');
   if (v.tocoT > 0 && v.toco >= 0) s.js[v.toco].kos++;
   if (s.modo === 'nubes') { if (s.pts.length === 2) s.pts[1 - v.eq]++; else if (v.tocoT > 0 && v.toco >= 0) s.pts[s.js[v.toco].eq]++; else s.pts[v.eq] = Math.max(0, s.pts[v.eq] - 1); }
-  if (v.e.postumo) { usa(v, 'postumo'); boom(s, v.x, v.y + 0.6, v.z, v.e.postumo, 45, v.id, 12); }
+  v.tocoT = 0; if (v.e.postumo) { usa(v, 'postumo'); boom(s, v.x, v.y + 0.6, v.z, v.e.postumo, 45, v.id, 12); }
 }
 function boom(s, x, y, z, r, q, de, emp) {
   s.ev.push({ k: 'boom', x, y, z, r }); const a = s.js[de];
@@ -197,7 +197,7 @@ function balas(s) {
         if (rad < 0.5 && !p.roza && d < 0.5 + p.r && d >= rad + p.r) { p.roza = true; usa(v, 'radio'); }
         if (d < rad + p.r) {
           const q = p.veces < 3 && quienNiega(s, v); if (q) { p.veces++; const eco = !p.eco; p.eco = p.eco || q.e.menN > 1; // una bala hace eco una sola vez y se niega tres como mucho
-            if (q !== v) usa(q, 'menR'); if (q.e.menT > 0.36) usa(q, 'menT'); premia(s, q); const V = h2(p.vx, p.vy, p.vz), D = h2(a.x - p.x, a.y + 0.8 - p.y, a.z - p.z) || 1; for (let k = 1; eco && k < q.e.menN; k++) { const g = (k % 2 ? 1 : -1) * 0.16 * Math.ceil(k / 2), ux = (a.x - p.x) / D, uz = (a.z - p.z) / D; usa(q, 'menN'); s.ps.push({ ...p, eq: q.eq, de: q.id, vx: (ux * Math.cos(g) - uz * Math.sin(g)) * V, vy: (a.y + 0.8 - p.y) / D * V, vz: (ux * Math.sin(g) + uz * Math.cos(g)) * V, vida: 1.2, nueva: 1 }); } p.vx = (a.x - p.x) / D * V * 1.15; p.vy = (a.y + 0.8 - p.y) / D * V * 1.15; p.vz = (a.z - p.z) / D * V * 1.15; p.eq = q.eq; p.de = q.id; p.vida = 1.2; p.q *= 1.2; break; }
+            if (q !== v) usa(q, 'menR'); if (q.e.menT > 0.36) usa(q, 'menT'); premia(s, q); const V = h2(p.vx, p.vy, p.vz), D = h2(a.x - p.x, a.y + 0.8 - p.y, a.z - p.z) || 1; for (let k = 1, n = eco ? q.e.menN : 1; k < n; k++) { const g = (k % 2 ? 1 : -1) * 0.16 * Math.ceil(k / 2), ux = (a.x - p.x) / D, uz = (a.z - p.z) / D; usa(q, 'menN'); s.ps.push({ ...p, eq: q.eq, de: q.id, vx: (ux * Math.cos(g) - uz * Math.sin(g)) * V, vy: (a.y + 0.8 - p.y) / D * V, vz: (ux * Math.sin(g) + uz * Math.cos(g)) * V, vida: 1.2, nueva: 1 }); } p.vx = (a.x - p.x) / D * V * 1.15; p.vy = (a.y + 0.8 - p.y) / D * V * 1.15; p.vz = (a.z - p.z) / D * V * 1.15; p.eq = q.eq; p.de = q.id; p.vida = 1.2; p.q *= 1.2; break; }
           let g = p.q; if (a.e.chisme && (v.mira.x * p.vx + v.mira.z * p.vz) > -0.8 * h2(p.vx, p.vz)) { g *= 1 + a.e.chisme; usa(a, 'chisme'); }
           const V = h2(p.vx, p.vz) || 1; if (p.guio) usa(a, 'persigue'); if (p.rebo) usa(a, 'rebota'); if (p.cruzo) usa(a, 'atraviesa'); if (p.hie) { v.frio = 1 + p.hie; usa(a, 'hielo'); } if (p.ven) { v.ven = Math.min(28, v.ven + p.ven); v.venDe = p.de; usa(a, 'veneno'); }
           v.disfraz = 0; hiere(s, v, g, p.de, { dx: p.vx / V, dz: p.vz / V, emp: p.emp }); s.ev.push({ k: 'pega', de: p.de, a: v.id }); if (s.bomba?.de === p.de && s.bomba.paso <= 0 && s.js[p.de].vivo) daBomba(s, v); if (s.inter?.id === 'sombreros') a.volo = true;
@@ -230,7 +230,7 @@ function reglas(s, reg) {
   for (const c of s.cosas) {
     if (c.de >= 0) { const j = s.js[c.de]; if (c.k === 'bandera') s.paseo[j.eq] += DT; c.x = j.x; c.z = j.z; c.y = j.y + 1.9; continue; }
     if (c.quieta > 0) c.quieta -= DT; const f = c.k === 'armadillo' ? 0.75 : c.k === 'nudo' || c.k === 'carreta' ? 1.6 : 4; c.vx -= c.vx * f * DT; c.vz -= c.vz * f * DT;
-    c.x += c.vx * DT; if (!['nudo', 'carreta'].includes(c.k)) c.z += c.vz * DT; const A = s.cajas[0]; if (Math.abs(c.z) > A.d - c.r) { c.z = lim(c.z, -A.d + c.r, A.d - c.r); c.vz *= -0.8; } if (Math.abs(c.x) > A.w - c.r && (c.k !== 'armadillo' || m === 'pueblo')) { c.x = lim(c.x, -A.w + c.r, A.w - c.r); c.vx *= -0.8; }
+    c.x += c.vx * DT; if (!['nudo', 'carreta'].includes(c.k)) c.z += c.vz * DT; if (m === 'pueblo' && c.k === 'sombrero') { if (suelo(s, c.x, c.z, 9) < -5) { const M = ARENAS.pueblo.mesa; c.x = M.x; c.z = M.z; c.y = M.y + 0.8; c.vx = c.vz = 0; } } const A = m === 'pueblo' && c.k === 'sombrero' ? { w: 99, d: 99 } : s.cajas[0]; if (Math.abs(c.z) > A.d - c.r) { c.z = lim(c.z, -A.d + c.r, A.d - c.r); c.vz *= -0.8; } if (Math.abs(c.x) > A.w - c.r && (c.k !== 'armadillo' || m === 'pueblo')) { c.x = lim(c.x, -A.w + c.r, A.w - c.r); c.vx *= -0.8; }
     if (['saco', 'bandera', 'sombrero'].includes(c.k) && !(c.quieta > 0)) for (const j of s.vez ? s.js : s.js.toReversed()) if (j.vivo && !(j.terco > 0) && !j.lleva && h2(j.x - c.x, j.z - c.z) < c.r + j.e.radio + 0.3 && Math.abs(j.y - c.y) < 1.8) {
       if (c.k === 'bandera' && c.eq === j.eq) { if (Math.abs(c.x - c.casa) > 1) { c.x = c.casa; c.z = 0; c.vx = c.vz = 0; } continue; }
       if (c.k === 'saco' && Math.sign(c.x) === j.lado && Math.abs(c.x) > 12) continue; c.de = j.id; j.lleva = c; break;

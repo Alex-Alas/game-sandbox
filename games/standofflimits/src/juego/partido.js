@@ -7,10 +7,10 @@ import { revela } from './foto.js';
 
 const indice = (e, id) => { const i = e.asientos.findIndex(a => a.de === id); return i < 0 ? -1 : e.mapa[i]; };
 export class Local {
-  constructor(anf, id) { this.a = anf; this.id = id; this.n = 0; this.p = { x: 0, y: 0, z: 0 }; this.estado = anf.estado(); anf.alCambio = () => { this.estado = anf.estado(); this.alEstado?.(); }; }
-  get s() { return this.a.s; } get yo() { return indice(this.a, this.id); } get clave() { return this.a.clave; } get ev() { return this.a.ev; }
+  constructor(anf, id) { this.a = anf; this.id = id; this.n = 0; this.ev = []; this.p = { x: 0, y: 0, z: 0 }; this.estado = anf.estado(); anf.alCambio = () => { this.estado = anf.estado(); this.alEstado?.(); }; }
+  get s() { return this.a.s; } get yo() { return indice(this.a, this.id); } get clave() { return this.a.clave; }
   manda(m) { this.a.recibe(this.id, m); }
-  avanza(dt, entrada) { const g = this.a.gente.get(this.id); if (g) { g.cola.length = 0; g.ult = entrada; } this.a.tick(dt); }
+  avanza(dt, entrada) { const g = this.a.gente.get(this.id); if (g) { g.cola.length = 0; g.ult = entrada; } this.a.tick(dt); this.ev = this.a.ev.splice(0); }
   pose(i) { const a = this.a.ant[i], j = this.a.s.js[i], k = this.a.acum / DT, l = Math.abs(j.x - a.x) + Math.abs(j.z - a.z) + Math.abs(j.y - a.y) > 4 || this.a.fase === 'fin' || this.a.fase === 'caida' ? 1 : k, p = this.p; p.x = a.x + (j.x - a.x) * l; p.y = a.y + (j.y - a.y) * l; p.z = a.z + (j.z - a.z) * l; return p; }
 }
 const ATRAS = 0.12; // los demás se ven un pelo en el pasado
