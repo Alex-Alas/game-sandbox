@@ -27,6 +27,10 @@ jobs:
       - run: npm run build
         env:
           BASE_PATH: /${{ github.event.repository.name }}/
+          # DRAWN APART, desde las variables del repositorio: con EDICION=demo la página pasa a ser la demo. Vacías, todo sigue como siempre.
+          EDICION: ${{ vars.EDICION || 'completa' }}
+          TIENDA: ${{ vars.TIENDA }}
+          ANUNCIOS: ${{ vars.ANUNCIOS }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

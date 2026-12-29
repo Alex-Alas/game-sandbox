@@ -44,6 +44,15 @@ Versión alternativa de ASCENSO, copiada de él y con vida propia: un arreglo en
 - Si el hilo se corta y la sala sigue viva, `cortado()` en `main.ts` ata otro durante 25 s con el juego en espera. `__daybreakers.cortar()` lo provoca.
 - El reloj es uno para los dos y manda el del anfitrión. Al llegar a cero quedan nueve segundos (`N.duo.rescoldo`) para juntarse y quedarse juntos segundo y medio; cada vez devuelve menos y a la cuarta se termina.
 
+## Demo, escritorio y nube
+
+- **Edición** (`src/edicion.ts`): `EDICION=demo` al compilar deja dos personajes (`DE_DEMO`) y hasta GRITO. Sin la variable es el juego completo, también en GitHub Pages. `TIENDA` enciende los botones de compra y `ANUNCIOS` el proveedor (`src/anuncios.ts`, solo entre partidas). Los precios no se escriben en el código.
+- **Escritorio** (`escritorio/`, Electron, con su propio `package.json`): `npm run start` lo abre, `npm run arma` deja la aplicación en `sale/<canal>/`, `npm run demo` la demo suelta. `--prueba` abre, espera el título y sale; `DRAWN_APART_DATOS` cambia la carpeta de datos. Vender y publicar: `escritorio/PUBLICAR.md`.
+- El juego le habla solo por `src/escritorio.ts` (`ESCRITORIO` es null en el navegador). El origen `app://juego` no se cambia nunca.
+- **Actualizaciones:** la app de itch.io (`--itch`) o, para el zip, paquetes `.asar` firmados (`src/paquetes.cjs`); uno que falla dos veces antes del título se descarta. Lo que cambia en `escritorio/src/` no viaja en un paquete: hay que subir `cascaron`.
+- **Nube** (`nube/`, sin desplegar): une con `src/union.ts`, nunca pisa. Un campo nuevo de `Progreso` se agrega también ahí.
+- `.github/workflows/escritorio.yml` arma y abre las tres en cada PR que toque `escritorio/`; a itch.io sube solo a mano.
+
 ## Rendimiento: cruzar un portal no puede trabar
 
 - **Armas:** los diez modelos, la bota y lo de la mano izquierda están en `src/render/rayadas.ts` (paleta rosa, amarillo, violeta, celeste y naranja, con púas, cintas y goteos); `arsenal.ts` guarda los materiales y `armas.ts` las poses. `heroes.ts` pone esas mismas armas en el cuerpo entero con `lleva`: se dibujan una sola vez.
