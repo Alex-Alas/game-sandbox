@@ -7,7 +7,7 @@ import { P } from './paleta.ts';
 import { HEROES, aprontar, pielDe } from './heroes.ts';
 import { matEnemigo } from './materiales.ts';
 
-if (typeof window !== 'undefined') setTimeout(aprontar, 4000); // con la página ya abierta y en los ratos libres
+if (typeof window !== 'undefined') setTimeout(aprontar, 14000); // en los ratos libres, y después de los fondos de la selección para no demorarlos
 /** Un Daybreaker armado: cuerpo, lo que cuelga y lo que brilla. */
 export class Heroico {
   raiz = new Group(); cuerpo = new Group(); private cola: Mesh; private alma: Mesh; mat: ShaderMaterial; private linea: ShaderMaterial; private t = 0; private lento = 0;

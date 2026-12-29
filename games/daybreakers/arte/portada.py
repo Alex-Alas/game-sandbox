@@ -56,7 +56,7 @@ if not SOLO:
   capa(P2, TINTA, 4); t = trama(np.clip(.25 + lejos, 0, 1), 11, 50)[..., None]; capa(P2, np.array((255, 213, 31)) * (1 - t) + np.array((255, 122, 24)) * t); capa(P3, TINTA, 3); capa(P3, (250, 246, 236)); guardar(o, 'boom', 74)
 # La banda: cada quien recortado, sombreado con trama y con tres filos: blanco, tinta plana y negro
 # CORTE: hasta dónde baja cada recorte (las piernas quedan detrás del título, y así entran más grandes)
-CORTE = (.76, .84, .84, .82, .82); NOMBRES = ('cazador', 'artillera', 'pendulo', 'hilandera', 'veladora'); FILO = ((255, 213, 31), (55, 245, 138), (255, 46, 136), (24, 216, 240), (255, 122, 24)); hoja = Image.open(sys.argv[-1]).convert('RGBA'); c = hoja.width // 5; sal = []
+CORTE = (.86, .95, .95, .95, .95); NOMBRES = ('cazador', 'artillera', 'pendulo', 'hilandera', 'veladora'); FILO = ((255, 213, 31), (55, 245, 138), (255, 46, 136), (24, 216, 240), (255, 122, 24)); hoja = Image.open(sys.argv[-1]).convert('RGBA'); c = hoja.width // 5; sal = []
 def crece(m, n, sem, tosco=0): # tijera: agranda la silueta con quiebres rectos
     a = np.asarray(m.resize((m.width // 2, m.height // 2), Image.BOX), float) / 255; g = Image.fromarray((np.random.default_rng(sem).uniform(0, 255, (max(2, a.shape[0] // 26), max(2, a.shape[1] // 26)))).astype('uint8')).resize((a.shape[1], a.shape[0]), Image.NEAREST)
     d = np.zeros_like(a); R = (n + tosco) // 2
