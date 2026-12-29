@@ -1,5 +1,5 @@
--- Libreta compartida de notas de STAND-OFF-LIMITS. NO ESTÁ APLICADA. Cualquiera con el juego podrá dejar y leer notas; nadie puede cambiarlas ni borrarlas.
--- Tras aplicarla en el proyecto de Supabase, poné NUBE.activa = true en src/juego/notas.js.
+-- Libreta compartida de notas de STAND-OFF-LIMITS. Aplicada en el proyecto «downcastle» de Supabase. Cualquiera con el juego puede dejar y leer notas; nadie puede cambiarlas ni borrarlas.
+-- Se enciende y se apaga con NUBE.activa en src/juego/notas.js.
 create table public.sol_notas (
   id text primary key check (char_length(id) between 8 and 40),
   nota jsonb not null check (jsonb_typeof(nota) = 'object' and pg_column_size(nota) < 2048),

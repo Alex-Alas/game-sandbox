@@ -1,7 +1,7 @@
 // Notas de quien juega: ideas, fallas y antojos, clavados en el lugar donde se le ocurrieron. Siempre se guardan en el equipo y se reparten a la sala;
-// además van a la libreta compartida de Supabase, que nace apagada (ver tools/notas.sql).
+// además van a la libreta compartida de Supabase, que cualquiera con el juego puede leer (esquema en tools/notas.sql).
 const LL = 'standofflimits.notas', MAX = 400;
-export const NUBE = { activa: false, url: 'https://mkohmjfzuyxtpccvckub.supabase.co', clave: 'sb_publishable_UrIc5BQcnl5Nxmm8UOTAcA_UNOP_2YV', tabla: 'sol_notas' };
+export const NUBE = { activa: true, url: 'https://mkohmjfzuyxtpccvckub.supabase.co', clave: 'sb_publishable_UrIc5BQcnl5Nxmm8UOTAcA_UNOP_2YV', tabla: 'sol_notas' };
 export const TIPOS = { idea: ['Idea', '#ffc62e'], roto: ['Algo falla', '#ff5a3c'], gusta: ['Me gusta', '#ff4f9a'], pretexto: ['Pretexto o hechizo', '#59e1ff'], arma: ['Arma', '#b06bff'], personaje: ['Personaje', '#8fe04a'], lugar: ['Lugar o juguete', '#1fd0c4'] };
 const txt = (v, n) => typeof v === 'string' ? v.trim().slice(0, n) : '', nu = (v) => Number.isFinite(v) ? Math.round(v * 10) / 10 : null;
 /** Una nota ajena se limpia antes de tocar nada: solo textos cortos y números. */
