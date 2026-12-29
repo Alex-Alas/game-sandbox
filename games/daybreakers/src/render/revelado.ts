@@ -91,6 +91,11 @@ export class Revelado {
     c.uPasa.value = 0; c.uFunde.value = funde ? 1 : 0; c.uBorde.value.set(((borde >> 16) & 255) / 255, ((borde >> 8) & 255) / 255, (borde & 255) / 255); }
   /** Compila de antemano todo lo que hay en una escena, para que nada tironee al aparecer. */
   compilar(que: Object3D, cam: PerspectiveCamera, escena?: Scene): void { this.r.setRenderTarget(this.mundo); this.r.compile(que, cam, escena ?? null); this.r.setRenderTarget(null); }
+  /** Lo mismo que `compilar`, en tandas: un pedido por cada material distinto (con su manera de dibujarse), para repartirlos entre cuadros. */
+  pedidosDe(que: Object3D, cam: PerspectiveCamera, escena: Scene): (() => void)[] {
+    const vistos = new Set<string>(), l: (() => void)[] = []; que.traverse((o) => { const m = o as Mesh & { isInstancedMesh?: boolean; isSkinnedMesh?: boolean; instanceColor?: unknown }; if (!m.material) return; const ms = Array.isArray(m.material) ? m.material : [m.material], id = `${ms.map((x) => x.uuid).join()}|${m.isInstancedMesh}|${!!m.instanceColor}|${m.isSkinnedMesh}|${m.receiveShadow}|${Object.keys(m.geometry?.attributes ?? {}).join()}`; if (vistos.has(id)) return; vistos.add(id);
+      const uno = { traverse: (f: (o: Object3D) => void) => { f(o); }, traverseVisible: () => {} } as unknown as Object3D; /* sin las luces de adentro: ya se cuentan con la escena */ l.push(() => { this.compilar(uno, cam, escena); }); }); return l;
+  }
   /** Pide los programas de los pases, sin esperarlos. */
   private pases(): void { for (const [m, a] of [[this.criba, this.gota], [this.funde, this.gota], [this.pincel, this.oleo], [this.final, this.gota], [this.final, null], [this.quieto, null]] as const) { this.tri.material = m; this.r.setRenderTarget(a); this.r.compile(this.escena, this.cam); } this.r.setRenderTarget(null); }
   /** Si ya se puede subir geometría: el programa del molde es el primero que se pide, y usarlo antes de tiempo frena la página. */
