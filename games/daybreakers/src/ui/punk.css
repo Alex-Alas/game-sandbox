@@ -130,4 +130,5 @@ button:disabled { filter: brightness(.8) saturate(.4); }
 #gira.eso .que { animation: eso .45s steps(5); } @keyframes eso { 0% { background: var(--toxico); transform: scale(1.09) rotate(-1.5deg); } 100% { background: var(--nada); transform: none; } }
 .gira-fin ul { list-style: none; padding: 0; margin: 18px 0 24px; display: grid; gap: 14px; } .gira-fin li { display: flex; gap: 16px; align-items: center; font: 600 21px/1.25 var(--cond); text-align: left; } .gira-fin li svg.pz { font-size: 46px; flex: none; }
 @media (prefers-reduced-motion: reduce) { #gira.eso .que { animation: none; } }
-@media (max-height: 720px) { #gira { bottom: 118px; zoom: .84; } .medida label { height: 30px; } .medida .mapeo button { padding: 3px 12px; } }
+@media (max-height: 720px) { #gira { bottom: 118px; zoom: .84; } .medida { zoom: .86; max-height: 112vh; } .medida label { height: 30px; } .medida .mapeo button { padding: 3px 12px; } }
+@media (max-height: 620px) { .medida { zoom: .76; max-height: 126vh; } }
