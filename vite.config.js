@@ -7,6 +7,7 @@ import { downcastleRelay } from './games/downcastle/server/vite-plugin.js';
 const notasMuseo = () => ({ name: 'daybreakers-notas', apply: 'serve', configureServer(s) { const f = resolve(import.meta.dirname, 'games/daybreakers/notas.local.json'); s.ws.on('daybreakers:notas', (n) => { if (!Array.isArray(n)) return; let ya = []; try { ya = existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : []; } catch { ya = []; } const k = new Set(ya.map((x) => JSON.stringify(x))), nuevas = n.slice(0, 500).filter((x) => x && typeof x.texto === 'string' && !k.has(JSON.stringify(x))); if (nuevas.length) writeFileSync(f, JSON.stringify([...ya, ...nuevas], null, 1)); }); } });
 // Multi-página: cada games/<nombre>/index.html es un juego y entra solo al build
 const juegos = Object.fromEntries(readdirSync(resolve(import.meta.dirname, 'games')).map(g => [g, resolve(import.meta.dirname, `games/${g}/index.html`)]).filter(([, f]) => existsSync(f)));
+const extras = { 'standofflimits-libro': resolve(import.meta.dirname, 'games/standofflimits/libro.html') }; // páginas que acompañan a un juego
 // BASE_PATH lo fija el workflow de GitHub Pages (/game-sandbox/); en local queda '/'
 export default defineConfig({
   base: process.env.BASE_PATH ?? '/',
@@ -16,7 +17,7 @@ export default defineConfig({
     target: 'es2022',
     chunkSizeWarningLimit: 6000, // rapier3d-compat incrusta su WASM (~4 MB)
     rollupOptions: {
-      input: { hub: resolve(import.meta.dirname, 'index.html'), ...juegos },
+      input: { hub: resolve(import.meta.dirname, 'index.html'), ...juegos, ...extras },
     },
   },
 });

@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#4a1a6e">
+<meta name="description" content="Party game de duelos en un Viejo Oeste mágico: el que pierde pone un pretexto, y el pretexto se vuelve verdad. De 1 a 4 personas, en el navegador.">
+<title>Stand-Off-Limits</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sancreek&family=Alfa+Slab+One&family=Bitter:wght@400;700;800&display=swap">
+<link rel="stylesheet" href="./juego.css">
+</head>
+<body>
+<canvas id="lienzo" tabindex="-1" aria-label="Stand-Off-Limits, vista del juego"></canvas>
+<div id="tactil" hidden>
+  <div class="palanca"><i></i></div>
+  <button data-a="dispara" class="g">Disparar</button><button data-a="salta">Saltar</button><button data-a="rueda">Rodar</button><button data-a="laza">Lazar</button><button data-a="niega">¡Mentira!</button>
+</div>
+<div id="hud" hidden>
+  <div id="marcador"></div><div id="objetivo"></div>
+  <div id="nombres" aria-hidden="true"></div><div id="marcas" aria-hidden="true"></div><div id="oidos" aria-hidden="true"></div>
+  <div id="mira" aria-hidden="true"><i></i><b></b></div>
+  <div id="cuerpo"><div class="mano"></div><div class="barra"><i></i><u></u><span></span></div></div>
+  <div id="verbos"></div>
+  <button id="indicio" hidden></button>
+</div>
+<div id="arriba" hidden><button data-hace="nota" aria-label="Dejar una nota">✎<small></small></button><button data-hace="frase" aria-label="Decir algo">…<small></small></button><button data-hace="pausa" aria-label="Menú">≡<small></small></button></div>
+<div id="cartel" role="status"></div>
+<div id="subtitulo" role="status"></div>
+<div id="leccion" role="status" hidden></div>
+<div id="panel" hidden role="dialog" aria-modal="true"></div>
+<div id="carga"><b>Stand-Off-Limits</b><span>Levantando el pueblo…</span></div>
+<script type="module" src="./src/juego/main.js"></script>
+</body>
+</html>

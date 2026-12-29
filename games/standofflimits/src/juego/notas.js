@@ -1,0 +1,16 @@
+// Notas de quien juega: ideas, fallas y antojos, clavados en el lugar donde se le ocurrieron. Siempre se guardan en el equipo y se reparten a la sala;
+// además van a la libreta compartida de Supabase, que nace apagada (ver tools/notas.sql).
+const LL = 'standofflimits.notas', MAX = 400;
+export const NUBE = { activa: false, url: 'https://mkohmjfzuyxtpccvckub.supabase.co', clave: 'sb_publishable_UrIc5BQcnl5Nxmm8UOTAcA_UNOP_2YV', tabla: 'sol_notas' };
+export const TIPOS = { idea: ['Idea', '#ffc62e'], roto: ['Algo falla', '#ff5a3c'], gusta: ['Me gusta', '#ff4f9a'], pretexto: ['Pretexto o hechizo', '#59e1ff'], arma: ['Arma', '#b06bff'], personaje: ['Personaje', '#8fe04a'], lugar: ['Lugar o juguete', '#1fd0c4'] };
+const txt = (v, n) => typeof v === 'string' ? v.trim().slice(0, n) : '', nu = (v) => Number.isFinite(v) ? Math.round(v * 10) / 10 : null;
+/** Una nota ajena se limpia antes de tocar nada: solo textos cortos y números. */
+export function sana(n) { if (!n || typeof n !== 'object') return null; const t = txt(n.texto, 600), voto = txt(n.voto, 40); if (!t && !voto) return null; return { id: txt(n.id, 40) || Math.random().toString(36).slice(2), cuando: txt(n.cuando, 30), tipo: Object.hasOwn(TIPOS, n.tipo) ? n.tipo : 'idea', texto: t, voto, sobre: txt(n.sobre, 60), quien: txt(n.quien, 14), lugar: txt(n.lugar, 14), x: nu(n.x), y: nu(n.y), z: nu(n.z), ctx: txt(n.ctx, 300) }; }
+export function creaNotas() {
+  const N = { lista: [], donde: 'este equipo', alCambio: null }, ids = new Set(); let guardo = true; const mias = () => { try { return JSON.parse(localStorage.getItem(LL)) ?? []; } catch { return []; } };
+  const mete = (l) => { let c = false; for (const x of l) { const n = sana(x); if (n && !ids.has(n.id)) { ids.add(n.id); N.lista.push(n); c = true; } } if (c) { N.lista.sort((a, b) => a.cuando < b.cuando ? 1 : -1); if (N.lista.length > MAX) N.lista.length = MAX; try { localStorage.setItem(LL, JSON.stringify(N.lista)); guardo = true; } catch { guardo = false; } N.alCambio?.(); } }; mete(mias()); N.mete = mete;
+  const sb = (q, o = {}) => fetch(`${NUBE.url}/rest/v1/${NUBE.tabla}${q}`, { ...o, headers: { apikey: NUBE.clave, 'content-type': 'application/json', ...o.headers } });
+  N.votos = (id) => N.lista.filter(n => n.voto === id).length; N.pon = async (n) => { const q = sana({ ...n, id: Math.random().toString(36).slice(2, 12) + Date.now().toString(36), cuando: new Date().toISOString() }); if (!q) return null; mete([q]); q.guardada = guardo; q.mandada = NUBE.activa ? true : undefined; try { if (NUBE.activa) { const r = await sb('', { method: 'POST', headers: { prefer: 'return=minimal' }, body: JSON.stringify({ id: q.id, nota: q }) }); if (!r.ok) throw r; } } catch { q.mandada = false; } return q; };
+  N.abre = async () => { try { if (NUBE.activa) { const r = await sb('?select=nota&order=creada.desc&limit=200'); if (r.ok) { mete((await r.json()).map(f => f.nota)); N.donde = 'la libreta del pueblo'; } } } catch { /* sin red: queda la de este equipo */ } };
+  N.texto = () => N.lista.filter(n => n.texto).map(n => `- [${TIPOS[n.tipo][0]}] ${n.texto}\n  Sobre: ${n.sobre || 'el juego'} · ${n.quien || 'anónimo'} · ${n.cuando.slice(0, 16).replace('T', ' ')} · ${N.votos(n.id)} también\n  ${n.ctx}`).join('\n'); return N;
+}
