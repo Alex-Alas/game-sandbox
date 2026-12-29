@@ -14,10 +14,16 @@ export function curva(ps: V3[], k = 4): V3[] {
   o.push(ps[ps.length - 1]); return o;
 }
 
+const VACIA = new Float64Array(0);
 export class Talla {
   /** Bisel de cajas y prismas: 0 los deja a escuadra. */
   bisel = 0;
-  pos: number[] = []; nor: number[] = []; col: number[] = []; cara: number[] = []; dato: number[] = [];
+  /** Vértices hechos hasta ahora y, corridos, sus dieciséis números: posición, normal, color, cara y dato. Van en tiras fijas que se duplican al llenarse: empujar de a uno era lo más caro de levantar una sala. */
+  private hay = 0; private cabe = 0; private P = VACIA; private N = VACIA; private C = VACIA; private F = VACIA; private D = VACIA; private vista = -1; private vCara = VACIA; private vDato = VACIA;
+  /** Lo escrito, para leerlo o retocarlo en el lugar. */
+  get pos(): { length: number } { return { length: this.hay * 3 }; } get cara(): Float64Array { this.mira(); return this.vCara; } get dato(): Float64Array { this.mira(); return this.vDato; }
+  private mira(): void { if (this.vista !== this.hay) { this.vista = this.hay; this.vCara = this.F.subarray(0, this.hay * 4); this.vDato = this.D.subarray(0, this.hay * 3); } }
+  private agranda(): void { const n = (this.cabe = Math.max(64, this.cabe * 2)), mas = (v: Float64Array, k: number): Float64Array<ArrayBuffer> => { const o = new Float64Array(n * k); o.set(v); return o; }; this.P = mas(this.P, 3); this.N = mas(this.N, 3); this.C = mas(this.C, 3); this.F = mas(this.F, 4); this.D = mas(this.D, 3); this.vista = -1; }
   /** Datos libres por vértice (en el castillo: y inicial y final de la línea, y material). */
   extra: [number, number, number] = [0, 1, 0]; color = new Color(1, 1, 1); m: Matrix4 | null = null;
   private v = new Vector3(); private n = new Vector3();
@@ -28,7 +34,8 @@ export class Talla {
   cuad(a: V3, b: V3, c: V3, d: V3, corrido = false): void {
     if (corrido && largo(resta(d, a)) + largo(resta(c, b)) < 1e-6) return;
     const x = cruz(resta(c, a), resta(d, b)), n = unidad(largo(x) > 1e-12 ? x : cruz(resta(b, a), resta(d, a))), w = (largo(resta(b, a)) + largo(resta(c, d))) / 2, h = (largo(resta(d, a)) + largo(resta(c, b))) / 2;
-    for (const [p, u, v] of [[a, 0, 0], [b, w, 0], [c, w, h], [a, 0, 0], [c, w, h], [d, 0, h]] as [V3, number, number][]) if (corrido) this.vert(p, n, h, v, h * 2, h); else this.vert(p, n, u, v, w, h);
+    if (corrido) { const g = h * 2; this.vert(a, n, h, 0, g, h); this.vert(b, n, h, 0, g, h); this.vert(c, n, h, h, g, h); this.vert(a, n, h, 0, g, h); this.vert(c, n, h, h, g, h); this.vert(d, n, h, h, g, h); }
+    else { this.vert(a, n, 0, 0, w, h); this.vert(b, n, w, 0, w, h); this.vert(c, n, w, h, w, h); this.vert(a, n, 0, 0, w, h); this.vert(c, n, w, h, w, h); this.vert(d, n, 0, h, w, h); }
   }
   tri(a: V3, b: V3, c: V3): void { const n = unidad(cruz(resta(b, a), resta(c, a))); for (const p of [a, b, c]) this.vert(p, n, 0, 0, 0, 0); }
   /** Piel entre anillos de igual cantidad de puntos (antihorarios vistos desde la punta final). Las normales se reparten salvo en los cantos vivos. */
@@ -76,8 +83,9 @@ export class Talla {
   /** Cabeza de remache mirando hacia `n`. */
   remache(p: V3, n: V3, r: number): this { const s = unidad(cruz(Math.abs(n.y) > 0.9 ? v3(1) : v3(0, 1), n)), u = cruz(n, s), an = (k: number, h: number): V3[] => Array.from({ length: 5 }, (_, j) => { const g = (j / 5) * Math.PI * 2; return mas(mas(mas(p, n, h), s, Math.cos(g) * k), u, Math.sin(g) * k); }); return this.anillos([an(r, 0), an(r * 0.74, r * 0.5), an(0, r * 0.64)], { tapas: false }); }
   private vert(p: V3, n: V3, u: number, v: number, w: number, h: number): void {
-    this.v.set(p.x, p.y, p.z); this.n.set(n.x, n.y, n.z); if (this.m) { this.v.applyMatrix4(this.m); this.n.transformDirection(this.m); }
-    this.pos.push(this.v.x, this.v.y, this.v.z); this.nor.push(this.n.x, this.n.y, this.n.z); this.col.push(this.color.r, this.color.g, this.color.b); this.cara.push(u, v, w, h); const e = this.extra; this.dato.push(e[0], e[1], e[2]);
+    if (this.hay === this.cabe) this.agranda(); const i = this.hay++, a = i * 3, f = i * 4, { P, N, C, F, D, color: c, extra: e } = this;
+    if (this.m) { const q = this.v.set(p.x, p.y, p.z).applyMatrix4(this.m), r = this.n.set(n.x, n.y, n.z).transformDirection(this.m); P[a] = q.x; P[a + 1] = q.y; P[a + 2] = q.z; N[a] = r.x; N[a + 1] = r.y; N[a + 2] = r.z; } else { P[a] = p.x; P[a + 1] = p.y; P[a + 2] = p.z; N[a] = n.x; N[a + 1] = n.y; N[a + 2] = n.z; }
+    C[a] = c.r; C[a + 1] = c.g; C[a + 2] = c.b; F[f] = u; F[f + 1] = v; F[f + 2] = w; F[f + 3] = h; D[a] = e[0]; D[a + 1] = e[1]; D[a + 2] = e[2];
   }
   /** Caja orientada. */
   caja(c: V3, ejes: V3[], h: V3): this {
@@ -122,14 +130,14 @@ export class Talla {
     for (let i = 0; i < n; i++) { this.cuad(p(i, -1), p(i + 1, -1), p(i + 1, 1), p(i, 1)); this.tri(v3(x, y + alto / 2, z), p(i, 1), p(i + 1, 1)); this.tri(v3(x, y - alto / 2, z), p(i + 1, -1), p(i, -1)); } return this;
   }
   /** Entrega lo tallado hasta acá y queda en blanco para seguir. */
-  suelta(): BufferGeometry { const g = this.geometria(); this.pos = []; this.nor = []; this.col = []; this.cara = []; this.dato = []; return g; }
-  get vacia(): boolean { return !this.pos.length; }
+  suelta(): BufferGeometry { const g = this.geometria(); this.hay = 0; return g; }
+  get vacia(): boolean { return !this.hay; }
   geometria(): BufferGeometry {
     // cada cuad llega como dos triángulos con dos vértices repetidos: se comparan con los últimos y se comparte el índice
-    const L = [[this.pos, 3], [this.nor, 3], [this.col, 3], [this.cara, 4], [this.dato, 3]] as [number[], number][], n = this.pos.length / 3, idx = new Uint32Array(n), de: number[] = [];
-    const { pos: p, nor: r, col: c, cara: f, dato: e } = this, igual = (a: number, b: number): boolean => { const x = a * 3, y = b * 3, s = a * 4, t = b * 4; return p[x] === p[y] && p[x + 1] === p[y + 1] && p[x + 2] === p[y + 2] && r[x] === r[y] && r[x + 1] === r[y + 1] && r[x + 2] === r[y + 2] && f[s] === f[t] && f[s + 1] === f[t + 1] && f[s + 2] === f[t + 2] && f[s + 3] === f[t + 3] && c[x] === c[y] && c[x + 1] === c[y + 1] && c[x + 2] === c[y + 2] && e[x] === e[y] && e[x + 1] === e[y + 1] && e[x + 2] === e[y + 2]; };
+    const { P: p, N: r, C: c, F: f, D: e } = this, L = [[p, 3], [r, 3], [c, 3], [f, 4], [e, 3]] as [Float64Array, number][], n = this.hay, idx = new Uint32Array(n), de: number[] = [];
+    const igual = (a: number, b: number): boolean => { const x = a * 3, y = b * 3, s = a * 4, t = b * 4; return p[x] === p[y] && p[x + 1] === p[y + 1] && p[x + 2] === p[y + 2] && r[x] === r[y] && r[x + 1] === r[y + 1] && r[x + 2] === r[y + 2] && f[s] === f[t] && f[s + 1] === f[t + 1] && f[s + 2] === f[t + 2] && f[s + 3] === f[t + 3] && c[x] === c[y] && c[x + 1] === c[y + 1] && c[x + 2] === c[y + 2] && e[x] === e[y] && e[x + 1] === e[y + 1] && e[x + 2] === e[y + 2]; };
     for (let i = 0; i < n; i++) { let j = de.length - 1; const tope = Math.max(0, de.length - 5); while (j >= tope && !igual(de[j], i)) j--; if (j < tope) { j = de.length; de.push(i); } idx[i] = j; }
-    const saca = ([v, k]: [number[], number]): BufferAttribute => { const o = new Float32Array(de.length * k); for (let i = 0, w = 0; i < de.length; i++) for (let q = 0, d = de[i] * k; q < k; q++) o[w++] = v[d + q]; return new BufferAttribute(o, k); }, g = new BufferGeometry(); ['position', 'normal', 'color', 'cara', 'dato'].forEach((a, i) => { g.setAttribute(a, saca(L[i])); });
+    const saca = ([v, k]: [Float64Array, number]): BufferAttribute => { const o = new Float32Array(de.length * k); for (let i = 0, w = 0; i < de.length; i++) for (let q = 0, d = de[i] * k; q < k; q++) o[w++] = v[d + q]; return new BufferAttribute(o, k); }, g = new BufferGeometry(); ['position', 'normal', 'color', 'cara', 'dato'].forEach((a, i) => { g.setAttribute(a, saca(L[i])); });
     g.setIndex(new BufferAttribute(de.length < 65536 ? new Uint16Array(idx) : idx, 1)); g.computeBoundingSphere(); return g;
   }
 }

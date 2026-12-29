@@ -74,5 +74,5 @@ export function* vestirReino(g: Partida, c: Colocado, gr: Group, mat: Material, 
     const f = tramo === c.i ? D[a.t as Vestido] : undefined; if (!f) continue; yield; const giro = (c.q * Math.PI) / 2, local = (a.yaw ?? 0) - giro; q = c.q % 2 ? v3(a.e.z, a.e.y, a.e.x) : a.e; // la simulación gira las medidas con la sala; acá van en el frente propio
     m.makeRotationY((c.espejo ? -local : local) + giro).setPosition(a.p.x, a.p.y, a.p.z); for (const k of [t, l, x]) k.en(m); f(q.x, q.y, q.z, a.d ?? ''); if (t.pos.length > 24000) cierra();
   }
-  cierra(); yield* detallar(g, c, gr, mat, R, hojas, luz(R.luz, 1.7)); hojas.suelta(gr); return focos;
+  cierra(); yield* detallar(g, c, gr, mat, R, hojas, luz(R.luz, 1.7)); yield* hojas.suelta(gr); return focos;
 }

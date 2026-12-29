@@ -32,10 +32,13 @@ type T3 = [number, number, number];
 const pto = (a: T3, b: T3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], crz = (a: T3, b: T3): T3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], uni = (a: T3): T3 => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 
 /** Reparte las caras en una hoja, la pinta y le deja a cada geometría sus coordenadas. Cambia `partes` por copias sin índice. */
-export function pintar(partes: Record<string, BufferGeometry>, piel: Piel): DataTexture {
+export function pintar(partes: Record<string, BufferGeometry>, piel: Piel): DataTexture { const g = pintando(partes, piel); for (;;) { const r = g.next(); if (r.done) return r.value; } }
+/** Lo mismo, de a ratos. */
+export function* pintando(partes: Record<string, BufferGeometry>, piel: Piel): Generator<void, DataTexture> {
+  let hechos = 0;
   const { k } = piel, cartas: Carta[] = [], P: Record<string, Float32Array> = {};
   for (const parte of Object.keys(partes)) {
-    const g = partes[parte].toNonIndexed(), p = g.getAttribute('position').array as Float32Array, dato = g.getAttribute('dato').array as Float32Array, nt = p.length / 9; partes[parte] = g; P[parte] = p; const pt = (i: number): T3 => [p[i * 3], p[i * 3 + 1], p[i * 3 + 2]], planos = new Map<string, Carta>();
+    const g = partes[parte].toNonIndexed(), p = g.getAttribute('position').array as Float32Array, dato = g.getAttribute('dato').array as Float32Array, nt = p.length / 9; partes[parte] = g; P[parte] = p; yield; const pt = (i: number): T3 => [p[i * 3], p[i * 3 + 1], p[i * 3 + 2]], planos = new Map<string, Carta>();
     const igual = (a: number, b: number): boolean => Math.abs(p[a * 3] - p[b * 3]) + Math.abs(p[a * 3 + 1] - p[b * 3 + 1]) + Math.abs(p[a * 3 + 2] - p[b * 3 + 2]) < 1e-6;
     const nor = (t: number): T3 => { const a = pt(t * 3), b = pt(t * 3 + 1), c = pt(t * 3 + 2); return crz([b[0] - a[0], b[1] - a[1], b[2] - a[2]], [c[0] - a[0], c[1] - a[1], c[2] - a[2]]); };
     for (let t = 0; t < nt; t++) {
@@ -51,7 +54,9 @@ export function pintar(partes: Record<string, BufferGeometry>, piel: Piel): Data
   const orden = [...cartas].sort((a, b) => b.h - a.h); let S = 64; for (;; S *= 2) { let x = 0, y = 0, fila = 0, cabe = true; for (const c of orden) { if (x + c.w + 2 > S) { x = 0; y += fila; fila = 0; } if (c.w + 2 > S || y + c.h + 2 > S) { cabe = false; break; } c.X = x + 1; c.Y = y + 1; x += c.w + 2; fila = Math.max(fila, c.h + 2); } if (cabe || S > 4096) break; }
   const px = new Uint8Array(S * S * 4), col = new Color(), tonos = new Map<string, [number, number, number][]>(); const srgb = (h: number): [number, number, number] => [(h >> 16) & 255, (h >> 8) & 255, h & 255];
   for (const m in piel.rampas) tonos.set(m, piel.rampas[m].tonos.map(srgb)); void col;
+  yield;
   for (const c of cartas) {
+    if ((hechos += (c.w + 2) * (c.h + 2)) > 3000) { hechos = 0; yield; }
     const p = P[c.parte], mano = piel.mano?.[c.parte] ?? piel.mano?.['*'], veces = new Map<string, [number, number, number, number]>(), kk = (x: number, y: number): string => `${Math.round(x * 20)},${Math.round(y * 20)}`;
     for (const t of c.tris) { const q = [0, 1, 2].map((i) => { const o: T3 = [p[(t * 3 + i) * 3], p[(t * 3 + i) * 3 + 1], p[(t * 3 + i) * 3 + 2]]; return [pto(o, c.u) * k - c.x0, pto(o, c.v) * k - c.y0] as const; }); for (let i = 0; i < 3; i++) { const a = q[i], b = q[(i + 1) % 3], A = kk(...a), B = kk(...b), v = `${B}>${A}`; if (veces.has(v)) veces.delete(v); else veces.set(`${A}>${B}`, [a[0], a[1], b[0], b[1]]); } }
     const orillas = [...veces.values()].filter(([a, b, e, f]) => Math.hypot(e - a, f - b) > 1.4), grande = c.w > 3 && c.h > 3, m0 = NOMBRES[c.m] ?? 'nada';

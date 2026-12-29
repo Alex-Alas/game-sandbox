@@ -20,17 +20,17 @@ import { icono } from './ui/iconos.ts';
 import { Lecciones } from './ui/lecciones.ts';
 import * as estampa from './render/estampa.ts';
 import type { LienzoId } from './sim/lienzos.ts';
-import type { ClaseId } from './sim/clases.ts';
+import { CLASES, type ClaseId } from './sim/clases.ts';
 import { diario } from './sim/juramentos.ts';
 import { N } from './sim/numeros.ts';
 import { DT, Partida, type Opciones } from './sim/partida.ts';
 import { ponerMote } from './sim/motes.ts';
 import { copia, type V3 } from './sim/vec.ts';
-import { TODOS } from './sim/tramos.ts';
+import { TODOS, templar } from './sim/tramos.ts';
 import { Hud } from './ui/hud.ts';
 import { Museo } from './museo.ts';
 import { Menus } from './ui/menus.ts';
-import { abrir as abrirTelon, apagar, cargar, tapado } from './ui/telon.ts';
+import { apagar, cargar, detras, estrenar, tapado } from './ui/telon.ts';
 import { Cinta, cifrar, compara, descifrar, retar, type Duelo } from './duelo.ts';
 import { Fantasma } from './render/fantasma.ts';
 import { ceraDe } from './sim/casa.ts';
@@ -38,9 +38,12 @@ import { actualizarDuelo, empezarDuelo } from './ui/duelo.ts';
 import { Panel } from './ui/panel.ts';
 
 type Pantalla = 'titulo' | 'clase' | 'juego' | 'oferta' | 'pausa' | 'fin';
+/** Corre un trabajo largo de a ratos, para que la página nunca se quede dura. */
+const turnar = async (g: Generator<void, void>): Promise<void> => { let t = performance.now(); while (!g.next().done) if (performance.now() - t > 12) { await new Promise((r) => { setTimeout(r); }); t = performance.now(); } };
 const { p: progreso, guardar } = abrir(() => localStorage), sonido = new Sonido();
 const lienzo = document.querySelector<HTMLCanvasElement>('#juego')!, vista = new Vista(lienzo), mando = new Mando(lienzo), hud = new Hud(), menus = new Menus(document.querySelector('#menu')!, document.querySelector('#cursor')!, progreso), panel = new Panel(document.querySelector('#panel')!);
 const lecciones = new Lecciones(document.querySelector('#leccion')!, progreso.aprendido, (l) => `${icono(l.icono)}<span>${l.icono === 'mapa' ? '<kbd>Tab</kbd>' : l.teclas.map((t) => `<kbd${l.sosten ? ' class="sosten"' : ''}>${nombreTecla(progreso.teclas[t])}</kbd>`).join('')}</span>`); lecciones.alAprender = guardar;
+await turnar(templar());
 const parametros = new URLSearchParams(location.search), /** El castillo de la portada; `?fondo=` prueba otro. */ fondo = new Partida({ semilla: Number(parametros.get('fondo')) || 8, clase: 'cazador', conEnemigos: false });
 let pantalla: Pantalla = 'titulo', partida = fondo, acumulado = 0, quieta = 0, antes: V3 = copia(partida.jugador.pos), bot: Bot | null = null, /** El bot juega, pero las cartas y los jefes se muestran como a cualquiera. */ muestra = false, ultimo = performance.now(), congelada = false;
 /** La fecha del jugador, en su huso: lo único que la simulación recibe del calendario. */
@@ -117,7 +120,7 @@ function pasear(): void {
   });
 }
 addEventListener('keydown', (e) => { if (museo && pantalla === 'juego' && !tapado()) museo.tecla(e); }, true);
-function titulo(): void { museo?.cerrar(); museo = null; soltarHilo(); pantalla = 'titulo'; sonido.callar(); lecciones.quitar(); mando.soltar(); hud.mostrar(false); partida = fondo; vista.empezar(fondo, false); menus.verTitulo(); }
+function titulo(): void { museo?.cerrar(); museo = null; soltarHilo(); pantalla = 'titulo'; sonido.callar(); lecciones.quitar(); mando.soltar(); hud.mostrar(false); partida = fondo; vista.empezar(fondo, false); adelantar(); menus.verTitulo(); }
 function pausar(): void { if (pantalla !== 'juego' && pantalla !== 'oferta') return; museo?.dejar(); avisar({ q: 'espera', on: true }); pantalla = 'pausa'; mando.soltar(); sonido.callar(); if (museo) menus.verMuseo(museo); else menus.verPausa(partida); }
 menus.semilla = semillaNueva(); menus.hoy = hoy;
 menus.alElegir = (o) => {
@@ -131,8 +134,10 @@ menus.alElegir = (o) => {
 /** El reino de cada personaje: sala, mundo y desde dónde se lo mira mientras se lo elige. */
 const CASA: Record<ClaseId | 'cuaderno', [string, LienzoId, number]> = { cazador: ['zigurat', 'sol', 0.1], artillera: ['loma', 'maqueta', 0.06], pendulo: ['mercado', 'damero', 0.06], hilandera: ['aldea', 'cuento', 0.06], veladora: ['islas', 'medianoche', 0.08], cuaderno: ['galeon', 'crepusculo', 0.2] };
 let enCasa: keyof typeof CASA | null = null; /** Lo que se levanta tarda: si se pasa rápido por varios personajes, solo se levanta el reino del último. */ let mudanza = 0;
-function alReino(c: keyof typeof CASA): void { const [s, l, i] = CASA[c]; enCasa = c; partida = new Partida({ lienzo: l, semilla: 1, clase: c === 'cuaderno' ? 'cazador' : c, castillo: suelto(s), conEnemigos: false }); partida.conReloj = false; vista.mudarse(partida, partida.jugador.pos, partida.jugador.yaw, i); }
-function acasa(c: ClaseId): void { clearTimeout(mudanza); if (enCasa === c && vista.casa) return; const va = (): void => { if (pantalla !== 'clase') return; alReino(c); vista.vitrina(c, menus.arma, 0, true, progreso.kits[c][0]); }; if (vista.casa) mudanza = window.setTimeout(va, 160); else va(); }
+const reinos = new Map<keyof typeof CASA, Partida>(); function reino(c: keyof typeof CASA): Partida { let p = reinos.get(c); if (!p) { const [s, l] = CASA[c]; reinos.set(c, (p = new Partida({ lienzo: l, semilla: 1, clase: c === 'cuaderno' ? 'cazador' : c, castillo: suelto(s), conEnemigos: false }))); p.conReloj = false; } return p; }
+/** Mientras se mira el menú se levantan los demás reinos, primero el del último personaje. */ function adelantar(): void { if (innerWidth <= innerHeight) return; const u = progreso.ultima.clase, l = [u, ...CLASES.filter((c) => c !== u)]; vista.adelantar([...l, 'cuaderno' as const].map((c) => () => reino(c)), l.map((c) => [c, c === u ? progreso.ultima.arma : 0, progreso.kits[c][0]])); }
+function alReino(c: keyof typeof CASA): void { const i = CASA[c][2]; enCasa = c; partida = reino(c); vista.mudarse(partida, partida.jugador.pos, partida.jugador.yaw, i); }
+function acasa(c: ClaseId): void { clearTimeout(mudanza); if (enCasa === c && vista.casa) return; const va = (): void => { if (pantalla !== 'clase') return; alReino(c); vista.vitrina(c, menus.arma, 0, true, progreso.kits[c][0]); }; if (vista.casa && !vista.tiene(reino(c))) mudanza = window.setTimeout(va, 160); else va(); }
 menus.alLucir = (c, a, corre) => { cuida(() => { if (pantalla === 'clase' && innerWidth > innerHeight) acasa(c); }); /* si el fondo falla, el menú sigue */ vista.vitrina(c, a, corre, true, progreso.kits[c][0]); }; menus.alMostrar = (k) => { if ((k || menus.vista === 'cuaderno') && innerWidth > innerHeight && pantalla !== 'juego') { if (enCasa !== 'cuaderno' || !vista.casa) alReino('cuaderno'); } else if (pantalla === 'titulo' && vista.casa) { enCasa = null; partida = fondo; vista.empezar(fondo, false); } vista.vitrina(null); vista.mostrar(k); };
 /** Lo que se anotó en el cuaderno durante la subida; los resultados lo cuentan. */ let apuntes: string[] = [];
 function apuntar(k: string | null): boolean { if (bot || !k || !APUNTES.has(k) || progreso.cuaderno.includes(k)) return false; progreso.cuaderno.push(k); apuntes.push(k); guardar(); return true; }
@@ -167,13 +172,13 @@ function repartir(): void {
 /** El último cuadro, guardado aparte mientras hay un menú encima. */
 const foto = document.createElement('canvas'); foto.id = 'foto'; foto.hidden = true; lienzo.after(foto);
 function cuadro(ahora: number): void {
-  requestAnimationFrame(cuadro); const dt = Math.min(0.1, (ahora - ultimo) / 1000); vista.adaptar(ahora - ultimo); ultimo = ahora;
-  if (pantalla === 'titulo' || pantalla === 'clase') { foto.hidden = true; quieta = 0; vista.orbitar(vista.casa ? partida : fondo, dt, pantalla === 'titulo'); if (suena !== estampa.actual) { suena = estampa.actual; document.querySelectorAll('.titulo .l').forEach((e) => e.classList.toggle('va', e.classList.contains(`l-${suena}`))); document.querySelectorAll<HTMLElement>('.pd').forEach((e) => e.classList.toggle('va', e.dataset.m === suena)); } return; }
+  requestAnimationFrame(cuadro); if (vista.visible && !lienzo.classList.contains('va')) lienzo.classList.add('va'); const dt = Math.min(0.1, (ahora - ultimo) / 1000); vista.adaptar(ahora - ultimo); ultimo = ahora;
+  if (pantalla === 'titulo' || pantalla === 'clase') { foto.hidden = true; quieta = 0; vista.prisa = tapado(); vista.orbitar(vista.casa ? partida : fondo, dt, pantalla === 'titulo'); if (suena !== estampa.actual) { suena = estampa.actual; document.querySelectorAll('.titulo .l').forEach((e) => e.classList.toggle('va', e.classList.contains(`l-${suena}`))); document.querySelectorAll<HTMLElement>('.pd').forEach((e) => e.classList.toggle('va', e.dataset.m === suena)); } return; }
   if (pantalla === 'oferta' || pantalla === 'pausa' || pantalla === 'fin') { if (++quieta > 3) return; } else quieta = 0; if (!foto.hidden) foto.hidden = true; // con un menú encima el castillo no se mueve: el último cuadro alcanza
   const cine = pantalla === 'juego' && vista.presentando, corre = pantalla === 'juego' && !congelada && !cine && !tapado() && !(hilo && ajena && !partida.fin && !(partida.t < 0.1 && partida.debe) /* los regalos de la puerta se eligen a la vez */); if (hilo && juntos) { const brasa = partida.rescoldo > 0; cartel.classList.toggle('brasa', brasa); const lejos = ahora - oido > 2500; cartel.hidden = !(ajena || lejos || brasa) || pantalla !== 'juego'; if (!cartel.hidden) { const m = brasa ? `SE QUEDÓ SIN TINTA · JÚNTENSE · ${Math.max(0, Math.ceil(partida.rescoldo))}` : remienda ? 'SE CORTÓ LA SEÑAL · BUSCÁNDOLA DE NUEVO' : ajena ? 'ESPERANDO A TU COMPAÑERO' : 'NO SE OYE A TU COMPAÑERO'; if (cartel.textContent !== m) cartel.innerHTML = `<b>${m}</b>`; } } vista.prisa = tapado(); if (cine) cuida(() => { sonido.actualizar(partida, 0); }); if (corre) { acumulado += dt; while (acumulado >= DT) { acumulado -= DT; if (!partida.oferta) paso(); } repartir(); if (!bot) cinta.graba(partida); actualizarDuelo(partida); cuida(() => { sonido.actualizar(partida, dt); }); if (museo) { const M = museo; cuida(() => { M.cuadro(dt); }); } else cuida(() => { lecciones.actualizar(partida, dt); }); if (partida.oferta && pantalla === 'juego') { if (bot && !muestra) partida.elegir(bot.elige(partida)); else ofrecer(); } }
   amigo?.actualizar(corre ? dt : 0, vista.camara.position); if (amigo && pantalla === 'juego') par.actualizar(dt, partida.jugador.ojo, amigo.lugar, (p) => vista.proyecta(p)); fantasma?.actualizar(partida.t, partida.jugador.pos); vista.dibujar(partida, corre || cine ? dt : 0, corre ? acumulado / DT : 1, antes, mando.yaw, mando.pitch); if (quieta === 3) { foto.width = lienzo.width; foto.height = lienzo.height; foto.getContext('2d')!.drawImage(lienzo, 0, 0); foto.hidden = false; } if (cine && !vista.presentando) hud.cine(false); if (!museo && (pantalla === 'juego' || pantalla === 'oferta')) hud.actualizar(partida, dt, mando.yaw);
 }
-aplicar(); vista.empezar(fondo, false); menus.verTitulo(); addEventListener('hashchange', () => { void leerReto(); }); void leerReto(); hud.mostrar(false); requestAnimationFrame((t) => { cuadro(t); requestAnimationFrame(() => { void abrirTelon(); }); });
+aplicar(); vista.empezar(fondo, false); adelantar(); menus.verTitulo(); addEventListener('hashchange', () => { void leerReto(); }); void leerReto(); hud.mostrar(false); detras.listo = () => (pantalla === 'juego' ? vista.lista : vista.visible); requestAnimationFrame((t) => { cuadro(t); requestAnimationFrame(() => { void estrenar(); }); });
 
 /** Depuración desde la consola. Todo pasa por la misma Partida que se juega. */
 const depurar = {

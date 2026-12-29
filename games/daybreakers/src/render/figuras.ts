@@ -5,7 +5,7 @@ import { VOLADOR, type Clave, type Enemigo } from '../sim/enemigos.ts';
 import { ELENCO } from './bestiario.ts';
 import { matEnemigo, U } from './materiales.ts';
 import { P } from './paleta.ts';
-import { pintar } from './pintor.ts';
+import { pintando, pintar } from './pintor.ts';
 import type { Criatura, Partes } from './oficio.ts';
 import { TRASTOS } from './trastos.ts';
 import type { LienzoId } from '../sim/lienzos.ts';
@@ -21,6 +21,11 @@ export const matContorno = (h: number = P.canto, piel: Texture | null = null): S
     if (texture2D(uPiel,vPiel).a < .5) discard;
     #endif
     gl_FragColor = vec4(mix(uColor,uNiebla,smoothstep(uRango.x,uRango.y,vLejos)*uRango.z*.45),1.); }` });
+/** Deja hecha una criatura entera (formas, piel y normales del contorno) de a ratos: después, cada ejemplar solo la usa. */
+export function* forjar(k: Clave): Generator<void, void> {
+  const c = ELENCO[k]; if (hechas[k] && (!c.piel || pieles[k])) return; const m = { ...(hechas[k] ?? c.partes()) }; yield; const piel = c.piel ? yield* pintando(m, c.piel) : null; if (c.piel && pieles[k]) return;
+  if (!SIN_LINEA.has(k)) for (const n in m) { yield; suavizar(m[n]); } hechas[k] = m; if (piel) pieles[k] = piel;
+}
 /** Normales promediadas por vértice: sin esto el contorno se abre en cada canto vivo. */
 export function suavizar(g: BufferGeometry): BufferGeometry {
   if (g.getAttribute('suave')) return g; const p = g.getAttribute('position'), n = g.getAttribute('normal'), m = new Map<string, [number, number, number]>(), ll = (i: number): string => `${Math.round(p.getX(i) * 500)},${Math.round(p.getY(i) * 500)},${Math.round(p.getZ(i) * 500)}`, a = new Float32Array(p.count * 3);
