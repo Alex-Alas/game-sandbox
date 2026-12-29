@@ -106,10 +106,15 @@ function dispara(s, j) {
   s.ev.push({ k: 'tiro', de: j.id }); if (j.disfraz) j.disfraz = 0;
   if (s.inter?.id === 'callen') j.fallo = true;
 }
-function laza(s, j) {
-  const e = j.e; if (j.lazo > 0 || j.atonta > 0) return; const m = j.mira, v = []; if (s.inter?.id === 'lacen') { const x = s.inter.x - j.x, z = s.inter.z - j.z, d = h2(x, z) || 1; if (d < e.lazoL && (x * m.x + z * m.z) / d > 0.85) { j.volo = true; j.lazo = e.lazoCd; return; } }
+/** Lo que alcanzaría la soga si se tirara ahora: [prioridad, quién, dx, dz, distancia]. */
+export function enlazables(s, j) {
+  const e = j.e, m = j.mira, v = [];
   for (const o of [...s.js, ...s.cosas]) { if (o === j || !o.vivo || o.eq === j.eq && !o.k || o.de >= 0 || o.k === 'bandera' && o.eq === j.eq) continue; const dx = o.x - j.x, dz = o.z - j.z, d = h2(dx, dz); if (d < e.lazoL && d > 0.8 && (dx * m.x + dz * m.z) / d > (o.k ? 0.7 : 0.88) && veo(s, j, o)) v.push([d - (o.k ? 4 : 0), o, dx / d, dz / d, d]); }
-  j.lazo = v.length ? e.lazoCd : 0.6; if (!v.length) return; v.sort((a, b) => a[0] - b[0]);
+  return v;
+}
+function laza(s, j) {
+  const e = j.e; if (j.lazo > 0 || j.atonta > 0) return; const m = j.mira; if (s.inter?.id === 'lacen') { const x = s.inter.x - j.x, z = s.inter.z - j.z, d = h2(x, z) || 1; if (d < e.lazoL && (x * m.x + z * m.z) / d > 0.85) { j.volo = true; j.lazo = e.lazoCd; return; } }
+  const v = enlazables(s, j); j.lazo = v.length ? e.lazoCd : 0.6; if (!v.length) return; v.sort((a, b) => a[0] - b[0]);
   if (e.lazoCd < 2.95) usa(j, 'lazoCd'); if (v.length > 1 && e.lazoN > 1) usa(j, 'lazoN');
   for (const [, o, dx, dz, d] of v.slice(0, e.lazoN)) {
     if (d > 10) usa(j, 'lazoL'); s.ev.push({ k: 'lazo', de: j.id, a: o.id ?? o.k }); if (e.lazoF > 13) usa(j, 'lazoF');
