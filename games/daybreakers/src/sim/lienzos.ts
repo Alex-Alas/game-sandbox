@@ -56,6 +56,6 @@ function desvio(semilla: number, paso: number): LienzoId {
   const ops = l.filter((x, i) => i % 2 === paso % 2 && !no.includes(x)); return ops[Math.floor(paso / 2) % ops.length];
 }
 export function lienzoDe(k: Castillo, i: number): LienzoId {
-  const c = k.tramos[i]; if (!c || c.paso === 0 || c.id === 'cima') return 'alba';
+  const c = k.tramos[i]; if (c?.lienzo) return c.lienzo; if (!c || c.paso === 0 || c.id === 'cima') return 'alba';
   return c.rama > 0 ? desvio(k.semilla, c.paso) : turno(k.semilla, c.paso);
 }

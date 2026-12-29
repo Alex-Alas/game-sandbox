@@ -11,7 +11,7 @@ import { enRiel, tender, type Riel } from './rieles.ts';
 import type { Sello } from './sellos.ts';
 import { largo, mas, por, resta, suma, unidad, v3, type V3 } from './vec.ts';
 
-export interface Colocado { i: number; id: string; dato: TramoDato; region: Region; paso: number; rama: number; o: V3; q: number; espejo: boolean; vols: Caja3[] }
+export interface Colocado { i: number; id: string; dato: TramoDato; region: Region; paso: number; rama: number; o: V3; q: number; espejo: boolean; vols: Caja3[]; /** De qué reino es, cuando no lo decide el turno. */ lienzo?: LienzoId }
 export interface Castillo {
   semilla: number; tramos: Colocado[];
   /** El recorrido: cada paso tiene un tramo, o dos cuando hay que elegir rama. */
@@ -215,7 +215,7 @@ export function alzar(L: Levantado, c: Colocado, mundoDe: LienzoId = 'alba'): vo
   for (const p of d.anclas) L.anclas.push({ p: M(p), tramo: c.i });
   for (const r of d.rieles) { const v = tender(L.ids++, c.i, { ...r, ps: r.ps.map(M) }); L.rieles.push(v); if (v.largo > 18 && !r.fuera) L.puestos[c.i].push({ k: 'riel', p: enRiel(v, v.largo * 0.7).p }); }
   for (const b of d.barras) { const u = D(v3(Math.sin(b.yaw), 0, Math.cos(b.yaw))); L.barras.push(colgarBarra(L.ids++, c.i, { ...b, p: M(b.p), yaw: Math.atan2(u.x, u.z) })); }
-  if (d.cierre && !c.id.startsWith('arena') && !(d.paisaje && d.exterior)) andamiar(L, c);
+  if (d.cierre && !/^(arena|gira)/.test(c.id) && !(d.paisaje && d.exterior)) andamiar(L, c);
   for (const a of d.adornos) L.adornos.push({ tramo: c.i, a: { ...a, p: M(a.p), e: a.t === 'cadena' ? a.e : hh(a.e), yaw: (a.yaw ?? 0) + (c.q * Math.PI) / 2 } });
 }
 /** Volumen (de tramos) que contiene un punto; -1 si está afuera de todos. Prueba primero el preferido. */
