@@ -47,7 +47,9 @@ type Pantalla = 'titulo' | 'clase' | 'juego' | 'oferta' | 'pausa' | 'fin';
 /** Corre un trabajo largo de a ratos, para que la página nunca se quede dura. */
 const turnar = async (g: Generator<void, void>): Promise<void> => { let t = performance.now(); while (!g.next().done) if (performance.now() - t > 12) { await new Promise((r) => { setTimeout(r); }); t = performance.now(); } };
 const { p: progreso, guardar } = abrir(() => disco()), sonido = new Sonido(), anuncios = new Anuncios(anunciante()); acotar(progreso);
-const lienzo = document.querySelector<HTMLCanvasElement>('#juego')!, vista = new Vista(lienzo), mando = new Mando(lienzo), hud = new Hud(), menus = new Menus(document.querySelector('#menu')!, progreso), panel = new Panel(document.querySelector('#panel')!);
+/** Sin WebGL2 no hay juego: se dice qué pasa en vez de dejar el telón girando para siempre. */
+function arranca<T>(f: () => T): T { try { return f(); } catch (e) { const p = document.createElement('p'); p.className = 'sin-placa'; p.setAttribute('role', 'alert'); p.textContent = 'Esta computadora no pudo encender los gráficos 3D (WebGL2). Actualizá los controladores de la placa de video y volvé a abrir el juego. Tu progreso está guardado.'; document.body.append(p); throw e; } }
+const lienzo = document.querySelector<HTMLCanvasElement>('#juego')!, vista = arranca(() => new Vista(lienzo)), mando = new Mando(lienzo), hud = new Hud(), menus = new Menus(document.querySelector('#menu')!, progreso), panel = new Panel(document.querySelector('#panel')!);
 const lecciones = new Lecciones(document.querySelector('#leccion')!, progreso.aprendido, (l) => `${icono(l.icono)}<span>${l.icono === 'mapa' ? '<kbd>Tab</kbd>' : l.teclas.map((t) => `<kbd${l.sosten ? ' class="sosten"' : ''}>${nombreTecla(progreso.teclas[t])}</kbd>`).join('')}</span>`); lecciones.alAprender = guardar;
 await turnar(templar());
 const parametros = new URLSearchParams(location.search), /** El castillo de la portada; `?fondo=` prueba otro. */ fondo = new Partida({ semilla: Number(parametros.get('fondo')) || 8, clase: 'cazador', conEnemigos: false });

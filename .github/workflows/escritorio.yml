@@ -45,9 +45,9 @@ jobs:
           cache-dependency-path: |
             package-lock.json
             games/daybreakers/escritorio/package-lock.json
-      - run: npm ci
+      - run: npm ci --ignore-scripts
         working-directory: .
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: node arma.mjs
       - if: matrix.canal == 'mac'
         run: /usr/libexec/PlistBuddy -c 'Print LSMinimumSystemVersion' 'sale/mac/DRAWN APART.app/Contents/Info.plist' && lipo -archs 'sale/mac/DRAWN APART.app/Contents/MacOS/DRAWN APART'
@@ -57,7 +57,7 @@ jobs:
           case "${{ matrix.canal }}" in
             windows) "./sale/windows/DRAWN APART.exe" --prueba ;;
             mac) "./sale/mac/DRAWN APART.app/Contents/MacOS/DRAWN APART" --prueba ;;
-            linux) xvfb-run -a ./sale/linux/jugar.sh --prueba ;;
+            linux) xvfb-run -a ./sale/linux/jugar.sh --prueba --use-angle=swiftshader --enable-unsafe-swiftshader ;; # estas máquinas no tienen placa de video
           esac
           test -s "$DRAWN_APART_DATOS/partida/guardado.json"
       - name: Sube a itch.io
@@ -67,6 +67,6 @@ jobs:
           ITCH: ${{ vars.ITCH }}
         run: |
           test -n "$BUTLER_API_KEY" && test -n "$ITCH" || { echo "Faltan el secreto BUTLER_API_KEY o la variable ITCH (cuenta/juego)"; exit 1; }
-          curl -fsSL -o "$RUNNER_TEMP/butler.zip" "https://broth.itch.zone/butler/${{ matrix.butler }}/LATEST/archive/default"
+          curl -fsSL --proto '=https' -o "$RUNNER_TEMP/butler.zip" "https://broth.itch.zone/butler/${{ matrix.butler }}/LATEST/archive/default"
           mkdir -p "$RUNNER_TEMP/butler" && unzip -q "$RUNNER_TEMP/butler.zip" -d "$RUNNER_TEMP/butler"
           "$RUNNER_TEMP/butler/butler" push "sale/${{ matrix.canal }}" "$ITCH:${{ matrix.canal }}" --userversion "$(node -p "require('./package.json').version")"

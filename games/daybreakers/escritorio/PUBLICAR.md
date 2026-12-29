@@ -60,4 +60,4 @@ Sin esto el juego guarda en el disco igual, y quien usa la app de itch.io se act
 
 **Etiquetas:** action-roguelike, fps, fast-paced, 3d, comics, co-op, singleplayer, movement-shooter
 
-**Requisitos:** Windows 10, macOS 12 o Linux de 64 bits; 4 GB de memoria; gráfica integrada (va mejor con una dedicada); 400 MB.
+**Requisitos:** Windows 10, macOS 13 o Linux de 64 bits; 4 GB de memoria; gráfica integrada (va mejor con una dedicada); 400 MB.

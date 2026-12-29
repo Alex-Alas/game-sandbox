@@ -6,6 +6,7 @@ const A = require('../ajustes.json'), ORIGEN = 'app://juego', PAGINA = `${ORIGEN
 if (process.env.DRAWN_APART_DATOS) app.setPath('userData', path.resolve(process.env.DRAWN_APART_DATOS));
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, codeCache: true } }]); // el origen no se cambia nunca más: de él cuelga lo que guarda la página
 if (!process.argv.includes('--placa-integrada')) app.commandLine.appendSwitch('force_high_performance_gpu'); // en portátiles con dos placas, la buena
+app.commandLine.appendSwitch('ignore-gpu-blocklist'); // en Linux Chromium desconfía de controladores que andan bien
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.txt': 'text/plain; charset=utf-8' };
 const CSP = "default-src 'none'; script-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' data: blob: wss://downcastle.libre-flow.workers.dev; base-uri 'none'; form-action 'none'; frame-src 'none'";
@@ -29,8 +30,9 @@ function alternar() { if (!ventana) return; const si = !ventana.isFullScreen(); 
 let caidas = 0, vigila = null;
 function levanta(w) { clearTimeout(vigila); if (++caidas > 1) { reabre(); return; } vigila = setTimeout(reabre, 45000); setTimeout(() => { if (!w.isDestroyed()) w.reload(); }, 500); }
 function reabre() {
+  if (PRUEBA) { console.error('se cayó dos veces'); app.exit(1); return; } // que una prueba no pase por bien lo que abrió otra ventana
   if (!process.argv.includes('--otra-vez')) { app.relaunch({ args: [...process.argv.slice(1), '--otra-vez'] }); app.exit(0); return; }
-  console.error('no se pudo abrir'); if (!PRUEBA) dialog.showErrorBox('DRAWN APART', 'El juego no pudo abrirse en esta computadora. Actualizá los controladores de la placa de video y probá de nuevo. Tu progreso está guardado.'); app.exit(1);
+  console.error('no se pudo abrir'); dialog.showErrorBox('DRAWN APART', 'El juego no pudo abrirse en esta computadora. Actualizá los controladores de la placa de video y probá de nuevo. Tu progreso está guardado.'); app.exit(1);
 }
 function abrir() {
   ventana = new BrowserWindow({ width: 1280, height: 720, minWidth: 800, minHeight: 500, fullscreen: !PRUEBA && forma().completa, show: false, backgroundColor: '#0c0a10', title: 'DRAWN APART', autoHideMenuBar: true, icon: path.join(__dirname, '../arte/icono.png'), webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, webviewTag: false, spellcheck: false, devTools: !app.isPackaged, backgroundThrottling: false } });
