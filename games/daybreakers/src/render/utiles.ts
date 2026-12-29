@@ -3,10 +3,10 @@ import { AdditiveBlending, BoxGeometry, CanvasTexture, CatmullRomCurve3, Color, 
 import { UTIL, type MundoConUtil } from '../sim/prestadas.ts';
 import type { Partida } from '../sim/partida.ts';
 import { copia, dist, mas, por, resta, unidad, v3, type V3 } from '../sim/vec.ts';
-import { ATLAS, COLUMNAS, FILAS } from '../ui/atlas.ts';
+import { ATLAS, COLUMNAS } from '../ui/atlas.ts';
+import { tira } from '../ui/iconos.ts';
 import type { Efectos } from './efectos.ts';
 
-const foto = new URL('../ui/iconos.webp', import.meta.url).href;
 const COLOR: Record<MundoConUtil, number> = { maqueta: 0xffe9b8, tinta: 0x7fe0d0, ps1: 0xc8ff3a, roja: 0xff2a2a, medianoche: 0x8fb4ff, damero: 0xc890ff, cuento: 0xff9ac0, crepusculo: 0xffb46a, verde: 0xa8f03a, sol: 0xffd84a, taller: 0xf8a0ff };
 const TINTA = 0x14101f, PAPEL = 0xf6ecd4;
 /** Una calcomanía sobre el piso o el aire: pincelada (0) o tablero que se rompe desde el centro (1). Se borra a mordiscos, sin transparencia pareja. */
@@ -21,7 +21,7 @@ const pasos = (k: number, dura: number): number => Math.floor(k * dura * 12) / (
 /** Los iconos de los útiles, recortados del atlas en una hoja chica: el atlas entero (2400 × 6000) frenaba casi un segundo al subirlo, para usar once. */ let hoja: Texture | null = null; const MIOS = ATLAS.flatMap((n, i) => (n.startsWith('p-') ? [i] : [])), ANCHO = 4, ALTO = Math.ceil(MIOS.length / ANCHO), CELDA = 240;
 const cargar = (sube?: (t: Texture) => void): Texture => {
   const c = document.createElement('canvas'); c.width = ANCHO * CELDA; c.height = ALTO * CELDA; const g = c.getContext('2d', { willReadFrequently: true })!, x = new CanvasTexture(c); x.colorSpace = SRGBColorSpace;
-  void fetch(foto).then((r) => r.blob()).then((r) => createImageBitmap(r)).then((f) => { /* se descomprime en otro hilo */ const w = f.width / COLUMNAS, h = f.height / FILAS; MIOS.forEach((i, n) => { g.drawImage(f, (i % COLUMNAS) * w, Math.floor(i / COLUMNAS) * h, w, h, (n % ANCHO) * CELDA, Math.floor(n / ANCHO) * CELDA, CELDA, CELDA); }); f.close(); x.needsUpdate = true; sube?.(x); }, () => {}); return x;
+  const filas = [...new Set(MIOS.map((i) => Math.floor(i / COLUMNAS)))]; void Promise.all(filas.map((y) => fetch(tira(y)).then((r) => r.blob()).then((r) => createImageBitmap(r)).then((f) => { /* se descomprime en otro hilo */ const w = f.width / COLUMNAS; MIOS.forEach((i, n) => { if (Math.floor(i / COLUMNAS) === y) g.drawImage(f, (i % COLUMNAS) * w, 0, w, f.height, (n % ANCHO) * CELDA, Math.floor(n / ANCHO) * CELDA, CELDA, CELDA); }); f.close(); }))).then(() => { x.needsUpdate = true; sube?.(x); }, () => {}); return x;
 };
 
 export class Utiles {

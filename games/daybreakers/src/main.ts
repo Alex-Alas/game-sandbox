@@ -16,7 +16,7 @@ import type { Enemigo } from './sim/enemigos.ts';
 import { suelto } from './sim/castillo.ts';
 import { abrir, anotar, apodar, prestadas } from './progreso.ts';
 import { Sonido } from './sonido.ts';
-import { icono } from './ui/iconos.ts';
+import { icono, traerIconos } from './ui/iconos.ts';
 import { Lecciones } from './ui/lecciones.ts';
 import * as estampa from './render/estampa.ts';
 import type { LienzoId } from './sim/lienzos.ts';
@@ -190,7 +190,7 @@ function cuadro(ahora: number): void {
   const cine = pantalla === 'juego' && vista.presentando, corre = pantalla === 'juego' && !congelada && !cine && !flojo && !tapado() && !(hilo && ajena && !partida.fin && !(partida.t < 0.1 && partida.debe) /* los regalos de la puerta se eligen a la vez */); if (hilo && juntos) { const brasa = partida.rescoldo > 0; cartel.classList.toggle('brasa', brasa); const lejos = ahora - oido > 2500; cartel.hidden = !(ajena || lejos || brasa) || pantalla !== 'juego'; if (!cartel.hidden) { const m = brasa ? `SE QUEDÓ SIN TINTA · JÚNTENSE · ${Math.max(0, Math.ceil(partida.rescoldo))}` : remienda ? 'SE CORTÓ LA SEÑAL · BUSCÁNDOLA DE NUEVO' : ajena ? 'ESPERANDO A TU COMPAÑERO' : 'NO SE OYE A TU COMPAÑERO'; if (cartel.textContent !== m) cartel.innerHTML = `<b>${m}</b>`; } } vista.prisa = tapado(); if (cine) cuida(() => { sonido.actualizar(partida, 0); }); if (corre) { acumulado += dt; while (acumulado >= DT) { acumulado -= DT; if (!partida.oferta) paso(); } repartir(); if (!bot) cinta.graba(partida); actualizarDuelo(partida); cuida(() => { sonido.actualizar(partida, dt); }); if (museo) { const M = museo; cuida(() => { M.cuadro(dt); }); } else if (gira) { const g = gira; cuida(() => { g.cuadro(); }); } else cuida(() => { lecciones.actualizar(partida, dt); }); if (partida.oferta && pantalla === 'juego') { if (bot && !muestra) partida.elegir(bot.elige(partida)); else ofrecer(); } }
   amigo?.actualizar(corre ? dt : 0, vista.camara.position); if (amigo && pantalla === 'juego') par.actualizar(dt, partida.jugador.ojo, amigo.lugar, (p) => vista.proyecta(p)); fantasma?.actualizar(partida.t, partida.jugador.pos); vista.dibujar(partida, corre || cine ? dt : 0, corre ? acumulado / DT : 1, antes, mando.yaw, mando.pitch); if (quieta === 3) { foto.width = lienzo.width; foto.height = lienzo.height; foto.getContext('2d')!.drawImage(lienzo, 0, 0); foto.hidden = false; } if (cine && !vista.presentando) hud.cine(false); if (!museo && (pantalla === 'juego' || pantalla === 'oferta')) hud.actualizar(partida, dt, mando.yaw);
 }
-aplicar(); vista.empezar(fondo, false); adelantar(); menus.verTitulo(); addEventListener('hashchange', () => { void leerReto(); }); void leerReto(); hud.mostrar(false); detras.listo = () => (pantalla === 'juego' ? vista.lista : vista.visible); requestAnimationFrame((t) => { cuadro(t); requestAnimationFrame(() => { void estrenar(); }); });
+aplicar(); traerIconos(); vista.empezar(fondo, false); adelantar(); menus.verTitulo(); addEventListener('hashchange', () => { void leerReto(); }); void leerReto(); hud.mostrar(false); detras.listo = () => (pantalla === 'juego' ? vista.lista : vista.visible); requestAnimationFrame((t) => { cuadro(t); requestAnimationFrame(() => { void estrenar(); }); });
 
 /** Depuración desde la consola. Todo pasa por la misma Partida que se juega. */
 const depurar = {

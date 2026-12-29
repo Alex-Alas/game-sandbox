@@ -10,7 +10,12 @@ def lugar(nombres, n): q = nombres.index(n); return (q % COL) * LADO, (q // COL)
 def lienzo(nombres, viejo):
     a = Image.new('RGBA', (COL * LADO, -(-len(nombres) // COL) * LADO)); a.paste(viejo.crop((0, 0, viejo.width, min(viejo.height, a.height))) if viejo.width == a.width else viejo.resize((a.width, viejo.height * a.width // viejo.width), Image.LANCZOS)); return a
 def guardar(atlas, nombres):
-    atlas.save(UI / 'iconos.webp', quality=66, alpha_quality=80, method=6); (UI / 'atlas.ts').write_text("// Lo escriben arte/retratos.py y arte/agrega.py: el orden de los retratos en iconos.webp.\nexport const COLUMNAS = %d, FILAS = %d, ATLAS: readonly string[] = [%s];\n" % (COL, atlas.height // LADO, ','.join(f"'{n}'" for n in nombres)), encoding='utf-8', newline='\n'); print(len(nombres), 'iconos')
+    atlas.save(UI / 'iconos.webp', quality=66, alpha_quality=80, method=6); (UI / 'atlas.ts').write_text("// Lo escriben arte/retratos.py y arte/agrega.py: el orden de los retratos en iconos.webp.\nexport const COLUMNAS = %d, FILAS = %d, ATLAS: readonly string[] = [%s];\n" % (COL, atlas.height // LADO, ','.join(f"'{n}'" for n in nombres)), encoding='utf-8', newline='\n'); tiras(atlas); print(len(nombres), 'iconos')
+def tiras(atlas): # lo que usa el juego: una fila por archivo, porque descomprimir la hoja entera frena la pantalla
+    d = UI / 'iconos'; d.mkdir(exist_ok=True); n = atlas.height // LADO
+    for y in range(n): atlas.crop((0, y * LADO, atlas.width, (y + 1) * LADO)).save(d / f'{y}.webp', quality=80, alpha_quality=90, method=6)
+    for p in d.glob('*.webp'):
+        if int(p.stem) >= n: p.unlink()
 def encuadrar(m, tope, lado=LADO):
     m = m.crop(m.getchannel('A').point(lambda a: 255 if a > 40 else 0).getbbox()); e = tope / max(m.size); m = m.resize((max(1, round(m.width * e)), max(1, round(m.height * e))), Image.LANCZOS); c = Image.new('RGBA', (lado, lado)); c.paste(m, ((lado - m.width) // 2, (lado - m.height) // 2)); return c
 def historieta(m): # el retrato pasado a tintas planas, como en iconos.ts: color subido, cuatro escalones de luz, sombra violeta con trama de puntos y negros llenos
