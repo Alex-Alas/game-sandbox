@@ -41,7 +41,7 @@ export class Anfitrion {
   empieza(r, suelta = false) {
     this.reglas = reglas(r); this.suelta = suelta; const g = this.reglas, hum = [...this.gente.values()].filter(x => x.conectado), n = g.modo === 'todos' ? (hum.length > 4 ? 6 : 4) : Math.max(g.porBando, Math.ceil(hum.length / 2)) * 2, eqs = Array.from({ length: n }, (_, i) => g.modo === 'todos' ? i : i % 2);
     const libres = CUENTEROS.map(c => c.id).filter(id => !hum.some(h => h.cuentero === id)); let q = this.semilla * 5; const saca = () => libres.length ? libres.splice(q++ * 7 % libres.length, 1)[0] : CUENTEROS[q++ % 7].id;
-    this.asientos = eqs.map((eq, i) => { const h = hum[i], c = h?.cuentero ?? saca(); return { eq, de: h?.id ?? null, nombre: h?.nombre ?? CUENTEROS.find(x => x.id === c).nombre.split(' ')[0], cuentero: c, mano: [] }; });
+    this.asientos = eqs.map((eq, i) => { const h = hum[i], c = h?.cuentero ?? saca(); return { eq, de: h?.id ?? null, nombre: h?.nombre ?? CUENTEROS.find(x => x.id === c).nombre.replace('Licenciado ', '').split(' ')[0], cuentero: c, mano: [] }; });
     this.c = abre({ semilla: this.semilla++, reglas: g, asientos: this.asientos }); if (suelta && g.modo === 'bandos') for (const [i, a] of this.asientos.entries()) if (a.de != null) this.c.mano[i] = [...(this.gente.get(a.de)?.prueba ?? [])]; this.sigue();
   }
   sigue() { const k = capitulo(this.c); this.op = k.op; this.mapa = k.asiento; this.final = k.final; this.asientos.forEach((a, i) => { a.mano = this.c.mano[i]; }); this.clave++; this.nueva(); this.pasa('anuncio'); }

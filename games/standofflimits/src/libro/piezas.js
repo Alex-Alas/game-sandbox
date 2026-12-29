@@ -16,6 +16,7 @@ export const semilla = (n) => () => { n = (n + 0x6d2b79f5) | 0; let t = Math.imu
 const C = new THREE.Color(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), S = new THREE.Vector3();
 
 export class Obra {
+  static fabrica = null; // el juego pone la suya: una sola malla barata en vez de dos con luz de verdad
   constructor() { this.s = { p: [], n: [], c: [] }; this.l = { p: [], n: [], c: [] }; this.chueco = null; }
   mete(g, color, x = 0, y = 0, z = 0, o = {}) {
     g = g.index ? g.toNonIndexed() : g; if (o.plano !== false) { g.deleteAttribute('normal'); g.computeVertexNormals(); }
@@ -31,7 +32,7 @@ export class Obra {
   aro(x, y, z, r, g, c, o = {}) { return this.mete(new THREE.TorusGeometry(r, g, 6, o.n ?? 20, o.arco ?? 6.2832), c, x, y, z, { plano: false, ...o }); }
   torno(x, y, z, pts, c, o = {}) { return this.mete(new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(...p)), o.n ?? 14), c, x, y, z, { plano: false, ...o }); }
   figura(x, y, z, pts, h, c, o = {}) { const s = new THREE.Shape(pts.map(p => new THREE.Vector2(...p))); return this.mete(new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: false }), c, x, y, z, o); }
-  malla(sombra = true) { const g = new THREE.Group(); for (const [b, m] of [[this.s, mat('#fff', { v: 1, dos: 1 })], [this.l, mat('#fff', { v: 1, luz: 1, dos: 1 })]]) if (b.p.length) { const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); q.setAttribute('normal', new THREE.Float32BufferAttribute(b.n, 3)); q.setAttribute('color', new THREE.Float32BufferAttribute(b.c, 3)); const k = new THREE.Mesh(q, m); k.castShadow = k.receiveShadow = sombra && b === this.s; g.add(k); } return g; }
+  malla(sombra = true) { if (Obra.fabrica) return Obra.fabrica(this, sombra); const g = new THREE.Group(); for (const [b, m] of [[this.s, mat('#fff', { v: 1, dos: 1 })], [this.l, mat('#fff', { v: 1, luz: 1, dos: 1 })]]) if (b.p.length) { const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); q.setAttribute('normal', new THREE.Float32BufferAttribute(b.n, 3)); q.setAttribute('color', new THREE.Float32BufferAttribute(b.c, 3)); const k = new THREE.Mesh(q, m); k.castShadow = k.receiveShadow = sombra && b === this.s; g.add(k); } return g; }
 
   /** Isla: losa con borde irregular y panza de roca en capas. rx, rz cubren el rectángulo jugable. */
   isla(x, y, z, rx, rz, alto, o = {}) {
