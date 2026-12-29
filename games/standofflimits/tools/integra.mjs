@@ -1,4 +1,4 @@
-// Mide la integración jugando partidas de bots 2 contra 2, no opinando.  node games/purocuento/tools/integra.mjs [partidas por celda=80] [--escribe]
+// Mide la integración jugando partidas de bots 2 contra 2, no opinando.  node games/standofflimits/tools/integra.mjs [partidas por celda=80] [--escribe]
 //   pretexto × modo: una persona trae el pretexto y las otras tres nada (la ventaja normal tras perder un capítulo); se cambian lados y papeles para que el sesgo del modo se cancele.
 //   Una celda está integrada si: TERMINA (sin números rotos ni pasarse de tiempo), VIVE (el pretexto trabaja al menos 0,5 veces por partida)
 //   y es JUSTA (su bando gana entre 40 y 88 %; sin cartas la simetría da 50).

@@ -1,4 +1,4 @@
-# PURO CUENTO: investigación
+# STAND-OFF-LIMITS: investigación
 
 Hecha el 2026-12-29. Las imágenes de terceros se miraron para estudiar técnica y no están en el repositorio.
 

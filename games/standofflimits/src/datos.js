@@ -1,4 +1,4 @@
-// PURO CUENTO: el inventario entero, solo datos. Lo leen la simulación, las pruebas, el libro y los documentos generados.
+// STAND-OFF-LIMITS: el inventario entero, solo datos. Lo leen la simulación, las pruebas, el libro y los documentos generados.
 // Un pretexto no sabe en qué modo está: solo cambia números de los cuatro verbos y del cuerpo (`suma` y `mult` sobre BASE).
 
 export const VERBOS = {
@@ -166,7 +166,7 @@ const C = [
 export const CUENTEROS = C.map(([id, nombre, quien, chisme, casa, color, ve]) => ({ id, nombre, quien, chisme, casa, color, ve }));
 
 export const MUNDO = {
-  nombre: 'PURO CUENTO', lema: 'El que pierde, inventa.', pueblo: 'Dicen-Que', territorio: 'Territorio de la Exageración', cielo: 'De tanto exagerar lo alto que vivían, un martes despegaron. Desde entonces el Territorio flota: cada isla es un cuento, y las carretas de la pradera navegan entre ellas.', saloon: 'La Última Palabra',
+  nombre: 'STAND-OFF-LIMITS', lema: 'El que pierde, inventa.', pueblo: 'Dicen-Que', territorio: 'Territorio de la Exageración', cielo: 'De tanto exagerar lo alto que vivían, un martes despegaron. Desde entonces el Territorio flota: cada isla es un cuento, y las carretas de la pradera navegan entre ellas.', saloon: 'La Última Palabra',
   ley: 'En este territorio, lo que se dice con suficiente descaro se vuelve cierto.',
   narrador: { nombre: 'Don Nadie', que: 'Un sombrero enorme, dos ojos encendidos y nadie adentro. Lleva el Libro en una mano y una llama en el dedo de la otra. «¿Quién te contó eso?» «Nadie.» Es él.' },
   enemigo: { nombre: 'La Mera Verdad', que: 'Una inspectora gris con goma de borrar. Donde pisa, las cosas son solo lo que son, y lo que flota se acuerda de que pesa. Llega cuando un cuento se alarga.' },

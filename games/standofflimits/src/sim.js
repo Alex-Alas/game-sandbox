@@ -1,4 +1,4 @@
-// PURO CUENTO: la simulación. Pura, a paso fijo, azar por semilla; Node la corre sin compilar.
+// STAND-OFF-LIMITS: la simulación. Pura, a paso fijo, azar por semilla; Node la corre sin compilar.
 // Regla de la casa: un modo solo entiende de cuerpos, golpes, jalones y negaciones. Nunca pregunta qué pretexto traés.
 // `j.uso[clave]` cuenta cuánto trabajó cada número de un pretexto: con eso se mide si una carta «vive» en un modo.
 import { arma, INTERRUPCIONES, RUMORES } from './datos.js';

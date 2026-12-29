@@ -67,6 +67,6 @@ También es la skill `fabrica-de-juegos` (enlace en `.claude/skills/`). El flujo
 | `blunder` | Roguelite isométrico con ajedrez (F3) | TypeScript, Three.js |
 | `ascenso` | Movement shooter en un castillo | TypeScript, Three.js |
 | `daybreakers` | DRAWN APART: un viaje entre reinos, cada uno con su estilo de dibujo | TypeScript, Three.js |
-| `purocuento` | PURO CUENTO: party game de duelos y pretextos (F0: simulación y libro de presentación; fuera de la portada) | Three.js |
+| `standofflimits` | STAND-OFF-LIMITS: party game de duelos y pretextos (F0: simulación y libro de presentación; fuera de la portada) | Three.js |
 
 CATAPUM y BANANAZO usan el servidor de salas de DOWNCASTLE (`games/downcastle/server/`).

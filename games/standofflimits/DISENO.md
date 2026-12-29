@@ -1,4 +1,4 @@
-# PURO CUENTO: diseño
+# STAND-OFF-LIMITS: diseño
 
 > En el Territorio de la Exageración, lo que se dice con suficiente descaro se vuelve cierto.
 
@@ -26,6 +26,7 @@ El inventario completo vive en `src/datos.js` y es la única fuente: lo leen la 
 
 | # | Tema | Quedó | Por qué |
 |---|---|---|---|
+| DD-00 | Nombre | STAND-OFF-LIMITS, elegido por Alex (2026-12-29); antes se llamó Puro Cuento | *Standoff* y *off limits* comparten el OFF: duelo sin límites. Libre en Steam ese día |
 | DD-01 | Cámara | Tercera persona | El chiste es verte a vos convertido en un disparate. Falta probarla: hoy se ve el diorama entero |
 | DD-02 | Botones | Cuatro verbos para todo | Aprender una vez, jugar doce |
 | DD-03 | Personajes | Sin ventajas | El poder sale de los pretextos; así cada quien elige por gusto |

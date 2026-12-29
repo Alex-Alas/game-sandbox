@@ -1,4 +1,4 @@
-# PURO CUENTO: brief
+# STAND-OFF-LIMITS: brief
 
 1. **Quién sos:** un cuentero que jura haber estado en una pelea famosa. Querés que tu versión sea la que se imprime.
 2. **Verbo principal:** disparar, con otros tres del mismo peso: lazar, negar («¡MENTIRA!») y rodar.
