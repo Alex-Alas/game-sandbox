@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { PRETEXTOS, MODOS, INTERRUPCIONES, RUMORES, FAMOSOS, CUENTEROS } from '../src/datos.js';
 import { crea, paso, juega, REGLA } from '../src/sim.js';
 import { cobertura } from '../src/cobertura.js';
-import { icono } from '../src/libro/iconos.js';
+import { existsSync } from 'node:fs';
 import MED from '../src/integracion.js';
 
 test('cobertura de mundo: al menos 95 %', () => { const c = cobertura(); assert.ok(c.parte >= 0.95, c.faltan.join('\n')); });
@@ -17,4 +17,4 @@ test('cada modo termina y no rompe números, cargado hasta el tope', () => { for
 test('el eco no se multiplica sin fin', () => { const s = crea({ modo: 'duelo', semilla: 5, bandos: [[['eco', 'descaro', 'labia', 'nervioso'], ['eco', 'labia']], [['eco', 'descaro', 'labia', 'nervioso'], ['eco', 'labia']]] }); let max = 0; while (!s.fin) { paso(s); max = Math.max(max, s.ps.length); } assert.ok(max < 200, `${max} balas`); });
 test('nadie muere mientras Don Nadie habla', () => { for (let k = 0; k < 12; k++) { const s = crea({ modo: 'duelo', semilla: 40 + k, interrumpe: 'corran' }); while (!s.fin) { const antes = !!s.inter; paso(s); if (antes && s.inter) assert.ok(!s.ev.some(e => e.k === 'cae' && e.tipo !== 'vacio')); } } });
 test('de dos a seis personas', () => { for (const m of MODOS) for (const n of [1, 3]) { const b = Array.from({ length: n }, () => []); assert.ok(juega({ modo: m.id, semilla: 9, bandos: [b, b] }).fin); } });
-test('cada pretexto tiene dibujo y cada cuentero, casa', () => { for (const p of PRETEXTOS) assert.match(icono(p.id, '#f00'), /<svg/); for (const c of CUENTEROS) assert.ok(MODOS.some(m => m.id === c.casa)); });
+test('cada pretexto tiene dibujo y cada cuentero, casa', () => { for (const [d, l] of [['pretextos', PRETEXTOS.flatMap(p => [p.id, p.id + '-s'])], ['lugares', MODOS.map(m => m.id)]]) for (const id of l) assert.ok(existsSync(new URL(`../../../public/standofflimits/${d}/${id}.webp`, import.meta.url)), id); for (const c of CUENTEROS) assert.ok(MODOS.some(m => m.id === c.casa)); });

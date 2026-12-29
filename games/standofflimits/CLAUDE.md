@@ -18,10 +18,12 @@ Código en `games/standofflimits/`. Las reglas comunes están en el `CLAUDE.md` 
 - **La cámara es regla del modo** (`CAMARAS` y `CAMPO` en `cuento.js`): misma vista y mismo campo para todos, sin opción que dé ventaja. Lo que elige cada quien (y la tecla V) vale solo en el pueblo.
 - `vista.js`: cámara, actores y efectos; solo lee. `adornos.js`: lo que se nota de cada pretexto en el cuerpo (uno por pretexto, con prueba). `pueblo.js`: `PUNTOS` (dónde pararse y qué abre) y juguetes que solo existen en cada pantalla (piano, campana, botellas, gallinas).
 - `ajustes.js`: cada opción es un dato de `GRUPOS`; de ahí salen la calibración y el menú. `entrada.js`: acciones reasignables, mando, dedos, y giro sin captura de ratón si el navegador la niega. `aprende.js`: la lección, que espera a que hagás cada cosa.
-- `notas.js`: notas con contexto, en el equipo + la sala + libreta compartida (base del artefacto, o Supabase con `NUBE.activa`, **apagada**: falta aplicar `tools/notas.sql`). Todo texto ajeno pasa por `sana` y `esc`.
+- `notas.js`: notas con contexto, en el equipo + la sala + libreta compartida (Supabase con `NUBE.activa`, **apagada**: falta aplicar `tools/notas.sql`). Todo texto ajeno pasa por `sana` y `esc`.
+- **Interfaz** (`juego.css`, bloques del final): cartel impreso, menú a brochazos (`tipo: 'menu'`), tablón (`tablon`), naipes (`naipes`), «Se busca» en carrusel y agujeros de bala para medir. Las imágenes salen de los modelos del juego: `vinetas.js` (una escena por pretexto) y `tools/vinetas.mjs` las hornea a `public/standofflimits/` (color, linograbado `-s` y un cartel por lugar). Pretexto o lugar nuevo = volver a hornear; hay prueba.
+- Decorado nuevo: nada flota. Los faroles cuelgan de algo (`farol(..., cuelga)`), las flores tocan la maceta y las ruedas van semienterradas.
 - `window.__standofflimits`: `manual = true` y `avanza(seg, paso)` para capturas, `piloto = true` juega solo, `J.manda({ t: 'empieza', reglas, suelta })`, `hojas.abre(hojas.saloon)`. URL: `?ya` salta la calibración, `?calidad=0..2` la fija (sin ajuste automático), `?sala=ABCD`, `?ws=`, `?tactil`.
 - No guardés archivos mientras graba o prueba un navegador: Vite recarga la página.
 
 ## Libro (`src/libro/`)
 
-- `piezas.js` (la clase `Obra`; personajes en `F`), `partida.js` (diorama y decorado por modo en `VISTE`, que también usa el juego), `escena.js`, `iconos.js`, `main.js`. La Mera Verdad es el uniforme `verdad.uR`.
+- `piezas.js` (la clase `Obra`; personajes en `F`), `partida.js` (diorama y decorado por modo en `VISTE`, que también usa el juego), `escena.js`, `main.js`. La Mera Verdad es el uniforme `verdad.uR`.

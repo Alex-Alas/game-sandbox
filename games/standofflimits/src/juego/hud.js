@@ -2,7 +2,6 @@
 import { PRETEXTOS, FAMILIAS, MODOS, INTERRUPCIONES, RUMORES, BASE } from '../datos.js';
 import { ARENAS } from '../arenas.js';
 import { REGLA, veo, h2 } from '../sim.js';
-import { icono } from '../libro/iconos.js';
 import { tecla, boton } from './ajustes.js';
 
 export const $ = (s) => document.querySelector(s), esc = (t) => String(t ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), FIG = ['●', '▲', '■', '◆', '★', '✚'], P = Object.fromEntries(PRETEXTOS.map(p => [p.id, p])), M = Object.fromEntries(MODOS.map(m => [m.id, m])), colP = (p) => FAMILIAS[p.familia].color;
@@ -37,7 +36,7 @@ export function creaHud(aj, vista) {
     const s = Pt.s, e = Pt.estado, yo = s.js[Pt.yo], V = vista(), rapido = ++cuadros % 5 === 0; const tw = V.lienzo.clientWidth, th = V.lienzo.clientHeight;
     if (rapido) {
       marcador(Pt, e, s, yo); pon($('#objetivo'), e.fase === 'juego' || e.fase === 'fin' || e.fase === 'caida' ? esc(objetivo(e, s, yo)) : ''); const c = $('#cuerpo'), vivo = !!yo && yo.vivo; c.hidden = !vivo; $('#mira').hidden = !vivo || e.fase === 'anuncio';
-      if (vivo) { const E = yo.e, f = Math.max(0, Math.min(1, yo.hp / E.vida)), b = c.querySelector('.barra'); b.classList.toggle('mal', f < 0.35); b.children[0].style.width = `calc(${f * 100}% - 6px)`; b.children[1].style.width = `${Math.min(100, yo.esc / E.vida * 100)}%`; pon(b.children[2], `${Math.ceil(Math.max(0, yo.hp))}`); pon(c.querySelector('.mano'), yo.ids.map(id => `<span style="--c:${colP(P[id])}" title="${P[id].nombre}">${icono(id, colP(P[id]))}</span>`).join(''));
+      if (vivo) { const E = yo.e, f = Math.max(0, Math.min(1, yo.hp / E.vida)), b = c.querySelector('.barra'); b.classList.toggle('mal', f < 0.35); b.children[0].style.width = `calc(${f * 100}% - 6px)`; b.children[1].style.width = `${Math.min(100, yo.esc / E.vida * 100)}%`; pon(b.children[2], `${Math.ceil(Math.max(0, yo.hp))}`); pon(c.querySelector('.mano'), yo.ids.map(id => `<span style="--c:${colP(P[id])}" title="${P[id].nombre}"><img src="../../standofflimits/pretextos/${id}-s.webp" alt="${P[id].nombre}" width="126" height="102"></span>`).join(''));
         const n = Math.round(E.balas); pon($('#mira b'), yo.rec > 0 ? '<em>Recargando</em>' : n > 12 ? `<em>${yo.balas}</em>` : Array.from({ length: n }, (_, i) => `<u class="${i < yo.balas ? '' : 'no'}"></u>`).join('')); $('#mira').classList.toggle('on', V.mirando != null); }
       const v = $('#verbos'); if (dispositivo !== 'tactil') { pon(v, VERBO.map(([a, t]) => `<div><s></s>${t}<small>${H.boton(a, dispositivo)}</small></div>`).join('')); v.hidden = !vivo; } if (vivo) VERBO.forEach(([a, , k, cd], i) => { const f = k ? Math.max(0, Math.min(1, yo[k] / yo.e[cd])) : 0; for (const el of [v.children[i], $(`#tactil [data-a=${a}]`)]) if (el) { const t = f.toFixed(2); if (el.dataset.f !== t) { el.dataset.f = t; el.style.setProperty('--f', t); el.classList.toggle('no', f > 0); } } });
     }

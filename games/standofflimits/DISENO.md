@@ -36,6 +36,7 @@ El inventario completo vive en `src/datos.js` y es la única fuente: lo leen la 
 | DD-17 | Notas | Se clavan donde se te ocurren, con el contexto pegado | Una nota sin saber dónde ni con qué no sirve para arreglar nada |
 | DD-18 | Dibujo | Cartel entintado: contorno, achurado en la sombra, sol horneado y lugares llenos de utilería | La primera versión se veía a medio hacer; hornear lo fijo deja el gasto donde se nota |
 | DD-19 | Cámara | La pone el modo, igual para todos; primera persona en el duelo y el escondite | Elegir cámara en partida daba ventaja |
+| DD-20 | Interfaz | Papel, madera y brochazos; cada pretexto es un naipe de lotería con su escena | Referencias del tablero de Alex; los iconos planos no pertenecían a este mundo |
 | DD-02 | Botones | Cuatro verbos para todo | Aprender una vez, jugar doce |
 | DD-03 | Personajes | Sin ventajas | El poder sale de los pretextos; así cada quien elige por gusto |
 | DD-04 | Tira y afloja, carreta | Todo golpe al objetivo cuenta para tu bando | Medido: dispararle al rival te hacía perder el nudo |

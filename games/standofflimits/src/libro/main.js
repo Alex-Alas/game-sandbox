@@ -2,7 +2,7 @@
 import { PRETEXTOS, FAMILIAS, MODOS, INTERRUPCIONES, RUMORES, FAMOSOS, CUENTEROS, MUNDO, VERBOS } from '../datos.js';
 import { cobertura } from '../cobertura.js';
 import MED from '../integracion.js';
-import { icono } from './iconos.js';
+const vineta = (id, chica) => `<img src="../../standofflimits/pretextos/${id}${chica ? '-s' : ''}.webp" alt="">`; // las hornea tools/vinetas.mjs
 import { azarElenco } from './partida.js';
 import { creaEscena, portada } from './escena.js';
 
@@ -15,7 +15,7 @@ let ac = null; const nota = (f, d = 0.12, t = 'square', v = 0.05, hasta = f, en 
 const suena = { tiro: () => nota(520 + Math.random() * 120, 0.09, 'square', 0.025, 160), pega: () => nota(190, 0.1, 'triangle', 0.09, 90), mentira: () => [660, 880, 1320].forEach((f, i) => nota(f, 0.14, 'sawtooth', 0.04, f * 1.1, i * 0.05)), boom: () => nota(120, 0.4, 'sawtooth', 0.09, 32), cae: () => nota(440, 0.5, 'triangle', 0.08, 70), lazo: () => nota(300, 0.2, 'sine', 0.06, 900), interrupcion: () => [392, 392, 587].forEach((f, i) => nota(f, 0.2, 'square', 0.05, f, i * 0.13)), pagina: () => [294, 370, 440, 587].forEach((f, i) => nota(f, 0.3, 'triangle', 0.06, f, i * 0.09)) };
 
 let cT; function cartel(t, s = '') { const c = $('#cartel'); c.classList.remove('v'); c.textContent = t; if (s) { const q = document.createElement('small'); q.textContent = s; c.append(q); } void c.offsetWidth; c.classList.add('v'); clearTimeout(cT); cT = setTimeout(() => c.classList.remove('v'), 1800); }
-const cartaH = (p, extra = '') => `<button class="carta" style="--c:${col(p)}" data-p="${p.id}" ${extra}>${icono(p.id, col(p))}${p.nombre}</button>`;
+const cartaH = (p, extra = '') => `<button class="carta" style="--c:${col(p)}" data-p="${p.id}" ${extra}>${vineta(p.id)}${p.nombre}</button>`;
 
 // ── el cuento: capítulos seguidos; quien pierde pone un pretexto
 function empieza(o = {}) { C = { modo: 'duelo', rota: false, builds: [[], [], [], []], marca: [0, 0], elenco: azarElenco(4), n: 0, rumores: [], inter: null, ...o }; capitulo(); }
@@ -29,8 +29,8 @@ function capitulo() {
   p.alTerminar = () => { if (C !== mio) return; p.listo = true; if (!espera) capitulo(); }; marcador();
 }
 function famoso(l) { const f = FAMOSOS.find(f => f.de.every(x => l.includes(x)) && f.de.includes(l.at(-1))); if (f) setTimeout(() => cartel(f.nombre, f.cuento), 1500); }
-function elige(listo) { const ops = [...PRETEXTOS].filter(p => !C.builds[0].includes(p.id)).sort(() => Math.random() - 0.5).slice(0, 3), d = $('#eleccion'); d.innerHTML = `<h2>Perdiste. ¿Qué pretexto ponés?</h2><p>El que digás se vuelve verdad el resto del cuento.</p><div class="tres">${ops.map(p => `<button class="carta" style="--c:${col(p)}" data-p="${p.id}">${icono(p.id, col(p))}${p.nombre}<em>«${p.pretexto}»</em><span>${p.efecto}</span></button>`).join('')}</div>`; d.hidden = false; d.querySelector('button').focus({ preventScroll: true }); d.onclick = (e) => { const b = e.target.closest('[data-p]'); if (!b) return; d.hidden = true; C.builds[0].push(b.dataset.p); suena.mentira(); famoso(C.builds[0]); marcador(); listo(); }; }
-function marcador() { const m = $('#marcador'); if (!C) { m.hidden = true; return; } m.hidden = false; const i = (l) => l.slice(-6).map(id => `<span title="${P[id].nombre}">${icono(id, col(P[id]))}</span>`).join(''); m.innerHTML = `<div class="e a">${mando ? 'Vos' : 'Coral'} <b>${C.marca[0]}</b>${i([...C.builds[1], ...C.builds[0]])}</div><div class="e t"><b>${C.marca[1]}</b> Turquesa${i([...C.builds[2], ...C.builds[3]])}</div><div class="e" id="obj"></div>`; }
+function elige(listo) { const ops = [...PRETEXTOS].filter(p => !C.builds[0].includes(p.id)).sort(() => Math.random() - 0.5).slice(0, 3), d = $('#eleccion'); d.innerHTML = `<h2>Perdiste. ¿Qué pretexto ponés?</h2><p>El que digás se vuelve verdad el resto del cuento.</p><div class="tres">${ops.map(p => `<button class="carta" style="--c:${col(p)}" data-p="${p.id}">${vineta(p.id)}${p.nombre}<em>«${p.pretexto}»</em><span>${p.efecto}</span></button>`).join('')}</div>`; d.hidden = false; d.querySelector('button').focus({ preventScroll: true }); d.onclick = (e) => { const b = e.target.closest('[data-p]'); if (!b) return; d.hidden = true; C.builds[0].push(b.dataset.p); suena.mentira(); famoso(C.builds[0]); marcador(); listo(); }; }
+function marcador() { const m = $('#marcador'); if (!C) { m.hidden = true; return; } m.hidden = false; const i = (l) => l.slice(-6).map(id => `<span title="${P[id].nombre}">${vineta(id, 1)}</span>`).join(''); m.innerHTML = `<div class="e a">${mando ? 'Vos' : 'Coral'} <b>${C.marca[0]}</b>${i([...C.builds[1], ...C.builds[0]])}</div><div class="e t"><b>${C.marca[1]}</b> Turquesa${i([...C.builds[2], ...C.builds[3]])}</div><div class="e" id="obj"></div>`; }
 function objetivo() { const p = E?.partidaViva, o = $('#obj'); if (!p || !o) return; const s = p.s, d = s.pts.map(x => Math.floor(Math.max(0, x))), t = { colina: `Cima ${d[0]} a ${d[1]} de 15`, nubes: `Derribos ${d[0]} a ${d[1]}`, bandera: `Calzones ${d[0]} a ${d[1]}`, robo: `Sacos ${d[0]} a ${d[1]}`, sombrero: `Sombrero ${d[0]} a ${d[1]} de 20`, rodeo: `Goles ${d[0]} a ${d[1]}` }[s.modo] ?? M[s.modo].nombre; if (o.textContent !== t) o.textContent = t; }
 
 // ── mandos: teclado y ratón, o pulgares

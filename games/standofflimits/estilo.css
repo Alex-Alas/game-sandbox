@@ -45,3 +45,5 @@ button,a.b{font:700 16px/1.15 Bitter,serif;color:inherit;border:0;background:non
 #pagina{top:46%;left:0;width:100%;padding:26px 18px 34px;clip-path:polygon(0 9px,22% 0,41% 11px,63% 2px,82% 12px,100% 3px,100% 100%,0 100%)}#cartel{width:100%;top:9%;-webkit-text-stroke-width:7px}#marcador{max-width:calc(100% - 24px);left:10px;top:8px}#marcador .e svg{width:22px;height:22px}
 #mandos{width:100%;bottom:auto;top:calc(46% - 64px)}#eleccion{inset:0 0 58px}#eleccion .tres{gap:7px}#eleccion .carta{padding:9px 6px;font-size:14px}.lectura{top:-26px}.manda #pagina{top:calc(100% - 58px);visibility:hidden}.manda #mandos{top:auto;bottom:72px;justify-content:flex-end}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}#cartel.v{animation:fijo 1.7s both}@keyframes fijo{0%,90%{opacity:1}100%{opacity:0}}}
+
+.carta img{display:block;width:132px;height:auto;margin:-4px auto 2px}#marcador img{display:block;width:34px;height:auto;background:#fff0d6;border-radius:3px}
