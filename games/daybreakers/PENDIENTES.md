@@ -58,12 +58,12 @@ Lo que salió de las pruebas con gente y lo que se pidió después. `[x]` hecho 
 
 Metas en MOTÍN (la tercera) para alguien con experiencia: pasa el primer jefe el 75 % de las veces, el segundo el 50 %, el tercero el 25 % y HARDLINE entre el 10 y el 15 %. REVUELTA tiene que ser mucho más difícil.
 
-- [ ] **HARDLINE más difícil:** era la pelea más corta del juego.
-- [ ] **Jefes en una sola sala gigante** con varios niveles muy altos que se abren a medida que avanza la pelea, en vez de una sala detrás de otra.
-- [ ] **Mejoras menos frecuentes**, y menos todavía cuanto mayor la dificultad.
-- [ ] **Otro sistema de mejoras**, necesario para las dificultades altas.
-- [ ] **SIN FIN con renacimiento:** volver a empezar sin mejoras a cambio de atributos del personaje.
-- [ ] **Tres mejoras nuevas o más por personaje**, que armen sinergias con su equipo inicial.
-- [ ] Panel de novedades al día y un historial de actualizaciones.
+- [x] **HARDLINE más difícil:** era la pelea más corta del juego.
+- [x] **Jefes en una sola sala gigante** con varios niveles muy altos que se abren a medida que avanza la pelea, en vez de una sala detrás de otra.
+- [x] **Mejoras menos frecuentes**, y menos todavía cuanto mayor la dificultad.
+- [x] **Otro sistema de mejoras**, necesario para las dificultades altas.
+- [x] **SIN FIN con renacimiento:** volver a empezar sin mejoras a cambio de atributos del personaje.
+- [x] **Tres mejoras nuevas o más por personaje**, que armen sinergias con su equipo inicial.
+- [x] Panel de novedades al día y un historial de actualizaciones.
 - [ ] Después de lo anterior: el cómic cae desde arriba sobre la mesa y la pila muestra tres como mucho.
 - [ ] Después de lo anterior: la segunda mitad de la partida se traba aun con los gráficos al mínimo y una RTX.

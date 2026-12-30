@@ -9,7 +9,6 @@ export const VERSIONES: Version[] = [
     ['reimpresion', 'SIN FIN: cada dos jefes se puede volver a empezar a cambio de atributos para siempre'],
     ['contragolpe', 'Veintiuna mejoras nuevas que juntan lo que cada personaje ya sabe hacer'],
     ['gancho', 'De a dos, el cuerpo entero cuenta lo que hace la otra persona'],
-    ['libro', 'Los cómics caen sobre la mesa, y el juego va más parejo en la segunda mitad'],
     ['altar', 'Cuatro trepadas largas se suman a las salas comunes, y los ocho jefes salen en SIN FIN antes de repetir'],
     ['ojo', 'BORRADOR pasa a estar marcado como experimental'] ] },
   { n: '1.8', nombre: 'FIRST ISSUE', fecha: '30 de diciembre de 2026', cambios: [
