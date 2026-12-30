@@ -9,7 +9,7 @@ Lo que salió de las pruebas con gente y lo que se pidió después. `[x]` hecho 
 - [x] **Final del tutorial sin corte.** Un laboratorio para probar enemigos, personajes, mejoras y útiles, con botón para terminar cuando se quiera.
 - [x] El laboratorio se abre también desde el museo, por un portal. Se suelta de memoria lo que ya no se usa.
 - [x] **Personajes:** una oración clara, descripción de cada arma y habilidad, y estilo de juego sugerido.
-- [x] **Selección como cómic:** cae sobre la mesa, el personaje en la portada, y se abre en viñetas animadas. Lugar para videos grabados.
+- [x] **Selección como cómic:** cae sobre la mesa, el personaje en la portada, y se abre en viñetas animadas. Lugar para videos grabados. Cerrado deja ver el fondo, los ya vistos quedan apilados y abierto tiene dos páginas iguales.
 - [x] Guion para grabar esos videos: `arte/GUION.md`. Falta grabarlos (Alex).
 - [x] **Homenaje a byRoxter** en el museo: interactivo y escondido detrás de movimiento avanzado.
 - [x] **Mejoras con pausa:** se revelan de a una (hasta 1 s cada una) con su rareza; un clic salta la animación y no elige hasta 0,5 s después.
