@@ -8,17 +8,20 @@ import type { Enemigo } from './enemigos.ts';
 import type { Partida } from './partida.ts';
 
 /** Lo que cada quien cuenta de sí mismo, muchas veces por segundo. */
-export interface Pose { p: V3; v: V3; yaw: number; pitch: number; suelo: boolean; slide: boolean; /** Lo que tiene volando: qué es, cuál, dónde y hacia dónde. */ ts?: Tiro[] }
+export interface Pose { p: V3; v: V3; yaw: number; pitch: number; suelo: boolean; slide: boolean; /** Qué está haciendo (`EST`), más `HERIDO` si le acaban de pegar. Quien juega con una versión anterior no lo manda. */ e?: number; /** Lo que tiene volando: qué es, cuál, dónde y hacia dónde. */ ts?: Tiro[] }
 /** 0 cohete, 1 carga pegada, 2 rueda, 3 aguja, 4 polilla, 5 vela. */ export type Tiro = [number, number, number, number, number, number, number, number];
+/** Lo que se sostiene y no es un suceso. `pared`: la piedra queda a su izquierda; `pared2`, a su derecha. */
+export const EST = { nada: 0, pared: 1, pared2: 2, riel: 3, barra: 4, trepa: 5, pisoton: 6, voladora: 7, carga: 8 } as const, HERIDO = 16;
 /** Un golpe que un enemigo le tiró al compañero: lo resuelve él, con su propia gracia y sus desvíos. */
 export interface Aviso { d: number; desde: V3 | null; causa: string; aunque: boolean }
 /** Cuánto más cerca tiene que estar el otro para que un enemigo cambie de blanco. Sin esto dudarían entre los dos. */
 const TERCO = 0.75;
 
 export class Socio {
+  /** Qué está haciendo, de `EST`, y si le acaban de pegar. */ est = 0; herido = false;
   j: Jugador; clase: Clase; patada = new Patada(); caido = false; avisos: Aviso[] = []; /** Sus proyectiles, para dibujarlos: acá no pegan. */ tiros: { c: number; id: number; p: V3; v: V3 }[] = []; /** Último tramo que pisó. */ tramo = 0; private blancos = new Map<number, boolean>();
   constructor(clase: ClaseId, p: V3) { this.j = new Jugador(copia(p)); this.clase = nuevaClase(clase); }
-  poner(q: Pose): void { const j = this.j; j.pos = copia(q.p); j.vel = copia(q.v); j.yaw = q.yaw; j.pitch = q.pitch; j.enSuelo = q.suelo; j.slide = q.slide; this.tiros = (q.ts ?? []).map(([c, id, x, y, z, a, b, d]) => ({ c, id: c * 1e6 + id, p: { x, y, z }, v: { x: a, y: b, z: d } })); }
+  poner(q: Pose): void { const j = this.j; j.pos = copia(q.p); j.vel = copia(q.v); j.yaw = q.yaw; j.pitch = q.pitch; j.enSuelo = q.suelo; j.slide = q.slide; this.est = (q.e ?? 0) & 15; this.herido = !!((q.e ?? 0) & HERIDO); this.tiros = (q.ts ?? []).map(([c, id, x, y, z, a, b, d]) => ({ c, id: c * 1e6 + id, p: { x, y, z }, v: { x: a, y: b, z: d } })); }
   /** Si este enemigo va por el compañero. */
   persigue(g: Partida, e: Enemigo): boolean {
     if (this.caido) { this.blancos.delete(e.id); return false; }

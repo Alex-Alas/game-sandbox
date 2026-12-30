@@ -10,6 +10,7 @@ import { crisol, noria, organo, telar } from './salas.ts';
 import { caracol, estrella, medialuna, panal, quebrada, trebol } from './formas.ts';
 import { NUEVAS } from './lotes/indice.ts';
 import { REINOS } from './reinos.ts';
+import { torreFilo, torreFragua, torreTemple, torreViento } from './torres.ts';
 import { SUBIDAS } from './subidas.ts';
 import { trapecios } from './trapecios.ts';
 import { asomar, colgar, limpiar } from './fuera.ts';
@@ -353,16 +354,24 @@ const arenaTemple = (l = false): Obra => arena('arenaTemple', l, (o) => { // la 
   o.agua(0, -8, 38, 74, 74, -5.6, 0.75).losa(0, 7.5, 53, 7, 6, 0.8).losa(0, 7.5, 19, 7, 6, 0.8);
   for (const [x, z] of [[-14, 22], [14, 22], [-14, 50], [14, 50]]) o.flota(x, -5.5, z, 5.5, 5.5, 6.4); for (const s of [-1, 1]) o.vapor(s * 17, -6.6, 36, 2, 24, 4.4, s > 0 ? 0 : 0.5, 19).puesto('agua', [s * 9, -6, 26], [s * 9, -6, 46]);
 });
+type Trio = [number, number, number];
+/** La cima: se sube hasta la primera hoja y ahí espera HARDLINE. Encima cuelgan otras dos; cada vez que pierde un tercio, la tinta se come la de abajo (hardline.ts). */
 function cima(): Obra {
-  const o = new Obra('cima', 'puente', true);
-  o.volumen(-34, -26, 0, 34, 60, 80).salida(0, 12, 80).losa(0, 0, 8, 26, 16, 2).prisma(0, -26, 8, 6, 4, 22, 12, 24);
-  o.rampa(0, 0, 15.6, 0, 6, 28, 12).losa(0, 6, 36, 34, 17, 2).prisma(0, -26, 36, 8, 5, 30, 14, 30).rampa(-9, 6, 44, -9, 12, 56, 9).rampa(9, 6, 44, 9, 12, 56, 9).losa(0, 12, 66, 48, 21, 2.4).prisma(0, -26, 66, 10, 6, 42, 18, 35.6).vacio(0, -21, 40, 68, 80);
-  for (const s of [-1, 1]) {
-    o.prisma(s * 15, 6, 36, 3, 3, 0.4, 0.4, 24).prisma(s * 19, 12, 62, 4, 4, 0.4, 0.4, 34).prisma(s * 28, -26, 24, 7, 7, 0.4, 0.4, 52);
-    o.puesto('suelo', [s * 8, 6, 36], [s * 14, 12, 62]).puesto('percha', [s * 21, 12, 70]).puesto('aire', [s * 14, 18, 50]);
-  }
-  o.prisma(0, 12, 70, 9, 7, 6, 4.4, 1).adorno('altar', 0, 13, 70, 1.6, 7, 0.5).ancla([0, 24, 30], [0, 28, 50]).disco('vida', [0, 7.2, 36]);
-  return o.ruta([0, 0, 2], [0, 0, 15], [0, 6, 29], [-9, 6, 43], [-9, 12, 57], [0, 13, 68]);
+  const o = new Obra('cima', 'puente', true), Z = 70; o.volumen(-40, -26, 0, 40, 96, 108).salida(0, 12, 108).losa(0, 0, 8, 26, 16, 2).prisma(0, -26, 8, 6, 4, 22, 12, 24);
+  o.rampa(0, 0, 15.6, 0, 6, 28, 12).losa(0, 6, 34, 30, 13, 2).prisma(0, -26, 34, 8, 5, 26, 11, 30).rampa(-9, 6, 40, -9, 12, 51, 9).rampa(9, 6, 40, 9, 12, 51, 9).losa(0, 12, 72, 62, 44, 2.4).prisma(0, -26, 72, 10, 8, 54, 36, 35.6).vacio(0, -21, 54, 80, 108);
+  const ps: Trio[] = [[-9, 12, 54], [0, 12, 64]], trepa = (y0: number, r0: number, r1: number, a0: number, n: number): Trio[] => Array.from({ length: n }, (_, k): Trio => { const a = a0 + k * 0.44, r = r0 + ((r1 - r0) * k) / n; return [Math.sin(a) * r, y0 + 2.2 * (k + 1), Z + Math.cos(a) * r]; });
+  for (const s of [-1, 1]) o.prisma(s * 15, 6, 34, 3, 3, 0.4, 0.4, 20).prisma(s * 35, -26, 24, 7, 7, 0.4, 0.4, 52).prisma(s * 24, 12, 80, 3.4, 3.4, 2.6, 2.6, 4.4).prisma(s * 11, 12, 86, 3.4, 3.4, 2.6, 2.6, 3).puesto('suelo', [s * 8, 6, 34], [s * 16, 12, 64], [s * 22, 12, 72]).puesto('percha', [s * 18, 12, 88]).puesto('aire', [s * 14, 20, 60]);
+  // segunda hoja: un anillo de losas con el centro partido; tercera: la más chica, sin nada donde esconderse
+  const hoja = (y: number, r: number, n: number, w: number, giro: number): void => { for (let k = 0; k < n; k++) { const a = (k / n) * PI * 2 + giro; o.girada(Math.sin(a) * r, y - 0.6, Z + Math.cos(a) * r, w, 1.2, 9.4, a, 0, 'piso'); } };
+  const uno = trepa(12, 31, 29, 2.3, 8), dos = trepa(32, 27, 21.5, 0.4, 8); for (const [x, y, z] of [...uno, ...dos]) o.losa(x, y, z, 6, 6, 0.7);
+  hoja(32, 19.5, 10, 13.4, 0); o.losa(0, 32, Z, 20, 20, 1.4); for (const [x, z] of [[14.5, 0], [-14.5, 0], [0, 14.5], [0, -14.5]]) o.losa(x, 32, Z + z, x ? 11 : 6, x ? 6 : 11, 1.2);
+  hoja(52, 13.5, 8, 12.4, 0.39); o.losa(0, 52, Z, 21, 21, 1.4); for (const s of [-1, 1]) o.prisma(s * 9, 52, Z - 9, 1.6, 1.6, 1.2, 1.2, 2.4).prisma(s * 9, 52, Z + 9, 1.6, 1.6, 1.2, 1.2, 2.4);
+  // dos chorros de aire por piso, que recién soplan cuando toca subir
+  for (const s of [-1, 1]) o.viento(s * 27.5, 12.2, 58, 4, 35.5, 4, 15).viento(s * 22.6, 32.2, Z - 12, 3.6, 55.5, 3.6, 15);
+  const V = o.d.peligros.filter((q) => q.t === 'viento') as { acto?: number }[]; V.forEach((q, i) => { q.acto = i % 4 === 0 || i % 4 === 2 ? 1 : 2; });
+  ps.push([24, 12, 56], ...uno, [0, 32, Z - 19], [0, 32, Z], [0, 32, Z + 18], ...dos, [0, 52, Z - 13], [0, 52, Z]);
+  o.adorno('altar', 0, 52, Z + 2, 1.6, 7, 0.5).ancla([0, 24, 30], [0, 26, 52], [-20, 44, Z], [20, 44, Z], [0, 62, Z]).disco('vida', [0, 7.2, 34], [0, 33.2, Z + 18]).disco('tiempo', [0, 53.2, Z - 13]);
+  return o.ruta([0, 0, 2], [0, 0, 15], [0, 6, 29], [-9, 6, 39], ...ps);
 }
 
 const F: Region[] = ['fragua'], W: Region[] = ['viento'], A: Region[] = ['temple'], L: Region[] = ['filo'], T: Region[] = ['fragua', 'viento', 'temple', 'filo'];
@@ -381,6 +390,7 @@ export const TRAMOS: Ficha[] = [
   { id: 'torreon', regiones: T, hacer: torreon, gira: true }, { id: 'callejon', regiones: ['viento', 'filo'], hacer: callejon },
   { id: 'trebol', regiones: ['viento', 'temple'], hacer: trebol }, { id: 'estrella', regiones: ['fragua', 'filo'], hacer: estrella }, { id: 'caracol', regiones: ['temple', 'filo'], hacer: caracol }, { id: 'quebrada', regiones: ['fragua', 'viento', 'temple'], hacer: quebrada }, { id: 'medialuna', regiones: ['viento', 'temple'], hacer: medialuna }, { id: 'panal', regiones: ['fragua', 'filo'], hacer: panal },
   ...NUEVAS, ...REINOS,
+  ...SUBIDAS, // las cuatro trepadas largas
 ];
 export const RAMAS: Ficha[] = [
   { id: 'ramaPuente', regiones: T, hacer: ramaPuente }, { id: 'ramaPozo', regiones: T, hacer: ramaPozo },
@@ -389,14 +399,15 @@ export const RAMAS: Ficha[] = [
 export const FIJOS: Ficha[] = [
   { id: 'raiz', regiones: F, hacer: raiz }, { id: 'zaguan', regiones: F, hacer: zaguan }, { id: 'cocina', regiones: F, hacer: cocina }, { id: 'horqueta', regiones: T, hacer: horqueta }, { id: 'nudo', regiones: T, hacer: nudo, gira: true },
   { id: 'arenaFragua', regiones: F, hacer: arenaFragua, gira: true }, { id: 'arenaViento', regiones: W, hacer: arenaViento, gira: true }, { id: 'arenaTemple', regiones: A, hacer: arenaTemple, gira: true }, { id: 'arenaFilo', regiones: L, hacer: arenaFilo, gira: true },
-  { id: 'cima', regiones: L, hacer: cima }, ...SUBIDAS,
+  { id: 'arenaAltaFragua', regiones: F, hacer: torreFragua, gira: true }, { id: 'arenaAltaViento', regiones: W, hacer: torreViento, gira: true }, { id: 'arenaAltaTemple', regiones: A, hacer: torreTemple, gira: true }, { id: 'arenaAltaFilo', regiones: L, hacer: torreFilo, gira: true },
+  { id: 'cima', regiones: L, hacer: cima },
 ];
 /** Salas de las puertas selladas: el generador no las usa, se levantan al entrar. */
 export const SELLADAS: Ficha[] = [{ id: 'selloAire', regiones: T, hacer: selloAire }, { id: 'selloRiel', regiones: T, hacer: selloRiel }, { id: 'selloCadena', regiones: T, hacer: selloCadena }];
 /** Por dónde se puede entrar al castillo. */
 export const INICIOS = ['raiz', 'zaguan', 'cocina'];
 /** Donde el reto es otro: los jefes, la cima y las salas selladas. */
-const SANAS = new Set(['arenaFragua', 'arenaViento', 'arenaTemple', 'arenaFilo', 'cima', 'raiz', ...SUBIDAS.map((f) => f.id), 'selloAire', 'selloRiel', 'selloCadena']);
+const SANAS = new Set(['arenaFragua', 'arenaViento', 'arenaTemple', 'arenaFilo', 'arenaAltaFragua', 'arenaAltaViento', 'arenaAltaTemple', 'arenaAltaFilo', 'cima', 'raiz', ...SUBIDAS.map((f) => f.id), 'selloAire', 'selloRiel', 'selloCadena']);
 const hechos = new Map<string, TramoDato>();
 /** Los datos de un tramo por su nombre, dibujados una sola vez. */
 export function tramo(id: string): TramoDato {

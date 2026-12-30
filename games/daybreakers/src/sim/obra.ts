@@ -16,7 +16,7 @@ export interface SolidoDato { c: V3; ejes: [V3, V3, V3]; h: V3; mat: Mat; casco?
 export interface Reto { a: V3; b: V3; w: number; /** El camino lo cruza de arriba para abajo. */ baja?: boolean }
 export type PeligroDato =
   | { t: 'fundido' | 'vacio'; caja: Caja3 }
-  | { t: 'viento'; caja: Caja3; dir: V3; vel: number }
+  | { t: 'viento'; caja: Caja3; dir: V3; vel: number; /** No sopla hasta ese acto. */ acto?: number }
   | { t: 'prensa'; c: V3; h: V3; recorrido: number; periodo: number; fase: number }
   | { t: 'cuchilla'; c: V3; eje: 'x' | 'y' | 'z'; largo: number; vel: number; fase: number; vaiven: number }
   | { t: 'fragil'; c: V3; h: V3 }
@@ -25,8 +25,10 @@ export type PeligroDato =
   | /** Tambor tenso: el que cae encima sale para arriba. */ { t: 'tambor'; c: V3; r: number; vel: number }
   | { t: 'vapor'; c: V3; r: number; alto: number; periodo: number; fase: number; vel: number }
   /** Balsa: un sólido que sube `rec` con la marea. */
-  | { t: 'flota'; c: V3; h: V3; rec: number };
-export interface Puesto { k: 'suelo' | 'percha' | 'aire' | 'agua' | 'riel'; p: V3; /** Desde qué acto existe: está sobre un andamio. */ acto?: number }
+  | { t: 'flota'; c: V3; h: V3; rec: number }
+  /** Tapa del hueco entre dos pisos de una torre: la abre el jefe al escaparse. */
+  | { t: 'compuerta'; piso: number; c: V3; h: V3 };
+export interface Puesto { k: 'suelo' | 'percha' | 'aire' | 'agua' | 'riel'; p: V3; /** Desde qué acto existe: está sobre un andamio. */ acto?: number; /** En una torre, de qué piso es; con medio, de las cornisas que suben al siguiente. */ piso?: number }
 export interface Hito { p: V3; a?: 'espera' }
 /** Qué clase de reino es un tramo que no es sala del castillo. */
 export type Paisaje = 'pueblo' | 'monumento' | 'cueva' | 'islas' | 'barco';
@@ -36,7 +38,7 @@ export interface Adorno { t: 'cadena' | 'aguja' | 'brasa' | 'ventana' | 'hoja' |
 /** Un rombo de luz que hay que cruzar, en orden, y los segundos que hay para llegar desde el anterior. */ export interface Rombo { p: V3; s: number }
 export interface Disco { t: 'tiempo' | 'vida' | /** Una mejora a elegir: solo afuera. */ 'carta'; p: V3 }
 export interface TramoDato {
-  id: string; tipo: Tipo; exterior: boolean;
+  id: string; tipo: Tipo; exterior: boolean; /** Torre de jefe: cuántos pisos tiene. */ pisos?: number;
   volumenes: Caja3[]; entradas: Conector[]; salidas: Conector[];
   solidos: SolidoDato[]; peligros: PeligroDato[]; puestos: Puesto[]; adornos: Adorno[]; discos: Disco[]; anclas: V3[]; rieles: RielDato[]; barras: BarraDato[]; /** Pasos de barra en barra, con dónde empiezan y dónde terminan. */ columpios: Columpio[];
   /** Un camino hecho con el kit común, por cada par entrada/salida (casi siempre uno). */

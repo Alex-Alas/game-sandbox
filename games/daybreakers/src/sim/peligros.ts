@@ -28,6 +28,7 @@ export function moverPeligros(ps: Peligro[], t: number, dt: number, marea = 0): 
     else if (p.t === 'agua') p.y = p.baja + (p.caja.max.y - p.baja) * marea;
     else if (p.t === 'vapor') { const a = vaporEn(t, p.periodo, p.fase); p.on = a.on; p.avisa = a.avisa; }
     else if (p.t === 'flota') { const y = p.c.y + p.rec * marea; p.y = p.rec * marea; p.solido!.vel.y = dt > 0 ? (y - p.solido!.c.y) / dt : 0; p.solido!.c.y = y; }
+    else if (p.t === 'compuerta') p.k = lim(p.k + (p.on ? dt : -dt) / 0.7, 0, 1);
     else if (p.t === 'andamio') { if (p.on && p.k < 1) p.k = Math.min(1, p.k + dt / N.acto.baja); p.y = p.rec * bajada(p.k); const y = p.c.y + p.y; p.solido!.vel.y = dt > 0 ? (y - p.solido!.c.y) / dt : 0; p.solido!.c.y = y; }
     else if (p.t === 'fragil') {
       if (p.rota > 0) { p.rota -= dt; if (p.rota <= 0) { p.rota = 0; p.pisada = 0; p.solido!.on = true; } }

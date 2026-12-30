@@ -5,7 +5,10 @@ import type { Hilandera } from './hilandera.ts';
 import type { Veladora } from './veladora.ts';
 import type { Pendulo } from './clases.ts';
 import { VOLADOR } from './enemigos.ts';
+import { NIVEL } from './asalto.ts';
+import { falta } from './grabados.ts';
 import { mejora } from './mejoras.ts';
+import { ALTO } from './torres.ts';
 import { N } from './numeros.ts';
 import type { Hito } from './obra.ts';
 import type { Partida } from './partida.ts';
@@ -31,30 +34,38 @@ export class Bot {
   }
   /** Mejora preferida: la más rara; de tu clase antes que común. En el altar compra solo si sobra tiempo. */
   elige(g: Partida): number {
+    if (g.oferta!.motivo === 'grabado') { const l = g.oferta!.ops, quiere = falta(g, 'g-filo') >= falta(g, 'g-cuero') ? ['g-filo', 'g-cuero', 'g-senal', 'g-pulso'] : ['g-cuero', 'g-filo', 'g-senal', 'g-pulso'], i = l.findIndex((q) => q.id === quiere.find((id) => l.some((x) => x.id === id))); return i >= 0 && l[i].costo <= g.planchas ? i : -1; }
+    if (g.oferta!.motivo === 'reimpresion') return g.reimpresiones % 3;
     const o = g.oferta!, nota = (id: string): number => { const m = mejora(id); return m.r * 2 + (m.clase ? 1.5 : 0) + (['filo', 'pulso', 'temple', 'sangria'].includes(id) ? 1.2 : 0); };
     let b = -1, bn = -1; o.ops.forEach((q, i) => { if (q.costo && g.reloj < q.costo + 60) return; const n = nota(q.id); if (n > bn) { bn = n; b = i; } }); return b < 0 && o.motivo !== 'altar' ? 0 : b;
   }
   get listo(): boolean { return this.k >= this.lista.length; }
 
+  /** En una torre o en la cima, si ese hito es del piso donde va la pelea (o de las cornisas, si toca trepar). */
+  private vale(g: Partida, h: Paso | undefined): boolean {
+    if (!h) return false; const T = g.torre; if (T && h.tramo === T.tramo) { const y = h.p.y - g.castillo.tramos[T.tramo].o.y - T.piso * ALTO; return T.fin ? y > -1 : T.sube ? y > -1 && y < ALTO + 1 : y > -1 && y < 13; }
+    if (g.final?.fase && h.tramo === g.final.tramo) { const y = h.p.y - g.castillo.tramos[h.tramo].o.y - NIVEL[g.final.piso]; return y > -20 && y < 1; } return true;
+  }
   piensa(g: Partida): Entrada {
     const e = quieto(), j = g.jugador, p = j.pos; e.yaw = j.yaw; e.pitch = 0; this.reloj++; if (g.fin) return e; if (g.oferta) g.elegir(this.elige(g)); if (this.armado < g.castillo.pasos.length) this.extender(g);
-    const cerrado = g.director.encuentro?.cierre ? g.director.encuentro.tramo : -1; if (j.riel) return this.rielar(g, e, cerrado); if (j.barra) return this.mecerse(g, e, cerrado);
+    const trepa = !!g.torre?.sube, cerrado = g.final?.fase ? g.final.tramo : g.director.encuentro?.cierre ? g.director.encuentro.tramo : -1; if (j.riel) return this.rielar(g, e, cerrado); if (j.barra) return this.mecerse(g, e, cerrado);
     if (this.atajo && ((this.atajo.t += 1 / 120) > 5 || cerrado >= 0)) { this.malos.add(this.atajo.r.id); this.atajo = null; } const antes = this.lista[this.k - 1];
     if (!this.atajo && this.rieles && cerrado < 0 && antes && distH(antes.p, p) < 7) { const r = j.rieles.find((q) => q.tramo === antes.tramo && q.de === antes.n && !this.malos.has(q.id)); if (r) this.atajo = { r, t: 0 }; }
+    if (g.torre && cerrado >= 0 && this.lista[this.k]?.tramo !== cerrado) { let n = -1, m = 1e9; this.lista.forEach((h, i) => { if (h.tramo !== cerrado || !this.vale(g, h)) return; const d = distH(h.p, p) + Math.abs(h.p.y - p.y) * 4; if (d < m) { m = d; n = i; } }); if (n >= 0) { this.k = n; this.mejor = 1e9; this.atascado = 0; } } // quedó mirando a la sala de atrás
     // avanzar por la lista
-    for (let n = 0; n < 3; n++) { const h = this.lista[this.k]; if (!h) break; const llega = distH(h.p, p) < (j.enSuelo ? 1.5 : 1.1) && Math.abs(h.p.y - p.y) < 1.7 && (j.enSuelo || (h.p.y < p.y + 0.3 && (this.lista[this.k + 1]?.p.y ?? 0) < h.p.y + 1)); if (!llega && !(j.empujado && distH(h.p, p) < 2.6 && (this.lista[this.k + 1]?.p.y ?? 0) > h.p.y + 4)) break; const sig = this.k + this.sentido; if (cerrado >= 0 && (this.lista[sig]?.tramo !== cerrado || this.lista[sig + this.sentido]?.tramo !== cerrado)) { this.sentido = -this.sentido; break; } this.k = Math.max(0, sig); this.mejor = 1e9; this.atascado = 0; this.espera = 0; if (cerrado < 0) this.sentido = 1; }
-    if (cerrado < 0) this.sentido = 1; else if (g.rivales.length && this.reloj % 90 === 0) { // encerrado: ir hacia el enemigo más cercano, no dar vueltas
+    for (let n = 0; n < 3; n++) { const h = this.lista[this.k]; if (!h) break; const llega = distH(h.p, p) < (j.enSuelo ? 1.5 : 1.1) && Math.abs(h.p.y - p.y) < 1.7 && (j.enSuelo || (h.p.y < p.y + 0.3 && (this.lista[this.k + 1]?.p.y ?? 0) < h.p.y + 1)); if (!llega && !(j.empujado && distH(h.p, p) < 2.6 && (this.lista[this.k + 1]?.p.y ?? 0) > h.p.y + 4)) break; const sig = this.k + this.sentido; if (cerrado >= 0 && !trepa && (this.lista[sig]?.tramo !== cerrado || !this.vale(g, this.lista[sig]) || (!g.torre && !g.final && this.lista[sig + this.sentido]?.tramo !== cerrado))) { this.sentido = -this.sentido; break; } this.k = Math.max(0, sig); this.mejor = 1e9; this.atascado = 0; this.espera = 0; if (cerrado < 0) this.sentido = 1; }
+    if (cerrado < 0 || trepa) this.sentido = 1; else if (g.final?.fase && (this.lista[this.k]?.p.y ?? 0) < g.castillo.tramos[g.final.tramo].o.y + NIVEL[g.final.piso] - 1) this.sentido = 1; else if (g.rivales.length && this.reloj % 90 === 0) { // encerrado: ir hacia el enemigo más cercano, no dar vueltas
       const en = g.rivales.reduce((a, b) => (dist(b.pos, p) < dist(a.pos, p) ? b : a)), a = this.lista[this.k], c = [1, -1].map((s) => this.lista[this.k + s]).map((x) => (x?.tramo === cerrado ? dist(x.p, en.pos) : 1e9)); if (a && Math.min(...c) < dist(a.p, en.pos)) this.sentido = c[0] < c[1] ? 1 : -1;
-      if (g.jefe) { let b = this.k, m = 1e9; this.lista.forEach((x, i) => { if (x.tramo !== cerrado) return; const l = dist(x.p, g.jefe!.en.pos); if (l < m) { m = l; b = i; } }); if (b !== this.k) this.sentido = Math.sign(b - this.k); }
+      if (g.jefe) { let b = this.k, m = 1e9; this.lista.forEach((x, i) => { if (x.tramo !== cerrado || !this.vale(g, x)) return; const l = dist(x.p, g.jefe!.en.pos); if (l < m) { m = l; b = i; } }); if (b !== this.k) this.sentido = Math.sign(b - this.k); }
     }
     const h = this.lista[this.k] ?? this.lista[this.lista.length - 1], dh = distH(h.p, p), total = dist(h.p, p); if (total < this.mejor - 0.4) { this.mejor = total; this.atascado = 0; } else this.atascado += 1 / 120;
     if (this.atascado > 2.6 && j.enSuelo) { // se cayó o se trabó: retomar en el hito a mano más avanzado
-      this.probados.set(this.k, (this.probados.get(this.k) ?? 0) + 1); let n = this.k, md = 1e9; for (let i = Math.max(0, this.k - 14); i < Math.min(this.lista.length, this.k + 3); i++) { if (cerrado >= 0 && this.lista[i].tramo !== cerrado) continue; const q = this.lista[i].p, d = distH(q, p) + Math.abs(q.y - p.y) * 4 - (i - this.k) * 0.3 + (this.probados.get(i) ?? 0) * 14 + (g.mundo.libre(j.centro, v3(q.x, q.y + 1.2, q.z)) ? 0 : 22); if (d < md) { md = d; n = i; } } this.k = n; this.mejor = 1e9; this.atascado = 0;
+      this.probados.set(this.k, (this.probados.get(this.k) ?? 0) + 1); let n = this.k, md = 1e9; for (let i = Math.max(0, this.k - (g.torre || g.final ? 30 : 14)); i < Math.min(this.lista.length, this.k + 3); i++) { if (cerrado >= 0 && (this.lista[i].tramo !== cerrado || !this.vale(g, this.lista[i]))) continue; const q = this.lista[i].p, d = distH(q, p) + Math.abs(q.y - p.y) * 4 - (i - this.k) * 0.3 + (this.probados.get(i) ?? 0) * 14 + (g.mundo.libre(j.centro, v3(q.x, q.y + 1.2, q.z)) ? 0 : 22) + ((g.torre || g.final) && q.y > p.y + 2.8 ? 45 : 0); if (d < md) { md = d; n = i; } } this.k = n; this.mejor = 1e9; this.atascado = 0;
     }
     if (g.paso !== this.vistoPaso) { this.vistoPaso = g.paso; this.probados.clear(); }
     let meta = this.lista[this.k]?.p ?? h.p;
     if (cerrado >= 0 && g.clase.id === 'cazador') { const en = g.rivales.filter((x) => x.enSuelo && x.pos.y < p.y + 1 && distH(x.pos, p) < 18 && g.mundo.libre(j.centro, x.centro)).sort((a, b) => distH(a.pos, p) - distH(b.pos, p))[0]; if (en) meta = en.pos; }
-    const J = g.jefe?.en ?? (g.final?.fase === 2 ? g.final.dia : null); if (J && distH(J.pos, p) > 19) { const u = unidadH(resta(J.pos, p)), firme = (l: number): V3 | null => { const x = mas(p, u, l), piso = g.mundo.rayo(v3(x.x, p.y + 1, x.z), v3(0, -1, 0), 8); return piso && g.mundo.libre(j.centro, v3(x.x, j.centro.y, x.z)) && !g.lev.porTramo[g.tramo].some((q) => (q.t === 'fundido' || q.t === 'vacio') && dentro(q.caja, v3(piso.p.x, Math.min(piso.p.y, q.caja.max.y - 0.1), piso.p.z), 1.5) && piso.p.y < q.caja.max.y + 1.7) ? piso.p : null; }, a = firme(3); if (a && firme(6) && firme(9)) meta = a; else if (distH(J.pos, p) < 34 && j.enSuelo && dist(meta, p) > 1) { meta = mas(p, v3(-u.z, 0, u.x), Math.sin(g.t * 0.8) * 2); } }
+    const J = g.final?.fase === 1 ? null : g.jefe?.en ?? null; if (J && distH(J.pos, p) > 19) { const u = unidadH(resta(J.pos, p)), firme = (l: number): V3 | null => { const x = mas(p, u, l), piso = g.mundo.rayo(v3(x.x, p.y + 1, x.z), v3(0, -1, 0), 8); return piso && g.mundo.libre(j.centro, v3(x.x, j.centro.y, x.z)) && !g.lev.porTramo[g.tramo].some((q) => (q.t === 'fundido' || q.t === 'vacio') && dentro(q.caja, v3(piso.p.x, Math.min(piso.p.y, q.caja.max.y - 0.1), piso.p.z), 1.5) && piso.p.y < q.caja.max.y + 1.7) ? piso.p : null; }, a = firme(3); if (a && firme(6) && firme(9)) meta = a; else if (distH(J.pos, p) < 34 && j.enSuelo && dist(meta, p) > 1) { meta = mas(p, v3(-u.z, 0, u.x), Math.sin(g.t * 0.8) * 2); } }
     if (g.prueba) meta = g.lev.sellos.find((s) => s.vuelta)?.p ?? meta; // las salas selladas no son lo suyo: se da vuelta y sale
     // asalto: con el aguante lleno, cruza el foso a impulsos hasta pegarse al jefe
     if (!J || distH(J.pos, p) > 36 || (this.asalto && (dist(J.centro, j.centro) < 5 || (j.enSuelo && j.aguante < 1)))) this.asalto = false; else if (g.clase.id === 'cazador' && j.aguante >= 2.8 && dist(J.centro, j.centro) > 9 && g.mundo.libre(j.ojo, J.centro)) this.asalto = true; if (this.asalto && J) meta = copia(J.pos);

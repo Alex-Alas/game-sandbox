@@ -9,6 +9,7 @@ import type { Partida } from './partida.ts';
 import { aSegmento } from './peligros.ts';
 import { MINISTROS } from './ministros.ts';
 import { etapaDe } from './asalto.ts';
+import { dia, nucleo } from './hardline.ts';
 import { copia, dist, largo, lim, mas, por, resta, suma, unidad, v3, type V3 } from './vec.ts';
 
 export type { Jefe } from './ataques.ts';
@@ -17,7 +18,7 @@ export const NOMBRES: Record<Jefazo, string> = { fraguador: 'HILTBORN', veleta: 
 const DE_ARENA: Record<string, readonly [Jefazo, Jefazo]> = { arenaFragua: ['fraguador', 'tipografa'], arenaViento: ['veleta', 'aerostato'], arenaTemple: ['campana', 'ancla'], arenaFilo: ['astro', 'juez'] }, ARENAS = Object.keys(DE_ARENA);
 /** Quién espera en una arena: en cada vuelta salen dos y dos, según la semilla, y en la vuelta siguiente los que faltaron. */
 export function quienEspera(g: Pick<Partida, 'semilla' | 'jefes' | 'o'>, id: string): Jefazo | null {
-  const l = DE_ARENA[id]; if (!l) return null; if (g.o.jefe && l.includes(g.o.jefe)) return g.o.jefe; const b = new Azar(g.semilla * 6007 + 13).baraja([0, 0, 1, 1]); return l[(b[ARENAS.indexOf(id)] + Math.floor(g.jefes / 4)) % 2];
+  id = id.replace('Alta', ''); const l = DE_ARENA[id]; if (!l) return null; if (g.o.jefe && l.includes(g.o.jefe)) return g.o.jefe; const b = new Azar(g.semilla * 6007 + 13).baraja([0, 0, 1, 1]); return l[(b[ARENAS.indexOf(id)] + Math.floor(g.jefes / 4)) % 2];
 }
 /** Dónde aparece cada uno, en coordenadas de su arena. */
 const CUNA: Record<Jefazo, [number, number, number]> = { fraguador: [0, 4.05, 36], veleta: [0, 16, 44], campana: [0, N.campana.altura, 36], astro: [0, 14, 48], tipografa: [0, 4.05, 36], aerostato: [0, 17, 44], ancla: [0, 13, 36], juez: [0, 15, 48] };
@@ -88,18 +89,4 @@ const astro: Mente = (e, g, dt, d) => {
   }, (a) => a !== 'lluvia' || F > 0);
 };
 
-// ── Matar el día ──
-/** 0 espera, 1 hay núcleos, 2 el día cayó y se puede cortar. */
-export interface Final { fase: 0 | 1 | 2; tramo: number; t: number; n: number; dia: Enemigo | null }
-/** Se llama en cada paso mientras se está en la cima. */
-export function anochecer(g: Partida, dt: number): void {
-  const F = g.final!, L = (x: number, y: number, z: number): V3 => lugar(g, F.tramo, x, y, z), j = g.jugador; F.t += dt;
-  if (F.fase === 0) {
-    const c = L(0, 13, 66), s = g.socio; if (dist(j.pos, c) > 24 && !(s && !s.caido && dist(s.j.pos, c) <= 24) /* de a dos, alcanza con que llegue cualquiera */ || g.rivales.length > 2) return; F.fase = 1; F.t = 0; F.dia = g.nacer('dia', L(0, 32, 68), F.tramo, 0, g.dif.vida); F.dia.jefe = true; for (const [x, y, z] of [[-15, 17, 54], [15, 21, 54], [0, 25, 76]]) g.nacer('nucleo', L(x, y, z), F.tramo, 0, g.dif.vida); { const w = g.pres; if (!w || w.tajada === N.jefe.tajadas) { if (w) w.tajada--; g.pagar(20, 'jefe'); } } /* en OMEN, una sola vez */ g.ev('dia', {}); return;
-  }
-  const nucleos = g.enemigos.filter((e) => e.k === 'nucleo').length; F.dia!.traba += (nucleos / 3 - F.dia!.traba) * Math.min(1, dt * 7); F.dia!.blanco = F.fase === 1 ? L(0, 32, 68) : L(0, 14.2, 60); if (F.fase === 1 && !nucleos) { F.fase = 2; F.t = 0; F.dia!.abierto = 999; g.ev('dia-cae', { p: F.dia!.centro }); }
-  const ritmo = F.fase === 1 ? 1.5 + nucleos * 0.35 : 2.2; if (F.t > ritmo) { F.t = 0; F.n++; if (F.n % 3 === 0 && F.dia!.vida > 0) abanico(g, F.dia!, 5, 0.14, 24, 12); else columna(g, L(0, -20, 0).y, F.n % 2 ? 0.45 : 0, 2.8, 1.1); }
-}
-const nucleo: Mente = (e, _g, dt) => { if (!e.arriba) { e.arriba = 1; e.blanco = copia(e.pos); } e.yaw += dt * 2; e.pos = suma(e.blanco, v3(0, Math.sin(e.t * 1.6 + e.id) * 0.8, 0)); };
-const dia: Mente = (e, g, dt) => { e.yaw = Math.atan2(g.jugador.pos.x - e.pos.x, g.jugador.pos.z - e.pos.z); e.arriba = Math.atan2(e.centro.y - g.jugador.ojo.y, Math.hypot(g.jugador.pos.x - e.pos.x, g.jugador.pos.z - e.pos.z)); /* mira siempre a quien sube: yaw y, en `arriba`, cuánto baja la vista */ if (e.blanco.y) e.pos = mas(e.pos, resta(e.blanco, e.pos), Math.min(1, dt * 1.3)); };
 export const JEFES: Partial<Record<Clave, Mente>> = { fraguador, veleta, campana, astro, nucleo, dia, ...MINISTROS };

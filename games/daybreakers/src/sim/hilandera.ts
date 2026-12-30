@@ -48,7 +48,7 @@ export class Hilandera implements Clase {
       if (clava) return false; a.pos = hasta; if (h) { g.ev('aguja-clava', { p: h.p, n: h.n, dir: u }); return false; } return a.t < A.dura;
     });
   }
-  private hebra(en: Enemigo, n: number): void { if (en.vida <= 0) return; const c = this.cosidos.get(en.id), H = N.hebra; this.cosidos.set(en.id, { en, n: Math.min(H.max, (c?.n ?? 0) + n), t: H.dura }); }
+  hebra(en: Enemigo, n: number): void { if (en.vida <= 0) return; const c = this.cosidos.get(en.id), H = N.hebra; this.cosidos.set(en.id, { en, n: Math.min(H.max, (c?.n ?? 0) + n), t: H.dura }); }
   // ── Jalar ──
   /** Todos los cosidos hacia un mismo nudo. Si hay uno solo, hacia donde mirás: una pared, el agua, el fundido. */
   private jalar(g: Partida, dir: V3): void {

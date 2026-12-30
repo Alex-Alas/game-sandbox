@@ -16,7 +16,7 @@ export class Muestra {
   medir(w: number, h: number): void { this.camara.aspect = w / h; this.camara.setViewOffset(w, h, -w * 0.255, 0, w, h); const alto = Math.min(1, (w * 0.4) / h); this.d = this.l / 2 / (Math.tan(Math.PI / 12) * alto); this.camara.updateProjectionMatrix(); }
   exhibir(dt: number, quieta: boolean): void {
     const c = this.camara, d = this.d, s = U.uSol.value, a = Math.atan2(s.x, s.z) + 0.75, e = 0.2; if (!quieta) this.t += dt; c.position.set(Math.sin(a) * Math.cos(e) * d, this.y + Math.sin(e) * d, Math.cos(a) * Math.cos(e) * d); c.lookAt(0, this.y, 0); c.position.y = this.y + Math.sin(e) * d;
-    this.e.yaw = a + 0.35 + Math.sin(this.t * 0.4) * 0.7; this.e.t = 1 + this.t; this.f?.actualizar(this.e, quieta ? 0 : dt); if (this.h) { this.h.raiz.rotation.y = this.e.yaw; this.h.mover(quieta ? 0 : dt, 0, true, false, 0); }
+    this.e.yaw = a + 0.35 + Math.sin(this.t * 0.4) * 0.7; this.e.t = 1 + this.t; this.f?.actualizar(this.e, quieta ? 0 : dt); if (this.h) { this.h.raiz.rotation.y = this.e.yaw; this.h.mover(quieta ? 0 : dt); }
   }
   liberar(): void { this.f?.mat.dispose(); this.h?.soltar(); } // las formas son de todos los enemigos: no se sueltan
 }
