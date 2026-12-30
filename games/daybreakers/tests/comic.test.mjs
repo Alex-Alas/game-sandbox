@@ -1,0 +1,8 @@
+// El cómic que cae sobre la mesa: la pila tiene tope y la hoja de estilos cumple lo que el código espera.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
+const lee = (f) => readFileSync(new URL(f, import.meta.url), 'utf8'), ts = lee('../src/ui/menus.ts'), css = lee('../src/ui/comic.css');
+// menus.ts carga hojas de estilo e imágenes, y Node no: se saca solo la función pura
+const apilar = new Function(`return ${/export const apilar = <T>(.+);\n/.exec(ts)[1].replace(/: (readonly )?T(\[\])?( \| null)?/g, '')}`)(), PILA = Number(/PILA = (\d)/.exec(ts)[1]), PEGA = Number(/PEGA = (\d+)/.exec(ts)[1]);
+test('la pila muestra los últimos tres, sin repetir y sin el que se está mirando', () => { let pila = [], antes = null; for (const c of ['a', 'b', 'c', 'd', 'e', 'a', 'c', 'b']) { pila = apilar(pila, antes, c).slice(-PILA); antes = c; assert.ok(pila.length <= 3); assert.ok(!pila.includes(c)); assert.equal(new Set(pila).size, pila.length); } assert.deepEqual(pila, ['e', 'a', 'c']); });
+test('el golpe suena, tapa y rebota en el mismo momento', () => { const s = `${(PEGA / 1000).toFixed(2).replace(/^0/, '')}s`; for (const k of ['cae-comic', 'junta-sombra']) assert.ok(css.includes(`animation: ${k} ${s}`), k); for (const k of ['asienta .34s', 'estalla-c .3s', 'apoya 0s', 'se-va 0s']) assert.ok(css.includes(`${k} ${s}`), k); });
+test('nada de lo que viene después tapa la caída, y con menos movimiento no hay animación', () => { assert.match(css, /asienta [^;,]* forwards/); assert.match(css, /prefers-reduced-motion: reduce\) \{ \.comic, \.comic \* \{ animation: none/); assert.match(ts, /!cae \|\| quieta\(\)/); });

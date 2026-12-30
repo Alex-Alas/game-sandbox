@@ -88,6 +88,7 @@ export class Sonido {
   /** Una mitad que cae: contra el piso suena a hierro; en el agua, se hunde. */
   cae(p: V3, agua: boolean, g: Partida): void { if (!this.m || !this.cada(agua ? 'silba' : 'cae', 0.07)) return; this.m.toca(agua ? 'salpica' : 'golpe-chapa', { v: agua ? 0.4 : 0.24, r: agua ? 1 : 1.3 }, this.lugar(g, p)); }
   /** Un toque para los menús. */
+  /** Un cómic que cae de plano sobre la mesa: el golpe seco y las hojas. */ caeComic(): void { this.m?.toca('aterriza', { v: 0.85, r: 0.72, eco: 0.25 }); this.m?.toca('tela', { v: 0.5, r: 0.8, en: 0.03, eco: 0.2 }); }
   toque(fuerte = false): void { this.m?.toca(fuerte ? 'acepta' : 'toca', { v: fuerte ? 0.5 : 0.24, eco: fuerte ? 0.3 : 0.12 }); }
 
   /** El paso suena a lo que hay abajo. */
