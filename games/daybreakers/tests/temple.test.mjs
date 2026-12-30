@@ -30,7 +30,7 @@ test('la anguila vive en el agua y salta; la rondana no deja su riel', () => {
 });
 test('la región tiene seis tramos propios o más, de cuatro tipos o más y uno exterior', () => { const l = TRAMOS.filter((f) => f.regiones.length === 1 && f.regiones[0] === 'temple').map((f) => tramo(f.id)); assert.ok(l.length >= 6 && new Set(l.map((d) => d.tipo)).size >= 4 && l.some((d) => d.exterior)); });
 test('la campana aguanta hasta que se hunde al rojo; ahí se quiebra y duele de verdad', () => {
-  const g = new Partida({ semilla: 3, clase: 'cazador', castillo: suelto('arenaTemple'), conEnemigos: false }), j = g.jugador; g.conReloj = false; llamarJefe(g, 0); const e = g.jefe.en, vistos = new Set(); let duro = 0, fragil = 0;
+  const g = new Partida({ semilla: 3, clase: 'cazador', jefe: 'campana', castillo: suelto('arenaTemple'), conEnemigos: false }), j = g.jugador; g.conReloj = false; llamarJefe(g, 0); const e = g.jefe.en, vistos = new Set(); let duro = 0, fragil = 0;
   for (let i = 0; i < 60 * 120 && !fragil; i++) { j.vida = 100; j.gracia = 1; g.tick(quieto()); vistos.add(g.jefe.ataque); for (const s of g.vaciar()) if (s.t === 'quiebre' && s.d.k === 'campana') { const v = e.vida; g.golpear(e, 10, 'katana', v3(0, 0, 1)); fragil = v - e.vida; assert.ok(g.marea > 0.8); } if (!duro && e.estado !== 'nace') { const v = e.vida; g.golpear(e, 10, 'katana', v3(0, 0, 1)); duro = v - e.vida; } }
   assert.ok(vistos.has('inmersion') && vistos.size >= 3, [...vistos].join()); assert.ok(fragil > duro * 3, `${duro} ${fragil}`);
 });

@@ -96,10 +96,10 @@ export class Bot {
   }
   /** Una capa o marea va a quemar esta altura: el hito a mano que queda afuera. */
   private refugio(g: Partida): V3 | null {
-    const p = g.jugador.pos, z = g.zonas.filter((q) => q.r > 40 && q.alto > 2); if (!z.length || !z.some((q) => p.y + 0.5 > q.c.y && p.y < q.c.y + q.alto)) return null; const l = g.lev.rutas[g.tramo].flat().map((h) => h.p).filter((h) => z.every((q) => h.y + 1.8 < q.c.y || h.y > q.c.y + q.alto)).sort((a, b) => dist(a, p) - dist(b, p)); return l[0] ?? null;
+    const p = g.jugador.pos, z = g.zonas.filter((q) => q.r > 40 && q.alto > 2 && !q.corte && !q.tira); if (!z.length || !z.some((q) => p.y + 0.5 > q.c.y && p.y < q.c.y + q.alto)) return null; const l = g.lev.rutas[g.tramo].flat().map((h) => h.p).filter((h) => z.every((q) => h.y + 1.8 < q.c.y || h.y > q.c.y + q.alto)).sort((a, b) => dist(a, p) - dist(b, p)); return l[0] ?? null;
   }
   /** Salir de una columna marcada en el piso. */
-  private apartarse(g: Partida): V3 | null { const p = g.jugador.pos; for (const z of g.zonas) if (z.r < 12 && z.alto > 1 && distH(z.c, p) < z.r + 0.9 && p.y < z.c.y + z.alto && p.y > z.c.y - 2) { const u = unidadH(resta(p, z.c)); return largoH(u) > 0 ? u : adelante(g.jugador.yaw); } return null; }
+  private apartarse(g: Partida): V3 | null { const p = g.jugador.pos; for (const z of g.zonas) if (z.corte && z.alto > 2) { const { a, de, a2 } = z.corte, x = Math.sin(a), y = Math.cos(a), q = (p.x - z.c.x) * x + (p.z - z.c.z) * y; if (q < de - 0.6 || q > a2 + 0.6) continue; const s = q - de < a2 - q ? -1 : 1; return v3(x * s, 0, y * s); } for (const z of g.zonas) if (!z.corte && z.r < 12 && z.alto > 1 && distH(z.c, p) < z.r + 0.9 && p.y < z.c.y + z.alto && p.y > z.c.y - 2) { const u = unidadH(resta(p, z.c)); return largoH(u) > 0 ? u : adelante(g.jugador.yaw); } return null; }
   /** Saltar ondas, discos y barras justo a tiempo. */
   private brinca(g: Partida): boolean {
     const j = g.jugador, p = j.pos; for (const o of g.ondas) { const d = distH(o.c, p) - o.r; if (d > 0 && d < 5 && Math.abs(p.y - o.c.y) < 0.6 && j.enSuelo) return true; }

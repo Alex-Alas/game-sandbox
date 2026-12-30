@@ -131,7 +131,7 @@ export class Vista {
     const k = lim((t - 0.45) / (PLANTA - 0.45), 0, 1), r = 1 - k, d = Math.max(0, t - PLANTA), rebote = Math.exp(-d * 3.4);
     if (e.k === 'fraguador') return { y: -e.alto * 1.25 * r * r * (0.92 + 0.08 * Math.cos(k * 40)), giro: 0, cae: 0 };
     if (e.k === 'veleta') return { y: 24 * r * r, giro: 13 * r * r, cae: 0 };
-    if (e.k === 'campana') return { y: d ? Math.abs(Math.sin(d * 7)) * 1.1 * rebote : 26 * (1 - k * k), giro: 0, cae: d ? Math.sin(d * 5.2) * 0.3 * rebote : 0 };
+    if (e.k === 'campana' || e.k === 'ancla' || e.k === 'tipografa') return { y: d ? Math.abs(Math.sin(d * 7)) * 1.1 * rebote : 26 * (1 - k * k), giro: 0, cae: d ? Math.sin(d * 5.2) * 0.3 * rebote : 0 };
     return { y: 20 * r * r * r, giro: 4 * r * r, cae: 0 };
   }
   /** Mientras dura, el jefe termina de forjarse y mira a la cámara: la simulación está quieta y no lo mueve. */
