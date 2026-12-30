@@ -8,6 +8,7 @@ import { N } from './numeros.ts';
 import { EVENTOS, type Evento } from './raros.ts';
 import { abrirActo } from './actos.ts';
 import { seguirTorre } from './asalto.ts';
+import { cobrarPlanchas } from './grabados.ts';
 import type { ZonaNueva } from './zonas.ts';
 import { EST, HERIDO, type Pose, type Aviso, type Tiro } from './pareja.ts';
 import { Artillera, Pendulo } from './clases.ts';
@@ -20,7 +21,7 @@ import type { Partida } from './partida.ts';
 type N3 = [number, number, number];
 /** Un enemigo en una foto: id, clave, posición, giro, vida, vida máxima, estado, tiempo en él, aviso, mira arriba, élite, abierto, quiebre, señas. */
 type Ficha = [number, string, number, number, number, number, number, number, string, number, number, number, number, number, number, number];
-export interface Foto { q: 'foto'; n: number; reloj: number; marea: number; paso: number; yo: Pose; es: Ficha[]; jefe: [number, number, number] | null }
+export interface Foto { q: 'foto'; n: number; reloj: number; marea: number; paso: number; yo: Pose; es: Ficha[]; jefe: [number, number, number] | null; /** En qué piso va la pelea y si se está trepando (0 o 1): la torre o la cima. Va en cada foto para que un corte no lo pierda. */ piso?: [number, number] | null }
 export type Suelto =
   | { q: 'zona'; z: ZonaNueva } | { q: 'onda'; o: Onda } | { q: 'bola'; b: Pick<Bola, 'pos' | 'vel' | 'dano' | 'filo' | 'r' | 'sigue' | 'gira' | 'mal' | 'falsa'> }
   | { q: 'puertas'; on: number[] } | { q: 'acto'; tramo: number; n: number } | { q: 'muere'; id: number; tipo: string; dir: V3; v: number; k: string; p: V3; yaw: number; elite: number; jefe: boolean }
@@ -46,7 +47,7 @@ export const posar = (g: Partida): Pose => { const j = g.jugador; return { p: v3
 export function leerPose(m: unknown): Pose | null { try { const q = m as Pose; return { p: punto3(q.p), v: punto3(q.v, 400), yaw: num(q.yaw, -1e4, 1e4), pitch: num(q.pitch, -4, 4), suelo: q.suelo === true, slide: q.slide === true, e: Number.isInteger(q.e) && q.e! >= 0 && q.e! < 32 ? q.e : 0, ts: Array.isArray(q.ts) ? q.ts.slice(0, 16).filter((t) => Array.isArray(t) && t.length === 8).map((t) => t.map((x, i) => (i ? num(x, -LEJOS * 10, LEJOS * 10) : num(x, 0, 5))) as Tiro) : [] }; } catch { return null; } }
 
 export function fotografiar(g: Partida, n: number): Foto {
-  return { q: 'foto', n, reloj: r2(g.reloj), marea: r2(g.marea), paso: g.paso, yo: posar(g), jefe: g.jefe && [g.jefe.en.id, g.jefe.fase, r2(g.jefe.muda)], es: g.enemigos.slice(0, TOPE).map((e): Ficha => [e.id, e.k, r2(e.pos.x), r2(e.pos.y), r2(e.pos.z), r2(e.yaw), r2(e.vida), r2(e.vidaMax), e.estado, r2(e.t), r2(e.aviso), r2(e.arriba), e.elite, r2(e.abierto), r2(e.quiebre), (e.jefe ? 1 : 0) | (e.neutro ? 2 : 0) | (e.rojo ? 4 : 0) | (e.enSuelo ? 8 : 0) | (e.asoma ? 16 : 0)]) };
+  return { q: 'foto', n, reloj: r2(g.reloj), marea: r2(g.marea), paso: g.paso, yo: posar(g), jefe: g.jefe && [g.jefe.en.id, g.jefe.fase, r2(g.jefe.muda)], piso: g.torre ? [g.torre.piso, g.torre.sube ? 1 : 0] : g.final ? [g.final.piso, 0] : null, es: g.enemigos.slice(0, TOPE).map((e): Ficha => [e.id, e.k, r2(e.pos.x), r2(e.pos.y), r2(e.pos.z), r2(e.yaw), r2(e.vida), r2(e.vidaMax), e.estado, r2(e.t), r2(e.aviso), r2(e.arriba), e.elite, r2(e.abierto), r2(e.quiebre), (e.jefe ? 1 : 0) | (e.neutro ? 2 : 0) | (e.rojo ? 4 : 0) | (e.enSuelo ? 8 : 0) | (e.asoma ? 16 : 0)]) };
 }
 /** Del lado del invitado: guarda la última foto y desliza a cada enemigo hacia ella. */
 export class Replica {
@@ -58,7 +59,7 @@ export class Replica {
       f = m as Foto; if (num(f.n, 0, 1e9) <= this.ultima || !Array.isArray(f.es) || f.es.length > TOPE) return false; yo = leerPose(f.yo); if (!yo) return false; num(f.reloj, -10, 1e5); num(f.marea, 0, 1);
       es = f.es.map((e) => { if (!Array.isArray(e) || e.length !== 16 || !this.claves.has(e[1])) throw new Error('enemigo raro'); e.forEach((x, i) => { if (i === 8) texto(x); else if (i !== 1) num(x, -1e7, 1e9); }); return e; });
     } catch { return false; }
-    const jf = f.jefe; if (jf !== null && (!Array.isArray(jf) || jf.length !== 3 || jf.some((x) => typeof x !== 'number' || !Number.isFinite(x)))) return false; this.ultima = f.n; g.reloj = f.reloj; g.marea = f.marea; g.socio?.poner(yo); const hay = new Map(g.enemigos.map((e) => [e.id, e])), nuevos: Enemigo[] = [];
+    const jf = f.jefe; if (jf !== null && (!Array.isArray(jf) || jf.length !== 3 || jf.some((x) => typeof x !== 'number' || !Number.isFinite(x)))) return false; const pi = f.piso ?? null; if (pi !== null && (!Array.isArray(pi) || pi.length !== 2 || pi.some((x) => !Number.isInteger(x) || x < 0 || x > 2))) return false; this.ultima = f.n; if (pi) this.alzar(g, pi[0], pi[1] === 1); g.reloj = f.reloj; g.marea = f.marea; g.socio?.poner(yo); const hay = new Map(g.enemigos.map((e) => [e.id, e])), nuevos: Enemigo[] = [];
     for (const [id, k, x, y, z, yaw, vida, max, estado, t, aviso, arriba, elite, abierto, quiebre, s] of es) {
       let e = hay.get(id); const p = v3(x, y, z); if (!e || e.k !== k) { e = new Enemigo(id, k as Clave, p, g.tramo, max, elite as Elite); g.ev('aparece', { p }); }
       e.vidaMax = max; e.vida = vida; e.yaw = yaw; e.estado = estado as Enemigo['estado']; e.t = t; e.aviso = aviso; e.arriba = arriba; e.abierto = abierto; e.quiebre = quiebre; e.jefe = !!(s & 1); e.neutro = !!(s & 2); e.rojo = !!(s & 4); e.enSuelo = !!(s & 8); e.asoma = !!(s & 16); this.metas.set(id, p); nuevos.push(e);
@@ -66,6 +67,8 @@ export class Replica {
     const en = jf && nuevos.find((e) => e.id === jf[0]); g.jefe = en ? { ...(g.jefe?.en === en ? g.jefe : { en, tramo: g.tramo, ataque: '', t: 0, dura: 1, previo: [], agenda: [], tajadas: 99, n: 0, pausa: false, acoso: 0 }), fase: Math.max(0, Math.min(2, Math.round(jf[1]))), muda: jf[2] } : null;
     g.enemigos = nuevos; for (const id of this.metas.keys()) if (!nuevos.some((e) => e.id === id)) this.metas.delete(id); return true;
   }
+  /** El piso de la foto manda: si un aviso se perdió, acá se pone al día. */
+  private alzar(g: Partida, piso: number, sube: boolean): void { const T = g.torre; if (T) { if (T.piso !== piso || T.sube !== sube) seguirTorre(g, piso, sube); } else if (piso && g.castillo.tramos[g.tramo].id === 'cima' && g.lev.porTramo[g.tramo].some((p) => p.t === 'viento' && p.quieto && p.acto! <= piso)) g.ev('acto', { n: piso, ps: abrirActo(g.lev.porTramo[g.tramo], piso) }); }
   mover(g: Partida, dt: number): void { const k = 1 - Math.exp(-dt * 18); for (const e of g.enemigos) { const m = this.metas.get(e.id); if (!m) continue; const d = resta(m, e.pos); e.t += dt; e.golpeado += dt; e.pos = Math.hypot(d.x, d.y, d.z) > 6 ? copia(m) : mas(e.pos, d, k); } }
 }
 /** Aplica un aviso suelto. `anfitrion` dice de qué lado estamos: cada lado acepta solo lo que le toca oír. */
@@ -90,7 +93,7 @@ export function acatar(g: Partida, m: unknown, anfitrion: boolean): boolean {
         const k = texto(s.k) as Clave, tipo = texto(s.tipo), dir = punto3(s.dir, 2), p = punto3(s.p), jefe = s.jefe === true; if (!Object.hasOwn(TALLA, k)) return false; g.enemigos = g.enemigos.filter((x) => x.id !== s.id); g.ev('muerte', { p, id: num(s.id, 0, 1e9), k, tipo, dir, yaw: num(s.yaw, -1e4, 1e4), elite: num(s.elite, 0, 4) as Elite });
         if (NEUTRO.has(k)) return true; g.bajas++; g.jugador.recargarAire(); g.estilo.sumar(g, tipo, num(s.v, 0, 5000)); if (jefe && k !== 'dia') { g.jefes++; g.ofrecer('jefe'); } return true; }
       case 'ven': g.traerA(num(s.tramo, 0, 1e5)); return true; case 'fin': g.cerrarAjeno(s.f === 'gano' || s.f === 'murio' ? s.f : 'tiempo'); return true;
-      case 'suceso': { if (!ECOS.has(s.t)) return false; if (s.t === 'evento') { const k = (s.d as { k?: Evento })?.k; g.rareza = k && EVENTOS.includes(k) ? k : null; } else if (s.t === 'sala-limpia') g.rareza = null; else if (s.t === 'rescoldo') g.rescoldo = num((s.d as { s?: unknown }).s, 0, 30); else if (s.t === 'anicos' && (s.d as { mundo?: string }).mundo === 'cuento') { const j = g.jugador; if (dist(j.centro, punto3((s.d as { p: V3 }).p)) < 5) { j.lanzar(v3(j.vel.x, Math.max(j.vel.y, 15), j.vel.z)); j.recargarAire(); } } else if (s.t === 'libera' || s.t === 'derroca') { const m = (s.d as { mundo?: LienzoId }).mundo; if (m && Object.hasOwn(REGLA, m)) { if (s.t === 'libera') g.gente[m] = (g.gente[m] ?? 0) + 1; else g.caidos.add(m); } } else if (s.t === 'piso') seguirTorre(g, num((s.d as { n?: unknown }).n, 0, 2), false); else if (s.t === 'jefe-huye') { seguirTorre(g, num((s.d as { etapa?: unknown }).etapa, 1, 3) - 1, true); g.estilo.carga = Math.max(g.estilo.carga, 0.3); } else if (s.t === 'alza') { g.alzadas++; g.presta.carga = Math.min(g.presta.tope, g.presta.carga + 1); } else if (s.t === 'reaviva') { g.rescoldo = 0; g.jugador.gracia = Math.max(g.jugador.gracia, 2); } g.ev(s.t as 'fase', { ...(limpio(s.d) as object), eco: true } as never); return true; }
+      case 'suceso': { if (!ECOS.has(s.t)) return false; if (s.t === 'evento') { const k = (s.d as { k?: Evento })?.k; g.rareza = k && EVENTOS.includes(k) ? k : null; } else if (s.t === 'sala-limpia') { g.rareza = null; cobrarPlanchas(g, (s.d as { premio?: string }).premio === 'region'); } else if (s.t === 'rescoldo') g.rescoldo = num((s.d as { s?: unknown }).s, 0, 30); else if (s.t === 'anicos' && (s.d as { mundo?: string }).mundo === 'cuento') { const j = g.jugador; if (dist(j.centro, punto3((s.d as { p: V3 }).p)) < 5) { j.lanzar(v3(j.vel.x, Math.max(j.vel.y, 15), j.vel.z)); j.recargarAire(); } } else if (s.t === 'libera' || s.t === 'derroca') { const m = (s.d as { mundo?: LienzoId }).mundo; if (m && Object.hasOwn(REGLA, m)) { if (s.t === 'libera') g.gente[m] = (g.gente[m] ?? 0) + 1; else g.caidos.add(m); } } else if (s.t === 'piso') seguirTorre(g, num((s.d as { n?: unknown }).n, 0, 2), false); else if (s.t === 'jefe-huye') { seguirTorre(g, num((s.d as { etapa?: unknown }).etapa, 1, 3) - 1, true); cobrarPlanchas(g, true); /* cada quien cobra por los golpes que le entraron */ g.estilo.carga = Math.max(g.estilo.carga, 0.3); } else if (s.t === 'alza') { g.alzadas++; g.presta.carga = Math.min(g.presta.tope, g.presta.carga + 1); } else if (s.t === 'reaviva') { g.rescoldo = 0; g.jugador.gracia = Math.max(g.jugador.gracia, 2); } g.ev(s.t as 'fase', { ...(limpio(s.d) as object), eco: true } as never); return true; }
       case 'aviso': { const a = s.a; g.herir(num(a.d, 0, 500), a.desde && punto3(a.desde), texto(a.causa), a.aunque === true); return true; }
       default: return false;
     }

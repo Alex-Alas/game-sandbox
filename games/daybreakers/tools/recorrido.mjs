@@ -1,0 +1,17 @@
+// Qué dibuja la partida a medida que avanza, sala por sala y sin depender de que el bot llegue. Necesita npm run dev (o vite preview) y Playwright.
+// node tools/recorrido.mjs [calidad 0-3] [semilla] [pasos separados por coma, o "todos"] [url]
+// Sin placa de video valen los triángulos, los dibujos, los objetos, lo que hay subido a la placa y el tiempo de JS; los fps no.
+import { createRequire } from 'node:module'; const { chromium } = createRequire(import.meta.url)('playwright');
+const [q = '0', s = '7', pasos = 'todos', url = 'http://localhost:5173/games/drawn-apart/'] = process.argv.slice(2), b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 480, height: 270 } }), errs = []; p.on('pageerror', (e) => errs.push(String(e)));
+await p.goto(url); await p.waitForFunction(() => window.__daybreakers?.progreso, null, { timeout: 60000 });
+const n = await p.evaluate(([q, s]) => { const D = window.__daybreakers; D.progreso.opciones.fichas = 2; D.progreso.opciones.calidad = q; D.progreso.cuaderno.push('prologo'); D.progreso.aprendido.push('gira'); D.jugar('cazador', s, { dificultad: 1, conEnemigos: false }); D.activar(); const g = D.partida; g.conReloj = false; g.herir = () => false; const V = D.vista; V.ajustar({ ...V.ajustes, calidad: q }); V.adaptar = () => {}; return g.castillo.pasos.length; }, [+q, +s]);
+await p.waitForFunction(() => window.__daybreakers.vista.lista, null, { timeout: 240000 }); const l = pasos === 'todos' ? Array.from({ length: n }, (_, i) => i) : pasos.split(',').map(Number); console.log(`${n} pasos`);
+for (const k of l) {
+  const r = await p.evaluate(async (k) => {
+    const D = window.__daybreakers, g = D.partida, V = D.vista, C = V.castillo, cuadro = () => new Promise((r) => requestAnimationFrame(r)); if (k >= g.castillo.pasos.length) return null; const i = g.castillo.pasos[k][0]; D.ir(i); g.paso = Math.max(g.paso, k); for (let n = 0; n < 6; n++) await cuadro(); while (C.faltan?.size && [...C.faltan.keys()].some((x) => C.lejos(x) < 3)) C.labra(200, 3); for (let n = 0; n < 3; n++) await cuadro();
+    const t = (f, v = 20) => { f(); const a = performance.now(); for (let n = 0; n < v; n++) f(); return +((performance.now() - a) / v).toFixed(2); }; const I = V.r.info, m = { ...I.memory }, R = { ...I.render }; let obj = 0; V.escena.traverse(() => { obj++; }); const kt = (o) => Math.round((o.geometry.index?.count ?? o.geometry.attributes.position.count) / 3000); let piedra = 0; for (const [j, gr] of C.porTramo) if (gr.userData.piedra?.visible !== false) piedra += kt(gr.userData.piedra);
+    const vis = new Set(); let bytes = 0; const pesa = (o) => { const f = o.geometry; if (!f || vis.has(f)) return; vis.add(f); for (const a of [...Object.values(f.attributes), f.index]) if (a?.array) bytes += a.array.byteLength; }; for (const gr of C.porTramo.values()) { pesa(gr.userData.piedra); gr.traverse(pesa); }
+    const ojo = V.camara.position; return { paso: k, id: g.castillo.tramos[i].id, 'tri k': Math.round(R.triangles / 1000), dib: R.calls, 'piedra k': piedra, geo: m.geometries, 'salas mb': Math.round(bytes / 1e6), objetos: obj, focos: C.focos.length, 'matrices ms': t(() => V.escena.updateMatrixWorld()), 'castillo ms': t(() => C.actualizar(0.0001, ojo)), 'js mb': Math.round(performance.memory.usedJSHeapSize / 1e6) };
+  }, k); if (r) console.log(Object.entries(r).map(([a, v]) => `${a} ${v}`).join(' · '));
+}
+if (errs.length) console.log('ERRORES', errs.slice(0, 3)); await b.close();

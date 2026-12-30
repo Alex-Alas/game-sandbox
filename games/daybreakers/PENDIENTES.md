@@ -54,7 +54,7 @@ Lo que salió de las pruebas con gente y lo que se pidió después. `[x]` hecho 
 - [ ] Recompilar la app de escritorio y la demo.
 - [ ] Portada y capturas para itch.io.
 
-## Dificultad, jefes y mejoras (en curso, un solo PR)
+## Dificultad, jefes y mejoras
 
 Metas en MOTÍN (la tercera) para alguien con experiencia: pasa el primer jefe el 75 % de las veces, el segundo el 50 %, el tercero el 25 % y HARDLINE entre el 10 y el 15 %. REVUELTA tiene que ser mucho más difícil.
 
@@ -65,5 +65,5 @@ Metas en MOTÍN (la tercera) para alguien con experiencia: pasa el primer jefe e
 - [x] **SIN FIN con renacimiento:** volver a empezar sin mejoras a cambio de atributos del personaje.
 - [x] **Tres mejoras nuevas o más por personaje**, que armen sinergias con su equipo inicial.
 - [x] Panel de novedades al día y un historial de actualizaciones.
-- [ ] Después de lo anterior: el cómic cae desde arriba sobre la mesa y la pila muestra tres como mucho.
-- [ ] Después de lo anterior: la segunda mitad de la partida se traba aun con los gráficos al mínimo y una RTX.
+- [x] El cómic cae desde arriba sobre la mesa, golpea y la pila muestra tres como mucho.
+- [~] **La segunda mitad de la partida se trababa** aun con los gráficos al mínimo y una RTX. Se soltó lo que se acumulaba sala tras sala y se dibuja menos. Falta que Alex lo juegue y confirme los fps, y qué placa usa su navegador (`chrome://gpu`).

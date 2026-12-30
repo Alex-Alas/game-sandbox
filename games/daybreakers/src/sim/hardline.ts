@@ -40,7 +40,7 @@ const franja = (g: Partida, p: V3, a: number, medio: number, aviso: number, dano
 export function dia(e: Enemigo, g: Partida, dt: number, d: V3): void {
   const F = g.final, j = g.jugador; e.yaw = Math.atan2(j.pos.x - e.pos.x, j.pos.z - e.pos.z); e.arriba = Math.atan2(e.centro.y - j.ojo.y, Math.hypot(j.pos.x - e.pos.x, j.pos.z - e.pos.z)); /* mira siempre a quien sube: yaw y, en `arriba`, cuánto baja la vista */
   if (!F || F.dia !== e) return; const J = g.jefe; if (!J || J.en !== e) return; const caido = F.fase === 2, P = F.piso, S = g.dif.furia, a = g.t * 0.22, prisa = 1 - 0.06 * S - 0.08 * P, D = (x: number): number => x * (1.15 + 0.12 * P);
-  const quiere = caido ? L(g, 0, 2.2, 0) : L(g, Math.sin(a) * 9, 17 + Math.sin(g.t * 0.7) * 1.5, 10 + Math.cos(a) * 6); e.pos = mas(e.pos, resta(quiere, e.pos), Math.min(1, dt * (caido ? 3 : 1.3))); e.vel = v3(); e.aviso = caido ? 0 : J.t < 0.8 ? J.t / 0.8 : 0; if (caido) { J.agenda = []; J.t = J.dura = 0; if (e.abierto > 1.4) return; }
+  const quiere = caido ? L(g, 0, 2.2, 0) : L(g, Math.sin(a) * 9, 17 + Math.sin(g.t * 0.7) * 1.5, 10 + Math.cos(a) * 6); e.pos = mas(e.pos, resta(quiere, e.pos), Math.min(1, dt * (caido ? 3 : 1.3))); e.vel = v3(); e.aviso = caido ? 0 : J.t < 0.8 ? J.t / 0.8 : 0; if (caido) { J.agenda = []; J.t = J.dura = 0; if (!J.muda) return; /* caído no piensa: si no, su propio respiro le renovaba la ventana para siempre. Con `muda` ya perdió su tercio, y cambia de piso ahí mismo */ }
   const medio = L(g, 0, 0, 0), hacia = (k = 0.25): V3 => mas(j.pos, j.vel, k);
   pensar(g, e, dt, {
     // un renglón tras otro, siempre por donde se va: hay que cortar para el otro lado

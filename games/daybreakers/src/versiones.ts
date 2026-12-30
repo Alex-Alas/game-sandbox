@@ -10,6 +10,8 @@ export const VERSIONES: Version[] = [
     ['contragolpe', 'Veintiuna mejoras nuevas que juntan lo que cada personaje ya sabe hacer'],
     ['gancho', 'De a dos, el cuerpo entero cuenta lo que hace la otra persona'],
     ['altar', 'Cuatro trepadas largas se suman a las salas comunes, y los ocho jefes salen en SIN FIN antes de repetir'],
+    ['libro', 'Los cómics caen sobre la mesa y golpean de verdad, y la pila muestra los últimos tres'],
+    ['velocidad', 'La segunda mitad de la partida va fluida: las salas que quedaron atrás ya no ocupan lugar'],
     ['ojo', 'BORRADOR pasa a estar marcado como experimental'] ] },
   { n: '1.8', nombre: 'FIRST ISSUE', fecha: '30 de diciembre de 2026', cambios: [
     ['libro', 'Cada personaje tiene su cómic, con tapa ilustrada y páginas animadas'], ['escopeta', 'La escopeta pega más fuerte y muestra cuándo recarga'], ['riel', 'Barras y bordes más fáciles de agarrar, sin perder velocidad'], ['nivel', 'Las cartas de mejora se mueven por capas con el cursor'], ['mapa', 'El tutorial muestra la salida y explica cómo se ganan las mejoras'] ] },

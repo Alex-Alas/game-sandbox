@@ -1,0 +1,8 @@
+// Las copias se agrupan por zona sin perder ni repetir ninguna, y lo que alumbra se elige sin ordenar la lista entera.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { Matrix4 } from 'three';
+import { cercanos, repartir } from '../src/render/reparto.ts'; import { Azar } from '../src/sim/azar.ts'; import { dist, v3 } from '../src/sim/vec.ts';
+const az = new Azar(5), en = (x, y, z) => new Matrix4().makeTranslation(x, y, z), nube = (n) => Array.from({ length: n }, () => en(az.sig() * 76, az.sig() * 130, az.sig() * 76));
+test('no se pierde ni se repite ninguna copia, y ninguna malla pasa del tope', () => { for (const n of [0, 1, 40, 5000]) for (const caras of [12, 90, 900]) { const g = repartir(nube(n), caras, 700); assert.deepEqual(g.flat().sort((a, b) => a - b), Array.from({ length: n }, (_, i) => i)); assert.ok(g.every((l) => l.length && l.length <= 700)); } });
+test('en una torre, cada malla queda en su piso y no abarca la sala', () => { const ms = nube(6000), g = repartir(ms, 90); for (const l of g) { const ys = l.map((i) => ms[i].elements[13]); assert.ok(Math.max(...ys) - Math.min(...ys) <= 48); } assert.ok(g.length > 8 && g.length < 120, String(g.length)); });
+test('pocas copias livianas no se parten: pedir el dibujo costaría más', () => assert.equal(repartir(nube(30), 12).length <= 3, true));
+test('las luces cercanas son las mismas que ordenando todo', () => { const l = Array.from({ length: 400 }, (_, i) => ({ id: i, p: v3(az.sig() * 200, az.sig() * 50, az.sig() * 200) })), o = v3(90, 20, 100), mal = l.map((q) => ({ q, l: dist(q.p, o) })).filter((q) => q.l < 90).sort((a, b) => a.l - b.l).slice(0, 3); assert.deepEqual(cercanos(l, o, 90, 3), mal); assert.deepEqual(cercanos(l, v3(9999), 90, 3), []); });

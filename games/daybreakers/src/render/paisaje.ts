@@ -81,7 +81,7 @@ export function* vestirReino(g: Partida, c: Colocado, gr: Group, mat: Material, 
   const cierra = (): void => { for (const [k, ma, s] of [[t, mat, true], [l, luz(R.luz, 1.7), false], [x, luz(R.cristal, 0.95), false]] as const) if (!k.vacia) { const o = new Mesh(k.suelta(), ma); o.castShadow = s; o.receiveShadow = s; o.matrixAutoUpdate = false; gr.add(o); } };
   for (const { a, tramo } of g.lev.adornos) {
     const f = tramo === c.i ? D[a.t as Vestido] : undefined; if (!f) continue; yield; const giro = (c.q * Math.PI) / 2, local = (a.yaw ?? 0) - giro; q = c.q % 2 ? v3(a.e.z, a.e.y, a.e.x) : a.e; // la simulación gira las medidas con la sala; acá van en el frente propio
-    m.makeRotationY((c.espejo ? -local : local) + giro).setPosition(a.p.x, a.p.y, a.p.z); for (const k of [t, l, x]) k.en(m); f(q.x, q.y, q.z, a.d ?? ''); if (t.pos.length > 24000) cierra();
+    m.makeRotationY((c.espejo ? -local : local) + giro).setPosition(a.p.x, a.p.y, a.p.z); for (const k of [t, l, x]) k.en(m); f(q.x, q.y, q.z, a.d ?? ''); if (t.pos.length > 15000) cierra();
   }
   cierra(); yield* detallar(g, c, gr, mat, R, hojas, luz(R.luz, 1.7)); yield* hojas.suelta(gr); return focos;
 }
