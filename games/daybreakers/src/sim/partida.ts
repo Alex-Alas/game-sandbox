@@ -43,6 +43,7 @@ export interface Sucedido { t: string; d: Record<string, any> }
 export type Fin = 'gano' | 'murio' | 'tiempo';
 /** Cuánto pega, aguanta y apura el castillo. */
 export interface Dificultad { id: string; dano: number; vida: number; ritmo: number; gasto: number; creditos: number; premio: number; /** Cuánto más estilo pide cada mejora. */ forja: number; /** Cuánto se ensañan los jefes: menos aviso, más seguido. De 0 a 2. */ furia: number; /** Cuánto se endurece todo por cada jefe vencido. */ cuesta: number }
+/** Cuántas veces entra `cuesta` según los jefes vencidos. El escalón está después del segundo: con las cartas de media partida, el tercero salía gratis (medido con tests/piloto-dificultad.mjs). */ const SUBE = [0, 1, 4, 4, 8.5];
 export const DIFICULTADES: Dificultad[] = [
   { id: 'SUSURRO', dano: 0.5, vida: 0.8, ritmo: 0.55, gasto: 0.6, creditos: 0.8, premio: 0.8, forja: 0.85, furia: 0, cuesta: 0 }, { id: 'GRITO', dano: 1, vida: 1, ritmo: 1, gasto: 1, creditos: 1, premio: 1, forja: 1.7, furia: 0, cuesta: 0 },
   { id: 'MOTÍN', dano: 1.35, vida: 1.3, ritmo: 1.12, gasto: 1.12, creditos: 1.25, premio: 1.4, forja: 4.5, furia: 1, cuesta: 0.26 }, { id: 'REVUELTA', dano: 1.8, vida: 1.65, ritmo: 1.22, gasto: 1.25, creditos: 1.5, premio: 2, forja: 7, furia: 2, cuesta: 0.36 },
@@ -112,7 +113,7 @@ export class Partida {
   private subir(dt: number): void { this.tMarea += dt * this.mareaRitmo; const q = N.marea.ritmo * Math.max(1, this.mareaRitmo) * dt, d = (this.mareaFija ?? mareaEn(this.tMarea)) - this.marea, va = Math.abs(d) < 1e-5 ? 0 : Math.sign(d); this.marea += lim(d, -q, q); if (va && va !== this.mareaVa) this.ev('marea', { sube: va > 0, n: this.marea, cerca: this.jugador.aguas.some((a) => a.caja.max.y - a.baja > 1) }); this.mareaVa = va; }
   /** Cuánto corre el reloj por segundo. En el infinito acelera con cada paso: por eso toda partida termina. */
   /** SIN FIN: cuánto aprieta el reloj. Volver a empezar lo afloja. */ get apura(): number { return this.paso - N.reimpresion.alivio * this.base; }
-  get gasto(): number { return this.quieto || this.dorada > 0 ? 0 : this.dif.gasto * (this.torre?.sube ? N.asalto.trepa[this.o.dificultad ?? 1] : this.final && this.o.dificultad === 0 ? 0.6 : 1) * this.regla.gasto * (1 + this.jugador.mods.gasto) * (1 + N.vida.porHerida * this.heridas) * (this.infinito ? 1 + N.infinito.gasto * this.apura : 1); }
+  get gasto(): number { return this.quieto || this.dorada > 0 ? 0 : this.dif.gasto * (this.torre?.sube ? N.asalto.trepa[this.o.dificultad ?? 1] * (this.dif.furia ? N.asalto.apura[Math.min(3, this.jefes)] : 1) : this.final && this.o.dificultad === 0 ? 0.6 : 1) * this.regla.gasto * (1 + this.jugador.mods.gasto) * (1 + N.vida.porHerida * this.heridas) * (this.infinito ? 1 + N.infinito.gasto * this.apura : 1); }
   private acabar(f: Fin): void { if (this.fin) return; this.fin = f; this.escala = 1; this.ev('fin', { f }); }
   /** Se acabó la vida o el tiempo: o vuelve el alba, o termina. */
   /** El final lo decide el anfitrión. */ cerrarAjeno(f: Fin): void { this.acabar(f); }
@@ -235,12 +236,12 @@ export class Partida {
   /** No hay vida aparte del reloj: curarse devuelve tiempo. */
   curar(v: number): void { const j = this.jugador; if (this.jura.has('ayuno')) return; v *= this.regla.cura; v *= 1 + 0.5 * j.mods.pleamar * this.marea; if (this.conReloj) { if (v < 900) this.sumarReloj(v * j.mods.cura * (this.infinito ? N.infinito.cura : N.vida.cura)); return; } j.vida = Math.min(j.vidaMax, j.vida + v * j.mods.cura); }
   /** Lo que duele un golpe acá: más arriba, más. */
-  /** Lo que se endureció por los jefes ya vencidos. En SIN FIN de eso se ocupa la altura. */ get pendiente(): number { return this.infinito ? 1 : 1 + this.dif.cuesta * this.jefes; }
-  get dureza(): number { return this.pendiente * this.regla.recibe * this.dif.dano * (this.infinito ? 0.8 + this.paso * 0.03 : { fragua: 0.62, viento: 0.85, temple: 1, filo: 1.15 }[this.castillo.tramos[this.tramo].region]); }
+  /** Lo que se endureció por los jefes ya vencidos. En SIN FIN de eso se ocupa la altura. */ get pendiente(): number { return this.infinito ? 1 : 1 + this.dif.cuesta * SUBE[Math.min(SUBE.length - 1, this.jefes)]; }
+  get dureza(): number { return this.pendiente * this.regla.recibe * this.dif.dano * (this.infinito ? 0.8 + this.paso * 0.03 : { fragua: 0.62, viento: 0.85, temple: 1.3, filo: 1 }[this.castillo.tramos[this.tramo].region]); }
   get vidaEnemigo(): number { return this.pendiente * (this.socio ? 1.45 : 1) * this.dif.vida * (this.pres ? N.presagio.vida : 1) * (this.infinito ? 0.85 + this.paso * 0.055 : 0.9 + this.paso * 0.027); }
   /** En SUSURRO la arena no se empieza a oscuras: siempre hay luz para aprender al jefe. */ get luzDeArena(): number { if (this.pres) return this.pres.jefe < 0 && !this.jura.has('hoja-corta') ? N.jefe.luz.piso : 0; /* una sola vez: despertar no la repone */ return (this.o.dificultad ?? 1) === 0 && !this.infinito && !this.pres && !this.jura.has('hoja-corta') ? 80 + 10 * (this.o.ayuda ?? 0) : 0; }
   get vidaJefe(): number { return this.pendiente * (this.socio ? 1.7 : 1) * ((this.o.dificultad ?? 1) === 0 ? 0.55 - 0.05 * (this.o.ayuda ?? 0) : 1) * this.dif.vida * (this.pres ? N.presagio.jefe : 1) * (this.infinito ? 0.45 + this.paso * 0.055 : 1); }
-  /** Lo que aguanta HARDLINE. */ get vidaFinal(): number { return this.pendiente * (this.socio ? 1.7 : 1) * this.dif.vida * (this.pres ? N.presagio.jefe : 1) * ([0.2 - 0.02 * (this.o.ayuda ?? 0), 0.65][this.o.dificultad ?? 1] ?? 1); }
+  /** Lo que aguanta HARDLINE. */ get vidaFinal(): number { return this.pendiente * (this.socio ? 1.7 : 1) * this.dif.vida * (this.pres ? N.presagio.jefe : 1) * ([0.2 - 0.02 * (this.o.ayuda ?? 0), 0.65][this.o.dificultad ?? 1] ?? 1.45); }
   herir(d: number, desde: V3 | null, causa: string, aunque = false): boolean {
     if (this.o.paseo && !this.practica) return false; // en el museo nada lastima; en el laboratorio, solo si se pide
     if (this.ajeno) { this.ajeno.avisos.push({ d, desde: desde && copia(desde), causa, aunque }); return true; }

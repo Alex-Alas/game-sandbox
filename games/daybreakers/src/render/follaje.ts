@@ -5,6 +5,7 @@ import type { LienzoId } from '../sim/lienzos.ts';
 import { cruz, largo, mas, resta, unidad, v3, type V3 } from '../sim/vec.ts';
 import { L } from './estampa.ts';
 import { RUIDO, U } from './materiales.ts';
+import { repartir } from './reparto.ts';
 import type { Talla } from './talla.ts';
 
 /** roble: techos de hojas en capas · pino: ramas que caen en flecos · abedul: ramaje fino y pocas hojas · sauce: cortinas que cuelgan · cerezo: ramas en arco y flor · palma: hojas largas en corona · papel: hojas plegadas. */
@@ -110,6 +111,6 @@ export class Follaje {
   cae(p: V3, n: V3, a: number, l: number, liana: boolean): void { const az = this.az; this.hoja('baja', mas(mas(p, n, 0.07 + az.sig() * 0.05), v3(0, 1), 0.06), v3(n.x * 0.05, -1, n.z * 0.05), n, a, l * (0.8 + az.sig() * 0.5), mas(mas(p, v3(0, 1), -l * 0.9), n, -0.3), l * 1.2, az.sig() * 0.5 - 0.25, liana ? 3 : 2, liana ? az.entero(LIBRO) : az.entero(2)); }
   *suelta(gr: Group): Generator<void, void> {
     let M = MATES.get(this.mundo); if (!M) { const cl = new Color(this.col[1]), ho = new Color(this.col[0]); M = { m: matHojas(this.e, cl, ho), b: matHojas(this.e, cl, ho, true), h: hondura(this.e) }; MATES.set(this.mundo, M); }
-    for (const k of ['plana', 'arco', 'cuelga', 'baja', 'fronda'] as const) { const q = this.l[k]; if (!q.m.length) continue; const g = CHAPA[k](); g.setAttribute('aCentro', new InstancedBufferAttribute(new Float32Array(q.c), 4)); g.setAttribute('aDato', new InstancedBufferAttribute(new Float32Array(q.d), 4)); const o = new InstancedMesh(g, k === 'baja' || k === 'fronda' ? M.b : M.m, q.m.length); q.m.forEach((m, i) => { o.setMatrixAt(i, m); }); if (k === 'baja' || k === 'fronda') o.renderOrder = 2; else { o.customDepthMaterial = M.h; o.castShadow = true; } o.matrixAutoUpdate = false; o.computeBoundingSphere(); o.boundingSphere!.radius += 1; gr.add(o); q.m = []; q.c = []; q.d = []; yield; }
+    for (const k of ['plana', 'arco', 'cuelga', 'baja', 'fronda'] as const) { const q = this.l[k]; if (!q.m.length) continue; const saca = (l: number[], de: number[]): InstancedBufferAttribute => { const o = new Float32Array(l.length * 4); l.forEach((i, j) => { for (let x = 0; x < 4; x++) o[j * 4 + x] = de[i * 4 + x]; }); return new InstancedBufferAttribute(o, 4); }; for (const l of repartir(q.m, CHAPA[k]().index!.count / 3, 4000)) { const g = CHAPA[k](); g.setAttribute('aCentro', saca(l, q.c)); g.setAttribute('aDato', saca(l, q.d)); const o = new InstancedMesh(g, k === 'baja' || k === 'fronda' ? M.b : M.m, l.length); l.forEach((i, j) => { o.setMatrixAt(j, q.m[i]); }); if (k === 'baja' || k === 'fronda') o.renderOrder = 2; else { o.customDepthMaterial = M.h; o.castShadow = true; } o.matrixAutoUpdate = false; o.computeBoundingSphere(); o.boundingSphere!.radius += 1; gr.add(o); yield; } q.m = []; q.c = []; q.d = []; }
   }
 }

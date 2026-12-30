@@ -41,19 +41,19 @@ export class Vigilia {
 }
 // ── Lo que alguien dibujó en el piso ──
 /** Círculos de tiza con una corona tachada adentro y velas en el borde. Uno a tres por sala, donde el piso está libre. */
-export function ritos(g: Partida, i: number, gr: Group): void {
+export function* ritos(g: Partida, i: number, gr: Group): Generator<void, void> {
   const az = new Azar(g.semilla * 911 + i * 53 + 3), pisos = g.mundo.solidos.filter((s) => s.tramo === i && s.on && !s.casco && s.mat !== 'invisible' && s.mat !== 'bulto' && s.mat !== 'correr' && s.ejes[1].y > 0.99 && s.h.x > 2.6 && s.h.z > 2.6 && s.max.y - s.min.y < s.h.y * 2 + 0.1 && s.max.x - s.min.x < (s.h.x + s.h.z) * 2.1), tiza: number[] = [], t = new Talla(); let hechos = 0;
-  for (const s of az.baraja(pisos)) for (let intento = 0; intento < 4 && hechos < 3; intento++) {
+  for (const s of az.baraja(pisos)) for (let intento = 0; intento < 4 && hechos < 3; intento++) { yield;
     const R = Math.min(az.entre(1.9, 3.6), s.h.x - 0.5, s.h.z - 0.5), dx = az.entre(-1, 1) * (s.h.x - R - 0.3), dz = az.entre(-1, 1) * (s.h.z - R - 0.3), c = v3(s.c.x + s.ejes[0].x * dx + s.ejes[2].x * dz, s.c.y + s.h.y, s.c.z + s.ejes[0].z * dx + s.ejes[2].z * dz), giro = az.entre(0, TAU);
     if ([0, 1, 2, 3, 4, 5, 6].some((k) => { const r = k ? R * 0.95 : 0, a = k * 1.047; return !!g.mundo.rayo(v3(c.x + Math.sin(a) * r, c.y + 0.12, c.z + Math.cos(a) * r), v3(0, 1, 0), 2.4); })) continue;
     if (g.lev.porTramo[i].some((p) => 'c' in p && Math.hypot(p.c.x - c.x, p.c.z - c.z) < R + 1.2)) continue;
     const pt = (a: number, r: number): [number, number] => [c.x + Math.sin(a + giro) * r, c.z + Math.cos(a + giro) * r], raya = (l: [number, number][], w: number): void => { for (let k = 1; k < l.length; k++) { if (az.sig() < 0.05) continue; const [ax, az0] = l[k - 1], [bx, bz] = l[k], d = Math.hypot(bx - ax, bz - az0) || 1, q = w * az.entre(0.6, 1.25), nx = (-(bz - az0) / d) * q, nz = ((bx - ax) / d) * q, y = c.y + 0.02; tiza.push(ax - nx, y, az0 - nz, bx - nx, y, bz - nz, bx + nx, y, bz + nz, ax - nx, y, az0 - nz, bx + nx, y, bz + nz, ax + nx, y, az0 + nz); } }, aro = (r: number, w: number): void => raya(Array.from({ length: 49 }, (_, k) => pt((k / 48) * TAU, r * (1 + 0.006 * Math.sin(k * 2.3)))), w), xy = (x: number, z: number): [number, number] => pt(Math.atan2(x, z), Math.hypot(x, z) * R);
-    aro(R, 0.05); aro(R * 0.86, 0.028); for (let k = 0; k < 3; k++) raya(Array.from({ length: 9 }, (_, m) => { const a = pt((k / 3) * TAU, R * 0.86), b = pt(((k + 1) / 3) * TAU, R * 0.86); return [a[0] + ((b[0] - a[0]) * m) / 8, a[1] + ((b[1] - a[1]) * m) / 8] as [number, number]; }), 0.034);
+    yield; aro(R, 0.05); aro(R * 0.86, 0.028); for (let k = 0; k < 3; k++) raya(Array.from({ length: 9 }, (_, m) => { const a = pt((k / 3) * TAU, R * 0.86), b = pt(((k + 1) / 3) * TAU, R * 0.86); return [a[0] + ((b[0] - a[0]) * m) / 8, a[1] + ((b[1] - a[1]) * m) / 8] as [number, number]; }), 0.034);
     const tira = (l: number[][], w: number): void => { for (let k = 1; k < l.length; k++) raya(Array.from({ length: 5 }, (_, q) => xy((l[k - 1][0] + ((l[k][0] - l[k - 1][0]) * q) / 4) * 0.4, (l[k - 1][1] + ((l[k][1] - l[k - 1][1]) * q) / 4) * 0.4)), w); }; tira([[-0.72, -0.5], [0.72, -0.5], [1, 0.62], [0.4, 0.08], [0, 0.9], [-0.4, 0.08], [-1, 0.62], [-0.72, -0.5]], 0.034); tira([[-1.05, 0.85], [1, -0.85]], 0.075); tira([[1.05, 0.9], [-1, -0.8]], 0.075); // una corona tachada
     for (let k = 0; k < 24; k++) if (k % 2 || az.sig() < 0.5) raya([pt((k / 24) * TAU, R * 0.885), pt((k / 24) * TAU + az.entre(-0.05, 0.05), R * 0.965)], 0.022);
-    for (let k = 0; k < 3; k++) for (let m = 0; m < 1 + az.entero(3); m++) { const [x, z] = pt((k / 3) * TAU + m * 0.09 - 0.05, R * (1.03 + 0.05 * (m % 2))); vela(t, x, c.y, z, az.entre(0.05, 0.085), az.entre(0.12, 0.42), 3.4); } hechos++; break;
+    for (let k = 0; k < 3; k++) for (let m = 0; m < 1 + az.entero(3); m++) { yield; const [x, z] = pt((k / 3) * TAU + m * 0.09 - 0.05, R * (1.03 + 0.05 * (m % 2))); vela(t, x, c.y, z, az.entre(0.05, 0.085), az.entre(0.12, 0.42), 3.4); } hechos++; break;
   }
-  if (!hechos) return; for (let k = 0; k < t.dato.length; k += 3) if (t.dato[k] > 1.5) t.dato[k] = 3; const geo = new BufferGeometry(); geo.setAttribute('position', new BufferAttribute(new Float32Array(tiza), 3));
+  if (!hechos) return; yield; for (let k = 0; k < t.dato.length; k += 3) if (t.dato[k] > 1.5) t.dato[k] = 3; const geo = new BufferGeometry(); geo.setAttribute('position', new BufferAttribute(new Float32Array(tiza), 3));
   gr.add(new Mesh(geo, TIZA), new Mesh(t.geometria(), (cera ??= matEnemigo(1))));
 }
 const TIZA = new MeshBasicMaterial({ color: new Color(0xcfc6ae).multiplyScalar(0.8), transparent: true, opacity: 0.6, depthWrite: false, side: DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); let cera: Material | null = null;
