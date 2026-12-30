@@ -87,7 +87,7 @@ Lo que más se nota cuando falla:
 
 ## Referencias (qué se toma de cada una)
 
-Megabonk: contorno, texturas en cuadros, color sin miedo. Mario 64 y sus herederos: mundo de juguete y volumen claro. ULTRAKILL: el estilo como espectáculo. Hades: tinta y paleta con giro de tono. Solo se toman principios: ningún personaje, dibujo ni nombre ajeno.
+Megabonk: contorno, texturas en cuadros, color sin miedo. Mario 64 y sus herederos: mundo de juguete y volumen claro. ULTRAKILL: el estilo como espectáculo. Hades: tinta y paleta con giro de tono. Tapas de historieta de superhéroes, de los 90 a hoy: la figura en diagonal que tapa el logo, el villano enorme atrás a pocas tintas, la franja, el recuadro de la esquina, el globo, el estallido y el código de barras. Solo se toman principios: ningún personaje, dibujo ni nombre ajeno.
 
 ## Interfaz: cómic-punk
 

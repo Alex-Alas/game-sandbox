@@ -10,6 +10,9 @@ export interface Vineta { /** Segundos. */ dura: number; /** Pisos y muros: x, y
 const FOTOS = Object.fromEntries(Object.entries(import.meta.glob<string>('./portada/banda-*.webp', { eager: true, import: 'default', query: '?url' })).map(([k, v]) => [k.slice(16, -5), v]));
 /** Tomas grabadas del juego: `tomas/<personaje>-<habilidad>.webm` (por su icono, por ejemplo `cazador-gancho`) o `tecnica-<id>.webm`. Si está, reemplaza a la viñeta dibujada (guion en arte/GUION.md). */
 const TOMAS = Object.fromEntries(Object.entries(import.meta.glob<string>('./tomas/*.webm', { eager: true, import: 'default', query: '?url' })).map(([k, v]) => [k.slice(8, -5), v]));
+const TAPAS = Object.fromEntries(Object.entries(import.meta.glob<string>('./portada/tapa-*.webp', { eager: true, import: 'default', query: '?url' })).map(([k, v]) => [k.slice(15, -5), v]));
+/** Las tres capas de una tapa, de atrás para adelante (las hace arte/tapas.py). */ export const capas = (c: ClaseId): { fondo: string; villano: string; figura: string } => ({ fondo: TAPAS[`${c}-fondo`], villano: TAPAS[`${c}-villano`], figura: TAPAS[`${c}-figura`] });
+/** Baja y descomprime las tapas antes de que caigan, de a una. */ export async function aprontarTapas(l: readonly ClaseId[]): Promise<void> { for (const c of l) for (const u of Object.values(capas(c))) { const i = new Image(); i.src = u; await i.decode().catch(() => {}); } }
 export const retrato = (c: ClaseId): string => FOTOS[c];
 const S = 74; /** La altura del piso de casi todas. */
 const piso = [[0, 80, 100, 20]] as const;

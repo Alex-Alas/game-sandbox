@@ -20,7 +20,9 @@ export function soltar(cartas: HTMLElement[], elegida: number): void {
   for (const c of cartas) { const r = c.getBoundingClientRect(), o = c.cloneNode(true) as HTMLElement; o.style.cssText = `left:${c.offsetWidth ? r.left + (r.width - c.offsetWidth) / 2 : r.left}px;top:${r.top + (r.height - c.offsetHeight) / 2}px;width:${c.offsetWidth}px;height:${c.offsetHeight}px;--i:${c.dataset.i}`; o.classList.remove('sobre'); o.classList.add(Number(c.dataset.i) === elegida ? 'tomada' : 'cae'); o.removeAttribute('data-i'); o.tabIndex = -1; capa.append(o); }
   document.getElementById('sueltas')?.remove(); document.body.append(capa); setTimeout(() => { capa.remove(); }, 2500);
 }
-/** Inclina la placa hacia el cursor; sin placa debajo, todas vuelven a colgar derechas. */
+/** Quien pidió menos movimiento. */ export const quieta = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** Todas las placas miran al cursor: de lleno la que está debajo y apenas las otras. `--ax` y `--ay` van de -0,5 a 0,5, y cada capa de la carta se corre lo suyo (punk.css). */
 export function inclinar(todas: Iterable<HTMLElement>, sobre: Element | null, x: number, y: number): void {
-  for (const c of todas) { let a = 0, b = 0; if (c === sobre) { const r = c.getBoundingClientRect(); a = (x - r.left) / r.width - 0.5; b = (y - r.top) / r.height - 0.5; } c.style.setProperty('--ry', `${(a * 22).toFixed(1)}deg`); c.style.setProperty('--rx', `${(b * -16).toFixed(1)}deg`); c.style.setProperty('--lx', `${(a * 100 + 50).toFixed(0)}%`); c.style.setProperty('--ly', `${(b * 100 + 50).toFixed(0)}%`); }
+  const no = quieta(), tope = (v: number): number => Math.max(-0.5, Math.min(0.5, v));
+  for (const c of todas) { let a = 0, b = 0; if (!no) { const r = c.getBoundingClientRect(), lejos = c === sobre ? 1 : 0.5; a = tope((x - r.left - r.width / 2) / (c === sobre ? r.width : innerWidth)) * lejos; b = tope((y - r.top - r.height / 2) / (c === sobre ? r.height : innerHeight)) * lejos; } c.style.setProperty('--ax', a.toFixed(3)); c.style.setProperty('--ay', b.toFixed(3)); }
 }

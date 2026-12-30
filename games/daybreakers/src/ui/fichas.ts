@@ -9,6 +9,10 @@ export const FICHA: Record<ClaseId, FichaClase> = {
   hilandera: { es: 'Dispara agujas de lejos, cose enemigos entre sí y tiende hilos para correr.', estilo: 'Armar el camino primero y pelear desde arriba.', truco: 'Coser a tres, jalar para que choquen y escapar por el hilo.', cuesta: 2, de: 'LEJOS' },
   veladora: { es: 'Planta velas que atacan solas y cambia de lugar con ellas.', estilo: 'Preparar la sala y dejar que las velas trabajen.', truco: 'Tres velas en triángulo: el círculo se cierra y quema a quien quede adentro.', cuesta: 1, de: 'LEJOS' },
 };
+/** Lo que grita cada tapa: el globo es de quien está atrás. */
+export const TAPA: Record<ClaseId, { grito: string; globo: string }> = {
+  cazador: { grito: '¡FUERA DE LÍNEA!', globo: '¡ORDEN EN LA SALA!' }, artillera: { grito: '¡VUELA TODO!', globo: '¡CON MI FRAGUA NO!' }, pendulo: { grito: '¡SIN HORARIO!', globo: '¡NO TOCAR ESE DIAL!' }, hilandera: { grito: '¡CABOS SUELTOS!', globo: '¡ESTA TELA TIENE DUEÑO!' }, veladora: { grito: '¡LUZ SIN PERMISO!', globo: '¡APAGUEN ESA VELA!' },
+};
 /** Las dos armas de cada quien, por su icono. */
 export const ARMA_ES: Record<string, string> = {
   katana: 'Sable rápido. El tercer corte seguido pega más.', nodachi: 'Sable largo: más lento, con más alcance y más daño.', cohete: 'Cohete directo que explota al tocar.', mortero: 'Proyectil en arco: explota más grande.', disco: 'Rueda que va, golpea y vuelve sola.', sierra: 'Rueda ancha y lenta: golpea varias veces a lo que atraviesa.', aguja: 'Agujas muy rápidas, de a una.', punzon: 'Aguja gruesa: menos disparos y más daño.', farol: 'Polillas que persiguen al enemigo más cercano.', incensario: 'Polillas más lentas que pegan más fuerte.',
