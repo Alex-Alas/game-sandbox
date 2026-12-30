@@ -19,7 +19,7 @@ const DEJA: Record<string, Mal> = { calamar: 'mancha', semaforo: 'reves', cerroj
 export const malDe = (g: Partida, causa: string): Mal | null => DEJA[causa] ?? (g.jefe && g.jefe.fase > 0 ? DEJA_JEFE[causa] ?? null : null);
 /** Contagia. Uno por vez, salvo la mancha, que puede sumarse a otro. */
 export function aquejar(g: Partida, m: Mal, s = MALES[m].dura): boolean {
-  const E = g.males; if (g.fin || g.rescate || g.o.paseo || g.pres) return false; const otro = (Object.keys(E.de) as Mal[]).some((k) => k !== 'mancha' && k !== m); if (m !== 'pasmo' && (E.inmune > 0 || (otro && m !== 'mancha'))) return false;
+  const E = g.males; if (g.fin || g.rescate || (g.o.paseo && !g.practica) || g.pres) return false; const otro = (Object.keys(E.de) as Mal[]).some((k) => k !== 'mancha' && k !== m); if (m !== 'pasmo' && (E.inmune > 0 || (otro && m !== 'mancha'))) return false;
   E.de[m] = Math.max(E.de[m] ?? 0, s); g.ev('mal', { k: m, s, p: g.jugador.centro }); return true;
 }
 /** Corre los relojes. Al irse el último queda un respiro. */

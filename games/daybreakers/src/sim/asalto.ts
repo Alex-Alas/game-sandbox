@@ -16,7 +16,7 @@ export const esSubida = (e: number | undefined): boolean => !!e && e % 1 !== 0;
 /** Perdió su tercio: suelta lo que tenía encima y se va. La puerta la abre el director al ver que no queda nadie. */
 export function escapar(g: Partida): void {
   const J = g.jefe!; const { en, tramo } = J, etapa = etapaDe(g, tramo); g.jefe = null; g.mareaFija = null; g.mareaRitmo = g.mareaBase; g.enemigos = g.enemigos.filter((x) => x !== en); g.amainar(tramo);
-  g.asalto = { k: en.k, etapa, en: null, tramo: -1, t: 0, n: 0, calla: 0, pago: 0 }; g.pagar(N.asalto.escapa, 'jefe'); g.cerrar(); g.congelar(0.12); g.ev('jefe-huye', { p: en.centro, k: en.k, etapa });
+  g.asalto = { k: en.k, etapa, en: null, tramo: -1, t: 0, n: 0, calla: 0, pago: 0 }; g.pagar(N.asalto.escapa, 'jefe'); g.cerrar(); g.ofrecer('rama'); /* cada etapa deja una mejora: la que sigue la va a pedir */ g.congelar(0.12); g.ev('jefe-huye', { p: en.centro, k: en.k, etapa });
 }
 /** Se pisa una subida: el jefe se asoma adelante. */
 export function asomarJefe(g: Partida, i: number): void {
@@ -40,3 +40,14 @@ export function acosar(g: Partida, dt: number): void {
 }
 /** Le devolvieron un disparo: se calla un rato, y la primera vez en cada subida paga. */
 export function callar(g: Partida, en: Enemigo): void { const A = g.asalto; if (!A || A.en !== en) return; A.calla = N.asalto.calla; if (!A.pago) { A.pago = 1; g.pagar(N.asalto.paga, 'jefe'); } g.ev('jadea', { p: en.centro }); }
+// ── La cima ──
+/** La tinta de La Línea sube mientras se trepa hacia HARDLINE, se queda lamiendo la plataforma y, cuando por fin cae, pega oleadas que hay que saltar. */
+export function crecer(g: Partida, dt: number): void {
+  const F = g.final; if (!F || g.fin || g.pres || g.socio || g.o.paseo) { g.crecida = null; return; } const o = g.castillo.tramos[F.tramo].o.y, j = g.jugador, tope = o + 10.4;
+  if (!g.crecida) { if (g.tramo !== F.tramo || distH(j.pos, g.lev.rutas[F.tramo][0][0].p) < 12) return; g.crecida = { tramo: F.tramo, y: o - 7, tope, ola: 0 }; g.ev('crecida', { p: copia(j.pos) }); }
+  const C = g.crecida; if (F.fase < 2) C.y = Math.min(tope, C.y + N.asalto.crece * g.dif.ritmo * dt * (F.fase ? 2 : 1)); else { const antes = C.ola; C.ola = (C.ola + dt) % 9; const k = C.ola - 6.6; C.y = tope + (k > 0 ? Math.sin((k / 2.4) * Math.PI) * 2.3 : 0); if (antes < 5.2 && C.ola >= 5.2) g.ev('ola', { p: copia(j.pos) }); }
+  if (g.tramo === C.tramo && !g.rescate && j.pos.y < C.y - 0.05 && j.vel.y <= 2) { if (g.herir(N.peligro.fundido * 0.8, null, 'fundido', true)) g.ev('quema', { p: copia(j.pos) }); j.lanzar(v3(j.vel.x, 15, j.vel.z)); j.recargarAire(); j.aguante = Math.max(1, j.aguante); }
+  for (const e of g.enemigos) if (e.tramo === C.tramo && !e.jefe && !e.neutro && e.vida > 0 && e.k !== 'nucleo' && e.pos.y < C.y - 0.3 && e.quema <= 0) { e.quema = 0.6; g.golpear(e, 45, 'peligro', v3(0, 1, 0)); e.vel.y = 12; }
+}
+/** Un lugar para volver que la tinta todavía no tapó. */
+export function aSalvo(g: Partida, p: V3): V3 { const C = g.crecida; if (!C || p.y > C.y + 0.4) return p; const l = g.lev.rutas[C.tramo][0].map((h) => h.p).filter((q) => q.y > C.y + 0.6); return l[0] ? copia(l[0]) : p; }

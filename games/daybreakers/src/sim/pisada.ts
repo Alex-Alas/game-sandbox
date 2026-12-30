@@ -47,4 +47,4 @@ export function alBorde(g: Partida, e: Enemigo): void {
   e.pos.x = e.pie.x; e.pos.z = e.pie.z; if (e.pos.y < e.pie.y) e.pos.y = e.pie.y; e.vel.x = e.vel.z = 0; e.vel.y = Math.min(0, e.vel.y);
 }
 /** Un lugar con piso para nacer: el pedido o, si da al vacío, el puesto firme más cercano. */
-export function dondeNace(g: Partida, tramo: number, p: V3): V3 { if (suelo(g, tramo, p)) return p; const l = (g.lev.puestos[tramo] ?? []).filter((q) => (q.k === 'suelo' || q.k === 'percha') && dist(q.p, p) < 6).sort((a, b) => dist(a.p, p) - dist(b.p, p))[0]; return l ? v3(l.p.x, l.p.y + 0.05, l.p.z) : p; }
+export function dondeNace(g: Partida, tramo: number, p: V3): V3 { if (suelo(g, tramo, p)) return p; const l = (g.lev.puestos[tramo] ?? []).filter((q) => (q.k === 'suelo' || q.k === 'percha') && dist(q.p, p) < 16).sort((a, b) => dist(a.p, p) - dist(b.p, p))[0]; return l ? v3(l.p.x, l.p.y + 0.05, l.p.z) : p; }

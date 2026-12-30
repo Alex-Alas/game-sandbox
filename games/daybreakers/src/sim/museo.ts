@@ -1,13 +1,14 @@
 // ROOM SERVICE: el museo de las salas. Un vestíbulo y cuatro alas, una por región, con todas las plantillas en maqueta. Acá está el catálogo y el edificio; dibujarlo es cosa del render.
 import { aConector, aDir, aMundo, REGIONES, type Castillo, type Colocado } from './castillo.ts';
 import { Obra, type Caja3, type Region } from './obra.ts';
+import { SUBIDAS } from './subidas.ts';
 import { FIJOS, RAMAS, SELLADAS, TRAMOS, tramo, type Ficha } from './tramos.ts';
 import { resta, v3, type V3 } from './vec.ts';
 
 /** Una sala del catálogo. `ala` 0 es el vestíbulo, con las que salen en cualquier región. */
 export interface Exhibida { id: string; codigo: string; ala: number; regiones: Region[]; /** Se arma también doblando para el otro lado. */ gira: boolean }
 const LETRA = ['C', 'E', 'W', 'U', 'L'], FICHAS: Ficha[] = [...FIJOS.filter((f) => !f.id.startsWith('arena') && f.id !== 'cima'), ...TRAMOS, ...RAMAS, ...SELLADAS, ...FIJOS.filter((f) => f.id.startsWith('arena') || f.id === 'cima')];
-export const CATALOGO: Exhibida[] = (() => { const n = [0, 0, 0, 0, 0]; let reino = 0; /* los reinos salen en todos lados: se reparten */ return FICHAS.map((f) => { const ala = f.reino ? 1 + (reino++ % 4) : f.regiones.length > 2 ? 0 : 1 + REGIONES.indexOf(f.regiones[0]); return { id: f.id, codigo: `${LETRA[ala]}-${String(++n[ala]).padStart(2, '0')}`, ala, regiones: f.regiones, gira: !!f.gira }; }).sort((a, b) => a.ala - b.ala || a.codigo.localeCompare(b.codigo)); })();
+export const CATALOGO: Exhibida[] = (() => { const n = [0, 0, 0, 0, 0]; let reino = 0; /* los reinos salen en todos lados: se reparten */ return FICHAS.map((f) => { const ala = f.reino || SUBIDAS.some((q) => q.id === f.id) ? 1 + (reino++ % 4) : f.regiones.length > 2 ? 0 : 1 + REGIONES.indexOf(f.regiones[0]); return { id: f.id, codigo: `${LETRA[ala]}-${String(++n[ala]).padStart(2, '0')}`, ala, regiones: f.regiones, gira: !!f.gira }; }).sort((a, b) => a.ala - b.ala || a.codigo.localeCompare(b.codigo)); })();
 /** Todas las formas en que una sala puede salir en un castillo: región, giro y espejo. */
 export const variantes = (s: Exhibida): { region: Region; giro: boolean; espejo: boolean }[] => s.regiones.flatMap((region) => (s.gira ? [false, true] : [false]).flatMap((giro) => [false, true].map((espejo) => ({ region, giro, espejo }))));
 
