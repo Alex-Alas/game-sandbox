@@ -1,0 +1,72 @@
+name: DRAWN APART de escritorio
+
+# En un PR arma las tres y comprueba que abren. A mano, con «publicar», además las sube a itch.io.
+# El juego completo no se deja como archivo descargable: el repositorio es público.
+on:
+  pull_request:
+    paths:
+      - games/daybreakers/escritorio/**
+      - .github/workflows/escritorio.yml
+  workflow_dispatch:
+    inputs:
+      publicar:
+        description: Subir a itch.io
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: escritorio-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  arma:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, canal: windows, butler: windows-amd64 }
+          - { os: macos-latest, canal: mac, butler: darwin-amd64 }
+          - { os: ubuntu-latest, canal: linux, butler: linux-amd64 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+        working-directory: games/daybreakers/escritorio
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            games/daybreakers/escritorio/package-lock.json
+      - run: npm ci --ignore-scripts
+        working-directory: .
+      - run: npm ci --ignore-scripts
+      - run: node arma.mjs
+      - if: matrix.canal == 'mac'
+        run: /usr/libexec/PlistBuddy -c 'Print LSMinimumSystemVersion' 'sale/mac/DRAWN APART.app/Contents/Info.plist' && lipo -archs 'sale/mac/DRAWN APART.app/Contents/MacOS/DRAWN APART'
+      - name: Abre y llega al título
+        run: |
+          export DRAWN_APART_DATOS="$RUNNER_TEMP/datos"
+          case "${{ matrix.canal }}" in
+            windows) "./sale/windows/DRAWN APART.exe" --prueba ;;
+            mac) "./sale/mac/DRAWN APART.app/Contents/MacOS/DRAWN APART" --prueba ;;
+            linux) xvfb-run -a ./sale/linux/jugar.sh --prueba --use-angle=swiftshader --enable-unsafe-swiftshader ;; # estas máquinas no tienen placa de video
+          esac
+          test -s "$DRAWN_APART_DATOS/partida/guardado.json"
+      - name: Sube a itch.io
+        if: github.event_name == 'workflow_dispatch' && inputs.publicar
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+          ITCH: ${{ vars.ITCH }}
+        run: |
+          test -n "$BUTLER_API_KEY" && test -n "$ITCH" || { echo "Faltan el secreto BUTLER_API_KEY o la variable ITCH (cuenta/juego)"; exit 1; }
+          curl -fsSL --proto '=https' -o "$RUNNER_TEMP/butler.zip" "https://broth.itch.zone/butler/${{ matrix.butler }}/LATEST/archive/default"
+          mkdir -p "$RUNNER_TEMP/butler" && unzip -q "$RUNNER_TEMP/butler.zip" -d "$RUNNER_TEMP/butler"
+          "$RUNNER_TEMP/butler/butler" push "sale/${{ matrix.canal }}" "$ITCH:${{ matrix.canal }}" --userversion "$(node -p "require('./package.json').version")"

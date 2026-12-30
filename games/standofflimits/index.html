@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#4a1a6e">
+<meta name="description" content="Party game de duelos en un Viejo Oeste mágico: el que pierde pone un pretexto, y el pretexto se vuelve verdad. De 1 a 4 personas, en el navegador.">
+<title>Stand-Off-Limits</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sancreek&family=Alfa+Slab+One&family=Bitter:wght@400;700;800&display=swap">
+<link rel="stylesheet" href="./juego.css">
+</head>
+<body>
+<canvas id="lienzo" tabindex="-1" aria-label="Stand-Off-Limits, vista del juego"></canvas>
+<div id="tactil" hidden>
+  <div class="palanca"><i></i></div>
+  <button data-a="dispara" class="g">Disparar</button><button data-a="salta">Saltar</button><button data-a="rueda">Rodar</button><button data-a="laza">Lazar</button><button data-a="niega">¡Mentira!</button>
+</div>
+<div id="hud" hidden>
+  <div id="marcador"></div><div id="objetivo"></div>
+  <div id="nombres" aria-hidden="true"></div><div id="marcas" aria-hidden="true"></div><div id="oidos" aria-hidden="true"></div>
+  <div id="mira" aria-hidden="true"><i></i><b></b><svg viewBox="-60 -60 120 120">
+    <g class="soga"><path class="t" d="M-24 27A36 36 0 0 1-24-27"/><path class="p" d="M-24 27A36 36 0 0 1-24-27"/><path class="c" pathLength="100" d="M-24 27A36 36 0 0 1-24-27"/><g class="g"><circle cx="-47" cy="-3" r="6.500"/><path d="M-42 1q7 5 0 11"/></g></g>
+    <g class="ment"><path class="t" d="M24 27A36 36 0 0 0 24-27"/><path class="p" d="M24 27A36 36 0 0 0 24-27"/><path class="c" pathLength="100" d="M24 27A36 36 0 0 0 24-27"/><g class="g"><path d="M47-12v11M47 6v.5"/></g></g>
+    <circle class="ya t" r="50"/><circle class="ya v" r="50" pathLength="100" transform="rotate(-90)"/></svg></div>
+  <div id="cuerpo"><div class="mano"></div><div class="barra"><i></i><u></u><span></span></div></div>
+  <div id="verbos"></div>
+  <button id="indicio" hidden></button>
+</div>
+<div id="arriba" hidden><button data-hace="nota" aria-label="Dejar una nota">✎<small></small></button><button data-hace="frase" aria-label="Decir algo">…<small></small></button><button data-hace="pausa" aria-label="Menú">≡<small></small></button></div>
+<div id="cartel" role="status"></div>
+<div id="subtitulo" role="status"></div>
+<div id="leccion" role="status" hidden></div>
+<div id="panel" hidden role="dialog" aria-modal="true"></div>
+<div id="carga"><b>Stand-Off-Limits</b><span>Levantando el pueblo…</span></div>
+<script type="module" src="./src/juego/main.js"></script>
+</body>
+</html>

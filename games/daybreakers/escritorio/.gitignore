@@ -1,0 +1,4 @@
+web/
+sale/
+node_modules/
+*.pem
