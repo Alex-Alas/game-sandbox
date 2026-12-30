@@ -7,6 +7,7 @@ type Tintas = readonly [string, string, string];
 const T: Record<string, Tintas> = { rosa: ['#ff2e88', '#ffd51f', '#5b2bff'], amarilla: ['#ffd51f', '#ff2e88', '#18d8f0'], roja: ['#f4efe2', '#e3122e', '#18d8f0'], verde: ['#37f58a', '#f4efe2', '#ff2e88'], violeta: ['#5b2bff', '#37f58a', '#ff2e88'] };
 /** Qué palabra le toca a cada suceso, con qué tintas y de qué tamaño. */
 export const GRITO: Record<string, { p: readonly string[]; t: keyof typeof T; k: number }> = {
+  trasvase: { p: ['SLINGSHOT!', 'WHOOOSH!'], t: 'rosa', k: 2.1 }, cebo: { p: ['PSYCH!', 'SUCKER!'], t: 'rosa', k: 1.7 }, amague: { p: ['HEH.'], t: 'amarilla', k: 0.9 },
   voladora: { p: ['WHAM!', 'KA-POW!'], t: 'amarilla', k: 1.5 }, ejecuta: { p: ['SPLAT!', 'RIP!'], t: 'rosa', k: 1.5 }, parry: { p: ['NOPE!', 'CLANG!'], t: 'roja', k: 1.2 }, caldero: { p: ['BOOM!', 'KRA-KOOM!'], t: 'amarilla', k: 2.6 }, quiebre: { p: ['KRAK!'], t: 'violeta', k: 1.3 },
   estampa: { p: ['THUD!', 'BONK!'], t: 'roja', k: 1.2 }, libera: { p: ['FREE!', 'OUT!'], t: 'verde', k: 1.7 }, alza: { p: ['RIOT!'], t: 'rosa', k: 2.7 }, derroca: { p: ['DOWN!'], t: 'amarilla', k: 3 }, jaula: { p: ['CLONK!'], t: 'violeta', k: 0.9 }, pisoton: { p: ['STOMP!'], t: 'violeta', k: 1.7 }, bolos: { p: ['CRASH!'], t: 'amarilla', k: 1.3 },
 };

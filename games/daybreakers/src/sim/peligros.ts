@@ -3,7 +3,7 @@ import { bajada } from './actos.ts';
 import { vaporEn } from './agua.ts';
 import type { Peligro } from './castillo.ts';
 import { cabe, llevarA } from './colision.ts';
-import { VOLADOR } from './enemigos.ts';
+import { VOLADOR, type Enemigo } from './enemigos.ts';
 import { N } from './numeros.ts';
 import type { Partida } from './partida.ts';
 import { largo, lim, mas, por, punto, resta, unidad, v3, type V3 } from './vec.ts';
@@ -44,6 +44,8 @@ const soplar = (c: Cuerpo, p: Extract<Peligro, { t: 'viento' }>, dt: number, pes
   const v = punto(c.vel, p.dir); if (v < p.vel) c.vel = mas(c.vel, p.dir, Math.min((N.peligro.viento * dt) / peso, p.vel - v)); if (p.dir.y > 0.5) c.vel.y += N.aire.gravedad * dt; return true;
 };
 
+/** Lo que un peligro le saca a un enemigo. Si nadie lo empujó, una trampa lo lastima pero no lo mata de una: el que la usa bien es quien juega. */
+const solo = (e: Enemigo, d: number): number => (e.golpeado > N.pisada.suelta + 0.7 && e.lanzado <= 0 && !e.neutro ? Math.min(d, e.vidaMax * N.pisada.trampa) : d);
 /** Aplica los peligros cercanos al jugador y a los enemigos. */
 export function sufrir(g: Partida, ps: Peligro[], dt: number): void {
   const j = g.jugador; j.empujado = false;
@@ -74,7 +76,7 @@ export function sufrir(g: Partida, ps: Peligro[], dt: number): void {
       }
       case 'fundido':
         if (dentro(p.caja, v3(j.pos.x, j.pos.y + 0.05, j.pos.z), 0.1) && j.vel.y <= 1) { g.herir(N.peligro.fundido, null, 'fundido', true); j.lanzar(v3(j.vel.x, N.peligro.rebote, j.vel.z)); j.recargarAire(); j.aguante = Math.max(1, j.aguante); g.ev('quema', { p: { ...j.pos } }); }
-        for (const e of g.enemigos) if (e.quema <= 0 && dentro(p.caja, v3(e.pos.x, e.pos.y + 0.05, e.pos.z), 0.1)) { e.quema = N.peligro.fundidoCada; g.ev('quema', { p: { ...e.pos } }); g.golpear(e, N.peligro.fundidoEnemigo, 'peligro', v3(0, 1, 0)); e.vel.y = 9; }
+        for (const e of g.enemigos) if (e.quema <= 0 && dentro(p.caja, v3(e.pos.x, e.pos.y + 0.05, e.pos.z), 0.1)) { e.quema = N.peligro.fundidoCada; g.ev('quema', { p: { ...e.pos } }); g.golpear(e, solo(e, N.peligro.fundidoEnemigo), 'peligro', v3(0, 1, 0)); e.vel.y = 9; }
         break;
       case 'vacio':
         if (dentro(p.caja, v3(j.pos.x, j.pos.y + 0.5, j.pos.z))) g.caer();
@@ -88,13 +90,13 @@ export function sufrir(g: Partida, ps: Peligro[], dt: number): void {
         };
         if (!p.baja && p.y > 1.9) break;
         if (toca(j)) { if (p.baja) g.herir(N.peligro.prensa, null, 'prensa'); sacar(j); }
-        for (const e of g.enemigos) if (toca(e)) { if (p.baja) g.golpear(e, N.peligro.prensaEnemigo, 'peligro', v3(0, -1, 0)); sacar(e); }
+        for (const e of g.enemigos) if (toca(e)) { if (p.baja) g.golpear(e, solo(e, N.peligro.prensaEnemigo), 'peligro', v3(0, -1, 0)); sacar(e); }
         break;
       }
       case 'cuchilla': {
         const filo = (c: Cuerpo): boolean => aSegmento(v3(c.pos.x, c.pos.y + c.alto * 0.5, c.pos.z), p.c, p.punta).d < c.radio + 0.45 || aSegmento(v3(c.pos.x, c.pos.y + 0.4, c.pos.z), p.c, p.punta).d < c.radio + 0.35;
         if (j.gracia <= 0 && filo(j)) { const d = unidad(resta(j.centro, aSegmento(j.centro, p.c, p.punta).q)); g.herir(N.peligro.cuchilla, null, 'cuchilla'); j.lanzar(v3(j.vel.x * 0.4 + d.x * 7, 6, j.vel.z * 0.4 + d.z * 7)); }
-        for (const e of g.enemigos) if (e.quema <= 0 && filo(e)) { e.quema = 0.5; g.golpear(e, N.peligro.cuchillaEnemigo, 'peligro', unidad(por(p.u, 1))); }
+        for (const e of g.enemigos) if (e.quema <= 0 && filo(e)) { e.quema = 0.5; g.golpear(e, solo(e, N.peligro.cuchillaEnemigo), 'peligro', unidad(por(p.u, 1))); }
         break;
       }
       case 'fragil': if (!p.pisada && ((j.enSuelo && j.pisado === p.solido) || g.enemigos.some((e) => e.enSuelo && e.pisado === p.solido && e.k === 'guardian'))) { p.pisada = 0.001; g.ev('cruje', { p: p.c }); } break;

@@ -11,6 +11,7 @@ import { F, LUZ, MAL, aZ, oc, suave, t, type Criatura } from './oficio.ts';
 import { de, mancha, ruedo, type Cuadro, type Mano, type Rampa } from './pintor.ts';
 import { DUENDE, CARNE, CAPA, VENDA, CUERO, GRANATE, OSEO, AZUL, TABLA, TOGA, HUECO, FIERRO, DORADO, DIENTE, CUEROGRO, PELO, PLUMA9, canilla, mod, pano, vendas, costillas } from './pellejos.ts';
 import { FORANEOS3D } from './foraneos.ts';
+import { BROMISTAS3D } from './bromistas.ts';
 import { GATO, ratero } from './rarezas.ts';
 import type { Talla } from './talla.ts';
 
@@ -213,4 +214,4 @@ const pide = typeof location === 'undefined' ? null : new URLSearchParams(locati
 BESTIARIO.guardian = pide === 'ogro' ? OGRO : CABALLERO;
 const viejo = typeof location !== 'undefined' && new URLSearchParams(location.search).get('elenco') === 'viejo';
 /** Quién sube a escena en esta partida. */
-export const ELENCO: Record<Clave, Criatura> = { ...FORANEOS3D, ...CRIATURAS, ...(viejo ? {} : { ...BESTIARIO, ...BESTIAS, ...DIFUNTOS }), ratero: ratero(BESTIARIO.enjambre!), gato: GATO, preso: PRESO };
+export const ELENCO: Record<Clave, Criatura> = { ...FORANEOS3D, ...BROMISTAS3D, ...CRIATURAS, ...(viejo ? {} : { ...BESTIARIO, ...BESTIAS, ...DIFUNTOS }), ratero: ratero(BESTIARIO.enjambre!), gato: GATO, preso: PRESO };

@@ -16,7 +16,7 @@ const cercano = (e: Enemigo, y: number): V3 => v3(e.pos.x, lim(y, e.pos.y, e.pos
 export class Patada {
   t = 9; private dio = new Set<number>(); private brinco = false; /** Cuánto hay que esperar desde la última: depende de a qué le pegó. */ private pausa: number = N.patada.espera;
   /** Segundos con el botón apretado, o -1 si no se está cargando. */ private aprieta = -1; private quiere = false; private avisada = false;
-  /** Los dos pies en el aire, buscando a qué pegarle. */ vuela: { t: number; k: number; hasta: number; en: Enemigo | null; antes: V3 } | null = null;
+  /** Los dos pies en el aire, buscando a qué pegarle. */ vuela: { t: number; k: number; hasta: number; en: Enemigo | null; antes: V3; /** Lo que traía de un pisotón. */ caudal: number } | null = null;
   /** 0..1: cuánto falta para poder patear otra vez. */ get lista(): number { return lim(this.t / this.pausa, 0, 1); }
   /** 0..1: cuánto lleva cargada la voladora. */ get carga(): number { return lim((this.aprieta - N.voladora.toque) / N.voladora.llena, 0, 1); }
   tick(g: Partida, dt: number): void {
@@ -43,7 +43,7 @@ export class Patada {
   /** Salen los dos pies. Si hay alguien a mano, va hacia él; si no, sigue con lo que traía. */
   private soltar(g: Partida, k: number, dir: V3): void {
     const j = g.jugador, V = N.voladora, en = this.blanco(g, j.ojo, dir, V.busca, 0.5, null), l = en ? Math.max(0, dist(en.centro, j.ojo) - en.radio - 1.6) : 0;
-    this.vuela = { t: 0, k: V.minimo + (1 - V.minimo) * k, hasta: V.hasta + l / V.arrima, en: j.riel || j.barra ? null : en, antes: copia(j.vel) }; j.pisoton = null; g.ev('suelta-pie', { k });
+    this.vuela = { t: 0, k: V.minimo + (1 - V.minimo) * k, hasta: V.hasta + l / V.arrima, en: j.riel || j.barra ? null : en, antes: copia(j.vel), caudal: j.caudal }; if (j.pisoton) { this.vuela.antes.y = 0; if (dir.y > -0.6) j.vel.y = Math.max(j.vel.y, -6); } /* la caída deja de ser caída: pasa entera al envión */ j.tPiso = 9; j.pisoton = null; g.ev('suelta-pie', { k });
   }
   /** Corta la carga: al morir, al caer, al cambiar de sala. */ olvidar(): void { this.aprieta = -1; this.quiere = false; this.vuela = null; }
   private acaba(pausa: number): void { this.vuela = null; this.t = 0; this.pausa = pausa; }
@@ -53,35 +53,37 @@ export class Patada {
     if (en && (!q.en || en === q.en || m < 1.4)) { this.embestir(g, en, dir, q); return; }
     const bs = g.bolas.filter((b) => b.de === 'enemigo' && !b.filo && b.t < 90 && dist(b.pos, o) < V.alcance + 0.9 && punto(unidad(resta(b.pos, o)), dir) > 0.35); if (bs.length) { this.rebatir(g, bs, dir, q); return; }
     if (q.en) { const u = unidad(resta(q.en.centro, j.centro)), s = Math.max(V.arrima, largo(q.antes)); if (dist(q.en.centro, j.centro) > q.en.radio + 1.5) { j.pared = null; if (u.y > 0.12) j.enSuelo = false; j.vel = v3(u.x * s, j.enSuelo ? j.vel.y : u.y * s, u.z * s); } }
-    else if (!j.riel) { const h = g.mundo.rayo(o, dir, V.piso); if (h && h.s.mat !== 'invisible') { this.apoyar(g, h.p, h.n, dir, q.k); return; } }
+    else if (!j.riel) { const h = g.mundo.rayo(o, dir, V.piso); if (h && h.s.mat !== 'invisible') { this.apoyar(g, h.p, h.n, dir, q.k, q.caudal); return; } }
     if (q.t < q.hasta) return;
     if (q.en) j.vel = v3(q.antes.x, j.vel.y, q.antes.z); if (!j.riel && !j.barra) { j.vel.x *= V.falla; j.vel.z *= V.falla; } g.ev('voladora', { que: 'nada', p: mas(o, dir, 1.5), dir, k: q.k }); this.acaba(V.trasFalla); // al aire: se pierde un poco de lo que se traía
   }
   /** Contra un cuerpo: sale disparado, la onda barre a los de alrededor y al que patea le vuelve la misma fuerza, sumada a lo que traía. */
-  private embestir(g: Partida, en: Enemigo, dir: V3, q: { k: number; antes: V3 }): void {
-    const j = g.jugador, V = N.voladora, fuerza = q.k * (1 + 0.25 * j.mods.patada), p = en.centro, solo = g.clase.id === 'cazador', neutro = en.neutro; this.acaba(neutro ? V.trasPiso : V.trasEnemigo);
+  private embestir(g: Partida, en: Enemigo, dir: V3, q: { k: number; antes: V3; caudal: number }): void {
+    const j = g.jugador, V = N.voladora, fuerza = q.k * (1 + 0.25 * j.mods.patada) * (1 + q.caudal / 40), p = en.centro, solo = g.clase.id === 'cazador', neutro = en.neutro; this.acaba(neutro ? V.trasPiso : V.trasEnemigo);
     if (!neutro) { g.mania.patada += 1; if (!solo && (en.estado === 'golpe' || (en.estado === 'prepara' && en.aviso > N.patada.interrumpe))) g.parry(en.estado === 'golpe' || en.aviso > 0.8, p); } en.planta = 0; // a esta no hay quien le agarre el pie
     g.ev('voladora', { que: 'cuerpo', p, dir, k: q.k, r: V.onda * q.k * j.mods.radio }); g.congelar(N.peso.parry); g.estilo.sumar(g, 'voladora', 70);
     const alla = (e: Enemigo, d: V3, s: number, alza: number, vez: number): void => { if (e.vida <= 0 || clavado(e)) return; if (e.k === 'guardian') { e.firme = N.patada.firme; e.aturdir(); e.t = -0.8; e.vel = mas(e.vel, unidadH(d), s * 0.35); } else { const w = s / ((PESO[e.k] ?? 1) * (e.elite ? 1.2 : 1)); despedir(e, v3(d.x * w, Math.max(d.y * w, 0) + alza, d.z * w), vez); } };
     if (en.rendido > 0) ejecutar(g, en, dir); else { if (!neutro) g.golpear(en, V.dano * fuerza * (clavado(en) ? 1.6 : 1), 'patada', dir); const otro = this.blanco(g, p, dir, N.patada.bolos, 0.3, en); alla(en, otro ? unidad(resta(otro.centro, p)) : dir, V.empuje * fuerza + 0.4 * largoH(q.antes), V.alza, 0); }
     for (const o of g.cercanosA(p, V.onda * q.k * j.mods.radio, 14)) { if (o === en) continue; const u = unidad(resta(o.centro, p)); if (o.neutro) { if (!clavado(o)) alla(o, u, V.ondaEmpuje * q.k, V.alza, 1); continue; } g.golpear(o, V.ondaDano * fuerza, 'bolos', u); alla(o, unidadH(u), V.ondaEmpuje * q.k, V.alza, 1); }
     for (const b of g.bolas) if (b.de === 'enemigo' && dist(b.pos, p) < V.onda * q.k) b.t = 99;
-    if (j.riel || j.barra) return; j.lanzar(this.envion(q.antes, dir, V.retro, q.k, dir.y > 0.3 ? 0 : V.sube)); j.recargarAire();
+    if (j.riel || j.barra) return; j.lanzar(this.envion(q.antes, dir, V.retro, q.k, dir.y > 0.3 ? 0 : V.sube, q.caudal)); j.recargarAire(); this.trasvasa(g, q.caudal, p, dir);
   }
   /** El envión es una suma: lo que se traía a lo largo de la patada se da vuelta y se le agrega la fuerza, así que siempre se sale más rápido hacia el lado opuesto. Lo que se traía de costado queda igual. */
-  private envion(antes: V3, dir: V3, fuerza: number, k: number, alza: number): V3 {
-    const V = N.voladora, a = punto(antes, dir), s = Math.abs(a), v = mas(mas(antes, dir, -a), dir, -Math.max(s, Math.min(V.tope, s + fuerza * k * (k >= 1 ? V.pleno : 1)))); v.y = Math.min(Math.max(V.topeAlto, antes.y), v.y + alza * k); return v;
+  private envion(antes: V3, dir: V3, fuerza: number, k: number, alza: number, caudal = 0): V3 {
+    const V = N.voladora, a = punto(antes, dir), s = Math.abs(a), v = mas(mas(antes, dir, -a), dir, -Math.max(s, Math.min(V.tope + caudal * 0.5, s + fuerza * k * (k >= 1 ? V.pleno : 1) + caudal))); v.y = Math.min(Math.max(V.topeAlto + caudal * 0.45, antes.y), v.y + alza * k); return v;
   }
   /** Contra la piedra: el mismo envión, y en la pared un poco de altura para no quedar pegado al piso. */
-  private apoyar(g: Partida, p: V3, n: V3, dir: V3, k: number): void {
+  private apoyar(g: Partida, p: V3, n: V3, dir: V3, k: number, caudal = 0): void {
     const j = g.jugador, V = N.voladora, piso = n.y > 0.6; this.acaba(V.trasPiso);
-    g.ev('voladora', { que: 'piedra', p, n, dir, k }); g.congelar(N.peso.golpe); j.lanzar(this.envion(j.vel, dir, piso ? V.suelo : V.muro, k, piso || dir.y > 0.3 ? 0 : V.trepa));
+    g.ev('voladora', { que: 'piedra', p, n, dir, k }); g.congelar(N.peso.golpe); j.lanzar(this.envion(j.vel, dir, piso ? V.suelo : V.muro, k, piso || dir.y > 0.3 ? 0 : V.trepa, caudal)); this.trasvasa(g, caudal, p, dir);
   }
+  /** El pisotón y la voladora, encadenados. */
+  private trasvasa(g: Partida, caudal: number, p: V3, dir: V3): void { if (!caudal) return; g.ev('trasvase', { p, dir, v: largo(g.jugador.vel), caudal }); g.estilo.sumar(g, 'trasvase', 60 + caudal * 2); }
   /** Contra un disparo: vuelve más rápido, más grande y revienta donde pegue. No empuja a quien patea: sigue exactamente con lo que traía. */
-  private rebatir(g: Partida, bs: Bola[], dir: V3, q: { k: number; en: Enemigo | null; antes: V3 }): void {
+  private rebatir(g: Partida, bs: Bola[], dir: V3, q: { k: number; en: Enemigo | null; antes: V3; caudal: number }): void {
     const j = g.jugador, V = N.voladora, k = q.k; if (q.en) j.vel = copia(q.antes); const m = g.objetivo(j.ojo, dir, 70, 0.35); this.acaba(V.trasPiso);
     for (const b of bs) { const s = Math.max(30, largo(b.vel) * V.bola * k); b.de = 'jugador'; b.t = 0; b.sigue = b.gira = undefined; b.r = Math.max(1.6, (b.r ?? 1) * 1.3); b.dano = V.bolaDano * k; b.vel = por(m ? unidad(resta(m.centro, b.pos)) : dir, s); b.estalla = { r: V.radio * (0.7 + 0.3 * k), dano: V.estalla * k }; g.ev('desvia', { p: copia(b.pos) }); }
-    g.parry(false, copia(bs[0].pos)); g.ev('voladora', { que: 'bola', p: copia(bs[0].pos), dir, k }); g.congelar(N.peso.parry); g.estilo.sumar(g, 'voladora', 60);
+    g.parry(false, copia(bs[0].pos)); g.ev('voladora', { que: 'bola', p: copia(bs[0].pos), dir, k }); g.congelar(N.peso.parry); g.estilo.sumar(g, 'voladora', 60); if (q.caudal) { j.lanzar(this.envion(q.antes, dir, 0, k, V.sube, q.caudal)); this.trasvasa(g, q.caudal, copia(bs[0].pos), dir); }
   }
   /** Un proyectil que llega justo cuando el pie está afuera vuelve. */
   devuelve(g: Partida, p: V3): boolean { if (g.clase.id === 'cazador') return false; const j = g.jugador, u = resta(p, j.ojo); if (this.t > N.patada.hasta || largo(u) > 3.4 || punto(unidad(u), mirada(j.yaw, j.pitch)) < 0.3) return false; g.parry(this.t < 0.09, copia(p)); return true; }

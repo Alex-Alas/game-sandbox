@@ -2,6 +2,7 @@
 // la arpía cae sobre quien cuelga del aire; el mortero saca a quien se acomoda en un lugar. La anguila manda en el agua y la rondana en los rieles.
 import { tijera } from './disparos.ts';
 import { enAgua, type Agua } from './agua.ts';
+import { BROMISTAS } from './bromistas.ts';
 import type { Clave, Enemigo } from './enemigos.ts';
 import { FORANEOS } from './foraneos.ts';
 import { guiverno } from './intemperie.ts';
@@ -9,6 +10,7 @@ import { JEFES } from './jefes.ts';
 import { N } from './numeros.ts';
 import type { Partida } from './partida.ts';
 import { aSegmento } from './peligros.ts';
+import { brincar, suelo } from './pisada.ts';
 import { cercaDe, enRiel } from './rieles.ts';
 import { copia, dist, distH, largo, lim, mas, mirada, por, resta, unidad, v3, type V3 } from './vec.ts';
 
@@ -116,8 +118,8 @@ const devana: Mente = (e, g, dt, d) => {
 /** Mientras lo mirás se queda quieto. Si lo mirás demasiado, se cansa de esperar. */
 const desvelado: Mente = (e, g, dt, d, dh) => {
   const E = N.desvelado, j = g.jugador, m = mirada(j.yaw, j.pitch), u = unidad(d), visto = -(m.x * u.x + m.y * u.y + m.z * u.z) > E.cono && dh < 45 && g.mundo.libre(e.centro, j.ojo);
-  if (e.estado === 'aturdido') { e.aviso = 0; e.frena(dt, 6); e.cuerpo(g, dt); return; }
-  if (e.estado === 'sigue') { e.girar(d, visto ? 1.5 : 9, dt); if (visto) { e.frena(dt, 14); } else { e.t = Math.max(0, e.t - dt * 2.5); if (dh > 1.2) e.caminar(g, d, E.velocidad * g.ritmo, dt, 9); } e.aviso = visto ? Math.min(1, e.t / E.aguanta) : 0; if (dh < 20 && Math.abs(d.y) < 5 && (dh < 3.2 || e.t > E.aguanta)) { e.pasa('golpe'); e.arriba = 0; e.yaw = Math.atan2(d.x, d.z); const f = e.frente, v = Math.min(E.salta, dh * 2.2 + 4); e.vel.x = f.x * v; e.vel.z = f.z * v; if (e.enSuelo) e.vel.y = 4.5; g.ev('desvelo', { p: e.centro }); } }
+  if (e.estado === 'aturdido') { e.aviso = 0; e.frena(dt, 6); e.cuerpo(g, dt); return; } if (e.estado === 'salta') { e.aviso = 0; e.cuerpo(g, dt); return; }
+  if (e.estado === 'sigue') { e.girar(d, visto ? 1.5 : 9, dt); if (visto) { e.frena(dt, 14); } else { e.t = Math.max(0, e.t - dt * 2.5); if (dh > 1.2 && !e.caminar(g, d, E.velocidad * g.ritmo, dt, 9) && e.enSuelo && e.tSalto <= 0) { e.tSalto = 0.8; if (brincar(g, e, 12)) { e.cuerpo(g, dt); return; } } } e.aviso = visto ? Math.min(1, e.t / E.aguanta) : 0; if (dh < 20 && Math.abs(d.y) < 5 && (dh < 3.2 || e.t > E.aguanta)) { e.pasa('golpe'); e.arriba = 0; e.yaw = Math.atan2(d.x, d.z); const f = e.frente, v0 = Math.min(E.salta, dh * 2.2 + 4), v = [v0, v0 * 0.6, v0 * 0.3].find((k) => suelo(g, e.tramo, mas(e.pos, f, k * 0.41))) ?? 0; e.vel.x = f.x * v; e.vel.z = f.z * v; if (e.enSuelo) e.vel.y = 4.5; g.ev('desvelo', { p: e.centro }); } }
   else if (e.estado === 'golpe') { e.aviso = 0.6; if (!e.arriba && dist(e.centro, j.centro) < E.alcance + 0.3) { e.arriba = 1; if (g.clase.para(g, e)) { e.aturdir(); return; } g.herir(E.dano, e.centro, 'desvelado'); } if (e.t > E.dura) e.pasa('recupera'); }
   else { e.aviso = 0; e.frena(dt, 7); e.abierto = Math.max(e.abierto, 0.05); if (e.t > E.cansa) e.pasa('sigue'); }
   e.cuerpo(g, dt);
@@ -137,4 +139,4 @@ const nodriza: Mente = (e, g, dt, d, dh) => {
   else if (e.estado === 'prepara') { e.frena(dt, 8); e.aviso = Math.min(1, e.t / E.carga); if (e.t > E.carga) { const f = e.frente, p = mas(e.pos, f, 1.7), q = pisoBajo(g, p, 3) && g.mundo.libre(e.centro, v3(p.x, p.y + 1, p.z)) ? p : copia(e.pos), o = g.nacer('desvelado', q, e.tramo, 0, g.vidaEnemigo * E.cria); e.atados.push(o.id); g.ev('nana', { p: e.centro }); e.pasa('recupera'); } }
   else { e.aviso = 0; e.frena(dt, 5); e.abierto = Math.max(e.abierto, 0.05); if (e.t > E.cansa) e.pasa('sigue'); } e.cuerpo(g, dt);
 };
-export const MENTES: Partial<Record<Clave, Mente>> = { plomada, zarza, arpia, mortero, anguila, rondana, muela, devana, guiverno: (...a) => guiverno(...a), desvelado, coro, nodriza, ...FORANEOS, ...JEFES };
+export const MENTES: Partial<Record<Clave, Mente>> = { plomada, zarza, arpia, mortero, anguila, rondana, muela, devana, guiverno: (...a) => guiverno(...a), desvelado, coro, nodriza, ...BROMISTAS, ...FORANEOS, ...JEFES };

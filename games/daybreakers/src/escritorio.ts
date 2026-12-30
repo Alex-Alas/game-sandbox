@@ -11,7 +11,7 @@ export const disco = (e: Puente | null = ESCRITORIO): Pick<Storage, 'getItem' | 
 export const direccion = (): string => ESCRITORIO?.web || `${location.origin}${location.pathname}`;
 
 export type EstadoNube = 'fuera' | 'yendo' | 'al-dia' | 'sin-compra' | 'sin-red' | 'vieja';
-export const DICE: Record<EstadoNube, string> = { fuera: 'CONECTAR LA NUBE', yendo: 'CONECTANDO…', 'al-dia': 'NUBE AL DÍA', 'sin-compra': 'ESA CUENTA NO TIENE EL JUEGO', 'sin-red': 'NUBE SIN SEÑAL', vieja: 'ACTUALIZÁ EL JUEGO PARA USAR LA NUBE' };
+export const DICE: Record<EstadoNube, string> = { fuera: 'CONECTAR LA NUBE', yendo: 'CONECTANDO…', 'al-dia': 'NUBE AL DÍA', 'sin-compra': 'ESA CUENTA NO TIENE EL JUEGO', 'sin-red': 'NUBE SIN SEÑAL', vieja: 'HACE FALTA ACTUALIZAR EL JUEGO PARA USAR LA NUBE' };
 /** Lo mismo escrito siempre igual: el orden de las listas de nombres y de las llaves depende de qué equipo unió primero. */
 const parejo = (_k: string, x: unknown): unknown => (Array.isArray(x) ? (x.every((y) => typeof y === 'string') ? [...(x as string[])].sort((a, b) => (a < b ? -1 : 1)) : x) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x);
 /** Lo que cambió de verdad: ni la hora ni las opciones de cada equipo cuentan. */

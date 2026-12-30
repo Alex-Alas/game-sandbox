@@ -1,6 +1,6 @@
 // Los foráneos de cuerpo entero: a cada uno lo dibujó otro reino. Una pieza de ajedrez, un tintero, un televisor, un penitente, un recorte de papel, una seta y un muñeco de madera.
 // Ninguno tiene cara: lo que mira es una ranura, una pantalla, una brasa o nada. Metros, frente hacia +Z.
-import type { Foraneo } from '../sim/enemigos.ts';
+import type { Bromista, Foraneo } from '../sim/enemigos.ts';
 import { N } from '../sim/numeros.ts';
 import { v3, type V3 } from '../sim/vec.ts';
 import { bloque, cincho, en, eslabones, espejo, hoz, mt, pua, vuelta } from './forja.ts';
@@ -27,7 +27,7 @@ const lapicero = (x: Talla, l: number, g: number, color: string): void => {
   de(x, 'dorado'); x.bisel = 0.015; x.recta(0, 0, 0.15, 0.3, 0.075, 0.05); espejo((s) => en(x, mt(s * 0.15, 0, 0.15, Math.PI / 2), () => gema(x, 0.04, 0.055))); T(0.16, 0.22, g * 1.25, g * 1.1); de(x, color); T(0.2, 0.2 + l * 0.66, g, g); de(x, 'dorado'); T(0.2 + l * 0.12, 0.2 + l * 0.15, g * 1.08, g * 1.08); de(x, 'diente'); T(0.2 + l * 0.65, 0.2 + l * 0.93, g, g * 0.3); de(x, 'ebano'); T(0.2 + l * 0.91, 0.2 + l, g * 0.36, 0.003);
 };
 
-export const FORANEOS3D: Record<Foraneo, Criatura> = {
+export const FORANEOS3D: Record<Exclude<Foraneo, Bromista>, Criatura> = {
   alfil: { // la pieza entera, tallada en marfil y ébano: falda de torno, esclavina de láminas y la mitra partida por donde sale la luz. El báculo es la lanza
     cuelga: { ranura: 'mitra', antebrazo: 'brazo' },
     piel: { k: 34, rampas: { marfil: MARFIL, ebano: EBANO, dorado: DORADO, fierro: FIERRO, hueco: HUECO }, mano: {

@@ -7,12 +7,13 @@ import { Mundo, type Solido } from './colision.ts';
 import { amueblar, encarnar, type Mueble } from './cuerpos.ts';
 import { PUERTA, type Adorno, type Caja3, type Conector, type Disco, type Hito, type PeligroDato, type Puesto, type Region, type Tipo, type TramoDato } from './obra.ts';
 import { INICIOS, FIJOS, RAMA, RAMAS, TRAMOS, formas, tramo, type Ficha } from './tramos.ts';
+import { SUBIDAS } from './subidas.ts';
 import { colgarBarra, type Barra } from './barras.ts';
 import { enRiel, tender, type Riel } from './rieles.ts';
 import type { Sello } from './sellos.ts';
 import { largo, mas, por, resta, suma, unidad, v3, type V3 } from './vec.ts';
 
-export interface Colocado { i: number; id: string; dato: TramoDato; region: Region; paso: number; rama: number; o: V3; q: number; espejo: boolean; vols: Caja3[]; /** De qué reino es, cuando no lo decide el turno. */ lienzo?: LienzoId }
+export interface Colocado { i: number; id: string; dato: TramoDato; region: Region; paso: number; rama: number; o: V3; q: number; espejo: boolean; vols: Caja3[]; /** De qué reino es, cuando no lo decide el turno. */ lienzo?: LienzoId; /** Un jefe en cinco salas: 1, 2 y 3 son sus arenas; 1.5 y 2.5, las subidas (asalto.ts). */ etapa?: number }
 export interface Castillo {
   semilla: number; tramos: Colocado[];
   /** El recorrido: cada paso tiene un tramo, o dos cuando hay que elegir rama. */
@@ -36,7 +37,7 @@ export function medir(r: Hito[]): { total: number; sube: number } {
 }
 
 const ARENA: Record<Region, string> = { fragua: 'arenaFragua', viento: 'arenaViento', temple: 'arenaTemple', filo: 'arenaFilo' };
-interface Plan { region: Region; hueco: Hueco }
+interface Plan { region: Region; hueco: Hueco; etapa?: number }
 type Hueco = { clase: 'suelto'; op: string[] } | { clase: 'fijo'; id: string } | { clase: 'rama'; a: string; b: string };
 /** Qué tramos lleva cada región, cumpliendo las reglas de variedad. */
 function planear(az: Azar): Plan[] {
@@ -61,8 +62,9 @@ function planear(az: Azar): Plan[] {
     const [a, b] = az.baraja(RAMAS), corte = az.baraja([2, 3, 4]).find((n) => n === 4 || (tipo(elegidos[n - 1]) !== 'sala' && tipo(elegidos[n]) !== 'sala'))!; // el camino se parte en un lugar distinto cada vez; la horqueta y el nudo ya son salas y no se pegan a otra
     for (const [i, f] of elegidos.entries()) { if (i === corte) pon({ clase: 'rama', a: a.id, b: b.id }); pon({ clase: 'suelto', op: [f.id] }); usados.add(f.id); }
     if (corte === 4) pon({ clase: 'rama', a: a.id, b: b.id });
-    pon({ clase: 'suelto', op: [cola!.id] }); usados.add(cola!.id);
-    pon({ clase: 'fijo', id: ARENA[region] }); previo = 'sala';
+    if (corte === 4 || ri === 3) { pon({ clase: 'suelto', op: [cola!.id] }); usados.add(cola!.id); } // el jefe ya trae cuatro salas más: la de relleno sale solo donde hace falta separar
+    const [u, v] = az.baraja(SUBIDAS); pon({ clase: 'fijo', id: ARENA[region] }); plan[plan.length - 1].etapa = 1; // el jefe se pelea en cinco salas
+    for (const [etapa, id] of [[1.5, u.id], [2, ARENA[region]], [2.5, v.id], [3, ARENA[region]]] as const) plan.push({ region, hueco: { clase: 'fijo', id }, etapa }); previo = 'sala';
     if (region === 'filo') { pon({ clase: 'suelto', op: az.baraja(['vaina', 'hojas', 'caida']).filter((id) => tramo(id).tipo !== 'puente') }); pon({ clase: 'fijo', id: 'cima' }); }
   }
   return plan;
@@ -79,8 +81,8 @@ function crecer(az: Azar, plan: Plan[], tramos: Colocado[], pasos: number[][], d
   const nota = (region: Region, k: Conector): number => { const f = giro(v3(0, 0, 60), k.q), r = Math.hypot(k.p.x + f.x, k.p.z + f.z); if (meta) return Math.hypot(k.p.x + f.x - meta.x, k.p.z + f.z - meta.z) * 0.03 + az.sig() * 1.2; return (region === 'fragua' ? r * 0.03 : region === 'viento' ? Math.abs(r - 130) * 0.03 : region === 'temple' ? Math.abs(r - 90) * 0.03 : r * 0.03) + az.sig() * 1.6; };
   const seguir = (n: number, k: Conector): boolean => {
     if (n === plan.length) { sal = k; return true; }
-    if (++gasto > (meta ? 120 : 2500)) return false;
-    const { region, hueco } = plan[n], base = pasos.length;
+    if (++gasto > (meta ? 120 : 350)) return false;
+    const { region, hueco, etapa } = plan[n], base = pasos.length;
     if (hueco.clase === 'rama') {
       for (const cruza of az.baraja([false, true])) {
         const h = armar('horqueta', k, false, region); if (!cabe(h.vols)) return false;
@@ -97,7 +99,7 @@ function crecer(az: Azar, plan: Plan[], tramos: Colocado[], pasos: number[][], d
       return false;
     }
     const ops: { c: Colocado; f: number; s: Conector }[] = [];
-    for (const id of (hueco.clase === 'fijo' ? [hueco.id] : hueco.op).flatMap(formas)) for (const espejo of [false, true]) { let c = armar(id, k, espejo, region); if (!cabe(c.vols) || (encerrar && (c.vols.length > 1 || c.dato.desvios.length))) { if (c.vols.length < 2 && !c.dato.desvios.length) continue; c = armar(id.includes('/') ? `${id}i` : `${id}/i`, k, espejo, region); if (!cabe(c.vols)) continue; } const s = aConector(c, c.dato.salidas[0]); ops.push({ c, s, f: nota(region, s) }); }
+    for (const id of (hueco.clase === 'fijo' ? [hueco.id] : hueco.op).flatMap(formas)) for (const espejo of [false, true]) { let c = armar(id, k, espejo, region); if (!cabe(c.vols) || (encerrar && (c.vols.length > 1 || c.dato.desvios.length))) { if (c.vols.length < 2 && !c.dato.desvios.length) continue; c = armar(id.includes('/') ? `${id}i` : `${id}/i`, k, espejo, region); if (!cabe(c.vols)) continue; } if (etapa) c.etapa = etapa; const s = aConector(c, c.dato.salidas[0]); ops.push({ c, s, f: nota(region, s) }); }
     ops.sort((a, b) => a.f - b.f);
     for (const { c, s } of ops) { poner([c]); if (seguir(n + 1, s)) return true; quitar(base); }
     return false;
@@ -106,7 +108,7 @@ function crecer(az: Azar, plan: Plan[], tramos: Colocado[], pasos: number[][], d
 }
 
 /** Hasta dónde se puede alejar un tramo de la raíz, en metros. */
-const LEJOS = 640;
+const LEJOS = 900;
 export function generar(semilla: number): Castillo {
   for (let vuelta = 0; vuelta < 90; vuelta++) {
     const az = new Azar(semilla * 977 + vuelta * 7919 + 13), plan = planear(az), tramos: Colocado[] = [], pasos: number[][] = [];
@@ -214,7 +216,7 @@ export function alzar(L: Levantado, c: Colocado, mundoDe: LienzoId = 'alba', sem
   if (d.cierre) for (const s of d.salidas) { const w = aConector(c, s), f = aDir({ q: w.q, espejo: false }, Z), so = mundo.agregar({ c: mas(mas(w.p, f, -0.5), Y, PUERTA.h / 2), ejes: [X, Y, Z], h: w.q % 2 ? v3(0.3, PUERTA.h / 2, PUERTA.w / 2) : v3(PUERTA.w / 2, PUERTA.h / 2, 0.3), mat: 'puerta', tramo: c.i }); so.on = false; L.puertas.push({ tramo: c.i, solido: so, p: w.p, q: w.q }); }
   L.puestos[c.i] = d.puestos.map((p) => ({ k: p.k, p: M(p.p) })); L.rutas[c.i] = d.rutas.map((r) => r.map((h) => ({ p: M(h.p), a: h.a })));
   if (c.id === 'nudo') { const lejos = (p: V3): number => Math.min(...L.rutas[c.i].flat().map((h) => largo(resta(h.p, p)))), l = L.puestos[c.i].filter((p) => p.k === 'suelo').sort((a, b) => lejos(b.p) - lejos(a.p)); if (l[0]) L.altares.push({ tramo: c.i, p: l[0].p, usado: false }); }
-  if (c.id === 'horqueta') { const s = (c.i + REGIONES.indexOf(c.region)) % 2 ? 1 : -1, f = D(v3(-s)); L.sellos.push({ tramo: c.i, p: M(v3(s * 32.6, 0, 7.5)), yaw: Math.atan2(f.x, f.z), k: (['cadena', 'riel', 'aire'] as const)[(REGIONES.indexOf(c.region) + c.i) % 3], usado: false, vuelta: false }); } // la puerta sellada, contra el muro del costado
+  if (c.id === 'horqueta') { const s = (c.i + REGIONES.indexOf(c.region)) % 2 ? 1 : -1, f = D(v3(-s)); L.sellos.push({ tramo: c.i, p: M(v3(s * 32.6, 0, 7.5)), yaw: Math.atan2(f.x, f.z), k: (['cadena', 'riel', 'aire'] as const)[(REGIONES.indexOf(c.region) + semilla) % 3], usado: false, vuelta: false }); } // la puerta sellada, contra el muro del costado
   for (const p of d.discos) L.discos.push({ t: p.t === 'carta' && c.i % 3 ? /* una de cada tres */ (c.i % 3 === 1 ? 'tiempo' : 'vida') : p.t, p: M(p.p), tramo: c.i, id: L.ids++, tomado: false });
   for (const p of d.anclas) L.anclas.push({ p: M(p), tramo: c.i });
   for (const r of d.rieles) { const v = tender(L.ids++, c.i, { ...r, ps: r.ps.map(M) }); L.rieles.push(v); if (v.largo > 18 && !r.fuera) L.puestos[c.i].push({ k: 'riel', p: enRiel(v, v.largo * 0.7).p }); }
