@@ -17,6 +17,7 @@ Lo que salió de las pruebas con gente y lo que se pidió después. `[x]` hecho 
 - [x] No confundir la salida con el portal de atrás.
 - [x] **El enlace se llama drawn-apart**; el viejo redirige.
 - [x] **Tutorial del tiempo:** una sección con reloj: es la vida, cómo se gana, cómo se pierde, mejoras, objetos y tope.
+- [x] En el tutorial la plataforma tapaba la señal de la puerta y la flecha de salida no aparecía nunca; ahora se ven las dos. Un paso nuevo explica cómo se ganan las mejoras.
 - [x] Tutorial de los reinos: cada uno cambia reglas y presta un útil.
 - [x] Tutorial de pisotón, dropkick, rieles, plataformas de salto, ir por afuera y combinar movimiento.
 - [x] Tutorial corto de cada personaje.

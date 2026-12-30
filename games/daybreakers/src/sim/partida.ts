@@ -53,7 +53,7 @@ export class Partida {
   /** La marea, 0 baja y 1 alta, igual en todo el castillo. `mareaFija` la clava en un nivel (jefe); `mareaRitmo` la apura. */
   marea = 0; mareaFija: number | null = null; mareaRitmo = 1; /** El ritmo de siempre en esta partida. */ mareaBase = 1; private tMarea = 0; private mareaVa = 0;
   /** Los juramentos de esta partida. */ jura: ReadonlySet<JuramentoId>; /** Cuánto falta para que el piso queme (juramento del brasero), de 0 a 1. */ brasero = 0; /** La sala sellada en curso. */ prueba: Prueba | null = null;
-  mejoras: Mejoras; oferta: Oferta | null = null; private porOfrecer: Motivo[] = []; nivel = 1; az: Azar;
+  mejoras: Mejoras; /** La lleva el tutorial: es un paseo, pero con flecha de salida. */ guiada = false; oferta: Oferta | null = null; private porOfrecer: Motivo[] = []; nivel = 1; az: Azar;
   t = 0; reloj = N.reloj.inicio; escala = 1; /** Segundos reales que faltan de cámara lenta: el último golpe de una sala. */ remate = 0; congelado = 0; dtReal = DT; ritmo = 1; conEnemigos: boolean; conReloj = true;
   tramo = 0; paso = 0; visitados: number[] = [0]; fin: Fin | null = null; tFin = 0;
   bajas = 0; xp = 0; alturaMax = 0; caidas = 0; parrys = 0; danoRecibido = 0; velMax = 0; jefes = 0; muestras: number[] = []; causa = '';
