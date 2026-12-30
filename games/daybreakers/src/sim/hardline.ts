@@ -3,7 +3,6 @@
 import { NIVEL } from './asalto.ts';
 import { abanico, cada, columna, lugar, pensar } from './ataques.ts';
 import type { Clave, Enemigo } from './enemigos.ts';
-import type { Mente } from './mentes.ts';
 import { N } from './numeros.ts';
 import type { Partida } from './partida.ts';
 import { copia, dist, lim, mas, por, resta, unidad, v3, type V3 } from './vec.ts';
@@ -35,11 +34,12 @@ function cambiar(g: Partida, piso: number): void { const F = g.final!; F.piso = 
 /** OMEN: despertar arma de nuevo la pelea, pero no devuelve los pisos ganados. */
 export function rearmarFinal(g: Partida): void { const F = g.final!; g.final = { ...finalNuevo(F.tramo), piso: F.piso }; if (F.piso) { const c = g.enemigos; g.enemigos = c.filter((e) => e.k !== 'dia' && e.k !== 'nucleo'); } }
 
-export const nucleo: Mente = (e, g, dt) => { if (!e.arriba) { e.arriba = 1; e.blanco = copia(e.pos); } e.yaw += dt * 2; const a = g.dif.furia > 0 && g.final ? Math.sin(e.t * 0.5 + e.id) * 3 : 0; e.pos = mas(e.blanco, v3(Math.cos(e.id) * a, Math.sin(e.t * 1.6 + e.id) * 0.8, Math.sin(e.id) * a), 1); };
+/* funciones y no constantes: jefes.ts las usa al cargarse, y se importan entre sí */
+export function nucleo(e: Enemigo, g: Partida, dt: number): void { if (!e.arriba) { e.arriba = 1; e.blanco = copia(e.pos); } e.yaw += dt * 2; const a = g.dif.furia > 0 && g.final ? Math.sin(e.t * 0.5 + e.id) * 3 : 0; e.pos = mas(e.blanco, v3(Math.cos(e.id) * a, Math.sin(e.t * 1.6 + e.id) * 0.8, Math.sin(e.id) * a), 1); };
 const franja = (g: Partida, p: V3, a: number, medio: number, aviso: number, dano: number): void => { g.zona({ c: v3(p.x, p.y - 12, p.z), r: 60, alto: 60, aviso, dura: 0.35, dano, causa: 'juez', corte: { a, de: -medio, a2: medio } }); };
-export const dia: Mente = (e, g, dt, d) => {
+export function dia(e: Enemigo, g: Partida, dt: number, d: V3): void {
   const F = g.final, j = g.jugador; e.yaw = Math.atan2(j.pos.x - e.pos.x, j.pos.z - e.pos.z); e.arriba = Math.atan2(e.centro.y - j.ojo.y, Math.hypot(j.pos.x - e.pos.x, j.pos.z - e.pos.z)); /* mira siempre a quien sube: yaw y, en `arriba`, cuánto baja la vista */
-  if (!F || F.dia !== e) return; const J = g.jefe; if (!J || J.en !== e) return; const caido = F.fase === 2, P = F.piso, S = g.dif.furia, a = g.t * 0.22, prisa = 1 - 0.06 * S - 0.08 * P, D = (x: number): number => x * (1 + 0.08 * P);
+  if (!F || F.dia !== e) return; const J = g.jefe; if (!J || J.en !== e) return; const caido = F.fase === 2, P = F.piso, S = g.dif.furia, a = g.t * 0.22, prisa = 1 - 0.06 * S - 0.08 * P, D = (x: number): number => x * (1.15 + 0.12 * P);
   const quiere = caido ? L(g, 0, 2.2, 0) : L(g, Math.sin(a) * 9, 17 + Math.sin(g.t * 0.7) * 1.5, 10 + Math.cos(a) * 6); e.pos = mas(e.pos, resta(quiere, e.pos), Math.min(1, dt * (caido ? 3 : 1.3))); e.vel = v3(); e.aviso = caido ? 0 : J.t < 0.8 ? J.t / 0.8 : 0; if (caido) { J.agenda = []; J.t = J.dura = 0; if (e.abierto > 1.4) return; }
   const medio = L(g, 0, 0, 0), hacia = (k = 0.25): V3 => mas(j.pos, j.vel, k);
   pensar(g, e, dt, {
@@ -60,4 +60,4 @@ export const dia: Mente = (e, g, dt, d) => {
     // lo que todavía le obedece
     leva: () => ({ dura: 2.4, citas: [[0.3, () => { const l = ([['enjambre', 3], ['tirador', 1], ['alfil', 1], ['guardian', 1]] as [Clave, number][]).slice(0, 2 + P); for (const [k, n] of l) for (let i = 0; i < n; i++) if (g.rivales.filter((x) => x.k !== 'nucleo').length < 5 + S * 2) { const b = g.az.sig() * 6.28; g.nacer(k, L(g, Math.sin(b) * 9, 0.1, Math.cos(b) * 9), F.tramo); } }], [1.2, () => { abanico(g, e, 5, 0.15, 26, D(12)); }]] }),
   }, (k) => (k === 'leva' ? J.n > 1 && g.rivales.filter((x) => x.k !== 'nucleo').length < 3 : k === 'cuadricula' ? J.n > 0 : true));
-};
+}

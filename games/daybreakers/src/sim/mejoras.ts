@@ -69,8 +69,8 @@ export const MEJORAS: Mejora[] = [
   m('halcon', 1, 3, 'La embestida pega más y se recarga antes', (q, n) => { q.embiste += n; }, 'cazador'),
   m('espejo', 1, 3, 'Un desvío perfecto dispara hojas a los enemigos', (q, n) => { q.espejo += n; }, 'cazador'),
   m('media-luna', 2, 2, 'El tercer corte seguido sale volando', (q, n) => { q.onda += n; }, 'cazador'),
-  si('soga', 0, 3, 'El corte que sigue al gancho pega +60 %', 'soga', 'cazador'),
-  si('contragolpe', 1, 3, 'Tras un parry, los tres golpes siguientes pegan +40 %', 'contragolpe', 'cazador'),
+  si('soga', 0, 3, '+60 % de daño en el corte que sigue al gancho', 'soga', 'cazador'),
+  si('contragolpe', 1, 3, '+40 % de daño en los tres golpes que siguen a un parry', 'contragolpe', 'cazador'),
   si('estocada', 1, 2, 'El tercer corte recarga la mitad de la embestida', 'estocada', 'cazador'),
   si('sin-suelo', 1, 3, 'Cada corte sin tocar el piso suma +7 % de daño (hasta seis)', 'sinSuelo', 'cazador'),
   // ── Artillera ──
@@ -81,7 +81,7 @@ export const MEJORAS: Mejora[] = [
   m('colchon', 1, 1, 'Los cohetes propios no quitan tiempo y recargan impulso', (q, n) => { q.colchon += n; }, 'artillera'),
   m('guia', 1, 2, 'Los cohetes persiguen a los enemigos', (q, n) => { q.guia += n; }, 'artillera'),
   m('racimo', 2, 2, 'Cada explosión provoca otras más chicas', (q, n) => { q.racimo += n; }, 'artillera'),
-  si('metralla', 1, 3, 'Lo que toca la escopeta recibe +40 % de los cohetes por 3 s', 'metralla', 'artillera'),
+  si('metralla', 1, 3, '+40 % de daño de los cohetes a lo que tocó la escopeta (3 s)', 'metralla', 'artillera'),
   si('sobrecarga', 0, 3, '+22 % de daño con cohetes disparados en el aire', 'sobrecarga', 'artillera'),
   si('recambio', 1, 3, 'Acertar un cohete adelanta la recarga de la escopeta', 'recambio', 'artillera'),
   // ── Péndulo ──
@@ -93,7 +93,7 @@ export const MEJORAS: Mejora[] = [
   m('orbita', 2, 3, 'Una hoja gira alrededor y daña a quien se acerca', (q, n) => { q.orbita += n; }, 'pendulo'),
   si('cuerda', 0, 3, 'Atajar la rueda da +9 % de daño por 5 s (hasta cuatro veces)', 'cuerda', 'pendulo'),
   si('campanada', 1, 3, 'Cada ocho golpes de rueda suena una campanada que daña alrededor', 'campanada', 'pendulo'),
-  si('contrapeso', 1, 2, 'Después de un lance, el próximo tiro de rueda pega +45 %', 'contrapeso', 'pendulo'),
+  si('contrapeso', 1, 2, '+45 % de daño en el tiro de rueda que sigue a un lance', 'contrapeso', 'pendulo'),
   // ── Veladora ──
   m('cera', 0, 3, 'Las velas duran más', (q, n) => { q.cera += n; }, 'veladora'),
   m('tiza', 0, 3, 'El círculo de tres velas quema más', (q, n) => { q.circulo += n; }, 'veladora'),

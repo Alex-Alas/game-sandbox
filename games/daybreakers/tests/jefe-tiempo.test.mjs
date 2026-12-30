@@ -1,3 +1,4 @@
+import { finalNuevo } from '../src/sim/hardline.ts';
 // El reloj en la pelea con un jefe: cuándo se detiene, qué lo repone y que nada se pueda cobrar dos veces.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -32,6 +33,6 @@ test('repetir parries rinde cada vez menos, y descansar lo repone', () => {
 });
 test('fuera de una pelea de jefe, el parry rinde siempre igual', () => { const g = pelea(false, 40); g.jefe = null; g.enemigos = []; const vale = () => { g.reloj = 40; g.parry(true, v3()); const s = g.reloj - 40; g.vaciar(); return s; }, uno = vale(); for (let i = 0; i < 4; i++) assert.ok(Math.abs(vale() - uno) < 0.01); });
 test('en la cima de OMEN, volver a empezar el final no paga otra vez', () => {
-  const g = new Partida({ semilla: 3, clase: 'cazador', dificultad: 2, presagio: true, castillo: suelto('cima') }), empieza = () => { g.enemigos = []; g.director.encuentro = null; g.final = { fase: 0, tramo: 0, t: 0, n: 0, dia: null }; const a = g.lev.adornos.find((x) => x.a.t === 'altar').a.p; g.jugador.pos = { x: a.x, y: a.y, z: a.z - 6 }; g.jugador.gracia = 2; g.vaciar(); g.tick(nula()); assert.equal(g.final.fase, 1); return da(g); };
+  const g = new Partida({ semilla: 3, clase: 'cazador', dificultad: 2, presagio: true, castillo: suelto('cima') }), empieza = () => { g.enemigos = []; g.director.encuentro = null; g.final = finalNuevo(0); const a = g.lev.rutas[0][0].map((h) => h.p).find((p) => Math.abs(p.y - 12) < 0.1 && Math.abs(p.x) < 0.1); g.jugador.pos = { x: a.x, y: a.y, z: a.z }; g.jugador.gracia = 2; g.vaciar(); g.tick(nula()); assert.equal(g.final.fase, 1); return da(g); };
   assert.ok(empieza() > 0); assert.equal(empieza(), 0);
 });

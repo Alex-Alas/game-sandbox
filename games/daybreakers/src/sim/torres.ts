@@ -40,7 +40,7 @@ function torre(id: string, l: boolean, centro: (o: Obra, k: number) => void, pil
   const ruta: P3[] = [[0, 0, 3], [-22, 0, 9]];
   for (let k = 0; k < PISOS; k++) {
     const b = k * ALTO; apilar(o, piso(k, centro, pileta), b, k); if (k) o.d.peligros.push({ t: 'compuerta', piso: k, c: v3(BOCA.x, b - 0.6, BOCA.z), h: v3(BOCA.w / 2, 0.4, BOCA.l / 2) });
-    ruta.push([k ? -29 : -32, b, 16.5], [-32, b + 6, 34], [-32, b + 6, 43], [-32, b + 12, 59]);
+    ruta.push(...(k ? [[-24.5, b, 17.5] as P3] : []), [-32, b, 16.4], [-32, b + 6, 34], [-32, b + 6, 43], [-32, b + 12, 59]);
     if (k === PISOS - 1) { ruta.push(...((l ? [[-37, b + 12, 66]] : [[-24, b + 12, 68], [0, b + 12, 70], [0, b + 12, 75]]) as P3[])); continue; }
     ruta.push([-24, b + 12, 68], [0, b + 12, 70], [26, b + 12, 67]); for (const [i, [x, h, z]] of SUBE.entries()) { ruta.push([x, b + h, z]); if (i === 3) continue; const ancho = i < 3 ? [7, 3.8] : i < 7 ? [6, 5.6] : [5.4, 7]; o.losa(x, b + h, z, ancho[0], ancho[1], 0.7); if (i > 4) o.adorno('cadena', x, b + h, z, 0, Math.min(18, (i > 11 ? 14 : ALTO - 2 - h)), 0); }
     const P = o.d.puestos; for (const i of [4, 6, 8, 10, 13]) P.push({ k: 'percha', p: v3(SUBE[i][0], b + SUBE[i][1], SUBE[i][2]), piso: k + 0.5 }); for (const [x, h, z] of [[20, 24, 30], [10, 32, 18], [-4, 38, 20], [-14, 41, 26], [24, 34, 16]]) P.push({ k: 'aire', p: v3(x, b + h, z), piso: k + 0.5 });

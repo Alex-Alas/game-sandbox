@@ -17,7 +17,7 @@ export interface Asalto { k: Clave; en: Enemigo | null; tramo: number; t: number
 /** Qué etapa se pelea en una arena: 1, 2 o 3; 0 si ahí se pelea entera. */
 export const etapaDe = (g: Partida, tramo: number): number => (g.torre?.tramo === tramo ? g.torre.piso + 1 : 0);
 /** Se pisa una torre: empieza por abajo, con las compuertas cerradas. */
-export function entrarTorre(g: Partida, i: number): void { if (!g.castillo.tramos[i]?.dato.pisos) { if (g.torre) g.torre = null; return; } if (g.torre?.tramo === i) return; g.torre = { tramo: i, piso: 0, sube: false, fin: false, turno: 0 }; ponerPiso(g); compuerta(g, 0); }
+export function entrarTorre(g: Partida, i: number): void { if (!g.castillo.tramos[i]?.dato.pisos) { if (g.torre) g.torre = null; return; } if (g.torre?.tramo === i) return; g.torre = { tramo: i, piso: 0, sube: false, fin: false, turno: 0 }; ponerPiso(g); compuerta(g, 0); if (!g.conEnemigos) for (const p of g.lev.porTramo[i]) if (p.t === 'compuerta') { p.on = true; p.solido!.on = false; } /* de paseo, todo abierto */ }
 /** Los puestos de la sala son los del piso donde se está; trepando, los de las cornisas. */
 export function ponerPiso(g: Partida): void { const T = g.torre!, l = g.lev.pisos[T.tramo]; if (l) g.lev.puestos[T.tramo] = l.filter((p) => p.piso === T.piso + (T.sube ? 0.5 : 0)); }
 /** Abre la que lleva al piso `n` y cierra las demás. */

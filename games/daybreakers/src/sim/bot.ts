@@ -59,7 +59,7 @@ export class Bot {
     }
     const h = this.lista[this.k] ?? this.lista[this.lista.length - 1], dh = distH(h.p, p), total = dist(h.p, p); if (total < this.mejor - 0.4) { this.mejor = total; this.atascado = 0; } else this.atascado += 1 / 120;
     if (this.atascado > 2.6 && j.enSuelo) { // se cayó o se trabó: retomar en el hito a mano más avanzado
-      this.probados.set(this.k, (this.probados.get(this.k) ?? 0) + 1); let n = this.k, md = 1e9; for (let i = Math.max(0, this.k - 14); i < Math.min(this.lista.length, this.k + 3); i++) { if (cerrado >= 0 && (this.lista[i].tramo !== cerrado || !this.vale(g, this.lista[i]))) continue; const q = this.lista[i].p, d = distH(q, p) + Math.abs(q.y - p.y) * 4 - (i - this.k) * 0.3 + (this.probados.get(i) ?? 0) * 14 + (g.mundo.libre(j.centro, v3(q.x, q.y + 1.2, q.z)) ? 0 : 22); if (d < md) { md = d; n = i; } } this.k = n; this.mejor = 1e9; this.atascado = 0;
+      this.probados.set(this.k, (this.probados.get(this.k) ?? 0) + 1); let n = this.k, md = 1e9; for (let i = Math.max(0, this.k - (g.torre || g.final ? 30 : 14)); i < Math.min(this.lista.length, this.k + 3); i++) { if (cerrado >= 0 && (this.lista[i].tramo !== cerrado || !this.vale(g, this.lista[i]))) continue; const q = this.lista[i].p, d = distH(q, p) + Math.abs(q.y - p.y) * 4 - (i - this.k) * 0.3 + (this.probados.get(i) ?? 0) * 14 + (g.mundo.libre(j.centro, v3(q.x, q.y + 1.2, q.z)) ? 0 : 22) + ((g.torre || g.final) && q.y > p.y + 2.8 ? 45 : 0); if (d < md) { md = d; n = i; } } this.k = n; this.mejor = 1e9; this.atascado = 0;
     }
     if (g.paso !== this.vistoPaso) { this.vistoPaso = g.paso; this.probados.clear(); }
     let meta = this.lista[this.k]?.p ?? h.p;
