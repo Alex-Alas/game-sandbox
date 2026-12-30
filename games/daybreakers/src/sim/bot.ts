@@ -44,7 +44,7 @@ export class Bot {
   /** En una torre o en la cima, si ese hito es del piso donde va la pelea (o de las cornisas, si toca trepar). */
   private vale(g: Partida, h: Paso | undefined): boolean {
     if (!h) return false; const T = g.torre; if (T && h.tramo === T.tramo) { const y = h.p.y - g.castillo.tramos[T.tramo].o.y - T.piso * ALTO; return T.fin ? y > -1 : T.sube ? y > -1 && y < ALTO + 1 : y > -1 && y < 13; }
-    if (g.final?.fase && h.tramo === g.final.tramo) { const y = h.p.y - g.castillo.tramos[h.tramo].o.y - NIVEL[g.final.piso]; return y > -20 && y < 1; } return true;
+    if (g.final?.fase && h.tramo === g.final.tramo) { const y = h.p.y - g.castillo.tramos[h.tramo].o.y - NIVEL[g.final.piso]; return y > -21 && y < 1; } /* el piso que se deja está justo a -20 */ return true;
   }
   piensa(g: Partida): Entrada {
     const e = quieto(), j = g.jugador, p = j.pos; e.yaw = j.yaw; e.pitch = 0; this.reloj++; if (g.fin) return e; if (g.oferta) g.elegir(this.elige(g)); if (this.armado < g.castillo.pasos.length) this.extender(g);
@@ -59,8 +59,9 @@ export class Bot {
       if (g.jefe) { let b = this.k, m = 1e9; this.lista.forEach((x, i) => { if (x.tramo !== cerrado || !this.vale(g, x)) return; const l = dist(x.p, g.jefe!.en.pos); if (l < m) { m = l; b = i; } }); if (b !== this.k) this.sentido = Math.sign(b - this.k); }
     }
     const h = this.lista[this.k] ?? this.lista[this.lista.length - 1], dh = distH(h.p, p), total = dist(h.p, p); if (total < this.mejor - 0.4) { this.mejor = total; this.atascado = 0; } else this.atascado += 1 / 120;
-    if (this.atascado > 2.6 && j.enSuelo) { // se cayó o se trabó: retomar en el hito a mano más avanzado
-      this.probados.set(this.k, (this.probados.get(this.k) ?? 0) + 1); let n = this.k, md = 1e9; for (let i = Math.max(0, this.k - (g.torre || g.final ? 30 : 14)); i < Math.min(this.lista.length, this.k + 3); i++) { if (cerrado >= 0 && (this.lista[i].tramo !== cerrado || !this.vale(g, this.lista[i]))) continue; const q = this.lista[i].p, d = distH(q, p) + Math.abs(q.y - p.y) * 4 - (i - this.k) * 0.3 + (this.probados.get(i) ?? 0) * 14 + (g.mundo.libre(j.centro, v3(q.x, q.y + 1.2, q.z)) ? 0 : 22) + ((g.torre || g.final) && q.y > p.y + 2.8 ? 45 : 0); if (d < md) { md = d; n = i; } } this.k = n; this.mejor = 1e9; this.atascado = 0;
+    const tapado = (y: number): boolean => !!g.crecida && !!g.final && this.lista[this.k]?.tramo === g.final.tramo && y < g.crecida.y + 0.5; // la tinta ya se comió ese hito
+    if ((this.atascado > 2.6 && j.enSuelo) || this.atascado > 6.5 /* rebotando en la tinta no se pisa nunca */ || (tapado(h.p.y) && this.reloj % 30 === 0)) { // se cayó o se trabó: retomar en el hito a mano más avanzado
+      this.probados.set(this.k, (this.probados.get(this.k) ?? 0) + 1); let n = this.k, md = 1e9; for (let i = Math.max(0, this.k - (g.torre || g.final ? 30 : 14)); i < Math.min(this.lista.length, this.k + 3); i++) { if ((cerrado >= 0 && (this.lista[i].tramo !== cerrado || !this.vale(g, this.lista[i]))) || tapado(this.lista[i].p.y)) continue; const q = this.lista[i].p, d = distH(q, p) + Math.abs(q.y - p.y) * 4 - (i - this.k) * 0.3 + (this.probados.get(i) ?? 0) * 14 + (g.mundo.libre(j.centro, v3(q.x, q.y + 1.2, q.z)) ? 0 : 22) + ((g.torre || g.final) && q.y > p.y + 2.8 ? 45 : 0); if (d < md) { md = d; n = i; } } this.k = n; this.mejor = 1e9; this.atascado = 0;
     }
     if (g.paso !== this.vistoPaso) { this.vistoPaso = g.paso; this.probados.clear(); }
     let meta = this.lista[this.k]?.p ?? h.p;

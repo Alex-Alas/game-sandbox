@@ -72,9 +72,9 @@ export const NIVEL = [12, 32, 52] as const;
 /** La tinta de La Línea sube mientras se trepa, se queda lamiendo el piso y pega oleadas que hay que saltar. */
 export function crecer(g: Partida, dt: number): void {
   const F = g.final; if (!F || g.fin || g.pres || g.socio || g.o.paseo) { g.crecida = null; return; } const o = g.castillo.tramos[F.tramo].o.y, j = g.jugador, tope = o + NIVEL[F.piso] - 1.6;
-  if (!g.crecida) { if (g.tramo !== F.tramo || distH(j.pos, g.lev.rutas[F.tramo][0][0].p) < 12) return; g.crecida = { tramo: F.tramo, y: o - 7, tope, ola: 0 }; g.ev('crecida', { p: copia(j.pos) }); }
+  if (!g.crecida) { if (g.tramo !== F.tramo || distH(j.pos, g.lev.rutas[F.tramo][0][0].p) < 12) return; g.crecida = { tramo: F.tramo, y: o - 7, tope, ola: 0, quemo: -9 }; g.ev('crecida', { p: copia(j.pos) }); }
   const C = g.crecida; if (C.tope !== tope) { C.tope = tope; C.ola = 0; } if (C.y < tope - 0.01 && C.ola === 0) C.y = Math.min(tope, C.y + N.asalto.crece * g.dif.ritmo * dt * (F.piso ? 2.4 : F.fase ? 2 : 1)); else { const antes = C.ola; C.ola = (C.ola + dt) % 9 || 0.001; const k = C.ola - 6.6; C.y = tope + (k > 0 ? Math.sin((k / 2.4) * Math.PI) * 2.9 : 0); if (antes < 5.2 && C.ola >= 5.2) g.ev('ola', { p: copia(j.pos) }); }
-  if (g.tramo === C.tramo && !g.rescate && j.pos.y < C.y - 0.05 && j.vel.y <= 2) { if (g.herir(N.peligro.fundido * 0.8, null, 'fundido', true)) g.ev('quema', { p: copia(j.pos) }); j.lanzar(v3(j.vel.x, C.y - j.pos.y > 4 ? 24 : 15, j.vel.z)); j.recargarAire(); j.aguante = Math.max(1, j.aguante); }
+  if (g.tramo === C.tramo && !g.rescate && j.pos.y < C.y - 0.05 && j.vel.y <= 2) { if (g.t - C.quemo > 0.6 /* debajo de una losa se rebota ocho veces en medio segundo: es un solo golpe */ && g.herir(N.peligro.fundido * 0.8, null, 'fundido', true)) { C.quemo = g.t; g.ev('quema', { p: copia(j.pos) }); } j.lanzar(v3(j.vel.x, C.y - j.pos.y > 4 ? 24 : 15, j.vel.z)); j.recargarAire(); j.aguante = Math.max(1, j.aguante); }
   if (g.eco) return; for (const e of g.enemigos) if (e.tramo === C.tramo && !e.jefe && !e.neutro && e.vida > 0 && e.k !== 'nucleo' && e.pos.y < C.y - 0.3 && e.quema <= 0) { e.quema = 0.6; g.golpear(e, 45, 'peligro', v3(0, 1, 0)); e.vel.y = 12; }
 }
 /** Un lugar para volver que la tinta todavía no tapó. */
