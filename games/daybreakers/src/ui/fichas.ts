@@ -11,7 +11,7 @@ export const FICHA: Record<ClaseId, FichaClase> = {
 };
 /** Las dos armas de cada quien, por su icono. */
 export const ARMA_ES: Record<string, string> = {
-  katana: 'Sable rápido. El tercer corte seguido pega más.', nodachi: 'Sable largo: más lento, con más alcance y más daño.', cohete: 'Cohete directo que explota al tocar.', mortero: 'Proyectil en arco: explota más grande.', disco: 'Rueda que va, golpea y vuelve sola.', sierra: 'Rueda más pesada: pega más y tarda más en volver.', aguja: 'Agujas muy rápidas, de a una.', punzon: 'Aguja gruesa: menos disparos y más daño.', farol: 'Polillas que persiguen al enemigo más cercano.', incensario: 'Polillas más lentas que pegan más fuerte.',
+  katana: 'Sable rápido. El tercer corte seguido pega más.', nodachi: 'Sable largo: más lento, con más alcance y más daño.', cohete: 'Cohete directo que explota al tocar.', mortero: 'Proyectil en arco: explota más grande.', disco: 'Rueda que va, golpea y vuelve sola.', sierra: 'Rueda ancha y lenta: golpea varias veces a lo que atraviesa.', aguja: 'Agujas muy rápidas, de a una.', punzon: 'Aguja gruesa: menos disparos y más daño.', farol: 'Polillas que persiguen al enemigo más cercano.', incensario: 'Polillas más lentas que pegan más fuerte.',
 };
 /** Qué hace cada habilidad y con qué jugada se la muestra. */
 export const HABILIDAD: Record<string, [texto: string, jugada: string]> = {

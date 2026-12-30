@@ -115,6 +115,6 @@ export class Gira {
   /** Da el paso por hecho, a mano o porque salió, y abre la puerta si era el último de su sala. */
   seguir(): void {
     const g = this.g, p = this.paso; if (!p) return; this.i++; this.t = 0; this.cuenta = {}; this.llama = 0.4; const q = this.paso; if (!q || q.sala > p.sala || q.id.startsWith('cruzar')) { for (const d of g.lev.puertas) if (!d.atras && d.tramo <= p.sala && d.tramo < g.castillo.tramos.length - 1) d.solido.on = false; for (const e of g.rivales) if (e.tramo <= p.sala) g.golpear(e, 1e6, 'gira', v3(0, 1, 0)); }
-    if (q && !q.id.startsWith('cruzar')) q.entra?.(g); if (!q && p.sala === REINO) g.soltarAntes(LAB); /* solo queda el laboratorio */ this.cuenta = {}; this.distintos.clear(); this.alPasar(p, q ? this.i : -1);
+    if (q && !q.id.startsWith('cruzar')) q.entra?.(g); if (!q && p.sala === REINO) { g.conReloj = false; if (g.tramo !== LAB) g.traerA(LAB); g.soltarAntes(LAB); } /* solo queda el laboratorio */ this.cuenta = {}; this.distintos.clear(); this.alPasar(p, q ? this.i : -1);
   }
 }

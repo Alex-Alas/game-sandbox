@@ -1,6 +1,8 @@
 # DRAWN APART
 
-Antes se llamaba DAYBREAKERS; la carpeta, la dirección, `window.__daybreakers` y la llave de guardado conservan el nombre viejo a propósito (los enlaces y las partidas guardadas siguen sirviendo).
+Antes se llamaba DAYBREAKERS; la carpeta, `window.__daybreakers` y la llave de guardado conservan el nombre viejo a propósito. La página pública es `games/drawn-apart/index.html`, que carga este mismo código; `games/daybreakers/index.html` desvía ahí (los enlaces viejos siguen sirviendo) y es la que usa el escritorio. Las dos tienen que ser iguales: lo cuida `tests/enlace.test.mjs`.
+
+Lo que se pidió y lo que falta está en `PENDIENTES.md`: leelo al empezar y tachalo al terminar.
 
 Código en `games/daybreakers/`. Las reglas comunes están en el `CLAUDE.md` de la raíz.
 
@@ -10,6 +12,11 @@ Versión alternativa de ASCENSO, copiada de él y con vida propia: un arreglo en
 - Los nombres visibles no son los internos (`guardian` es Gatekeeper, `hilandera` es Loominary, `fragua` es EMBERHOLD); mandan `src/historia.ts` y `src/sim/jefes.ts`.
 - Criaturas en `src/render/bestiario.ts`, `bestias.ts` y `difuntos.ts` (piel pintada con `pellejos.ts` y `pintor.ts`); jefes y objetos en `criaturas.ts`, `reliquias.ts`, `nocturnas.ts` y `colosos.ts`. Ayudantes en `oficio.ts`. El tercer valor que decide cómo se pinta una pieza es `dato`: 1 punto débil, 2 lo que daña, 3 encendido, 4 alma.
 - **Jefes:** ocho para cuatro arenas. En cada vuelta salen dos de siempre (`src/sim/jefes.ts`) y dos ministros (`src/sim/ministros.ts`); lo decide `quienEspera` con la semilla. Las piezas de los ataques (`pensar`, `abanico`, `columna`) están en `ataques.ts`. Una zona puede ser una franja o media sala (`corte`) o viento (`tira`); viajan al invitado y `replica.ts` las mide. `new Partida({ jefe })` fuerza a uno.
+- **Jefes en cinco salas** (`src/sim/asalto.ts`): el generador pone arena, subida, arena, subida, arena (`Colocado.etapa` 1, 1.5, 2, 2.5, 3). Al perder un tercio el jefe se escapa (`escapar`) y en la subida se asoma (`Enemigo.asoma`: no cuenta como rival y nada lo hiere). Sin `etapa` (sala suelta, SIN FIN) se pelea entero en una. Las cuatro subidas están en `subidas.ts`. En la cima sube la tinta (`crecer`).
+- **Castigos que no son daño** (`src/sim/males.ts`): cada uno se contagia por la causa del golpe (`DEJA`) o por `Bola.mal`; `enredar` pasa la entrada por ellos. Las bolas `falsa` son cebos: devolverlas pasma. Los enemigos que los traen están en `bromistas.ts`.
+- **Nadie se tira solo:** `src/sim/pisada.ts`. Todo enemigo que camina frena en el borde (`alBorde`) y salta con `brincar`, que solo elige pisos firmes; lo que empuja quien juega sigue cayéndose. `node tests/piloto-caidas.mjs [sala]` mide cuántos se mueren solos.
+- **Pisotón + dropkick:** `Jugador.caudal` guarda lo que se cayó y `Patada.envion` lo suma al lanzamiento.
+- **La voz:** todo en impersonal, salvo el tutorial (`sim/gira.ts`), que habla de «tú». Lo revisa `tests/voz.test.mjs`. El texto de una mejora dice de qué es cada porcentaje.
 - Vitrinas: `arte/hoja.html` (criaturas; con `?revisa=1` busca piezas sueltas y ojos tapados) y `arte/muebles.html` (muebles); no entran en el build.
 - Guardado en localStorage `daybreakers`; depuración en `window.__daybreakers`, con las mismas funciones que `__ascenso`.
 
@@ -37,6 +44,11 @@ Versión alternativa de ASCENSO, copiada de él y con vida propia: un arreglo en
 
 - Orden: título → «A TU MEDIDA» (`verMedida`; `src/ui/medida.ts` pasa la sensibilidad de otros juegos y `src/ui/probador.ts` es el campo de tiro) → gira → prólogo → clase. Solo para guardados sin `prologo` en el cuaderno ni `gira` en lo aprendido; después está en Opciones. `__daybreakers.girar()` la abre.
 - La gira: `src/sim/gira.ts` es pura (salas, pasos y cuándo se cumple cada uno) y `src/gira.ts` es el cartel. A los 14 s sin lograr un paso se puede saltear con Enter.
+- La gira termina en el **laboratorio** (`src/laboratorio.ts`, sala en `sim/laboratorio.ts`): no hay pantalla de fin. Las salas ya jugadas se sueltan con `Partida.soltarAntes`. También se entra por el portal del museo, desde el cómic y desde Opciones; al revés, su puerta del fondo da al museo. `Enter` abre el panel.
+- **El cómic de la selección y el manual** son viñetas de recortes animados (`src/ui/vinetas.ts`, textos en `fichas.ts`, estilos en `comic.css`). Un video en `src/ui/tomas/` con el nombre correcto reemplaza a la viñeta (`arte/GUION.md`).
+- **Las mejoras** se dan vuelta de a una (`src/ui/revela.ts`): el primer clic salta la animación y no se puede elegir hasta medio segundo después del último.
+- **La flecha de la salida** (`src/sim/salida.ts`, `Hud.guiar`) apunta al último punto del camino que se ve; crece con poco reloj.
+- El homenaje a byRoxter está en el vestíbulo del museo (`src/render/homenaje.ts`, reglas en `museo.ts`).
 - Mientras se juega la gira se prepara lo de los otros reinos (`luego` en `escena.ts`), de a una cosa.
 - **El ratón:** no se juega sin tenerlo fijo. Se suelta en la pausa y en las mejoras; el mapa no lo suelta. Si el navegador lo niega, se pide de nuevo con un clic.
 

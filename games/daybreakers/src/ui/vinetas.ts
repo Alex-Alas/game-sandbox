@@ -8,7 +8,7 @@ export interface Actor { /** `heroe`, un icono, o un grito entre comillas. */ qu
 export interface Vineta { /** Segundos. */ dura: number; /** Pisos y muros: x, y, ancho, alto; `azul` se corre, `riel` es un cable. */ obra?: readonly (readonly [number, number, number, number, ('azul' | 'riel' | 'aro' | 'hueco')?])[]; actores: readonly Actor[] }
 
 const FOTOS = Object.fromEntries(Object.entries(import.meta.glob<string>('./portada/banda-*.webp', { eager: true, import: 'default', query: '?url' })).map(([k, v]) => [k.slice(16, -5), v]));
-/** Tomas grabadas del juego: `tomas/<personaje>-<viñeta>.webm`, de 1 a 4. Si está, reemplaza a la viñeta dibujada (guion en arte/GUION.md). */
+/** Tomas grabadas del juego: `tomas/<personaje>-<habilidad>.webm` (por su icono, por ejemplo `cazador-gancho`) o `tecnica-<id>.webm`. Si está, reemplaza a la viñeta dibujada (guion en arte/GUION.md). */
 const TOMAS = Object.fromEntries(Object.entries(import.meta.glob<string>('./tomas/*.webm', { eager: true, import: 'default', query: '?url' })).map(([k, v]) => [k.slice(8, -5), v]));
 export const retrato = (c: ClaseId): string => FOTOS[c];
 const S = 74; /** La altura del piso de casi todas. */

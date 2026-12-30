@@ -68,7 +68,7 @@ const GAMES = {
   },
   daybreakers: {
 // tres peleas cortas del bot, una por reino, con sus jaulas (conviene un navegador con GPU)
-    url: '/games/daybreakers/', view: [1280, 720], size: [960, 540], secs: 6, seed: 3, crf: 30, keep: ['#juego'],
+    url: '/games/drawn-apart/', view: [1280, 720], size: [960, 540], secs: 6, seed: 3, crf: 30, keep: ['#juego'],
     tomas: [['biblioteca', 'cazador', 'preso+enjambre+guardian+enjambre+preso', 'tinta'], ['comedor', 'pendulo', 'enjambre+preso+guardian+tirador+enjambre', 'cuento'], ['telar', 'cazador', 'enjambre+tirador+preso+guardian+enjambre', 'roja']],
     async setup(page) { await page.waitForFunction(() => window.__daybreakers, null, { timeout: 60000, polling: 200 }); await pumpFor(page, 0.5); this.n = 0; },
     async beforeStep(page) {

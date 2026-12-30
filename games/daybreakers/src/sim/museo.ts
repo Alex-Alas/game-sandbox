@@ -20,6 +20,9 @@ export function sola(id: string, region?: Region, giro = false, espejo = false):
 const enMundo = (c: Colocado, b: Caja3): Caja3 => { const a = aMundo(c, b.min), d = aMundo(c, b.max); return { min: v3(Math.min(a.x, d.x), a.y, Math.min(a.z, d.z)), max: v3(Math.max(a.x, d.x), d.y, Math.max(a.z, d.z)) }; };
 
 /** Lugar de cada maqueta: ancho, fondo y alto de lo que puede ocupar, y la mesa. */
+/** El homenaje: sentado sobre una repisa arriba de la puerta del fondo. No hay escalera: se llega con gancho, cohetes, paredes o un pisotón con dropkick. */
+export const HOMENAJE = v3(0, 9.6, 50.8), ANTENAS = [v3(-23, 7.4, 48), v3(23, 7.4, 48), v3(0, 12.2, 27)], /** Segundos para prender las tres desde la primera. */ CORRIDA = 22;
+/** Por dónde se pasa al laboratorio, en el vestíbulo. */ export const PASO_LAB = v3(0, 0, 2.2);
 export const MESA = { x: 6.6, z: 8.4, y: 0.95, ancho: 5.9, fondo: 7.7, alto: 5.6 };
 const LADO = 54, FILA = 10.2, ANCHO = 27;
 const mesa = (o: Obra, x: number, z: number): void => { o.caja(x, 0, z, MESA.x, 0.62, MESA.z, 'pieza').caja(x, 0.62, z, MESA.x + 0.5, MESA.y - 0.62, MESA.z + 0.5, 'viga'); };
@@ -30,7 +33,7 @@ function sitios(ala: number): [number, number][] {
 }
 function vestibulo(): Obra {
   const o = new Obra('vestibulo', 'sala'), m = LADO / 2; o.cascaron(LADO, -1, 17, LADO, [{ lado: 's', c: 0, y: 0 }, { lado: 'n', c: 0, y: 0 }, { lado: 'e', c: m, y: 0 }, { lado: 'o', c: m, y: 0 }], 'reja');
-  for (const [x, z] of sitios(0)) mesa(o, x, z); o.salida(0, 0, LADO).salida(m, 0, m, 1).salida(0, 0, 0, 2).salida(-m, 0, m, 3); return o.ancla([0, 13, m]).ruta([0, 0, m - 3], [0, 0, m + 6], [0, 0, LADO - 1]);
+  for (const [x, z] of sitios(0)) mesa(o, x, z); o.losa(HOMENAJE.x, HOMENAJE.y, HOMENAJE.z, 9, 4.4, 0.7).correr(-15, 2.4, LADO - 1.25, 16, 6, 'z').correr(15, 2.4, LADO - 1.25, 16, 6, 'z'); o.salida(0, 0, LADO).salida(m, 0, m, 1).salida(0, 0, 0, 2).salida(-m, 0, m, 3); return o.ancla([0, 13, m]).ruta([0, 0, m - 3], [0, 0, m + 6], [0, 0, LADO - 1]);
 }
 function ala(k: number): Obra {
   const s = sitios(k), l = 11 + (Math.ceil(s.length / 2) - 1) * FILA + 11, o = new Obra(`ala${k}`, 'pasillo'); o.cascaron(ANCHO, -1, 14, l, [{ lado: 's', c: 0, y: 0 }], 'reja'); for (const [x, z] of s) mesa(o, x, z); return o.ruta([0, 0, 2], [0, 0, l / 2], [0, 0, l - 3]);

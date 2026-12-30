@@ -24,19 +24,19 @@ export const PROLOGO: string[] = [
 ];
 export interface Oficio { nombre: string; /** Cómo se lo nombra en una frase. */ el: string; /** Lo que le dio a HARDLINE y ahora le quita. */ puso: string; frase: string; historia: string; final: string }
 export const OFICIO: Record<ClaseId, Oficio> = {
-  cazador: { nombre: 'EDGEWISE', el: 'Edgewise', puso: 'EL FILO', frase: 'Le sacó filo a La Línea. Ahora corta de cerca, desvía y se engancha.',
+  cazador: { nombre: 'EDGEWISE', el: 'Edgewise', puso: 'EL FILO', frase: 'Le sacó filo a La Línea, y ahora se lo quiere quitar.',
     historia: 'Le encargaron una hoja que cortara parejo y nunca preguntó qué iban a cortar. Después vio el mapa. Se llevó el sable de prueba y dejó la renuncia clavada en la puerta.',
     final: 'Le pasó la piedra al revés hasta que La Línea dejó de cortar. Alguien le pidió un discurso. Dijo «permiso» y se fue a caminar por donde antes no se podía.' },
-  artillera: { nombre: 'FIREBRAND', el: 'Firebrand', puso: 'EL FUEGO', frase: 'Prendía el horno de los dibujos prohibidos. Vuela con sus propias explosiones.',
+  artillera: { nombre: 'FIREBRAND', el: 'Firebrand', puso: 'EL FUEGO', frase: 'Prendía el horno de los dibujos prohibidos.',
     historia: 'Cuidaba el horno donde quemaban lo que se salía del contorno, y hacía los fuegos de los desfiles. Un día reconoció un dibujo suyo en la pila. Se fue con todos los cohetes y sin pedir permiso.',
     final: 'Cerró el tiro del horno y esperó sentada encima hasta que se enfrió. Guardó un cohete para la primera fiesta sin desfile.' },
-  pendulo: { nombre: 'CLOCKWISE', el: 'Clockwise', puso: 'LA CUERDA', frase: 'Le dio cuerda al toque de queda. Lanza la rueda, la hace rebotar y va tras ella.',
+  pendulo: { nombre: 'CLOCKWISE', el: 'Clockwise', puso: 'LA CUERDA', frase: 'Le dio cuerda al toque de queda.',
     historia: 'Armó la máquina que decide a qué hora se vuelve a casa. Preguntó cómo se apagaba y le dijeron que eso no se pregunta. Se robó una rueda. Desde ese día el régimen llega tarde a todo.',
     final: 'Le sacó la última rueda y contó los golpes en voz alta, con todo el barrio. Después del último no hubo otro. Nunca le había gustado tanto un silencio.' },
-  hilandera: { nombre: 'LOOMINARY', el: 'Loominary', puso: 'EL HILO', frase: 'Cosió las fronteras. Tiende su camino y cose enemigos.',
+  hilandera: { nombre: 'LOOMINARY', el: 'Loominary', puso: 'EL HILO', frase: 'Cosió las fronteras entre los reinos.',
     historia: 'Las costuras entre los reinos son suyas. Le dijeron que era para que no se cayera el cielo. Es la única que sabe dónde quedó la punta del hilo.',
     final: 'Encontró la punta y jaló. Las fronteras se soltaron una por una, y con la hebra que sobró cosió la bandera más fea y más linda que se vio nunca.' },
-  veladora: { nombre: 'WICKED', el: 'Wicked', puso: 'LA SOMBRA', frase: 'Borraba nombres para HARDLINE. Planta velas, cierra el círculo y cambia de lugar con ellas.',
+  veladora: { nombre: 'WICKED', el: 'Wicked', puso: 'LA SOMBRA', frase: 'Borraba nombres para HARDLINE.',
     historia: 'Su trabajo era que nadie preguntara por los que faltaban. Empezó a prender una vela por cada nombre que tachaba, para acordarse. Cuando no entraron más velas en el sótano, salió a la calle con todas.',
     final: 'Leyó los nombres, uno por uno, y por cada uno alguien contestó «presente». Apagó las velas con los dedos. Ya no hacían falta.' },
 };
