@@ -42,6 +42,7 @@ export class Cazador implements Clase {
   tajo: { fase: 'marca' | 'corta'; t: number; ens: Enemigo[]; i: number } | null = null;
   /** Lo que la mira tiene a mano; lo dibujan el HUD y las señales. */
   mira: { gancho: V3 | null; en: Enemigo | null } = { gancho: null, en: null };
+  /** Adelanta la próxima embestida, y el tajo de paso si es lo que lleva: `k` es la parte de la espera. */ apurar(k: number): void { this.tEmbiste += N.embiste.espera * k; this.tCruza = Math.max(0, this.tCruza - N.cruza.espera * k); }
   /** 1 cuando la embestida está lista. */ get cargaEmbiste(): number { return Math.min(1, this.tEmbiste / N.embiste.espera); }
   get ocupa(): boolean { return !!(this.gancho || this.embiste || this.tajo || this.cruce); }
 

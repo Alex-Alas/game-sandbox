@@ -8,6 +8,8 @@ export type Rareza = 0 | 1 | 2 | 3; // común, rara, épica, obra maestra
 export interface Mejora { id: string; r: Rareza; max: number; texto: string; clase?: ClaseId; /** Hay que ganársela: ver progreso. */ candado?: boolean; /** Un trato: lo que cuesta llevarla. */ contra?: string; /** Nombre propio. */ nombre: string; /** Solo las obras maestras: las dos mejoras que junta. */ de?: [string, string]; pon: (m: Mods, n: number) => void }
 const m = (id: string, r: Rareza, max: number, texto: string, pon: Mejora['pon'], clase?: ClaseId, candado = false): Mejora => ({ id, nombre: APODO[id], r, max, texto, pon, clase, candado });
 const trato = (id: string, max: number, texto: string, contra: string, pon: Mejora['pon']): Mejora => ({ id, nombre: APODO[id], r: 1, max, texto, contra, pon });
+/** Una sinergia: prende su campo y se cuenta. */
+const si = (id: string, r: Rareza, max: number, texto: string, campo: keyof Mods, clase: ClaseId): Mejora => m(id, r, max, texto, (q, n) => { q[campo] += n; q.sinergia += n; }, clase);
 
 export const MEJORAS: Mejora[] = [
   // ── Comunes a todas las clases ──
@@ -67,6 +69,10 @@ export const MEJORAS: Mejora[] = [
   m('halcon', 1, 3, 'La embestida pega más y se recarga antes', (q, n) => { q.embiste += n; }, 'cazador'),
   m('espejo', 1, 3, 'Un desvío perfecto dispara hojas a los enemigos', (q, n) => { q.espejo += n; }, 'cazador'),
   m('media-luna', 2, 2, 'El tercer corte seguido sale volando', (q, n) => { q.onda += n; }, 'cazador'),
+  si('soga', 0, 3, 'El corte que sigue al gancho pega +60 %', 'soga', 'cazador'),
+  si('contragolpe', 1, 3, 'Tras un parry, los tres golpes siguientes pegan +40 %', 'contragolpe', 'cazador'),
+  si('estocada', 1, 2, 'El tercer corte recarga la mitad de la embestida', 'estocada', 'cazador'),
+  si('sin-suelo', 1, 3, 'Cada corte sin tocar el piso suma +7 % de daño (hasta seis)', 'sinSuelo', 'cazador'),
   // ── Artillera ──
   m('polvora', 0, 3, 'El cohete propio lanza más lejos', (q, n) => { q.empuje += 0.18 * n; }, 'artillera'),
   m('turbina', 0, 3, 'El planeo dura más y va más rápido', (q, n) => { q.planeo += 0.6 * n; }, 'artillera'),
@@ -75,6 +81,9 @@ export const MEJORAS: Mejora[] = [
   m('colchon', 1, 1, 'Los cohetes propios no quitan tiempo y recargan impulso', (q, n) => { q.colchon += n; }, 'artillera'),
   m('guia', 1, 2, 'Los cohetes persiguen a los enemigos', (q, n) => { q.guia += n; }, 'artillera'),
   m('racimo', 2, 2, 'Cada explosión provoca otras más chicas', (q, n) => { q.racimo += n; }, 'artillera'),
+  si('metralla', 1, 3, 'Lo que toca la escopeta recibe +40 % de los cohetes por 3 s', 'metralla', 'artillera'),
+  si('sobrecarga', 0, 3, '+22 % de daño con cohetes disparados en el aire', 'sobrecarga', 'artillera'),
+  si('recambio', 1, 3, 'Acertar un cohete adelanta la recarga de la escopeta', 'recambio', 'artillera'),
   // ── Péndulo ──
   m('dentado', 0, 3, 'La rueda es más ancha y alcanza a más enemigos', (q, n) => { q.disco += 0.3 * n; }, 'pendulo'),
   m('nudillo', 1, 3, 'La rueda rebota de un enemigo a otro', (q, n) => { q.rebotes += 2 * n; }, 'pendulo'),
@@ -82,12 +91,18 @@ export const MEJORAS: Mejora[] = [
   m('eslabon', 1, 3, 'Cada lance sin tocar el suelo suma +12 % de daño', (q, n) => { q.eslabon += 0.12 * n; }, 'pendulo'),
   m('remolino', 1, 2, 'La rueda clavada atrae enemigos y dura más', (q, n) => { q.remolino += n; }, 'pendulo'),
   m('orbita', 2, 3, 'Una hoja gira alrededor y daña a quien se acerca', (q, n) => { q.orbita += n; }, 'pendulo'),
+  si('cuerda', 0, 3, 'Atajar la rueda da +9 % de daño por 5 s (hasta cuatro veces)', 'cuerda', 'pendulo'),
+  si('campanada', 1, 3, 'Cada ocho golpes de rueda suena una campanada que daña alrededor', 'campanada', 'pendulo'),
+  si('contrapeso', 1, 2, 'Después de un lance, el próximo tiro de rueda pega +45 %', 'contrapeso', 'pendulo'),
   // ── Veladora ──
   m('cera', 0, 3, 'Las velas duran más', (q, n) => { q.cera += n; }, 'veladora'),
   m('tiza', 0, 3, 'El círculo de tres velas quema más', (q, n) => { q.circulo += n; }, 'veladora'),
   m('despedida', 1, 3, 'Cambiar de lugar con una vela explota más fuerte', (q, n) => { q.trueque += n; }, 'veladora'),
   m('responso', 1, 3, 'El definitivo pega más por cada vela encendida', (q, n) => { q.responso += n; }, 'veladora'),
   m('nube', 2, 2, '+1 polilla en cada ataque', (q, n) => { q.nube += n; }, 'veladora'),
+  si('procesion', 0, 3, '+8 % de daño por cada vela encendida', 'procesion', 'veladora'),
+  si('mecha-doble', 1, 2, 'Cambiar de lugar prende fuego, y lo que arde recibe +25 % de daño', 'mechaDoble', 'veladora'),
+  si('sonambula', 1, 3, 'Las polillas que aciertan alargan las velas', 'sonambula', 'veladora'),
   // ── Hilandera ──
   m('ojal', 0, 3, 'Jalar las hebras pega más fuerte', (q, n) => { q.hebra += n; }, 'hilandera'),
   m('bobina', 0, 3, 'Los hilos llegan más lejos y duran más', (q, n) => { q.hilo += n; }, 'hilandera'),
@@ -96,6 +111,9 @@ export const MEJORAS: Mejora[] = [
   m('nudo-ciego', 1, 3, 'Los enemigos cosidos explotan al chocar entre sí', (q, n) => { q.nudo += n; }, 'hilandera'),
   m('telar', 1, 2, '+1 hilo tendido a la vez', (q, n) => { q.telar += n; }, 'hilandera'),
   m('puntada', 2, 2, 'La aguja rebota y cose a otro enemigo', (q, n) => { q.puntada += n; }, 'hilandera'),
+  si('red', 0, 3, '+12 % de daño por cada hilo tendido', 'red', 'hilandera'),
+  si('alfiler', 1, 3, '+30 % de daño a los enemigos con cuatro hebras o más', 'alfiler', 'hilandera'),
+  si('lanzadera', 1, 2, 'Correr por un hilo tira agujas solas y recarga el jalón', 'lanzadera', 'hilandera'),
   // ── Tratos: dan mucho y cobran siempre. Uno de los tres lugares casi siempre es para ellos ──
   trato('vidrio', 2, '+40 % de daño con todo', 'Los golpes recibidos quitan 30 % más tiempo', (q, n) => { q.dano += 0.4 * n; q.fragil *= 1.3 ** n; }),
   trato('plomo', 2, 'Los golpes recibidos quitan 30 % menos tiempo', '−12 % de velocidad y −8 % de salto', (q, n) => { q.fragil *= 0.7 ** n; q.velocidad -= 0.12 * n; q.salto -= 0.08 * n; }),
@@ -112,7 +130,7 @@ export const MEJORAS: Mejora[] = [
   trato('sanguijuela', 1, 'Cada baja devuelve mucho más tiempo', 'Terminar una sala ya no da tiempo', (q) => { q.curaBaja += 10; q.sinSala = 1; }),
 ];
 /** Mejoras que solo tocan una habilidad: [0 secundaria o 1 especial, cuál]. Con otra puesta no harían nada, así que no salen. */
-export const USA: Record<string, [0 | 1, number]> = { cadena: [1, 0], latigazo: [1, 0], culata: [0, 0], contrafuego: [0, 0], remolino: [1, 0], ojal: [1, 0], 'nudo-ciego': [1, 0] };
+export const USA: Record<string, [0 | 1, number]> = { soga: [1, 0], lanzadera: [1, 0], 'mecha-doble': [1, 0], cadena: [1, 0], latigazo: [1, 0], culata: [0, 0], contrafuego: [0, 0], remolino: [1, 0], ojal: [1, 0], 'nudo-ciego': [1, 0] };
 /** Mejoras que no hacen nada sin otra que las encienda. */
 export const PIDE: Record<string, string> = { detona: 'brasa' };
 /** Obras maestras: aparecen al tener las dos mejoras que juntan, y cambian la forma de jugar. */
@@ -127,6 +145,11 @@ export const OBRAS: Mejora[] = [
   obra('avalancha', ['bolos', 'culata'], 'Un enemigo lanzado contra algo explota como un caldero', (q) => { q.derrumbe = 1; }, 'artillera'),
   obra('planetario', ['orbita', 'nudillo'], '+2 hojas alrededor, más lejos y con más daño', (q) => { q.planetario = 1; }, 'pendulo'),
   obra('velorio', ['tiza', 'nube'], '+2 polillas por ataque, y el círculo quema el doble', (q) => { q.nube += 2; q.circulo = q.circulo * 2 + 1; }, 'veladora'),
+  obra('filo-eterno', ['contragolpe', 'soga'], 'Lo cargado por un parry o por el gancho no se vence hasta usarlo', (q) => { q.filoEterno = 1; }, 'cazador'),
+  obra('infierno', ['metralla', 'sobrecarga'], 'Lo marcado por la escopeta explota al morir por un cohete', (q) => { q.infierno = 1; }, 'artillera'),
+  obra('medianoche', ['cuerda', 'campanada'], 'La campanada suena cada cinco golpes y llega más lejos', (q) => { q.medianoche = 1; }, 'pendulo'),
+  obra('aquelarre', ['procesion', 'mecha-doble'], 'Las velas suman el doble, y plantar una recarga el cambio de lugar', (q) => { q.aquelarre = 1; }, 'veladora'),
+  obra('tapiz', ['red', 'alfiler'], 'Los hilos tendidos también cosen a quien los cruza', (q) => { q.tapiz = 1; }, 'hilandera'),
   obra('mortaja', ['puntada', 'nudo-ciego'], 'La aguja cose a dos enemigos más y el choque explota el doble', (q) => { q.puntada += 2; q.nudo *= 2; }, 'hilandera'),
 ];
 /** Lo que alguien del pueblo deja en la puerta antes de subir. Se elige uno al empezar y manda sobre toda la subida; varios no tocan números sino la partida: ver `regalar`. */
@@ -142,16 +165,28 @@ export const DONES: Mejora[] = [
   don('botas', 'La patada hace el doble de daño', (q) => { q.patada += 4; q.dano -= 0.15; }, '−15 % de daño con el arma'),
   don('caceria', 'Más capos, y cada uno deja +20 segundos', (q) => { q.caceria = 1; }),
 ];
+/** Los grabados de MOTÍN y REVUELTA, y los atributos de SIN FIN: ver grabados.ts. No salen nunca en una oferta común. */
+const fijo = (id: string, max: number, texto: string, pon: Mejora['pon']): Mejora => ({ id, nombre: APODO[id], r: 2, max, texto, pon });
+export const FIJAS: Mejora[] = [
+  fijo('g-filo', 4, 'Rompe una capa de lacre y suma +10 % de daño', (q, n) => { q.dano += 0.1 * n; }),
+  fijo('g-cuero', 4, 'Aguanta una capa de lacre: los golpes quitan 8 % menos', (q, n) => { q.fragil *= 0.92 ** n; }),
+  fijo('g-senal', 4, '+12 % a todo el tiempo que se gana', (q, n) => { q.reloj += 0.12 * n; }),
+  fijo('g-pulso', 4, '+7 % de velocidad de ataque y +4 % al correr', (q, n) => { q.cadencia += 0.07 * n; q.velocidad += 0.04 * n; }),
+  fijo('r-fuerza', 99, '+30 % de daño, para siempre', (q, n) => { q.dano += 0.3 * n; }),
+  fijo('r-tinta', 99, 'Los golpes quitan 14 % menos tiempo, para siempre', (q, n) => { q.fragil *= 0.86 ** n; }),
+  fijo('r-senal', 99, '+18 % a todo el tiempo que se gane, para siempre', (q, n) => { q.reloj += 0.18 * n; }),
+  fijo('r-memoria', 99, 'Se vuelve a empezar con mejoras raras ya elegidas y +8 % de velocidad de ataque', (q, n) => { q.cadencia += 0.08 * n; }),
+];
 /** De a dos, las salas las arma el anfitrión: estos no le servirían de nada al invitado. */
 export const DEL_CASTILLO: ReadonlySet<string> = new Set(['feria', 'mecha', 'caceria', 'siete', 'adelanto', 'letra-chica']);
-const TODAS = [...MEJORAS, ...OBRAS, ...DONES];
+const TODAS = [...MEJORAS, ...OBRAS, ...DONES, ...FIJAS];
 export const MEJORA_IDS: ReadonlySet<string> = new Set(TODAS.map((x) => x.id));
 export const mejora = (id: string): Mejora => TODAS.find((x) => x.id === id)!;
-export type Motivo = 'nivel' | 'altar' | 'jefe' | 'rama' | 'sello' | 'don';
+export type Motivo = 'nivel' | 'altar' | 'jefe' | 'rama' | 'sello' | 'don' | 'grabado' | 'reimpresion';
 export interface Oferta { motivo: Motivo; ops: { id: string; costo: number }[] }
 /** Segundos que pide el altar según la rareza. */
 export const PRECIO: Record<Rareza, number> = { 0: 8, 1: 15, 2: 26, 3: 30 };
-const PESO: Record<Motivo, [number, number, number]> = { nivel: [50, 38, 12], rama: [0, 82, 18], jefe: [0, 55, 45], altar: [45, 40, 15], sello: [0, 0, 100], don: [0, 0, 100] };
+const PESO: Record<Motivo, [number, number, number]> = { nivel: [50, 38, 12], rama: [0, 82, 18], jefe: [0, 55, 45], altar: [45, 40, 15], sello: [0, 0, 100], don: [0, 0, 100], grabado: [0, 0, 100], reimpresion: [0, 0, 100] };
 
 export class Mejoras {
   tiene = new Map<string, number>(); private clase: ClaseId; private abiertas: Set<string>; private kit: readonly number[]; private vedadas: ReadonlySet<string>;
@@ -159,6 +194,8 @@ export class Mejoras {
   constructor(clase: ClaseId, abiertas: readonly string[] = [], kit: readonly number[] = [0, 0], vedadas: readonly string[] = []) { this.kit = kit; this.vedadas = new Set(vedadas); this.clase = clase; this.abiertas = new Set(abiertas); }
   n(id: string): number { return this.tiene.get(id) ?? 0; }
   get total(): number { let t = 0; for (const n of this.tiene.values()) t += n; return t; }
+  /** Las que salieron de cartas: sin grabados ni atributos. */ get sueltas(): number { let t = 0; for (const [id, n] of this.tiene) if (!/^[gr]-/.test(id)) t += n; return t; }
+  borrar(si: (id: string) => boolean): void { for (const id of [...this.tiene.keys()]) if (si(id)) this.tiene.delete(id); }
   sumar(id: string): void { this.tiene.set(id, this.n(id) + 1); }
   /** Las obras van al final: multiplican lo que ya hay. */ mods(): Mods { const q = modsBase(), l = [...this.tiene].map(([id, n]) => ({ x: mejora(id), n })).sort((a, b) => Number(a.x.r === 3) - Number(b.x.r === 3)); for (const { x, n } of l) x.pon(q, n); return q; }
   /** Las obras maestras que ya se pueden forjar. */

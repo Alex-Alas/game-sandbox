@@ -4,11 +4,13 @@ import { escapar, etapaDe } from './asalto.ts';
 import type { Enemigo } from './enemigos.ts';
 import { N } from './numeros.ts';
 import type { Partida } from './partida.ts';
+import { ALTO } from './torres.ts';
 import { mas, por, resta, unidad, v3, type V3 } from './vec.ts';
 
 interface Cita { t: number; f: () => void }
 export interface Jefe { en: Enemigo; tramo: number; fase: number; ataque: string; t: number; dura: number; previo: string[]; agenda: Cita[]; tajadas: number; n: number; /** Respira entre un ataque y otro, y cuánto lo vienen acosando de cerca. */ pausa: boolean; acoso: number; /** De los que, ya sin máscara, encadenan dos ataques sin respirar. */ bravo?: boolean; /** Segundos que le quedan cambiando de fase: nada lo hiere. */ muda: number }
-export const lugar = (g: Partida, tramo: number, x: number, y: number, z: number): V3 => aMundo(g.castillo.tramos[tramo], v3(x, y, z));
+export const lugar = (g: Partida, tramo: number, x: number, y: number, z: number): V3 => aMundo(g.castillo.tramos[tramo], v3(x, y + (g.torre?.tramo === tramo ? g.torre.piso * ALTO : 0), z));
+/** Lugar en la sala; en una torre, `y` se cuenta desde el piso donde va la pelea. */
 /** Elige el próximo ataque sin repetir los dos últimos y corre su agenda. */
 export function pensar(g: Partida, e: Enemigo, dt: number, ataques: Record<string, () => { dura: number; citas: [number, () => void][] }>, puede: (a: string) => boolean): void {
   const J = g.jefe; if (!J || J.en !== e) return; J.t += dt; J.muda = Math.max(0, J.muda - dt); J.agenda = J.agenda.filter((c) => { if (J.t < c.t) return true; c.f(); return false; });
