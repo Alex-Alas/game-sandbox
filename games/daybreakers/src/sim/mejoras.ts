@@ -20,7 +20,7 @@ export const MEJORAS: Mejora[] = [
   m('sangria', 0, 4, 'Cada baja devuelve un poco de tiempo extra', (q, n) => { q.curaBaja += 3 * n; }),
   m('arena', 0, 4, '+15 % a todo el tiempo que se gana', (q, n) => { q.reloj += 0.15 * n; }),
   m('floritura', 0, 4, '+20 % de estilo y experiencia', (q, n) => { q.estilo += 0.2 * n; }),
-  m('alcance', 0, 4, '+15 % de alcance y de radio en ataques y explosiones', (q, n) => { q.radio += 0.15 * n; }),
+  m('alcance', 0, 4, '+15 % de alcance en ataques y explosiones', (q, n) => { q.radio += 0.15 * n; }),
   m('aliento', 0, 3, 'El impulso se recarga más rápido en el aire', (q, n) => { q.aguanteAire += 0.7 * n; }),
   m('patines', 0, 3, 'Deslizarse casi no frena', (q, n) => { q.slide += n; }),
   m('trepamuros', 0, 3, 'Se corre más rápido y por más tiempo en las paredes', (q, n) => { q.pared += n; }),

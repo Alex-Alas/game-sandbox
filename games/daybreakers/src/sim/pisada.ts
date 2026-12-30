@@ -38,6 +38,13 @@ export function brincar(g: Partida, e: Enemigo, tope: number, lejos = 2.6): bool
   // uno de cada tantos calcula mal, una sola vez y nunca si es el último: que alguno se caiga tiene gracia
   if (e.id % N.pisada.torpe === 0 && !e.tropezo && g.rivales.length > 2 && !suelo(g, e.tramo, mas(e.pos, resta(q, e.pos), 0.5), 8)) { e.tropezo = true; e.vel.x *= 0.6; e.vel.z *= 0.6; g.ev('tropieza', { p: e.centro, id: e.id }); } return true;
 }
+/** Los que pelean de lejos: la altura es su lugar. */
+const DE_LEJOS = new Set(['tirador', 'mortero', 'calamar', 'plomada', 'rondana']);
+/** Nadie se queda dando vueltas en una cornisa con la sala cerrada: pasado un rato a otra altura, salta a buscar a quien juega. */
+export function bajar(g: Partida, e: Enemigo, dt: number): void {
+  if (e.neutro || e.jefe || e.lanzado > 0 || e.estado !== 'sigue' || !e.enSuelo || VOLADOR.has(e.k) || DE_LEJOS.has(e.k)) return;
+  const j = g.jugador; if (Math.abs(j.pos.y - e.pos.y) < 3) { e.lejos = 0; return; } e.lejos += dt; if (e.lejos < N.pisada.paciencia) return; e.lejos = brincar(g, e, 14) ? 0 : N.pisada.paciencia - 0.8;
+}
 /** Después de moverse: si se quedó sin piso y nadie lo empujó, vuelve al último lugar firme y frena. */
 export function alBorde(g: Partida, e: Enemigo): void {
   if (e.neutro || e.jefe || e.lanzado > 0 || VOLADOR.has(e.k) || e.k === 'anguila' || e.estado === 'salta' || e.estado === 'nace') { if (e.lanzado > 0 || e.estado === 'salta') e.pie = null; return; }

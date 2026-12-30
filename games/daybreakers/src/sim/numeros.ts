@@ -20,7 +20,7 @@ export const N = {
   impulso: { velocidad: 26, dura: 0.15, salida: 13, espera: 0.4 },
   /** La vida es el reloj: `golpe` son los segundos que quita cada punto de daño. Cada golpe abre además una herida por la que el tiempo se va más rápido. */
   vida: { max: 100, gracia: 0.45, caida: 12, baja: 3, golpe: 0.5, cura: 0.12, sangra: 5, heridas: 3, porHerida: 0.6 },
-  /** El borde (pisada.ts): uno de cada `torpe` calcula mal un salto, y segundos sin freno después de recibir un golpe. */ pisada: { torpe: 6, suelta: 0.8, /** Parte de su vida que le saca una trampa si se metió solo. */ trampa: 0.4 },
+  /** El borde (pisada.ts): uno de cada `torpe` calcula mal un salto, y segundos sin freno después de recibir un golpe. */ pisada: { /** Segundos a otra altura antes de saltar a buscar. */ paciencia: 3.5, torpe: 6, suelta: 0.8, /** Parte de su vida que le saca una trampa si se metió solo. */ trampa: 0.4 },
   /** Lo que todo enemigo sabe hacer: huir, plantarse, apartarse y su último recurso. */
   instinto: { huye: 8, paciencia: 3, ciego: 3.6, carga: 0.6, bola: 25, adelanta: 0.75, dano: 13, harta: 2.7, cortado: 6, planta: 1.5, descansa: 4, agarra: 10 },
   katana: { alcance: 3.4, arco: 0.96, dano: 38, remate: 70, corte: 0.28, golpeDesde: 0.02, golpeHasta: 0.14, encadena: 0.68, ventana: 0.45, alcanceRemate: 1.35, recupera: 0.27, iman: 6, imanVel: 14, imanArco: 0.62, cura: 0.6 },
@@ -84,7 +84,7 @@ export const N = {
   semaforo: { vida: 75, velocidad: 4, espera: 3.2, carga: 0.9, bola: 13, dano: 4 },
   cerrojo: { vida: 95, velocidad: 6.8, espera: 1.2, carga: 0.65, embiste: 20, dura: 0.6, dano: 6, cansa: 1.1 },
   farsante: { vida: 60, velocidad: 8.4, alcance: 3.1, miente: 0.5, carga: 0.34, embiste: 13, dano: 16, cansa: 0.6 },
-  /** El jefe en cinco salas (asalto.ts): lo que paga que se escape, cada cuánto molesta en la subida, lo que duele, y cuánto se calla si le devuelven un tiro. */ asalto: { escapa: 14, respiro: 2.5, cada: 3.6, dano: 9, calla: 6, paga: 6, vida: 1.2, horda: 1.6, /** La tinta de la cima: metros por segundo. */ crece: 0.42 },
+  /** El jefe en cinco salas (asalto.ts): lo que paga que se escape, cada cuánto molesta en la subida, lo que duele, y cuánto se calla si le devuelven un tiro. */ asalto: { escapa: 14, respiro: 2.5, cada: 3.6, dano: 9, calla: 6, paga: 6, vida: 1.2, /** Vida con la que espera en la última sala. */ ultima: 0.62, horda: 1.6, /** La tinta de la cima: metros por segundo. */ crece: 0.42 },
   nodriza: { vida: 150, velocidad: 4.5, lejos: 15, espera: 4.2, carga: 1.2, crias: 2, cria: 0.45, cansa: 1.8 },
   devana: { vida: 60, espera: 1.6, carga: 0.9, velocidad: 8, lejos: 19, altura: 7, ata: 3, alcance: 26, cubre: 0.35, bola: 20, dano: 11 },
   ratero: { vida: 3, desde: 2, prob: 0.17, cada: 4, ve: 30, cerca: 9.5, dura: 22, salto: 14, corre: 9, descansa: 0.55, respiro: 0.3, paga: 4, premio: 9, cura: 20 }, gato: { vida: 1, desde: 2, prob: 0.12, cada: 9, cerca: 2.4, quieto: 2, espera: 0.7, paga: 10, cura: 30 },
