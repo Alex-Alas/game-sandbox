@@ -16,6 +16,7 @@ Versión alternativa de ASCENSO, copiada de él y con vida propia: un arreglo en
 
 - Un «lienzo» (`src/sim/lienzos.ts`) es el mundo de una sala: sus reglas (`REGLA`) son simulación, y cómo se dibuja (`src/render/estampa.ts`) es solo vista. `Partida.pintar()` lo cambia al cruzar y suelta el suceso `portal`. `alba` es el castillo de siempre, sin útil ni reglas.
 - **Útiles prestados:** `src/sim/prestadas.ts`, uno por reino, tecla `prestado`. Se cargan con las bajas (`CARGA`). El daño va con tipo `p-<reino>` y lo que le hace al cuerpo está en `sacudir`, que también corre el anfitrión para los golpes del invitado. Lo que se ve está en `src/render/utiles.ts` (calcomanías del atlas de iconos).
+- **La ficha** (`src/ui/reino.ts`): la primera vez que se entra a un reino el juego se detiene y cuenta su regla y su útil; sigue con clic o Espacio. Al cruzar de nuevo solo sale el nombre, y el resto se relee en la pausa. Los reinos vistos se guardan en `visitados`. Nada que haya que leer va flotando en medio de una pelea.
 - **Lugares que no son salas:** `src/sim/reinos.ts` (aldeas, monumentos, cuevas, islas). `src/sim/retos.ts` le pone a cada sala su prueba de movimiento, y las pruebas verifican que se pueda llegar a la salida.
 - Criaturas de un solo reino: mentes en `src/sim/foraneos.ts`. Follaje en `src/render/follaje.ts`: hojas recortadas, nunca esferas.
 - **Interfaz: cómic-punk.** Tres hojas en orden: `estilo.css` (dónde va cada cosa), `fotocopia.css` (papel negro roto y letras de nota de rescate, `recortes.ts`) y `punk.css` (tintas de color, paneles torcidos, estallidos, globos y falla; manda sobre las otras). Los papeles los hace `arte/papeles.py`; el afiche del título (paneles a dos tintas y la banda recortada), `arte/portada.py`, con `hoja.html?k=heroe-cazador,…&col=5&sinfondo=1`.
@@ -42,6 +43,15 @@ Versión alternativa de ASCENSO, copiada de él y con vida propia: un arreglo en
 - `src/red.ts` es el hilo directo entre navegadores (WebRTC); `src/sala.ts` solo los presenta con un código de cuatro letras, por el servidor de salas de DOWNCASTLE. Ese servidor tiene que estar desplegado para que el código sirva fuera del desarrollo; si no contesta, la pantalla ofrece la invitación por enlace.
 - Si el hilo se corta y la sala sigue viva, `cortado()` en `main.ts` ata otro durante 25 s con el juego en espera. `__daybreakers.cortar()` lo provoca.
 - El reloj es uno para los dos y manda el del anfitrión. Al llegar a cero quedan nueve segundos (`N.duo.rescoldo`) para juntarse y quedarse juntos segundo y medio; cada vez devuelve menos y a la cuarta se termina.
+
+## Demo, escritorio y nube
+
+- **Edición** (`src/edicion.ts`): `EDICION=demo` al compilar deja dos personajes (`DE_DEMO`) y hasta GRITO. Sin la variable es el juego completo, también en GitHub Pages. `TIENDA` enciende los botones de compra y `ANUNCIOS` el proveedor (`src/anuncios.ts`, solo entre partidas). Los precios no se escriben en el código.
+- **Escritorio** (`escritorio/`, Electron, con su propio `package.json`): `npm run start` lo abre, `npm run arma` deja la aplicación en `sale/<canal>/`, `npm run demo` la demo suelta. `--prueba` abre, espera el título y sale; `DRAWN_APART_DATOS` cambia la carpeta de datos. Vender y publicar: `escritorio/PUBLICAR.md`.
+- El juego le habla solo por `src/escritorio.ts` (`ESCRITORIO` es null en el navegador). El origen `app://juego` no se cambia nunca.
+- **Actualizaciones:** la app de itch.io (`--itch`) o, para el zip, paquetes `.asar` firmados (`src/paquetes.cjs`); uno que falla dos veces antes del título se descarta. Lo que cambia en `escritorio/src/` no viaja en un paquete: hay que subir `cascaron`.
+- **Nube** (`nube/`, sin desplegar): une con `src/union.ts`, nunca pisa. Un campo nuevo de `Progreso` se agrega también ahí.
+- `.github/workflows/escritorio.yml` arma y abre las tres en cada PR que toque `escritorio/`; a itch.io sube solo a mano.
 
 ## Rendimiento: cruzar un portal no puede trabar
 

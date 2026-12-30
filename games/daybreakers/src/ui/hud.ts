@@ -81,9 +81,8 @@ export class Hud {
   cine(si: boolean): void { this.raiz.classList.toggle('cine', si); if (!si && this.llega) this.llega.t = 0.15; }
   /** Solo nombres propios: dónde estás y a quién tenés enfrente. Qué hacer lo muestra el castillo, y la historia está en el cuaderno. */
   private region(r: Region): void { this.avisos.querySelectorAll('.region').forEach((e) => { e.remove(); }); this.flota(this.avisos, recortes(nombreRegion[r]), 'region', 2600); }
-  /** Al cruzar: el nombre del mundo y su regla; la ayuda larga, solo la primera vez que se entra. */
-  private conocidos = new Set<string>();
-  private mundo(l: LienzoId): void { const m = MUNDO[l]; this.avisos.querySelectorAll('.mundo').forEach((e) => { e.remove(); }); const nueva = !this.conocidos.has(l) && l !== 'alba'; this.conocidos.add(l); this.flota(this.avisos, `<b>${recortes(m.nombre)}</b>${g0(l)}${l === 'alba' ? '' : `<span>${m.regla}</span>`}${l === 'alba' ? '' : `<span class="presta">${icono(`p-${l}`)}<b>${UTILES[l].nombre}</b> ${nueva ? UTILES[l].texto : ''}</span>`}${nueva ? `<em>${m.ayuda}</em>` : ''}`, `mundo${nueva ? ' nueva' : ''}`, nueva ? 5600 : 2600); }
+  /** Al cruzar solo se dice dónde se está: lo que hay que leer lo cuenta la ficha (reino.ts), con el juego detenido. */
+  private mundo(l: LienzoId): void { this.avisos.querySelectorAll('.mundo').forEach((e) => { e.remove(); }); this.flota(this.avisos, `<b>${recortes(MUNDO[l].nombre)}</b>`, 'mundo', 1800); }
   /** Los colores y la letra de la interfaz siguen al mundo. */
   private piel(g: Partida): void { if (this.raiz.dataset.mundo !== g.lienzo) { this.raiz.dataset.mundo = g.lienzo; const [a, b, c] = ESTAMPA[g.lienzo].portal.map((h) => `#${h.toString(16).padStart(6, '0')}`), s = this.raiz.style; s.setProperty('--m0', a); s.setProperty('--m1', b); s.setProperty('--m2', c); this.rotulo.textContent = g.lienzo === 'alba' ? '' : MUNDO[g.lienzo].nombre; } this.umbral(g); }
   /** Lo prestado: cambia de dibujo al cruzar, y muestra sus dos cargas. */

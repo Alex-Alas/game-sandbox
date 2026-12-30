@@ -1,0 +1,11 @@
+// La copia en la nube de DRAWN APART. Sin desplegar todavía: ver LEEME.md.
+{
+  "name": "drawn-apart-nube",
+  "main": "src/index.js",
+  "compatibility_date": "2026-09-01",
+  // JUEGO: número del juego en itch.io. DUENOS: números de usuario que entran sin comprar, separados por coma.
+  "vars": { "JUEGO": "", "DUENOS": "" },
+  "d1_databases": [{ "binding": "DB", "database_name": "drawn-apart", "database_id": "PENDIENTE" }],
+  // Los paquetes firmados que arma escritorio/paquete.mjs.
+  "r2_buckets": [{ "binding": "PAQUETES", "bucket_name": "drawn-apart-paquetes" }]
+}

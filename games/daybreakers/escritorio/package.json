@@ -1,0 +1,21 @@
+{
+  "name": "drawn-apart",
+  "productName": "DRAWN APART",
+  "version": "1.0.0",
+  "description": "DRAWN APART para Windows, macOS y Linux",
+  "private": true,
+  "license": "UNLICENSED",
+  "main": "src/principal.cjs",
+  "scripts": {
+    "web": "vite build --config vite.config.mjs",
+    "start": "npm run web && electron .",
+    "arma": "node arma.mjs",
+    "paquete": "node paquete.mjs",
+    "demo": "node demo.mjs"
+  },
+  "devDependencies": {
+    "@electron/asar": "4.3.4",
+    "@electron/packager": "20.3.1",
+    "electron": "45.8.2"
+  }
+}
