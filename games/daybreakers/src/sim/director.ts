@@ -40,7 +40,7 @@ export class Director {
     if (!g.conEnemigos) { this.limpios.add(i); return; }
     const olas = c.id.startsWith('arena') ? 3 : cierre ? ACTOS : c.paso === 0 || c.id === 'cima' ? 1 : 2; this.encuentro = { tramo: i, cierre, ola: 0, olas, creditos: this.creditos(g, i) / (cierre && olas === ACTOS && !c.id.startsWith('arena') ? 1 : olas), t: N.director.oleada - 0.35, quieto: 0, calma: 0, evento: cierre ? this.sortear(g, i) : null };
     const ev = this.encuentro.evento, raro = toca(g, g.azRaro, i); g.rareza = ev; if (raro === 'ratero') soltarRatero(g, g.azRaro, i); else if (raro === 'gato') sembrar(g, i, 1, 'gato', g.azRaro); if (ev === 'duelo' || ev === 'capo') this.encuentro.olas = 1; if (c.id !== 'cima') sembrar(g, i, (ev === 'polvorin' ? 7 : cierre ? 3 : g.azCaldero.sig() < 0.6 ? 1 : 0) + (g.jugador.mods.mecha ? (cierre ? 6 : 2) : 0)); if (c.id !== 'cima') { if (cierre && c.paso > 1 && ev !== 'polvorin' && g.azCaldero.sig() < 0.65) sembrar(g, i, 1, 'gong'); sembrar(g, i, (cierre ? 3 : 5) + REGLA[g.mundoDe(i)].tinajas, 'tinaja'); encerrar(g, i, cierre); }
-    if (cierre) { for (const p of g.lev.puertas) if (p.tramo === i) p.solido.on = true; g.ev('encierro', { tramo: i, olas: this.encuentro.olas }); if (ev) g.ev('evento', { k: ev }); }
+    if (cierre) { for (const p of g.lev.puertas) if (p.tramo === i && !p.atras) p.solido.on = true; g.ev('encierro', { tramo: i, olas: this.encuentro.olas }); if (ev) g.ev('evento', { k: ev }); }
   }
   private sortear(g: Partida, i: number): Evento | null { const c = g.castillo.tramos[i], E = N.evento, az = g.azCaldero, m = g.mundoDe(i); if (m !== 'alba' && !g.caidos.has(m) && !c.id.startsWith('arena') && c.paso >= E.desde && g.azPreso.sig() < N.preso.tirano) return 'capo'; /* mientras siga en pie, el tirano del reino puede bajar a cualquiera de sus salas */ if (c.id.startsWith('arena') || c.paso < E.desde || az.sig() > (g.jugador.mods.feria ? 0.95 : E.prob)) return null; if (g.jugador.mods.caceria && az.sig() < 0.55) return 'capo'; return az.de<Evento>([...EVENTOS]); }
   /** Dos élites distintas y nada más: la sala entera para ellas. */
@@ -54,7 +54,7 @@ export class Director {
     for (let n = 0; n < N.elite.escolta; n++) { const p = l[(n + 1) % l.length].p, a = n * 2.1; g.nacer('enjambre', { x: p.x + Math.cos(a) * 1.4, y: p.y + 0.05, z: p.z + Math.sin(a) * 1.4 }, i, 0, g.vidaEnemigo * N.evento.horda); }
   }
   private horda(g: Partida, i: number): void { const l = this.az.baraja(g.lev.puestos[i].filter((p) => p.k === 'suelo' && dist(p.p, g.jugador.pos) > 9)); if (!l.length) return; for (let n = 0; n < N.evento.hordaN; n++) { const p = l[n % l.length].p, a = n * 2.1; g.nacer('enjambre', { x: p.x + Math.cos(a) * 1.4, y: p.y + 0.05, z: p.z + Math.sin(a) * 1.4 }, i, 0, g.vidaEnemigo * N.evento.horda); } }
-  private abrir(g: Partida, i: number): void { g.rareza = null; for (const p of g.lev.puertas) if (p.tramo === i) p.solido.on = false; }
+  private abrir(g: Partida, i: number): void { g.rareza = null; for (const p of g.lev.puertas) if (p.tramo === i && !p.atras) p.solido.on = false; }
   tick(g: Partida, dt: number): void {
     const q = this.encuentro; if (!q) return; q.t += dt; q.quieto += dt; const vivos = g.rivales.filter((e) => e.tramo === q.tramo).length;
     q.calma = vivos ? 0 : q.calma + dt; const ultimo = q.cierre && q.ola > 0 && q.ola === q.olas - 1; // antes del último acto la sala se queda sola un momento

@@ -1,7 +1,7 @@
 // El cuerpo del jugador: correr, slide, saltos, pared, trepar e impulso. Sin saber de clases ni de enemigos.
 import { enAgua, type Agua } from './agua.ts';
 import { colgado, respecto, type Barra } from './barras.ts';
-import { cabe, despenetrar, mover, segmentoSolido, type Contacto, type Mundo, type Solido } from './colision.ts';
+import { cabe, despenetrar, llevarA, mover, segmentoSolido, type Contacto, type Mundo, type Solido } from './colision.ts';
 import { N } from './numeros.ts';
 import { cercaDe, enRiel, roza, type Riel } from './rieles.ts';
 import { adelante, copia, derecha, difAng, distH, largo, largoH, lim, mas, por, punto, resta, unidadH, v3, type V3 } from './vec.ts';
@@ -187,7 +187,7 @@ export class Jugador {
     q.v = lim(q.v, q.r.k === 'hilo' && e.mz < -0.3 ? 0 : R.minimo, R.tope * (1 + this.mods.riel * 0.15)); if (this.toma('impulso') && this.aguante >= 1) { this.aguante -= 1; q.v = Math.min(R.tope, q.v + R.impulso); this.gracia = Math.max(this.gracia, N.impulso.dura); ev('impulso', { p: copia(this.pos), dir: t }); }
     this.vel = por(t, q.v); if (this.tBuffer <= N.salto.buffer) { this.soltarRiel('salto', w, ev); this.avanzar(m, dt, ev); return; } if (this.toma('slide')) { this.soltarRiel('cae', w, ev); this.avanzar(m, dt, ev); return; }
     q.s += q.dir * q.v * dt; q.m += q.v * dt; if (q.r.cerrado) q.s = ((q.s % q.r.largo) + q.r.largo) % q.r.largo; else if (q.s <= 0 || q.s >= q.r.largo) { this.soltarRiel('fin', w, ev); this.avanzar(m, dt, ev); return; }
-    q.des = por(q.des, Math.exp(-R.suave * dt)); const n = enRiel(q.r, q.s), va = mas(n.p, q.des, 1), c = { pos: copia(va), vel: v3(), radio: this.radio, alto: this.alto }, cs: Contacto[] = []; despenetrar(m, c, cs, false); this.pos = c.pos;
+    q.des = por(q.des, Math.exp(-R.suave * dt)); const n = enRiel(q.r, q.s), va = mas(n.p, q.des, 1), c = { pos: copia(this.pos), vel: v3(), radio: this.radio, alto: this.alto }, cs: Contacto[] = []; llevarA(m, c, va, cs); this.pos = c.pos;
     if (largo(resta(c.pos, va)) > 0.32) { for (const k of cs) { const x = punto(this.vel, k.n); if (x < 0) this.vel = mas(this.vel, k.n, -x); } this.soltarRiel('choque', w, ev); }
   }
   /** Deja el riel con todo lo que llevaba: saltando, dejándose caer, por la punta o contra algo. */
@@ -216,7 +216,7 @@ export class Jugador {
     const fw = punto(w, r.n), pasa = Math.abs(q.a) - B.blando; q.w -= (B.gravedad / B.brazo) * Math.sin(q.a) * dt; if (pasa > 0) { q.w -= Math.sign(q.a) * pasa * B.duro * dt; if (q.w * q.a < 0) q.w *= Math.exp(-3 * dt); }
     if (Math.abs(fw) > 0.2 && pasa < 0 && (q.w * fw > 0 || Math.abs(q.w) < 0.6)) { q.w += (fw * B.bombea * dt) / B.brazo; if (q.brio < 12) q.brio += 2 * dt; } q.w = lim(q.w * Math.exp(-B.roce * dt), -B.gira, B.gira);
     q.a += q.w * dt; q.s = lim(q.s + punto(w, r.u) * B.lado * dt, r.s0, r.s1); q.des = por(q.des, Math.exp(-B.suave * dt));
-    const va = mas(colgado(r, q.s, q.a, B.brazo, B.mano), q.des, 1), c = { pos: copia(va), vel: v3(), radio: this.radio, alto: this.alto }; despenetrar(m, c, [], false); const corre = largo(resta(c.pos, va)); this.pos = c.pos; this.vel = v3(r.n.x * Math.cos(q.a) * q.w * B.brazo, Math.sin(q.a) * q.w * B.brazo, r.n.z * Math.cos(q.a) * q.w * B.brazo);
+    const va = mas(colgado(r, q.s, q.a, B.brazo, B.mano), q.des, 1), c = { pos: copia(this.pos), vel: v3(), radio: this.radio, alto: this.alto }; llevarA(m, c, va, []); const corre = largo(resta(c.pos, va)); this.pos = c.pos; this.vel = v3(r.n.x * Math.cos(q.a) * q.w * B.brazo, Math.sin(q.a) * q.w * B.brazo, r.n.z * Math.cos(q.a) * q.w * B.brazo);
     if (corre > 0.25) { q.w *= -0.35; q.a += q.w * dt * 2; q.choca += dt; if (q.choca > 0.35) this.soltarBarra('choque', w, ev); } else q.choca = Math.max(0, q.choca - dt);
   }
   /** Saltar suelta con la carrera guardada, hacia donde se empuja y por la tangente: más arriba en el arco, más alto y menos lejos. */
