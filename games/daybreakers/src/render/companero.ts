@@ -4,13 +4,14 @@ import type { Socio } from '../sim/pareja.ts';
 import type { ClaseId } from '../sim/clases.ts';
 import { matContorno, suavizar } from './figuras.ts';
 import { P } from './paleta.ts';
-import { HEROES } from './heroes.ts';
+import { HEROES, aprontar, pielDe } from './heroes.ts';
 import { matEnemigo } from './materiales.ts';
 
+if (typeof window !== 'undefined') setTimeout(aprontar, 14000); // en los ratos libres, y después de los fondos de la selección para no demorarlos
 /** Un Daybreaker armado: cuerpo, lo que cuelga y lo que brilla. */
 export class Heroico {
-  raiz = new Group(); cuerpo = new Group(); private cola: Mesh; private alma: Mesh; mat: ShaderMaterial = matEnemigo(1.9); private linea = matContorno(P.tinta); private t = 0; private lento = 0;
-  constructor(clase: ClaseId) { const h = HEROES[clase], a = new Mesh(h.cuerpo(), this.mat); this.cola = new Mesh(h.cola(), this.mat); this.cola.position.y = h.cuello; this.alma = new Mesh(h.alma(), this.mat); a.castShadow = this.cola.castShadow = true; for (const m of [a, this.cola]) m.add(new Mesh(suavizar(m.geometry), this.linea)); this.cuerpo.add(a, this.cola, this.alma); this.raiz.add(this.cuerpo); }
+  raiz = new Group(); cuerpo = new Group(); private cola: Mesh; private alma: Mesh; mat: ShaderMaterial; private linea: ShaderMaterial; private t = 0; private lento = 0;
+  constructor(clase: ClaseId) { const h = HEROES[clase], piel = pielDe(clase); this.mat = matEnemigo(1.9, piel); this.linea = matContorno(P.tinta, piel); const a = new Mesh(h.cuerpo(), this.mat); this.cola = new Mesh(h.cola(), this.mat); this.cola.position.y = h.cuello; this.alma = new Mesh(h.alma(), this.mat); a.castShadow = this.cola.castShadow = true; for (const m of [a, this.cola]) m.add(new Mesh(suavizar(m.geometry), this.linea)); this.cuerpo.add(a, this.cola, this.alma); this.raiz.add(this.cuerpo); }
   /** `v`: rapidez, `suelo`: pisa, `baja`: se desliza. */
   mover(dt: number, v: number, suelo: boolean, baja: boolean, y: number): void {
     const k = 1 - Math.exp(-dt * 20); this.t += dt; this.lento += (Math.min(1, v / 14) - this.lento) * (1 - Math.exp(-dt * 6)); this.cuerpo.rotation.x += ((baja ? -0.9 : Math.min(0.32, v * 0.022)) - this.cuerpo.rotation.x) * k; const paso = suelo && v > 1; this.cuerpo.position.y = paso ? Math.abs(Math.sin(this.t * 9)) * 0.09 : 0; this.cuerpo.rotation.z = paso ? Math.sin(this.t * 9) * 0.05 : 0; const q = 1 + (paso ? 0 : 0.012 * Math.sin(this.t * 2.2)); this.cuerpo.scale.set(1, q, 1);

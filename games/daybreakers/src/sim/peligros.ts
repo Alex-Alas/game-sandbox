@@ -2,6 +2,7 @@
 import { bajada } from './actos.ts';
 import { vaporEn } from './agua.ts';
 import type { Peligro } from './castillo.ts';
+import { cabe, llevarA } from './colision.ts';
 import { VOLADOR } from './enemigos.ts';
 import { N } from './numeros.ts';
 import type { Partida } from './partida.ts';
@@ -81,8 +82,9 @@ export function sufrir(g: Partida, ps: Peligro[], dt: number): void {
         break;
       case 'prensa': {
         const toca = (c: Cuerpo): boolean => Math.abs(c.pos.x - p.c.x) < p.h.x + c.radio && Math.abs(c.pos.z - p.c.z) < p.h.z + c.radio && c.pos.y + c.alto > p.c.y + p.y - p.h.y && c.pos.y < p.c.y + p.y - p.h.y + 0.6;
-        const sacar = (c: Cuerpo): void => { // se sale por el lado corto, que siempre da al camino
-          if (p.h.x < p.h.z) c.pos.x = p.c.x + (Math.sign(c.pos.x - p.c.x) || 1) * (p.h.x + c.radio + 0.03); else c.pos.z = p.c.z + (Math.sign(c.pos.z - p.c.z) || 1) * (p.h.z + c.radio + 0.03);
+        const sacar = (c: Cuerpo): void => { // se sale por el lado corto, que da al camino; si ahí hay un muro, por el primero que esté libre
+          const lx = p.h.x + c.radio + 0.03, lz = p.h.z + c.radio + 0.03, sx = Math.sign(c.pos.x - p.c.x) || 1, sz = Math.sign(c.pos.z - p.c.z) || 1, X = [sx, -sx].map((s) => v3(p.c.x + s * lx, c.pos.y, c.pos.z)), Z = [sz, -sz].map((s) => v3(c.pos.x, c.pos.y, p.c.z + s * lz)), l = p.h.x < p.h.z ? [...X, ...Z] : [...Z, ...X], so = p.solido!;
+          so.on = false; const va = l.find((q) => cabe(g.mundo, v3(q.x, q.y + 0.05, q.z), c.radio, c.alto) && g.mundo.libre(v3(c.pos.x, c.pos.y + c.radio, c.pos.z), v3(q.x, q.y + c.radio, q.z))); so.on = true; if (va) c.pos = va; else llevarA(g.mundo, c, l[0], []);
         };
         if (!p.baja && p.y > 1.9) break;
         if (toca(j)) { if (p.baja) g.herir(N.peligro.prensa, null, 'prensa'); sacar(j); }

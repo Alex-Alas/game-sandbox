@@ -188,7 +188,7 @@ export class Partida {
   }
   /** El infinito brota por delante y suelta lo que quedó muy abajo. */
   private crecer(): void {
-    const k = this.castillo; while (k.pasos.length - this.paso < 7) { const l = brotar(k); for (const c of l) alzar(this.lev, c, this.mundoDe(c.i)); this.ev('brota', { tramos: l.map((c) => c.i) }); }
+    const k = this.castillo; while (k.pasos.length - this.paso < 7) { const l = brotar(k); for (const c of l) alzar(this.lev, c, this.mundoDe(c.i), k.semilla); this.ev('brota', { tramos: l.map((c) => c.i) }); }
     const fuera = podar(k, this.lev, this.paso - 4); if (!fuera.size) return; this.enemigos = this.enemigos.filter((e) => !fuera.has(e.tramo)); this.visitados = this.visitados.filter((i) => !fuera.has(i)); this.director.olvidar(fuera); this.cerca(); this.ev('poda', { tramos: [...fuera] });
   }
   /** El premio que prometía el icono de la rama. */

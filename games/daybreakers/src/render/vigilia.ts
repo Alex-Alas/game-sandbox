@@ -42,7 +42,7 @@ export class Vigilia {
 // ── Lo que alguien dibujó en el piso ──
 /** Círculos de tiza con una corona tachada adentro y velas en el borde. Uno a tres por sala, donde el piso está libre. */
 export function ritos(g: Partida, i: number, gr: Group): void {
-  const az = new Azar(g.semilla * 911 + i * 53 + 3), pisos = g.mundo.solidos.filter((s) => s.tramo === i && s.on && !s.casco && s.mat !== 'invisible' && s.mat !== 'correr' && s.ejes[1].y > 0.99 && s.h.x > 2.6 && s.h.z > 2.6 && s.max.y - s.min.y < s.h.y * 2 + 0.1 && s.max.x - s.min.x < (s.h.x + s.h.z) * 2.1), tiza: number[] = [], t = new Talla(); let hechos = 0;
+  const az = new Azar(g.semilla * 911 + i * 53 + 3), pisos = g.mundo.solidos.filter((s) => s.tramo === i && s.on && !s.casco && s.mat !== 'invisible' && s.mat !== 'bulto' && s.mat !== 'correr' && s.ejes[1].y > 0.99 && s.h.x > 2.6 && s.h.z > 2.6 && s.max.y - s.min.y < s.h.y * 2 + 0.1 && s.max.x - s.min.x < (s.h.x + s.h.z) * 2.1), tiza: number[] = [], t = new Talla(); let hechos = 0;
   for (const s of az.baraja(pisos)) for (let intento = 0; intento < 4 && hechos < 3; intento++) {
     const R = Math.min(az.entre(1.9, 3.6), s.h.x - 0.5, s.h.z - 0.5), dx = az.entre(-1, 1) * (s.h.x - R - 0.3), dz = az.entre(-1, 1) * (s.h.z - R - 0.3), c = v3(s.c.x + s.ejes[0].x * dx + s.ejes[2].x * dz, s.c.y + s.h.y, s.c.z + s.ejes[0].z * dx + s.ejes[2].z * dz), giro = az.entre(0, TAU);
     if ([0, 1, 2, 3, 4, 5, 6].some((k) => { const r = k ? R * 0.95 : 0, a = k * 1.047; return !!g.mundo.rayo(v3(c.x + Math.sin(a) * r, c.y + 0.12, c.z + Math.cos(a) * r), v3(0, 1, 0), 2.4); })) continue;

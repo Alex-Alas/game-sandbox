@@ -2,7 +2,7 @@
 // Todo se resuelve por distancia mínima segmento-sólido; el que mueve subdivide el paso para no atravesar nada.
 import { cruz, largo, lim, mas, por, punto, resta, unidad, v3, type V3 } from './vec.ts';
 
-export type Mat = 'muro' | 'piso' | 'pieza' | 'viga' | 'reja' | 'correr' | 'fragil' | 'prensa' | 'puerta' | 'invisible';
+export type Mat = 'muro' | 'piso' | 'pieza' | 'viga' | 'reja' | 'correr' | 'fragil' | 'prensa' | 'puerta' | 'invisible' | /** El cuerpo de un adorno o un mueble: lo dibuja quien lo viste. */ 'bulto';
 export interface Casco { v: V3[]; tri: [number, number, number][]; pl: { n: V3; d: number }[] }
 export interface Solido {
   id: number; mat: Mat; tramo: number; on: boolean;
@@ -161,6 +161,7 @@ export function despenetrar(m: Mundo, c: Capsula, sal: Contacto[], corrige: bool
     }
     if (!peor) return;
     const h = r - peor.d;
+    if (peor.s.movil && peor.d < 0) { const o = v3(c.pos.x, c.pos.y + c.alto / 2, c.pos.z), va = mas(o, peor.n, h); if (!m.libre(o, va)) { cerca.splice(cerca.indexOf(peor.s), 1); sal.push(peor); continue; } } // una prensa que cae encima no saca a nadie a través de un muro: de eso se ocupa el peligro
     if (peor.n.y > PISO && peor.d > 0) c.pos.y += h / peor.n.y; else c.pos = mas(c.pos, peor.n, h);
     if (corrige) { const vn = punto(c.vel, peor.n) - punto(peor.s.vel, peor.n); if (vn < 0) c.vel = mas(c.vel, peor.n, -vn); }
     sal.push(peor);
@@ -171,6 +172,8 @@ export function mover(m: Mundo, c: Capsula, dt: number, sal: Contacto[]): void {
   const n = Math.max(1, Math.ceil((largo(c.vel) * dt) / (c.radio * 0.5)));
   for (let i = 0; i < n; i++) { c.pos = mas(c.pos, c.vel, dt / n); despenetrar(m, c, sal, true); }
 }
+/** Lleva la cápsula hasta `a` en trozos chicos y chocando en el camino: para lo que mueve el cuerpo por su cuenta (rieles, barras, prensas), que si no aparecería del otro lado de un muro. */
+export function llevarA(m: Mundo, c: Capsula, a: V3, sal: Contacto[]): void { const v = c.vel; c.vel = resta(a, c.pos); const n = Math.max(1, Math.ceil(largo(c.vel) / (c.radio * 0.5))); for (let i = 0; i < n; i++) { c.pos = mas(c.pos, c.vel, 1 / n); despenetrar(m, c, sal, true); } c.vel = v; }
 /** ¿Cabe la cápsula ahí sin tocar nada? */
 export function cabe(m: Mundo, pos: V3, radio: number, alto: number): boolean {
   m.cerca(v3(pos.x - radio, pos.y, pos.z - radio), v3(pos.x + radio, pos.y + alto, pos.z + radio), cerca);

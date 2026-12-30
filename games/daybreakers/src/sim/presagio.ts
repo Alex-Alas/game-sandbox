@@ -42,7 +42,7 @@ export function rearmar(g: Partida): void {
   g.clase = nuevaClase(g.clase.id, g.arma); if (q.hecha) { g.ev('presagio', { yaw: q.ini.yaw }); return; } // lo ya limpio queda limpio
   q.junta = 0; g.xp = s.xp; g.nivel = s.nivel; g.bajas = s.bajas; g.parrys = s.parrys; g.estilo.puntos = s.puntos; g.estilo.total = s.total; g.estilo.carga = s.carga; g.recortar(q.libres);
   g.enemigos = g.enemigos.filter((e) => e.tramo !== i); g.jefe = null; g.mareaFija = null; g.mareaRitmo = g.mareaBase; if (g.final) g.final = { fase: 0, tramo: g.final.tramo, t: 0, n: 0, dia: null };
-  for (const d of g.lev.discos) if (!d.sol && !s.discos.has(d.id)) d.tomado = false; for (const p of g.lev.puertas) if (p.tramo === i) p.solido.on = false;
+  for (const d of g.lev.discos) if (!d.sol && !s.discos.has(d.id)) d.tomado = false; for (const p of g.lev.puertas) if (p.tramo === i && !p.atras) p.solido.on = false;
   for (const p of g.lev.porTramo[i]) { if (p.t === 'andamio') { p.on = false; p.k = 0; p.lleno = false; } else if (p.t === 'fragil') { p.pisada = p.rota = 0; p.solido!.on = true; } }
   D.olvidar(new Set([i])); D.encuentro = null; sembrarAzar(g, i); D.entrar(g, i); const e = g.director.encuentro; if (q.jefe >= 0 && e) { e.ola = e.olas - 1; e.t = 99; e.calma = 99; }
   if (q.jefe >= 0) g.calma = N.jefe.luz.calma / 2; g.cerca(); g.ev('presagio', { yaw: q.ini.yaw });
