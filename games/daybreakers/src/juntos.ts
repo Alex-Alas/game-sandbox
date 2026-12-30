@@ -7,6 +7,7 @@ import { mote } from './sim/motes.ts';
 import { MEJORA_IDS } from './sim/mejoras.ts';
 import { TALLA, type Clave, type Enemigo } from './sim/enemigos.ts';
 import type { ClaseId } from './sim/clases.ts';
+import { NOMBRES } from './sim/jefes.ts';
 import { VALOR, type Partida } from './sim/partida.ts';
 import { largo, mas, mirada, punto, resta, unidad, unidadH, v3, type V3 } from './sim/vec.ts';
 import { tramoEn } from './sim/castillo.ts';
@@ -16,7 +17,7 @@ export interface Oidos { hace(t: string, d: Record<string, unknown>): void; sena
 const SORDO: Oidos = { hace: () => {}, senal: () => {}, saludo: () => {}, carta: () => {}, mote: () => {} };
 interface Hebra { manda(c: Canal, m: unknown): void }
 /** Pasos de 120 por segundo entre una foto y otra. */
-const CADA = 4, JEFES: ReadonlySet<string> = new Set(['fraguador', 'veleta', 'campana', 'astro']);
+const CADA = 4, JEFES: ReadonlySet<string> = new Set(Object.keys(NOMBRES));
 export class Juntos {
   private g: Partida; private hilo: Hebra; readonly anfitrion: boolean; private n = 0; private replica = new Replica(Object.keys(TALLA)); private pose = -1; private puertas = ''; private fin = false; private tFoto = -1; private llamado = -999; private vistas = new Set<object>(); oidos: Oidos = SORDO; /** El reparto final: lo cuenta el anfitrión. */ cuentas: { mias: number; suyas: number; duos: number } | null = null;
   constructor(g: Partida, hilo: Hebra, anfitrion: boolean, clase: ClaseId) {

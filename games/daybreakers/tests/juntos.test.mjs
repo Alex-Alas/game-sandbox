@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { Partida } from '../src/sim/partida.ts'; import { Juntos } from '../src/juntos.ts'; import { quieto } from '../src/sim/jugador.ts'; import { suelto } from '../src/sim/castillo.ts';
+import { Partida } from '../src/sim/partida.ts'; import { Juntos } from '../src/juntos.ts'; import { quieto } from '../src/sim/jugador.ts'; import { suelto } from '../src/sim/castillo.ts'; import { llamarJefe } from '../src/sim/jefes.ts';
 const par = (sala = 'comedor', { pierde = 0.1, tarda = 9 } = {}) => {
   const nueva = (clase) => { const g = new Partida({ semilla: 3, clase, castillo: suelto(sala) }); return g; }, a = nueva('cazador'), b = nueva('hilandera'); let r = 7; const azar = () => (r = (r * 16807) % 2147483647) / 2147483647, cola = []; let t = 0;
   const cable = (dest) => ({ manda: (c, m) => { if (c === 'ya' && azar() < pierde) return; cola.push({ t: t + tarda, dest, m: JSON.stringify(m) }); } });
@@ -46,3 +46,9 @@ test('mientras queda un núcleo, HARDLINE tampoco siente los golpes del invitado
   p.b.golpear(de(N.id), 5000, 'corte', dir); for (let i = 0; i < 60; i++) p.paso(); assert.ok(N.vida <= 0); assert.equal(p.a.final.fase, 2); assert.equal(p.b.golpear(de(D.id), 200, 'corte', dir), 'golpe'); for (let i = 0; i < 30; i++) p.paso(); assert.ok(D.vida < lleno);
 });
 test('los dos leen el mismo final', () => { for (const f of ['gano', 'murio', 'tiempo']) { const p = par('raiz', { pierde: 0 }); for (let i = 0; i < 30; i++) p.paso(); p.a.cerrarAjeno(f); for (let i = 0; i < 60; i++) p.paso(); assert.equal(p.b.fin, f); } });
+for (const [jefe, sala] of [['tipografa', 'arenaFragua'], ['aerostato', 'arenaViento'], ['ancla', 'arenaTemple'], ['juez', 'arenaFilo']]) test(`de a dos, ${jefe} es el mismo para quien invita y para quien llega`, () => {
+  const p = par(sala, { pierde: 0.1 }); for (const g of [p.a, p.b]) { g.enemigos = []; g.director.encuentro = null; g.conReloj = false; } p.a.o.jefe = jefe; llamarJefe(p.a, 0); let suyas = 0, mias = 0, dano = 0; const vio = new Set();
+  for (let i = 0; i < 120 * 40; i++) { const v = p.b.jugador.vida; p.a.jugador.vida = p.b.jugador.vida = 100; for (const g of [p.a, p.b]) if (g.oferta) g.elegir(0); p.paso(); if (p.b.jugador.vida < Math.min(v, 100)) dano++; const f = (g) => g.zonas.filter((z) => z.corte || z.tira || z.causa === 'pisoton' || z.causa === 'juez').length; mias += f(p.a) ? 1 : 0; suyas += f(p.b) ? 1 : 0; if (p.b.jefe) vio.add(p.b.jefe.en.k); }
+  assert.deepEqual([...vio], [jefe]); assert.ok(mias > 100 && Math.abs(mias - suyas) < mias * 0.15, `${mias} ${suyas}`); assert.ok(dano > 0, 'al invitado no lo toca'); const A = p.a.jefe.en, B = p.b.jefe.en; assert.ok(Math.hypot(A.pos.x - B.pos.x, A.pos.y - B.pos.y, A.pos.z - B.pos.z) < 6);
+  const antes = A.vida; A.abierto = 1; p.b.golpear(B, 200, 'tajo', { x: 0, y: 0, z: 1 }); for (let i = 0; i < 30; i++) p.paso(); assert.ok(A.vida < antes, 'el golpe del invitado no llegó');
+});

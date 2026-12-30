@@ -76,6 +76,10 @@ export const HERRAMIENTAS: { k: Clave; nombre: string; texto: string; jefe?: boo
   { k: 'veleta', nombre: 'VANEGLORY', jefe: true, texto: 'Ministra de Propaganda. Apunta siempre para donde sopla el poder y jura que el viento es suyo.' },
   { k: 'campana', nombre: 'BELLADONNA', jefe: true, texto: 'Llamaba a asamblea. La hundieron por eso. Volvió del fondo tocando el himno.' },
   { k: 'astro', nombre: 'SUNDERED', jefe: true, texto: 'La corona anterior. Dijo la palabra «elecciones» en voz alta y se partió ahí mismo. Los pedazos que juntás son suyos.' },
+  { k: 'tipografa', nombre: 'TYPECAST', jefe: true, texto: 'La imprenta oficial. Decide quién es el bueno, quién es el malo y quién no salió en la foto. Si no te gusta tu papel, te lo imprime encima.' },
+  { k: 'aerostato', nombre: 'HOT AIR', jefe: true, texto: 'Ministro de Discursos. Lleva once años inaugurando la misma plaza. Cuando toma aire, agarrate de algo: después lo devuelve todo junto.' },
+  { k: 'ancla', nombre: 'ANCHORMAN', jefe: true, texto: 'El noticiero de las ocho, de las nueve y de las tres de la mañana. Dice que la nave no se hunde. Pesa cuatro toneladas y está atado a ella.' },
+  { k: 'juez', nombre: 'OVERRULED', jefe: true, texto: 'Mazo, juez y parte. Escucha las dos versiones y condena a las dos, primero una y después la otra. La apelación también la ve él.' },
   { k: 'nucleo', nombre: 'PACEMAKERS', jefe: true, texto: 'Las tres bombas que le mandan tinta a HARDLINE. Mientras laten, no hay golpe que le entre.' },
   { k: 'dia', nombre: 'HARDLINE', jefe: true, texto: 'La pluma que trazó La Línea, con corona, dos muros por mandíbula y la tinta de todo el mundo adentro. Presidente, juez y frontera. Nunca firmó nada que no fuera suyo.' },
 ];

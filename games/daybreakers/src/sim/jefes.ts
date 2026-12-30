@@ -1,39 +1,31 @@
-// Los cuatro jefes y el final. Cada ataque obliga a moverse o a cambiar de altura, y siempre se dibuja antes de doler.
+// Las cuatro devociones y el final; los otros cuatro jefes están en ministros.ts. Cada ataque obliga a moverse o a cambiar de altura, y siempre se dibuja antes de doler.
 // Un jefe es un Enemigo grande: todas las armas y mejoras le sirven igual. Acá vive solo lo que piensa.
-import { aMundo } from './castillo.ts';
+import { abanico, cada, columna, lugar, pensar, type Jefe } from './ataques.ts';
+import { Azar } from './azar.ts';
 import type { Clave, Enemigo, Jefazo } from './enemigos.ts';
 import type { Mente } from './mentes.ts';
 import { N } from './numeros.ts';
 import type { Partida } from './partida.ts';
 import { aSegmento } from './peligros.ts';
+import { MINISTROS } from './ministros.ts';
 import { copia, dist, largo, lim, mas, por, resta, suma, unidad, v3, type V3 } from './vec.ts';
 
-interface Cita { t: number; f: () => void }
-export interface Jefe { en: Enemigo; tramo: number; fase: number; ataque: string; t: number; dura: number; previo: string[]; agenda: Cita[]; tajadas: number; n: number; /** Respira entre un ataque y otro, y cuánto lo vienen acosando de cerca. */ pausa: boolean; acoso: number; /** Segundos que le quedan cambiando de fase: nada lo hiere. */ muda: number }
-export const NOMBRES: Record<Jefazo, string> = { fraguador: 'HILTBORN', veleta: 'VANEGLORY', campana: 'BELLADONNA', astro: 'SUNDERED' };
-const DE_ARENA: Record<string, Jefazo> = { arenaFragua: 'fraguador', arenaViento: 'veleta', arenaTemple: 'campana', arenaFilo: 'astro' };
+export type { Jefe } from './ataques.ts';
+export const NOMBRES: Record<Jefazo, string> = { fraguador: 'HILTBORN', veleta: 'VANEGLORY', campana: 'BELLADONNA', astro: 'SUNDERED', tipografa: 'TYPECAST', aerostato: 'HOT AIR', ancla: 'ANCHORMAN', juez: 'OVERRULED' };
+/** En cada arena puede esperar una devoción vieja o un ministro del gabinete. */
+const DE_ARENA: Record<string, readonly [Jefazo, Jefazo]> = { arenaFragua: ['fraguador', 'tipografa'], arenaViento: ['veleta', 'aerostato'], arenaTemple: ['campana', 'ancla'], arenaFilo: ['astro', 'juez'] }, ARENAS = Object.keys(DE_ARENA);
+/** Quién espera en una arena: en cada vuelta salen dos y dos, según la semilla, y en la vuelta siguiente los que faltaron. */
+export function quienEspera(g: Pick<Partida, 'semilla' | 'jefes' | 'o'>, id: string): Jefazo | null {
+  const l = DE_ARENA[id]; if (!l) return null; if (g.o.jefe && l.includes(g.o.jefe)) return g.o.jefe; const b = new Azar(g.semilla * 6007 + 13).baraja([0, 0, 1, 1]); return l[(b[ARENAS.indexOf(id)] + Math.floor(g.jefes / 4)) % 2];
+}
 /** Dónde aparece cada uno, en coordenadas de su arena. */
-const CUNA: Record<Jefazo, [number, number, number]> = { fraguador: [0, 4.05, 36], veleta: [0, 16, 44], campana: [0, N.campana.altura, 36], astro: [0, 14, 48] };
-const lugar = (g: Partida, tramo: number, x: number, y: number, z: number): V3 => aMundo(g.castillo.tramos[tramo], v3(x, y, z));
+const CUNA: Record<Jefazo, [number, number, number]> = { fraguador: [0, 4.05, 36], veleta: [0, 16, 44], campana: [0, N.campana.altura, 36], astro: [0, 14, 48], tipografa: [0, 4.05, 36], aerostato: [0, 17, 44], ancla: [0, 13, 36], juez: [0, 15, 48] };
 
 /** Pone al jefe de una arena y lo deja al mando de `g.jefe`. */
 export function llamarJefe(g: Partida, tramo: number): void {
-  const k = DE_ARENA[g.castillo.tramos[tramo].id]; if (!k) return; const p = lugar(g, tramo, ...CUNA[k]);
-  g.reloj = Math.max(g.reloj, g.luzDeArena); g.entrando = null; /* no cae del techo como los demás: su llegada la cuenta la escena */ const en = g.nacer(k, p, tramo, 0, g.vidaJefe); en.jefe = true; g.jefe = { en, tramo, fase: 0, ataque: '', t: 0, dura: 1.4, previo: [], agenda: [], tajadas: N.jefe.tajadas, n: 0, muda: 0, pausa: true, acoso: 0 }; if (g.pres && g.pres.jefe >= 0) { const f = g.pres.jefe, T = N.jefe.tajadas; g.jefe.fase = f; en.vida = Math.min(f ? en.vidaMax * N.jefe.fases[f - 1] - 1 : en.vidaMax, (en.vidaMax * g.pres.tajada) / T); g.jefe.tajadas = Math.ceil((en.vida / en.vidaMax) * T); } /* lo que ya se le arrancó, tajada por tajada, queda arrancado aunque se despierte */ g.ev('jefe', { k, nombre: NOMBRES[k], otra: !!g.pres && g.pres.jefe >= 0 });
+  const k = quienEspera(g, g.castillo.tramos[tramo].id); if (!k) return; const p = lugar(g, tramo, ...CUNA[k]);
+  g.reloj = Math.max(g.reloj, g.luzDeArena); g.entrando = null; /* no cae del techo como los demás: su llegada la cuenta la escena */ const en = g.nacer(k, p, tramo, 0, g.vidaJefe); en.jefe = true; g.jefe = { en, tramo, fase: 0, ataque: '', t: 0, dura: 1.4, previo: [], agenda: [], tajadas: N.jefe.tajadas, n: 0, muda: 0, pausa: true, acoso: 0, bravo: k in MINISTROS }; if (g.pres && g.pres.jefe >= 0) { const f = g.pres.jefe, T = N.jefe.tajadas; g.jefe.fase = f; en.vida = Math.min(f ? en.vidaMax * N.jefe.fases[f - 1] - 1 : en.vidaMax, (en.vidaMax * g.pres.tajada) / T); g.jefe.tajadas = Math.ceil((en.vida / en.vidaMax) * T); } /* lo que ya se le arrancó, tajada por tajada, queda arrancado aunque se despierte */ g.ev('jefe', { k, nombre: NOMBRES[k], otra: !!g.pres && g.pres.jefe >= 0 });
 }
-/** Elige el próximo ataque sin repetir los dos últimos y corre su agenda. */
-function pensar(g: Partida, e: Enemigo, dt: number, ataques: Record<string, () => { dura: number; citas: [number, () => void][] }>, puede: (a: string) => boolean): void {
-  const J = g.jefe; if (!J || J.en !== e) return; J.t += dt; J.muda = Math.max(0, J.muda - dt); J.agenda = J.agenda.filter((c) => { if (J.t < c.t) return true; c.f(); return false; });
-  const f = N.jefe.fases.filter((x) => e.vida / e.vidaMax < x).length; if (f > J.fase) { J.fase = f; J.muda = N.jefe.muda; e.abierto = e.quiebre = 0; g.ev('fase', { f, p: e.centro }); g.pagar(N.jefe.luz.fase, 'jefe'); g.calma = N.jefe.luz.calma; g.soltarSol(J.tramo); g.refuerzos(J.tramo, 2 + f); }
-  J.acoso = Math.max(0, J.acoso - dt * 0.9); if (J.acoso > N.jefe.acoso && J.muda <= 0) { J.acoso = 0; e.abierto = 0; const y = g.jugador.pos.y - 1; g.zona({ c: v3(e.pos.x, y, e.pos.z), r: e.radio + 6.5, alto: 3.4, aviso: 0.6, dura: 0.2, dano: 22, causa: 'pisoton' }); g.ev('sacude', { p: e.centro }); } // quien se queda pegándole sin mirar, sale volando
-  if (J.t < J.dura) return; if (!J.pausa) { J.pausa = true; const s = N.jefe.descanso * (1 - 0.15 * F0(J)); J.dura += s; e.abierto = Math.max(e.abierto, s); g.ev('jadea', { p: e.centro }); return; } J.pausa = false; const l = Object.keys(ataques).filter((a) => !J.previo.includes(a) && puede(a)), a = l.length ? g.az.de(l) : Object.keys(ataques)[0]; J.previo = [a, ...J.previo].slice(0, 2); const q = ataques[a](); J.ataque = a; J.t = 0; J.n++;
-  J.dura = q.dura; J.agenda = q.citas.map(([t, h]) => ({ t, f: h })); g.ev('ataque', { a, p: e.centro });
-}
-const F0 = (J: Jefe): number => J.fase;
-const abanico = (g: Partida, e: Enemigo, n: number, abre: number, vel = 25, dano = 13): void => { const o = e.centro, u = unidad(resta(mas(g.jugador.centro, g.jugador.vel, 0.2), o)), a0 = Math.atan2(u.x, u.z), h = Math.hypot(u.x, u.z); for (let i = 0; i < n; i++) { const a = a0 + (i - (n - 1) / 2) * abre, d = v3(Math.sin(a) * h, u.y, Math.cos(a) * h); const eje = n > 2 && i * 2 === n - 1; g.disparar({ pos: mas(o, d, e.radio), vel: por(d, vel * (eje ? 0.82 : 1)), de: 'enemigo', dano, r: eje ? 1.9 : 0.9 }); } g.ev('salva-jefe', { p: o }); };
-const columna = (g: Partida, y0: number, adelanto: number, r = 3, aviso = 1.05): void => { const j = g.jugador, p = mas(j.pos, j.vel, adelanto); g.zona({ c: v3(p.x, y0, p.z), r, alto: 50, aviso, dura: 0.4, dano: 17, causa: 'columna' }); };
-const cada = (n: number, ini: number, paso: number, f: (i: number) => void): [number, () => void][] => Array.from({ length: n }, (_, i) => [ini + i * paso, () => { f(i); }]);
-
 /** El Fraguador: clavado en su yunque. Golpes que hay que saltar, y una marea que obliga a trepar. */
 const fraguador: Mente = (e, g, dt, d, dh) => {
   const J = g.jefe!, L = (x: number, y: number, z: number): V3 => lugar(g, J.tramo, x, y, z), F = J.fase, base = L(0, 0, 36).y; e.yaw += lim(Math.atan2(Math.sin(Math.atan2(d.x, d.z) - e.yaw), Math.cos(Math.atan2(d.x, d.z) - e.yaw)), -1.6 * dt, 1.6 * dt); e.aviso = J.ataque === 'martillo' ? (J.t % 0.95) / 0.95 : J.ataque === 'marea' && J.t < 2.6 ? J.t / 2.6 : 0;
@@ -109,4 +101,4 @@ export function anochecer(g: Partida, dt: number): void {
 }
 const nucleo: Mente = (e, _g, dt) => { if (!e.arriba) { e.arriba = 1; e.blanco = copia(e.pos); } e.yaw += dt * 2; e.pos = suma(e.blanco, v3(0, Math.sin(e.t * 1.6 + e.id) * 0.8, 0)); };
 const dia: Mente = (e, g, dt) => { e.yaw = Math.atan2(g.jugador.pos.x - e.pos.x, g.jugador.pos.z - e.pos.z); e.arriba = Math.atan2(e.centro.y - g.jugador.ojo.y, Math.hypot(g.jugador.pos.x - e.pos.x, g.jugador.pos.z - e.pos.z)); /* mira siempre a quien sube: yaw y, en `arriba`, cuánto baja la vista */ if (e.blanco.y) e.pos = mas(e.pos, resta(e.blanco, e.pos), Math.min(1, dt * 1.3)); };
-export const JEFES: Partial<Record<Clave, Mente>> = { fraguador, veleta, campana, astro, nucleo, dia };
+export const JEFES: Partial<Record<Clave, Mente>> = { fraguador, veleta, campana, astro, nucleo, dia, ...MINISTROS };

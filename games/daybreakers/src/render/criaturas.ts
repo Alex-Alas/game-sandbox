@@ -6,12 +6,13 @@ import { v3 } from '../sim/vec.ts';
 import { bloque, en, espejo, hoz, mt, viga, vuelta } from './forja.ts';
 import { ACERO, F, HIERRO, HUESO, LUZ, MADERA, MAL, MUSGO, ORO, PIEDRA, ROCA, SOMBRA, TELA, aZ, gema, oc, suave, t, type Criatura } from './oficio.ts';
 import { COLOSOS } from './colosos.ts';
+import { GABINETE } from './ministros.ts';
 import { NOCTURNAS } from './nocturnas.ts';
 import { BESTIAS } from './bestias.ts';
 import { RELIQUIAS } from './reliquias.ts';
 
 export const CRIATURAS: Record<Exclude<Clave, 'ratero' | 'gato' | 'preso' | Foraneo>, Criatura> = {
-  ...RELIQUIAS, ...NOCTURNAS, ...COLOSOS, guiverno: BESTIAS.guiverno!,
+  ...RELIQUIAS, ...NOCTURNAS, ...COLOSOS, ...GABINETE, guiverno: BESTIAS.guiverno!,
   enjambre: { // tijera que caza encorvada: cada mitad es una pierna y un hombro. Al cargar se abre, al pegar se cierra
     pares: ['media', 'brazo', 'filo'], cuelga: { ojo: 'cabeza', alma: 'torso', filo: 'brazo', filoS: 'brazoS' },
     partes: () => ({
