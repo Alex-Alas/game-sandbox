@@ -44,7 +44,7 @@ export class Jugador {
   /** Las aguas a mano (también las pone la partida), cuánto tapan los pies y si va deslizándose por encima. */
   aguas: Agua[] = []; hondo = 0; surca = false; private corria = false;
   mods = modsBase(); /** Prisa pasajera (frenesí). */ prisa = 1; /** Velocidad de la última caída contra el piso, para quien la quiera usar. */ choque = 0;
-  /** Pisotón en curso: a qué altura empezó. */ pisoton: { y: number } | null = null; /** Metros del que acaba de terminar, y hace cuánto. */ cayo = 0; tPiso = 9; private altoPiso = 0;
+  /** Pisotón en curso: a qué altura empezó. */ pisoton: { y: number } | null = null; /** Metros del que acaba de terminar, y hace cuánto. */ cayo = 0; tPiso = 9; private altoPiso = 0; /** Lo que se viene juntando en un pisotón, o se acaba de juntar: la voladora lo toma y lo manda para otro lado. */ get caudal(): number { const P = N.pisoton, h = this.pisoton ? this.pisoton.y - this.pos.y : this.tPiso < P.guarda ? this.altoPiso : 0; return h > 0.4 ? Math.min(P.caudal, P.caudalBase + h * P.caudalMetro) : 0; }
   /** Pulsos sin consumir y estado anterior de cada botón. */
   pulso: Record<Boton, boolean> = { salto: false, slide: false, fuego: false, alt: false, especial: false, impulso: false, patada: false, final: false, prestado: false };
   private previo = { ...this.pulso };

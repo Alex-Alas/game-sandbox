@@ -17,7 +17,9 @@ import { fraccion } from '../render/escena.ts';
 import { P, css } from '../render/paleta.ts';
 import { hayIcono, icono } from './iconos.ts';
 import { cifras, recortes } from './recortes.ts';
-/** El icono de lo que dio tiempo. */ const DE: Record<string, string> = { parry: 'parry', jefe: 'jefe', sol: 'sol' };
+import { atras, rumbos } from '../sim/salida.ts';
+import { MALES, type Mal } from '../sim/males.ts';
+/** El icono de lo que dio tiempo. */ const DE: Record<string, string> = { parry: 'parry', jefe: 'jefe', sol: 'sol', salida: 'mapa' };
 import type { Region } from '../sim/obra.ts';
 import type { V3 } from '../sim/vec.ts';
 import { CAPOS, NOMBRE_EVENTO, type Evento } from '../sim/raros.ts';
@@ -93,10 +95,28 @@ export class Hud {
     e.style.setProperty('--k', String(q.ficha ? 1 : Math.min(1, q.carga))); e.classList.toggle('no', q.carga < 0.999 && !q.ficha); e.classList.toggle('ficha', !!q.ficha); e.querySelectorAll('u').forEach((x, i) => { x.classList.toggle('va', q.carga >= i + 0.999); });
   }
   /** Al acercarse a una puerta abierta dice qué hay del otro lado: en una horqueta se elige sabiendo. */
-  private rotulo = $('#rotulo'); private cartel = $('#umbral'); private cartelDe = '';
+  private rotulo = $('#rotulo'); private cartel = $('#umbral'); private cartelDe: string = '';
+  /** De un punto del mundo a la pantalla, de -1 a 1; la pone quien tiene la cámara. */ proyecta: (p: V3) => { x: number; y: number; z: number } = () => ({ x: 0, y: 0, z: 2 });
+  /** La flecha de la salida: marca la puerta si se ve y, si no, el camino. Con poco reloj crece, late más rápido y cambia de color. */
+  private guias = (() => { const e = document.createElement('div'); e.id = 'guias'; $('#hud').append(e); return e; })(); private libreDesde = 0; private guiaDe = -1; private rumbo: ReturnType<typeof rumbos> = []; private tRumbo = 0;
+  private guiar(g: Partida, dt: number, yaw: number): void {
+    if (g.tramo !== this.guiaDe) { this.guiaDe = g.tramo; this.libreDesde = 0; this.tRumbo = 0; } this.tRumbo -= dt; if (this.tRumbo <= 0) { this.tRumbo = 0.12; this.rumbo = rumbos(g, this.libreDesde); } const l = this.rumbo; this.libreDesde = l.length ? this.libreDesde + dt : 0;
+    while (this.guias.children.length < l.length) { const e = document.createElement('div'); e.innerHTML = '<svg viewBox="-50 -50 100 100"><path d="M-40-17H2V-42L46 0 2 42V17H-40Z"/></svg><b>SALIDA</b><i></i>'; this.guias.append(e); this.repite(e, 'nace'); }
+    [...this.guias.children].forEach((q, i) => {
+      const e = q as HTMLElement, r = l[i]; if (e.hidden !== !r) { e.hidden = !r; if (r) this.repite(e, 'nace'); } if (!r) return; const s = this.proyecta(r.p), ve = s.z < 1 && Math.abs(s.x) < 0.82 && Math.abs(s.y) < 0.7, w = innerWidth / 2, h = innerHeight / 2; let x = s.x, y = -s.y, giro = 90;
+      if (!ve) { const a = Math.atan2(r.p.x - g.jugador.pos.x, r.p.z - g.jugador.pos.z) - yaw, u = -Math.sin(a), v = s.z < 1 ? Math.max(-0.9, Math.min(0.9, -s.y)) : -Math.cos(a) * 0.9, k = 1 / Math.max(Math.abs(u) / 0.8, Math.abs(v) / 0.62, 0.001); x = u * k; y = v * k; if (y > 0.4) y = 0.4; giro = (Math.atan2(y * h, x * w) * 180) / Math.PI; }
+      pon(e, 'transform', `translate(${(x * w).toFixed(0)}px,${(y * h).toFixed(0)}px)`); pon(e, '--giro', `${giro.toFixed(0)}deg`); pon(e, '--k', (0.9 + r.apura * 0.75).toFixed(2)); pon(e, '--late', `${(0.95 - r.apura * 0.6).toFixed(1)}s`); e.classList.toggle('apura', r.apura > 0.45); const t = e.lastElementChild!, m = `${Math.round(r.lejos)} m`; if (t.textContent !== m) t.textContent = m;
+    });
+  }
+  /** Los males que se llevan encima: nombre, qué hacen y lo que falta. Y la mancha, sobre la imagen. */
+  private males = (() => { const e = document.createElement('div'); e.id = 'males'; $('#hud').append(e); return e; })(); private lente = (() => { const e = document.createElement('div'); e.id = 'lente'; e.innerHTML = [[24, 30, 34, 12], [66, 24, 27, 80], [78, 66, 36, 200], [36, 72, 30, 310], [52, 48, 15, 45]].map(([x, y, s, r]) => `<svg viewBox="-60 -60 120 120" style="left:${x}%;top:${y}%;width:${s}vmin;rotate:${r}deg"><path d="M0-42C15-50 21-31 31-28 46-24 50-8 40 2 34 9 45 22 33 31 22 39 16 26 8 34 0 55-14 44-13 32-13 24-30 34-37 21-43 8-29 5-34-4-45-20-30-33-19-28-10-24-12-38 0-42Z"/><path d="M-4 30V56Q0 62 4 56V30Z"/><circle cx="46" cy="38" r="5"/><circle cx="-46" cy="-34" r="6"/></svg>`).join(''); $('#hud').append(e); return e; })(); private malesDe = '';
+  private aquejado(g: Partida): void {
+    const d = g.males.de, l = Object.keys(d) as Mal[], k = l.join(); if (k !== this.malesDe) { this.malesDe = k; this.males.innerHTML = l.map((m) => `<div data-m="${m}">${icono(hayIcono(MALES[m].icono) ? MALES[m].icono : 'reloj')}<p><b>${MALES[m].nombre}</b><span>${MALES[m].texto}</span></p><u></u></div>`).join(''); this.raiz.classList.toggle('reves', !!d.reves); }
+    for (const e of this.males.children) { const m = (e as HTMLElement).dataset.m as Mal; pon(e as HTMLElement, '--k', Math.max(0, Math.min(1, (d[m] ?? 0) / MALES[m].dura)).toFixed(2)); } pon(this.lente, 'opacity', Math.min(1, (d.mancha ?? 0) / 1.2).toFixed(2));
+  }
   private umbral(g: Partida): void {
     const c = g.castillo.tramos[g.tramo], j = g.jugador; let hacia: LienzoId | '' = ''; if (c && !(g.director.encuentro?.cierre && g.director.encuentro.tramo === g.tramo)) c.dato.salidas.forEach((s, n) => { const p = aConector(c, s).p, x = p.x - j.pos.x, y = p.y - j.pos.y, z = p.z - j.pos.z, d = Math.hypot(x, z); if (d < 13 && d > 0.5 && Math.abs(y) < 5 && (Math.sin(j.yaw) * x + Math.cos(j.yaw) * z) / d > 0.75) { const l = g.mundoTras(g.tramo, n); if (l !== g.lienzo) hacia = l; } });
-    if (hacia === this.cartelDe) return; this.cartelDe = hacia; this.cartel.classList.toggle('ve', !!hacia); if (hacia) { const m = MUNDO[hacia as LienzoId]; this.cartel.innerHTML = `<b>${recortes(m.nombre)}</b><span>${m.regla}</span>`; this.cartel.style.setProperty('--c', `#${ESTAMPA[hacia as LienzoId].portal[1].toString(16).padStart(6, '0')}`); }
+    const vuelve = !hacia && atras(g), k = vuelve ? 'atras' : hacia; if (k === this.cartelDe) return; this.cartelDe = k; this.cartel.classList.toggle('ve', !!k); this.cartel.classList.toggle('vuelve', vuelve); if (vuelve) this.cartel.innerHTML = `<b>${recortes('POR ACÁ NO')}</b><span>Es la sala anterior: la salida está del otro lado</span>`; else if (hacia) { const m = MUNDO[hacia as LienzoId]; this.cartel.innerHTML = `<b>${recortes(m.nombre)}</b><span>${m.regla}</span>`; this.cartel.style.setProperty('--c', `#${ESTAMPA[hacia as LienzoId].portal[1].toString(16).padStart(6, '0')}`); }
   }
   suelta(): void { this.flota(this.avisos, icono('libro'), 'libre', 1800); }
   /** Quién llegó y no se ve: su retrato en el borde de la pantalla, hacia donde está. En PRESAGIO se queda, tenue, y se enciende cuando va a pegar. */
@@ -120,11 +140,13 @@ export class Hud {
   suceso(s: Sucedido, g: Partida): void {
     const d = s.d;
     switch (s.t) {
-      case 'tiempo': if (d.s >= 0.5) { this.gana = 1; this.flota(this.deltas, `${DE[d.de as string] ? icono(DE[d.de as string]) : ''}+${d.s.toFixed(1)}`, d.de ? 'mas de' : 'mas', d.de ? 1300 : 900); } else if (d.s <= -0.5) this.flota(this.deltas, `−${(-d.s).toFixed(1)}`, 'menos', 900); break;
+      case 'tiempo': if (d.de === 'salida' && d.s >= 0.5) this.flota(this.avisos, `<b>${recortes('SALIDA')}</b><i>se cobran +${d.s.toFixed(1).replace('.', ',')} s</i>`, 'cobra', 1500); if (d.s >= 0.5) { this.gana = 1; this.flota(this.deltas, `${DE[d.de as string] ? icono(DE[d.de as string]) : ''}+${d.s.toFixed(1)}`, d.de ? 'mas de' : 'mas', d.de ? 1300 : 900); } else if (d.s <= -0.5) this.flota(this.deltas, `−${(-d.s).toFixed(1)}`, 'menos', 900); break;
       case 'caida': if (d.s) this.flota(this.deltas, `−${d.s}`, 'menos', 900); break;
       case 'aparece': if (d.id && hayIcono(`e-${d.k}`) && !this.caras.has(d.id) && g.rivales.some((e) => e.id === d.id)) { const el = document.createElement('div'); el.innerHTML = `<i></i>${icono(`e-${d.k}`)}`; el.style.opacity = '0'; this.acecho.append(el); this.caras.set(d.id, { el, t: 0 }); } break;
       case 'mejora': this.pintarMejoras(g); break; case 'nivel': this.repite(this.nivel, 'pega'); break;
       case 'jefe': this.jefe.hidden = true; this.avisos.innerHTML = ''; this.llega = { nombre: d.nombre, barra: `<h3>${recortes(d.nombre)}</h3><div><i></i><u style="left:33%"></u><u style="left:66%"></u></div>`, t: 9 }; break;
+      case 'jefe-huye': this.jefe.hidden = true; this.llega = null; this.flota(this.avisos, `<small>ETAPA ${d.etapa} DE 3</small><b>${recortes('SE ESCAPA')}</b><u>HAY QUE SUBIR</u>`, 'grita cae', 3000); this.falla(); break; case 'jefe-asoma': this.flota(this.avisos, '<i>Sigue tirando cosas desde arriba. Devolverle un disparo lo calla un rato.</i>', 'cobra pista', 3600); break;
+      case 'cebo': this.flota(this.avisos, `<b>${recortes('ERA UN CEBO')}</b>`, 'grita cae', 1500); break; case 'mal': this.falla(); break;
       case 'dia': this.jefe.hidden = true; this.llega = { nombre: '', barra: '<div><i></i></div>', t: 9 }; break;
       case 'jefe-muere': this.jefe.hidden = true; this.llega = null; break; case 'record': this.flota(this.avisos, `${icono('copa')} RÉCORD`, 'libre', 2200); break; case 'alba': this.flota(this.avisos, icono('alba'), 'libre', 1800); break; case 'critico': this.mata = Math.max(this.mata, 0.5); break;
       case 'premio': this.flota(this.avisos, icono(d.p === 'tiempo' ? 'reloj' : d.p === 'vida' ? 'temple' : 'filo'), 'libre', 1600); break;
@@ -160,7 +182,7 @@ export class Hud {
     { const c = g.enemigos.find((e) => e.elite === 4 && e.vida > 0 && e.estado !== 'nace') ?? null, id = c?.id ?? 0; if (id !== this.capoId) { this.capoId = id; this.capo.hidden = !c; if (c) { this.capo.innerHTML = `<h3>${recortes(g.lienzo === 'alba' ? CAPOS[c.k] ?? '' : MUNDO[g.lienzo].tirano)}</h3><div><i></i></div>`; this.repite(this.capo, 'nace'); } } if (c) this.capo.style.setProperty('--k', String(c.vida / c.vidaMax)); }
     const q0 = g.prueba; if (q0 && !this.jefe.hidden) { this.jefe.classList.remove('abierto'); this.jefe.style.setProperty('--k', String(q0.fase === 'va' ? Math.max(0, Math.min(1, q0.queda / q0.limite)) : 1)); this.jefe.querySelectorAll('h3 b').forEach((e, i) => { e.classList.toggle('va', i < q0.n); }); }
     else if (!this.jefe.hidden) { const e = g.jefe?.en ?? g.final?.dia, nu = g.final?.fase === 1 ? g.enemigos.filter((x) => x.k === 'nucleo') : null, k = nu ? nu.reduce((a, x) => a + x.vida / x.vidaMax, 0) / 3 : e ? e.vida / e.vidaMax : 0; this.jefe.style.setProperty('--k', String(Math.max(0, k))); this.jefe.classList.toggle('abierto', !!e && e.abierto > 0); }
-    this.contarJaulas(g); this.piel(g); if (g.infinito) { const p = g.estilo.pureza; this.pintarPuntos(`<b>${g.puntaje.toLocaleString('es')}</b><span>${icono('sube')}${Math.round(g.alturaMax)} m${g.record > 5 ? ` / ${Math.round(g.record)}` : ''}</span><em>×${p.toFixed(1)}</em>`); if (this.pura - p > 0.3) this.repite(this.puntos, 'pega'); this.pura = p; } else if (g.pres) { const s = g.pres.hecha ? 0 : vale(g, g.pres); this.pintarPuntos(s ? `<b class="junta-t">${icono('ojo')}+${s.toFixed(1)}</b>` : ''); } else this.pintarPuntos('');
+    this.contarJaulas(g); this.piel(g); this.guiar(g, dt, yaw); this.aquejado(g); if (g.infinito) { const p = g.estilo.pureza; this.pintarPuntos(`<b>${g.puntaje.toLocaleString('es')}</b><span>${icono('sube')}${Math.round(g.alturaMax)} m${g.record > 5 ? ` / ${Math.round(g.record)}` : ''}</span><em>×${p.toFixed(1)}</em>`); if (this.pura - p > 0.3) this.repite(this.puntos, 'pega'); this.pura = p; } else if (g.pres) { const s = g.pres.hecha ? 0 : vale(g, g.pres); this.pintarPuntos(s ? `<b class="junta-t">${icono('ojo')}+${s.toFixed(1)}</b>` : ''); } else this.pintarPuntos('');
     const c = g.estilo.carga; this.tajo.style.setProperty('--k', String(c)); this.tajo.classList.toggle('llena', c >= 1);
     this.barraE.parentElement!.style.setProperty('--f', String(g.estilo.flujo)); this.barraE.parentElement!.classList.toggle('fluye', g.estilo.flujo > 0.85); const R = N.estilo.rangos, q = g.estilo.rango, on = g.estilo.puntos > 8; const le = on ? LETRAS[q] : ''; if (this.letra.textContent !== le) this.letra.textContent = le; if (this.letra.dataset.r !== String(q)) this.letra.dataset.r = String(q); if (this.barraE.hidden === on) this.barraE.hidden = !on; this.barraE.style.setProperty('--k', String(on ? (g.estilo.puntos - R[q]) / ((R[q + 1] ?? N.estilo.max) - R[q]) : 0));
     const cl = g.clase, ag = Math.min(1, j.aguante); let listo: number[];

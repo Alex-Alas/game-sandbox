@@ -3,6 +3,7 @@
 import { abrirActo, ACTOS, lucir, PARTE, PIEZA } from './actos.ts';
 import { Azar } from './azar.ts';
 import { VOLADOR, type Clave, type Elite } from './enemigos.ts';
+import { asomarJefe, esSubida } from './asalto.ts';
 import { llamarJefe } from './jefes.ts';
 import { N } from './numeros.ts';
 import { sembrar } from './objetos.ts';
@@ -26,6 +27,7 @@ export const CARTAS: Carta[] = [
   { k: 'estatica', costo: 2.8, grupo: 2, desde: 1, peso: 4, lugar: 'aire', mundos: ['ps1', 'medianoche'] }, { k: 'sahumador', costo: 3.2, grupo: 1, desde: 1, peso: 4, lugar: 'suelo', mundos: ['roja', 'crepusculo'] },
   { k: 'rezagado', costo: 2.8, grupo: 1, desde: 1, peso: 3.5, lugar: 'suelo', mundos: ['medianoche', 'crepusculo'] }, { k: 'seta', costo: 2.6, grupo: 2, desde: 1, peso: 4, lugar: 'suelo', mundos: ['cuento', 'verde'] },
   { k: 'armazon', costo: 2.6, grupo: 3, desde: 1, peso: 4, lugar: 'suelo', mundos: ['maqueta', 'taller', 'damero'] },
+  { k: 'calamar', costo: 2.6, grupo: 1, desde: 3, peso: 1.6, lugar: 'aire' }, { k: 'semaforo', costo: 2.8, grupo: 1, desde: 4, peso: 1.5, lugar: 'percha' }, { k: 'cerrojo', costo: 2.8, grupo: 1, desde: 5, peso: 1.6, lugar: 'suelo' }, { k: 'farsante', costo: 2.4, grupo: 2, desde: 6, peso: 1.9, lugar: 'suelo' },
   { k: 'anguila', costo: 2.2, grupo: 2, desde: 0, peso: 4.5, lugar: 'agua', regiones: ['temple'] }, { k: 'rondana', costo: 2.8, grupo: 1, desde: 0, peso: 3, lugar: 'riel', regiones: ['temple', 'filo'] },
 ];
 /** Puestos con piso, donde sirve parar a cualquiera. */
@@ -34,11 +36,11 @@ export class Director {
   az: Azar; vistos = new Set<number>(); limpios = new Set<number>();
   encuentro: { tramo: number; cierre: boolean; ola: number; olas: number; creditos: number; t: number; quieto: number; evento: Evento | null; /** Segundos sin nadie en pie. */ calma: number } | null = null;
   constructor(semilla: number) { this.az = new Azar(semilla * 31 + 5); }
-  creditos(g: Partida, i: number): number { const c = g.castillo.tramos[i], D = N.director; return (D.base + D.porTramo * c.paso + (D.porMinuto * g.t) / 60) * (c.id.startsWith('arena') ? D.arena : c.dato.cierre ? D.sala : /* una torre es larga: lleva el doble */ c.dato.boca ? 2 : 1) * (c.paso === 0 ? 0.5 : c.paso < 4 ? 0.8 : 1) * g.dif.creditos; }
+  creditos(g: Partida, i: number): number { const c = g.castillo.tramos[i], D = N.director; return (D.base + D.porTramo * c.paso + (D.porMinuto * g.t) / 60) * (esSubida(c.etapa) ? N.asalto.horda : c.etapa === 3 ? 0.9 : c.id.startsWith('arena') ? D.arena : c.dato.cierre ? D.sala : /* una torre es larga: lleva el doble */ c.dato.boca ? 2 : 1) * (c.paso === 0 ? 0.5 : c.paso < 4 ? 0.8 : 1) * g.dif.creditos; }
   entrar(g: Partida, i: number): void {
     if (this.vistos.has(i)) return; this.vistos.add(i); const c = g.castillo.tramos[i], cierre = c.dato.cierre; if (this.encuentro?.cierre) this.abrir(g, this.encuentro.tramo);
     if (!g.conEnemigos) { this.limpios.add(i); return; }
-    const olas = c.id.startsWith('arena') ? 3 : cierre ? ACTOS : c.paso === 0 || c.id === 'cima' ? 1 : 2; this.encuentro = { tramo: i, cierre, ola: 0, olas, creditos: this.creditos(g, i) / (cierre && olas === ACTOS && !c.id.startsWith('arena') ? 1 : olas), t: N.director.oleada - 0.35, quieto: 0, calma: 0, evento: cierre ? this.sortear(g, i) : null };
+    asomarJefe(g, i); const olas = c.etapa && !esSubida(c.etapa) ? 4 - Math.floor(c.etapa) : c.id.startsWith('arena') ? 3 : cierre ? ACTOS : c.paso === 0 || c.id === 'cima' ? 1 : 2; this.encuentro = { tramo: i, cierre, ola: 0, olas, creditos: this.creditos(g, i) / (cierre && olas === ACTOS && !c.id.startsWith('arena') ? 1 : olas), t: N.director.oleada - 0.35, quieto: 0, calma: 0, evento: cierre ? this.sortear(g, i) : null };
     const ev = this.encuentro.evento, raro = toca(g, g.azRaro, i); g.rareza = ev; if (raro === 'ratero') soltarRatero(g, g.azRaro, i); else if (raro === 'gato') sembrar(g, i, 1, 'gato', g.azRaro); if (ev === 'duelo' || ev === 'capo') this.encuentro.olas = 1; if (c.id !== 'cima') sembrar(g, i, (ev === 'polvorin' ? 7 : cierre ? 3 : g.azCaldero.sig() < 0.6 ? 1 : 0) + (g.jugador.mods.mecha ? (cierre ? 6 : 2) : 0)); if (c.id !== 'cima') { if (cierre && c.paso > 1 && ev !== 'polvorin' && g.azCaldero.sig() < 0.65) sembrar(g, i, 1, 'gong'); sembrar(g, i, (cierre ? 3 : 5) + REGLA[g.mundoDe(i)].tinajas, 'tinaja'); encerrar(g, i, cierre); }
     if (cierre) { for (const p of g.lev.puertas) if (p.tramo === i && !p.atras) p.solido.on = true; g.ev('encierro', { tramo: i, olas: this.encuentro.olas }); if (ev) g.ev('evento', { k: ev }); }
   }

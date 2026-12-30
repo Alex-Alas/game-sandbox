@@ -3,6 +3,7 @@
 // Rezagado: ¿podés no frenar? Seta: ¿la peleás o la usás de trampolín? Armazón: ¿te quedás a terminar el trabajo?
 import type { Clave, Enemigo } from './enemigos.ts';
 import { arriesga } from './instinto.ts';
+import { brincar, suelo } from './pisada.ts';
 import type { Mente } from './mentes.ts';
 import { N } from './numeros.ts';
 import type { Partida } from './partida.ts';
@@ -26,7 +27,7 @@ const alfil: Mente = (e, g, dt, d, dh) => {
         const L = carrera(g, e, q, E.largo), al = d.x * q.x + d.z * q.z, fuera = Math.abs(d.x * q.z - d.z * q.x); if (al > 0 && fuera < E.cono && dh < L + 1 && Math.abs(d.y) < 2.5) return [{ q, l: Math.min(L, dh + 5), pega: true, n: 99 }];
         const l: { q: V3; l: number; pega: boolean; n: number }[] = []; for (let k = 2; k <= Math.min(L, 12); k += 0.75) { const r = resta(j.pos, mas(e.pos, q, k)); l.push({ q, l: k, pega: false, n: -Math.min(6, corta(r)) * 3 - Math.abs(largoH(r) - 8) * 0.3 }); } return l.length ? l : [{ q, l: L, pega: false, n: -99 }];
       }).sort((m, n) => n.n - m.n)[0];
-      if (ops.l < 1.5) { e.t = 0; e.saltarA(mas(j.pos, u, -3), 13); } else if (!ops.pega || g.turnoDeCuerpo()) { e.tiros = ops.pega ? 1 : 0; e.blanco = mas(e.pos, ops.q, ops.l); e.yaw = Math.atan2(ops.q.x, ops.q.z); e.pasa('prepara'); }
+      if (ops.l < 1.5) { e.t = 0; brincar(g, e, 13, 3); } else if (!ops.pega || g.turnoDeCuerpo()) { e.tiros = ops.pega ? 1 : 0; e.blanco = mas(e.pos, ops.q, ops.l); e.yaw = Math.atan2(ops.q.x, ops.q.z); e.pasa('prepara'); }
     }
   } else if (e.estado === 'salta') { /* cae solo */ }
   else if (e.estado === 'prepara') { const T = e.tiros ? E.carga : E.carga * 0.4; e.frena(dt, 14); e.aviso = e.tiros ? Math.min(1, e.t / T) : 0; if (e.tiros) e.rayo = { hasta: v3(e.blanco.x, e.pos.y + 0.35, e.blanco.z), quema: false, dentro: 0 }; if (e.t > T) { e.rayo = null; e.arriba = 0; e.pasa('golpe'); g.ev('embiste-alfil', { p: e.centro }); } }
@@ -48,7 +49,7 @@ const gota: Mente = (e, g, dt, d, dh) => {
   const E = N.gota, j = g.jugador; if (e.estado === 'aturdido') { e.frena(dt, 8); e.cuerpo(g, dt); return; }
   if (e.estado === 'salta') { if (!e.tiros && dist(e.centro, j.centro) < E.toca) { e.tiros = 1; if (g.clase.para(g, e)) { e.vel = mas(por(e.vel, -0.4), v3(0, 1), 3); e.aturdir(); return; } g.herir(E.dano, e.centro, 'gota'); } e.cuerpo(g, dt); return; }
   e.girar(d, 10, dt); e.frena(dt, 10); e.aviso = dh < 7 ? Math.min(1, e.t / E.espera) : 0;
-  if (e.enSuelo && e.t > E.espera / g.ritmo + (e.id % 4) * 0.08) { const u = unidadH(d), l = Math.min(dh, E.brinco), q = piso(g, v3(e.pos.x + u.x * l, e.pos.y + 1, e.pos.z + u.z * l), 6); e.tiros = 0; e.t = 0; if (q && !arriesga(g, e.tramo, q, e.radio)) e.saltarA(d.y > 1.5 && dh < 9 ? j.pos : q, 12); } e.cuerpo(g, dt);
+  if (e.enSuelo && e.t > E.espera / g.ritmo + (e.id % 4) * 0.08) { const u = unidadH(d), l = Math.min(dh, E.brinco), q = piso(g, v3(e.pos.x + u.x * l, e.pos.y + 1, e.pos.z + u.z * l), 6); e.tiros = 0; e.t = 0; if (d.y > 1.5 && dh < 9 && suelo(g, e.tramo, j.pos)) e.saltarA(j.pos, 12); else if (q && !arriesga(g, e.tramo, q, e.radio)) e.saltarA(q, 12); else brincar(g, e, 12, 0.5); } e.cuerpo(g, dt);
 };
 /** Se corta y vuelve en otro lado: primero deja la nieve donde va a aparecer, después aparece y dispara. */
 const estatica: Mente = (e, g, dt, d) => {
@@ -96,7 +97,7 @@ const seta: Mente = (e, g, dt, d, dh) => {
 const armazon: Mente = (e, g, dt, d, dh) => {
   const E = N.armazon; if (e.arriba === 1) { e.aviso = 0; e.frena(dt, 9); e.abierto = Math.max(e.abierto, 0.05); if (e.t > E.arma) { e.arriba = 2; e.vida = Math.max(e.vida, e.vidaMax * E.vuelve); e.pasa('recupera'); g.ev('arma', { p: e.centro, id: e.id }); } e.cuerpo(g, dt); return; }
   if (e.estado === 'aturdido') { e.aviso = 0; e.frena(dt, 8); e.cuerpo(g, dt); return; }
-  if (e.estado === 'sigue') { e.aviso = 0; e.girar(d, 8, dt); if (dh < E.alcance && Math.abs(d.y) < 1.8 && g.turnoDeCuerpo()) { e.pasa('prepara'); e.tiros = 0; } else { const camina = e.caminar(g, d, E.velocidad * lim(dh / 3, 0.4, 1) * g.ritmo, dt, 7); if (e.enSuelo && e.tSalto <= 0 && (d.y > 1.8 || !camina) && dh < 15 && Math.abs(d.y) < 9) { const q = mas(g.jugador.pos, unidadH(d), -2.4); e.tSalto = 0.7; if (!arriesga(g, e.tramo, q)) e.saltarA(q, 12); } } }
+  if (e.estado === 'sigue') { e.aviso = 0; e.girar(d, 8, dt); if (dh < E.alcance && Math.abs(d.y) < 1.8 && g.turnoDeCuerpo()) { e.pasa('prepara'); e.tiros = 0; } else { const camina = e.caminar(g, d, E.velocidad * lim(dh / 3, 0.4, 1) * g.ritmo, dt, 7); if (e.enSuelo && e.tSalto <= 0 && (d.y > 1.8 || !camina) && (dh < 15 || !camina)) { e.tSalto = 0.7; brincar(g, e, 12, 2.4); } } }
   else if (e.estado === 'prepara') { e.frena(dt, 9); e.girar(d, 5, dt); const T = E.carga * (e.tiros ? 0.55 : 1); e.aviso = Math.min(1, e.t / T); if (e.t > T) { const f = e.frente; e.vel.x = f.x * E.salta; e.vel.z = f.z * E.salta; e.quema = 0; e.pasa('golpe'); g.ev('tajo-enemigo', { p: e.centro }); } }
   else if (e.estado === 'golpe') { if (e.quema <= 0 && dh < E.alcance + 0.2 && Math.abs(d.y) < 1.8) { e.quema = 9; if (g.clase.para(g, e)) { e.vel = por(e.frente, -8); e.aturdir(); return; } g.herir(E.dano, e.centro, 'armazon'); } if (e.t > 0.2) { e.aviso = 0; if (++e.tiros < E.golpes) e.pasa('prepara'); else e.pasa('recupera'); } }
   else if (e.estado === 'recupera') { e.aviso = 0; e.frena(dt, 7); if (e.t > E.cansa) e.pasa('sigue'); } e.cuerpo(g, dt);

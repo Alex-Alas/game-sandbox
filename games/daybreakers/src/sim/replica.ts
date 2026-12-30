@@ -12,6 +12,7 @@ import { Artillera, Pendulo } from './clases.ts';
 import { Hilandera, tenderAjeno } from './hilandera.ts';
 import { Veladora } from './veladora.ts';
 import { REGLA, type LienzoId } from './lienzos.ts';
+import { MALES } from './males.ts';
 import type { Partida } from './partida.ts';
 
 type N3 = [number, number, number];
@@ -19,14 +20,14 @@ type N3 = [number, number, number];
 type Ficha = [number, string, number, number, number, number, number, number, string, number, number, number, number, number, number, number];
 export interface Foto { q: 'foto'; n: number; reloj: number; marea: number; paso: number; yo: Pose; es: Ficha[]; jefe: [number, number, number] | null }
 export type Suelto =
-  | { q: 'zona'; z: ZonaNueva } | { q: 'onda'; o: Onda } | { q: 'bola'; b: Pick<Bola, 'pos' | 'vel' | 'dano' | 'filo' | 'r' | 'sigue' | 'gira'> }
+  | { q: 'zona'; z: ZonaNueva } | { q: 'onda'; o: Onda } | { q: 'bola'; b: Pick<Bola, 'pos' | 'vel' | 'dano' | 'filo' | 'r' | 'sigue' | 'gira' | 'mal' | 'falsa'> }
   | { q: 'puertas'; on: number[] } | { q: 'acto'; tramo: number; n: number } | { q: 'muere'; id: number; tipo: string; dir: V3; v: number; k: string; p: V3; yaw: number; elite: number; jefe: boolean }
   | { q: 'aviso'; a: Aviso } | { q: 'golpe'; id: number; d: number; tipo: string; dir: V3 } | { q: 'empuja'; id: number; v: V3; lanza: boolean } | { q: 'reloj'; s: number } | { q: 'ven'; tramo: number } | { q: 'suceso'; t: string; d: unknown } | { q: 'fin'; f: string }
   | { q: 'hace'; t: string; d: unknown } | { q: 'senal'; p: V3; k: string } | { q: 'saludo' } | { q: 'carta'; id: string } | { q: 'empujon'; v: V3 } | { q: 'hilo'; a: V3; b: V3 } | { q: 'mote'; id: string } | { q: 'cuentas'; mias: number; suyas: number; duos: number };
 
 const r2 = (x: number): number => Math.round(x * 100) / 100, num = (x: unknown, a: number, b: number): number => { if (typeof x !== 'number' || !(x >= a && x <= b)) throw new Error('fuera de rango'); return x; };
 /** Sucesos del anfitrión que el invitado también ve y oye. */
-export const ECOS: ReadonlySet<string> = new Set(['encierro', 'evento', 'oleada', 'sala-limpia', 'remate', 'region', 'jefe', 'fase', 'jefe-muere', 'dia', 'dia-cae', 'sacude', 'campana', 'misa', 'misa-fin', 'nana', 'coro', 'mortero', 'explosion', 'rinde', 'quiebre', 'chilla', 'duo', 'ratero', 'gato', 'jaula', 'libera', 'alza', 'derroca', 'propina', 'anicos', 'caldero', 'gong', 'parpadea', 'embiste-alfil', 'desarma', 'arma', 'desvelo', 'rescoldo', 'reaviva']);
+export const ECOS: ReadonlySet<string> = new Set(['encierro', 'evento', 'oleada', 'sala-limpia', 'remate', 'region', 'jefe', 'fase', 'jefe-huye', 'jefe-asoma', 'cebo', 'amague', 'jefe-muere', 'dia', 'dia-cae', 'sacude', 'campana', 'misa', 'misa-fin', 'nana', 'coro', 'mortero', 'explosion', 'rinde', 'quiebre', 'chilla', 'duo', 'ratero', 'gato', 'jaula', 'libera', 'alza', 'derroca', 'propina', 'anicos', 'caldero', 'gong', 'parpadea', 'embiste-alfil', 'desarma', 'arma', 'desvelo', 'rescoldo', 'reaviva']);
 /** Gestos de cada quien que el otro tiene que ver: con qué pega, cómo se mueve, qué le salió. */
 export const GESTOS: ReadonlySet<string> = new Set('corte tajo tajo-paso embiste cruza-fin patea suelta-pie patada voladora pisoton parry desvia contra escopeta fuelle cohete salva pegote explosion revienta disco caza rebote clava aguja aguja-clava honda jala hebra-choca cierre cierre-fin polilla polilla-muerde vela vela-fin circulo circulo-quema trueque misa misa-fin estampa bolos ejecuta critico salto-aire salto-pared impulso bota trepa riel surca salpica aterriza presta presta-fin presta-giro presta-frasco presta-carga'.split(' '));
 /** Copia de un dato ajeno con solo números, letras simples y listas cortas: nada que pueda volverse código en pantalla. */
@@ -78,7 +79,7 @@ export function acatar(g: Partida, m: unknown, anfitrion: boolean): boolean {
     switch (s.q) {
       case 'zona': { const z = s.z; g.zona({ ...z, c: punto3(z.c), r: num(z.r, 0, 200), alto: num(z.alto, -50, 200), aviso: num(z.aviso, 0, 30), dura: num(z.dura, 0, 60), dano: num(z.dano, 0, 500), causa: texto(z.causa), corte: z.corte && { a: num(z.corte.a, -100, 100), de: num(z.corte.de, -200, 200), a2: num(z.corte.a2, -200, 200) }, tira: z.tira === undefined ? undefined : num(z.tira, -60, 60) }); return true; }
       case 'onda': g.ondas.push({ c: punto3(s.o.c), r: num(s.o.r, 0, 200), dio: false, dano: s.o.dano === undefined ? undefined : num(s.o.dano, 0, 500), hasta: s.o.hasta === undefined ? undefined : num(s.o.hasta, 0, 300) }); g.ev('onda', { p: punto3(s.o.c) }); return true;
-      case 'bola': g.disparar({ pos: punto3(s.b.pos), vel: punto3(s.b.vel, 400), de: 'enemigo', dano: num(s.b.dano, 0, 500), filo: s.b.filo === true || undefined, r: s.b.r === undefined ? undefined : num(s.b.r, 0.3, 4), sigue: s.b.sigue === undefined ? undefined : num(s.b.sigue, 0, 4), gira: s.b.gira === undefined ? undefined : num(s.b.gira, -4, 4) }); return true;
+      case 'bola': g.disparar({ pos: punto3(s.b.pos), vel: punto3(s.b.vel, 400), de: 'enemigo', dano: num(s.b.dano, 0, 500), filo: s.b.filo === true || undefined, r: s.b.r === undefined ? undefined : num(s.b.r, 0.3, 4), sigue: s.b.sigue === undefined ? undefined : num(s.b.sigue, 0, 4), gira: s.b.gira === undefined ? undefined : num(s.b.gira, -4, 4), falsa: s.b.falsa === true || undefined, mal: s.b.mal !== undefined && Object.hasOwn(MALES, texto(s.b.mal)) ? s.b.mal : undefined }); return true;
       case 'puertas': { const on = new Set(s.on.slice(0, 200).map((i) => num(i, 0, 1e5))); g.lev.puertas.forEach((p, i) => { if (!p.atras) p.solido.on = on.has(i); }); const c = g.lev.puertas.find((p, i) => !p.atras && on.has(i)); g.director.encuentro = c ? { tramo: c.tramo, cierre: true, ola: 1, olas: 1, creditos: 0, t: 0, quieto: 0, evento: null, calma: 0 } : null; return true; }
       case 'acto': { const ps = g.lev.porTramo[num(s.tramo, 0, 1e5)]; if (!ps) return false; g.ev('acto', { n: s.n, ps: abrirActo(ps, num(s.n, 0, 9)) }); return true; }
       case 'muere': { // la foto ya pudo haberlo borrado: el aviso trae todo lo que hace falta
