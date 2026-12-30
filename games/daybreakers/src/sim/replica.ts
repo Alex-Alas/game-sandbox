@@ -4,10 +4,11 @@ import { copia, mas, resta, v3, type V3, dist } from './vec.ts';
 import { Enemigo, TALLA, type Clave, type Elite, type Bola, type Onda } from './enemigos.ts';
 import { despedir } from './patada.ts';
 import { NEUTRO } from './objetos.ts';
+import { N } from './numeros.ts';
 import { EVENTOS, type Evento } from './raros.ts';
 import { abrirActo } from './actos.ts';
 import type { ZonaNueva } from './zonas.ts';
-import type { Pose, Aviso, Tiro } from './pareja.ts';
+import { EST, HERIDO, type Pose, type Aviso, type Tiro } from './pareja.ts';
 import { Artillera, Pendulo } from './clases.ts';
 import { Hilandera, tenderAjeno } from './hilandera.ts';
 import { Veladora } from './veladora.ts';
@@ -38,8 +39,10 @@ function volando(g: Partida): Tiro[] {
   const c = g.clase, f = (k: number, id: number, p: V3, v: V3 = v3()): Tiro => [k, Math.abs(id) % 1e6, r2(p.x), r2(p.y), r2(p.z), r2(v.x), r2(v.y), r2(v.z)];
   return (c instanceof Artillera ? c.cohetes.map((q) => f(q.pega ? 1 : 0, q.id, q.pos, q.quieto ? v3() : q.vel)) : c instanceof Pendulo ? (c.disco.modo === 'mano' ? [] : [f(2, 1, c.disco.pos, c.disco.modo === 'quieto' ? v3() : c.disco.vel)]) : c instanceof Hilandera ? c.agujas.map((q) => f(3, q.id, q.pos, q.vel)) : c instanceof Veladora ? [...c.velas.map((q) => f(5, q.id, q.p)), ...c.polillas.map((q) => f(4, q.id, q.pos, q.vel))] : []).slice(0, 16);
 }
-export const posar = (g: Partida): Pose => { const j = g.jugador; return { p: v3(r2(j.pos.x), r2(j.pos.y), r2(j.pos.z)), v: v3(r2(j.vel.x), r2(j.vel.y), r2(j.vel.z)), yaw: r2(j.yaw), pitch: r2(j.pitch), suelo: j.enSuelo, slide: j.slide, ts: volando(g) }; };
-export function leerPose(m: unknown): Pose | null { try { const q = m as Pose; return { p: punto3(q.p), v: punto3(q.v, 400), yaw: num(q.yaw, -1e4, 1e4), pitch: num(q.pitch, -4, 4), suelo: q.suelo === true, slide: q.slide === true, ts: Array.isArray(q.ts) ? q.ts.slice(0, 16).filter((t) => Array.isArray(t) && t.length === 8).map((t) => t.map((x, i) => (i ? num(x, -LEJOS * 10, LEJOS * 10) : num(x, 0, 5))) as Tiro) : [] }; } catch { return null; } }
+/** Qué está haciendo quien juega de este lado, en un número. */
+export const haciendo = (g: Partida): number => { const j = g.jugador, p = g.patada; return (j.riel ? EST.riel : j.barra ? EST.barra : j.trepa ? EST.trepa : p.vuela ? EST.voladora : j.pisoton ? EST.pisoton : j.pared ? (j.pared.lado > 0 ? EST.pared : EST.pared2) : p.carga > 0 ? EST.carga : 0) | (g.herida > N.vida.sangra - 0.3 ? HERIDO : 0); };
+export const posar = (g: Partida): Pose => { const j = g.jugador; return { p: v3(r2(j.pos.x), r2(j.pos.y), r2(j.pos.z)), v: v3(r2(j.vel.x), r2(j.vel.y), r2(j.vel.z)), yaw: r2(j.yaw), pitch: r2(j.pitch), suelo: j.enSuelo, slide: j.slide, e: haciendo(g), ts: volando(g) }; };
+export function leerPose(m: unknown): Pose | null { try { const q = m as Pose; return { p: punto3(q.p), v: punto3(q.v, 400), yaw: num(q.yaw, -1e4, 1e4), pitch: num(q.pitch, -4, 4), suelo: q.suelo === true, slide: q.slide === true, e: Number.isInteger(q.e) && q.e! >= 0 && q.e! < 32 ? q.e : 0, ts: Array.isArray(q.ts) ? q.ts.slice(0, 16).filter((t) => Array.isArray(t) && t.length === 8).map((t) => t.map((x, i) => (i ? num(x, -LEJOS * 10, LEJOS * 10) : num(x, 0, 5))) as Tiro) : [] }; } catch { return null; } }
 
 export function fotografiar(g: Partida, n: number): Foto {
   return { q: 'foto', n, reloj: r2(g.reloj), marea: r2(g.marea), paso: g.paso, yo: posar(g), jefe: g.jefe && [g.jefe.en.id, g.jefe.fase, r2(g.jefe.muda)], es: g.enemigos.slice(0, TOPE).map((e): Ficha => [e.id, e.k, r2(e.pos.x), r2(e.pos.y), r2(e.pos.z), r2(e.yaw), r2(e.vida), r2(e.vidaMax), e.estado, r2(e.t), r2(e.aviso), r2(e.arriba), e.elite, r2(e.abierto), r2(e.quiebre), (e.jefe ? 1 : 0) | (e.neutro ? 2 : 0) | (e.rojo ? 4 : 0) | (e.enSuelo ? 8 : 0) | (e.asoma ? 16 : 0)]) };

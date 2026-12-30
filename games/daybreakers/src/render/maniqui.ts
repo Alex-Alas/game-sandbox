@@ -28,7 +28,7 @@ function lisa(g0: BufferGeometry, tintas: Map<number, number>): BufferGeometry {
 }
 
 /** Talla, pinta y cose a uno entero, de a ratos. */
-export function* vistiendo(r: Ropa): Generator<void, Vestido> {
+export function* vistiendo(r: Ropa, /** Qué huesos llevan cada punto de cada prenda. */ pesos?: (prenda: string, p: ArrayLike<number>) => { i: Uint16Array; w: Float32Array }): Generator<void, Vestido> {
   const partes: Record<string, BufferGeometry> = {}, llanas: Record<string, BufferGeometry> = {}, tintas = new Map<number, number>(), mano: Record<string, Mano> = {}, rampas = { ...r.rampas }, c = new Color();
   for (const [n, p] of Object.entries(r.prendas)) {
     yield;
@@ -48,7 +48,8 @@ export function* vistiendo(r: Ropa): Generator<void, Vestido> {
   const piel = new DataTexture(px, S, alto, RGBAFormat, UnsignedByteType); piel.colorSpace = SRGBColorSpace; piel.magFilter = piel.minFilter = NearestFilter; piel.needsUpdate = true;
   yield; const todas = { ...partes, ...llanas }, cose = (va: string): BufferGeometry => {
     const l = Object.keys(todas).filter((n) => (r.prendas[n].va ?? 'cuerpo') === va).map((n) => todas[n]), g = new BufferGeometry();
-    for (const a of NUMERO) { const e = l[0].getAttribute(a).itemSize, o = new Float32Array(l.reduce((s, q) => s + q.getAttribute(a).count * e, 0)); let i = 0; for (const q of l) { const f = q.getAttribute(a).array; o.set(f, i); i += f.length; } g.setAttribute(a, new BufferAttribute(o, e)); } return g;
+    for (const a of NUMERO) { const e = l[0].getAttribute(a).itemSize, o = new Float32Array(l.reduce((s, q) => s + q.getAttribute(a).count * e, 0)); let i = 0; for (const q of l) { const f = q.getAttribute(a).array; o.set(f, i); i += f.length; } g.setAttribute(a, new BufferAttribute(o, e)); }
+    if (pesos) { const N = g.getAttribute('position').count * 4, I = new Uint16Array(N), W = new Float32Array(N); let i = 0; for (const n of Object.keys(todas)) if ((r.prendas[n].va ?? 'cuerpo') === va) { const q = pesos(n, todas[n].getAttribute('position').array); I.set(q.i, i); W.set(q.w, i); i += q.i.length; } g.setAttribute('skinIndex', new BufferAttribute(I, 4)); g.setAttribute('skinWeight', new BufferAttribute(W, 4)); } return g;
   };
   return { cuerpo: cose('cuerpo'), cola: cose('cola'), alma: cose('alma'), piel };
 }

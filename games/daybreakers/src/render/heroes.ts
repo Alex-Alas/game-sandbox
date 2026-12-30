@@ -7,11 +7,12 @@ import { vistiendo, type Vestido } from './maniqui.ts';
 import { HIERRO, NOCHE, ROSA, TELA } from './oficio.ts';
 import { HUESO } from './rayadas.ts';
 import { VESTUARIO } from './vestuario.ts';
+import { pesos } from './huesos.ts';
 
 /** `cuerpo` va fijo, `cola` cuelga y llega tarde, `alma` es lo que brilla. `cuello`: de dónde cuelga la cola. */
 export interface Heroe { cuerpo: () => BufferGeometry; cola: () => BufferGeometry; alma: () => BufferGeometry; cuello: number; color: number }
 const puestos: Partial<Record<ClaseId, Vestido>> = {}, haciendo: Partial<Record<ClaseId, Generator<void, Vestido>>> = {};
-function* vistiendose(c: ClaseId): Generator<void, Vestido> { const v = yield* vistiendo(VESTUARIO[c]()); yield; suavizar(v.cuerpo); suavizar(v.cola); return v; }
+function* vistiendose(c: ClaseId): Generator<void, Vestido> { const v = yield* vistiendo(VESTUARIO[c](), (n, p) => pesos(c, n, p)); yield; suavizar(v.cuerpo); suavizar(v.cola); return v; }
 /** Un paso más de vestir a `c`. Devuelve si ya está listo. */
 const paso = (c: ClaseId): boolean => { if (puestos[c]) return true; const r = (haciendo[c] ??= vistiendose(c)).next(); if (r.done) { puestos[c] = r.value; delete haciendo[c]; } return !!r.done; };
 const puesto = (c: ClaseId): Vestido => { while (!paso(c)); return puestos[c]!; };

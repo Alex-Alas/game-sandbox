@@ -15,7 +15,13 @@ export const ALTO: Record<Clave, number> = { enjambre: 1.85, tirador: 2.2, guard
 /** Línea de contorno: la misma forma inflada unos píxeles y vista del revés. Se enciende cuando está por pegar y toma el color del élite. */
 export const CONTORNO = { on: true, uPx: { value: new Vector2(1 / 960, 1 / 540) } };
 export const matContorno = (h: number = P.canto, piel: Texture | null = null): ShaderMaterial => new ShaderMaterial({ side: BackSide, defines: piel ? { PINTADO: 1 } : {}, uniforms: { uPiel: { value: piel }, uPx: CONTORNO.uPx, uColor: { value: new Color(h) }, uGrosor: { value: 1.6 }, /** Corrida de la plancha: la línea se imprime al lado del cuerpo. */ uCorre: { value: new Vector2() }, uNiebla: U.uNiebla, uRango: U.uRango },
-  vertexShader: `attribute vec3 suave; uniform vec2 uPx; uniform float uGrosor; uniform vec2 uCorre; varying float vLejos; varying vec2 vPiel; void main(){ vPiel = uv; vec4 w = modelMatrix*vec4(position,1.); vLejos = distance(w.xyz,cameraPosition); vec4 c = projectionMatrix*viewMatrix*w; vec2 d = (projectionMatrix*viewMatrix*vec4(normalize(mat3(modelMatrix)*suave+1e-6),0.)).xy/uPx; d *= 1./max(length(d),1e-4); c.xy += d*uPx*2.*min(uGrosor, 34./max(vLejos,1.))*c.w; c.xy += uCorre*c.w*min(1.,9./max(vLejos,1.)); vec4 f = projectionMatrix*viewMatrix*vec4(w.xyz + normalize(w.xyz-cameraPosition)*.55,1.); c.z = f.z/f.w*c.w; gl_Position = c; }`,
+  vertexShader: `attribute vec3 suave; uniform vec2 uPx; uniform float uGrosor; uniform vec2 uCorre; varying float vLejos; varying vec2 vPiel;
+    #include <skinning_pars_vertex>
+    void main(){ vec3 transformed = position, objectNormal = suave;
+    #include <skinbase_vertex>
+    #include <skinnormal_vertex>
+    #include <skinning_vertex>
+    vPiel = uv; vec4 w = modelMatrix*vec4(transformed,1.); vLejos = distance(w.xyz,cameraPosition); vec4 c = projectionMatrix*viewMatrix*w; vec2 d = (projectionMatrix*viewMatrix*vec4(normalize(mat3(modelMatrix)*objectNormal+1e-6),0.)).xy/uPx; d *= 1./max(length(d),1e-4); c.xy += d*uPx*2.*min(uGrosor, 34./max(vLejos,1.))*c.w; c.xy += uCorre*c.w*min(1.,9./max(vLejos,1.)); vec4 f = projectionMatrix*viewMatrix*vec4(w.xyz + normalize(w.xyz-cameraPosition)*.55,1.); c.z = f.z/f.w*c.w; gl_Position = c; }`,
   fragmentShader: `uniform sampler2D uPiel; uniform vec3 uColor,uNiebla,uRango; varying float vLejos; varying vec2 vPiel; void main(){ if (vLejos < .8) discard;
     #ifdef PINTADO
     if (texture2D(uPiel,vPiel).a < .5) discard;
