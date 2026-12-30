@@ -10,6 +10,7 @@ import { crisol, noria, organo, telar } from './salas.ts';
 import { caracol, estrella, medialuna, panal, quebrada, trebol } from './formas.ts';
 import { NUEVAS } from './lotes/indice.ts';
 import { REINOS } from './reinos.ts';
+import { SUBIDAS } from './subidas.ts';
 import { trapecios } from './trapecios.ts';
 import { asomar, colgar, limpiar } from './fuera.ts';
 import { perfilar } from './perfil.ts';
@@ -388,14 +389,14 @@ export const RAMAS: Ficha[] = [
 export const FIJOS: Ficha[] = [
   { id: 'raiz', regiones: F, hacer: raiz }, { id: 'zaguan', regiones: F, hacer: zaguan }, { id: 'cocina', regiones: F, hacer: cocina }, { id: 'horqueta', regiones: T, hacer: horqueta }, { id: 'nudo', regiones: T, hacer: nudo, gira: true },
   { id: 'arenaFragua', regiones: F, hacer: arenaFragua, gira: true }, { id: 'arenaViento', regiones: W, hacer: arenaViento, gira: true }, { id: 'arenaTemple', regiones: A, hacer: arenaTemple, gira: true }, { id: 'arenaFilo', regiones: L, hacer: arenaFilo, gira: true },
-  { id: 'cima', regiones: L, hacer: cima },
+  { id: 'cima', regiones: L, hacer: cima }, ...SUBIDAS,
 ];
 /** Salas de las puertas selladas: el generador no las usa, se levantan al entrar. */
 export const SELLADAS: Ficha[] = [{ id: 'selloAire', regiones: T, hacer: selloAire }, { id: 'selloRiel', regiones: T, hacer: selloRiel }, { id: 'selloCadena', regiones: T, hacer: selloCadena }];
 /** Por dónde se puede entrar al castillo. */
 export const INICIOS = ['raiz', 'zaguan', 'cocina'];
 /** Donde el reto es otro: los jefes, la cima y las salas selladas. */
-const SANAS = new Set(['arenaFragua', 'arenaViento', 'arenaTemple', 'arenaFilo', 'cima', 'raiz', 'selloAire', 'selloRiel', 'selloCadena']);
+const SANAS = new Set(['arenaFragua', 'arenaViento', 'arenaTemple', 'arenaFilo', 'cima', 'raiz', ...SUBIDAS.map((f) => f.id), 'selloAire', 'selloRiel', 'selloCadena']);
 const hechos = new Map<string, TramoDato>();
 /** Los datos de un tramo por su nombre, dibujados una sola vez. */
 export function tramo(id: string): TramoDato {

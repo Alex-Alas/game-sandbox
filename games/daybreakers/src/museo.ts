@@ -7,21 +7,29 @@ import type { Vista } from './render/escena.ts';
 import { Museo3D } from './render/museo3d.ts';
 import { tramoEn } from './sim/castillo.ts';
 import type { ClaseId } from './sim/clases.ts';
-import { CATALOGO, edificio, sola, type Exhibida, type Puesta } from './sim/museo.ts';
+import { ANTENAS, CATALOGO, CORRIDA, HOMENAJE, PASO_LAB, edificio, sola, type Exhibida, type Puesta } from './sim/museo.ts';
 import { Partida } from './sim/partida.ts';
 import type { Region } from './sim/obra.ts';
-import { copia, lim, v3, type V3 } from './sim/vec.ts';
+import { copia, dist, lim, v3, type V3 } from './sim/vec.ts';
 import { icono } from './ui/iconos.ts';
 
 export interface Nota { sala: string; region: Region; giro: boolean; espejo: boolean; x: number; y: number; z: number; yaw: number; texto: string }
 const LLAVE = 'daybreakers-notas';
-interface Manos { poner: (p: Partida) => void; colocar: (p: V3, yaw: number, pitch?: number) => void; partida: () => Partida; clase: () => ClaseId; vista: Vista; mando: Mando; tapar: (f: () => void) => void }
+interface Manos { poner: (p: Partida) => void; colocar: (p: V3, yaw: number, pitch?: number) => void; partida: () => Partida; clase: () => ClaseId; vista: Vista; mando: Mando; tapar: (f: () => void) => void; /** Cruzó el portal del laboratorio. */ lab: () => void; suena: (fuerte: boolean) => void }
 const limpio = (s: string): string => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
 /** Las notas se ven como estrellas, todas con la misma pieza. */ const ESTRELLA = new OctahedronGeometry(0.34), DORADA = new MeshBasicMaterial({ color: 0xffd23c });
 export class Museo {
   private m: Manos; private maquetas: Museo3D | null = null; private marcas = new Group(); private el = document.createElement('div'); sala: Exhibida | null = null; private v: { region: Region; giro: boolean; espejo: boolean } = { region: 'fragua', giro: false, espejo: false };
   /** Volando no hay cuerpo ni gravedad: se atraviesa todo. */ vuela = false; private impulso = 0; /** Escribiendo una nota, las teclas son letras. */ escribe = false; private mira: Puesta | null = null; private vuelta: { p: V3; yaw: number } | null = null; notas: Nota[] = []; /** Lo que se estaba escribiendo cuando algo cortó la nota: vuelve en la siguiente. */ private borrador = ''; private dicho = ''; private aviso = 0;
+  /** El homenaje de arriba de la puerta: qué antenas van, cuánto queda, si ya transmite y cuántas veces lo saludaron. */ private prendidas = new Set<number>(); private queda = 0; private aire = false; private saludos = 0; private yendo = false; private cerca = false;
+  private transmitir(dt: number): void {
+    const H = this.maquetas?.homenaje; if (!H) return; const g = this.m.partida(), j = g.jugador, c = j.centro; H.cuadro(dt, this.prendidas, this.aire);
+    if (!this.aire) { ANTENAS.forEach((a, i) => { if (!this.prendidas.has(i) && dist(a, c) < 1.9 && !this.vuela) { if (!this.prendidas.size) this.queda = CORRIDA; this.prendidas.add(i); this.m.suena(true); this.decir(this.prendidas.size < 3 ? `Antena ${this.prendidas.size} de 3 · ${Math.ceil(this.queda)} s` : '¡AL AIRE!'); } }); if (this.prendidas.size === 3) { this.aire = true; g.ev('parry', { perfecto: true, p: v3(HOMENAJE.x, HOMENAJE.y + 1.6, HOMENAJE.z) }); this.decir('byRoxter está al aire. Fue la primera persona que transmitió este juego en vivo.', 5); } else if (this.prendidas.size && (this.queda -= dt) <= 0) { this.prendidas.clear(); this.decir('Se cortó la señal: las tres antenas, en una sola corrida'); } }
+    const l = dist(c, v3(HOMENAJE.x, HOMENAJE.y + 1, HOMENAJE.z)) < 3.4; if (l !== this.cerca) { this.cerca = l; if (l && !this.aire) this.decir('Sin señal. Hay tres antenas para prender'); }
+  }
+  /** Un golpe o una patada al lado del muñeco. */
+  saludar(): void { if (!this.cerca || !this.aire || !this.maquetas) return; const l = ['¡Buenas, chat!', '¡Clip, clip, clip!', '«¿+30 % de qué?»', '¡Gracias por la primera partida!']; this.maquetas.homenaje.saludar(); this.m.suena(true); this.decir(l[this.saludos++ % l.length]); const g = this.m.partida(); g.ev('libera', { p: v3(HOMENAJE.x, HOMENAJE.y + 1.6, HOMENAJE.z), id: this.saludos, mundo: 'alba', quedan: 1 }); }
   constructor(m: Manos) {
     this.m = m; try { const l: unknown = JSON.parse(localStorage.getItem(LLAVE) ?? '[]'); if (Array.isArray(l)) this.notas = l.filter((n): n is Nota => !!n && typeof n.texto === 'string' && CATALOGO.some((s) => s.id === n.sala) && [n.x, n.y, n.z, n.yaw].every(Number.isFinite)); } catch { /* sin notas guardadas */ }
     this.el.id = 'museo'; document.body.append(this.el); this.el.innerHTML = '<div class="ficha"></div><div class="teclas"></div><form class="nota" hidden><input maxlength="280" placeholder="Qué cambiarías acá" autocomplete="off"><small>⏎ guardar · Esc cancelar</small></form>';
@@ -61,7 +69,7 @@ export class Museo {
   private aca(): Nota[] { return this.notas.filter((n) => n.sala === this.sala?.id && n.region === this.v.region && n.giro === this.v.giro && n.espejo === this.v.espejo); }
   /** Las notas de esta variante, como estrellas en el lugar donde se escribieron. */
   private clavar(): void { this.marcas.clear(); for (const n of this.aca()) { const o = new Mesh(ESTRELLA, DORADA); o.position.set(n.x, n.y + 1.5, n.z); this.marcas.add(o); } this.m.vista.escena.add(this.marcas); }
-  decir(t: string): void { this.dicho = t; this.aviso = 2; this.pintar(); }
+  decir(t: string, s = 2): void { this.dicho = t; this.aviso = s; this.pintar(); }
   private volar(si: boolean): void { const g = this.m.partida(), j = g.jugador; this.vuela = si; this.impulso = 0; j.lanzar(v3()); j.riel = null; if (!si && !g.mundo.rayo(v3(j.pos.x, j.pos.y + 1, j.pos.z), v3(0, -1, 0), 60)) { const [a, b] = g.lev.rutas[g.tramo][0]; this.m.colocar(v3(a.p.x, a.p.y + 0.05, a.p.z), Math.atan2(b.p.x - a.p.x, b.p.z - a.p.z)); } this.pintar(); }
   /** Un paso de vuelo: cuanto más se sostiene, más corre. */
   pasoLibre(dt: number): void {
@@ -70,7 +78,7 @@ export class Museo {
   }
   /** Una vez por cuadro: termina maquetas, gira las estrellas y refresca la ficha. */
   cuadro(dt: number): void {
-    const g = this.m.partida(); this.maquetas?.labra(g.jugador.pos); for (const o of this.marcas.children) o.rotation.y += dt * 2; if (this.aviso > 0) { this.aviso -= dt; if (this.aviso <= 0) { this.dicho = ''; this.pintar(); } }
+    const g = this.m.partida(); this.maquetas?.labra(g.jugador.pos); this.transmitir(dt); if (!this.sala && !this.yendo && !this.vuela && Math.abs(g.jugador.pos.x - PASO_LAB.x) < 2.6 && g.jugador.pos.z < PASO_LAB.z + 0.7 && g.jugador.pos.y < 4) { this.yendo = true; this.m.lab(); } for (const o of this.marcas.children) o.rotation.y += dt * 2; if (this.aviso > 0) { this.aviso -= dt; if (this.aviso <= 0) { this.dicho = ''; this.pintar(); } }
     const m = this.sala ? null : this.apunta(); if (m !== this.mira) { this.mira = m; this.pintar(); } else if (this.sala) this.lugar();
   }
   private lugar(): void { const e = this.el.querySelector('.lugar'); if (!e) return; const p = this.m.partida().jugador.pos; e.textContent = `${p.x.toFixed(1)}, ${p.y.toFixed(1)}, ${p.z.toFixed(1)}`; }

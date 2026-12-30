@@ -46,6 +46,8 @@ Mandan `src/historia.ts` (historia y nombres) y `src/sim/jefes.ts`.
 | `src/render/pellejos.ts`, `pintor.ts` | Rampas de color, telas, costillas, miembros y el pintor de la piel |
 | `src/render/criaturas.ts`, `reliquias.ts`, `nocturnas.ts`, `colosos.ts` | Jefes, objetos y el elenco viejo |
 | `src/render/ministros.ts` | Los cuatro jefes del gabinete |
+| `src/render/bromistas.ts` | Los cuatro que estorban: calamar, semáforo, candado y esgrimista de diario |
+| `src/render/homenaje.ts` | El muñeco con monitor del museo |
 | `src/render/vestuario.ts` | Los cinco de cuerpo entero: qué se ponen y cómo se pinta cada prenda (Cuaderno, afiche y partida de a dos) |
 | `src/render/maniqui.ts` | Talla las prendas, las pinta con `pintor.ts` y las funde en una malla con una sola piel |
 | `src/render/sastre.ts` | Botas, puños y púas que comparten los cinco |

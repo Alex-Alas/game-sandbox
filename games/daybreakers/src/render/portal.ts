@@ -26,4 +26,5 @@ export const matPortal = (hacia: LienzoId, desde: LienzoId, w: number, h: number
     vec2 b = min(vUv,1.-vUv)*uTam; float borde = min(b.x,b.y), on = ruido(vec2(a*3.+t*.8,r*2.-t))*.34, lejos = distance(vMundo,cameraPosition);
     float k = clamp(dibujo(cara ? uMA : uMB, q+.05*vec2(sin(q.y*5.+t*1.7),cos(q.x*5.+t*1.3)), a, r, t),0.,1.4); vec3 c = k < .5 ? mix(c0,c1,k*2.) : mix(c1,c2,min(k*2.-1.,1.)*.6); c *= .75+.5*smoothstep(1.3,.1,r);
     float aro = smoothstep(.34,.0,abs(borde-.16-on*.6)); c = mix(c, mix(c1,c2,.55)*1.7, aro); float gris = dot(c,vec3(.3,.55,.15)); c = mix(c, vec3(gris)*vec3(.42,.38,.55), uCierra*.85);
+    if (!cara) { c = mix(c, vec3(dot(c,vec3(.3,.55,.15)))*vec3(.5,.45,.6), .82); vec2 xq = vUv*uTam-uTam*.5; c = mix(c, vec3(.9,.86,.78), step(min(abs(xq.x-xq.y),abs(xq.x+xq.y)),.2)*step(max(abs(xq.x),abs(xq.y)),1.25)*.8); } // el que ya se cruzó: gris y tachado
     float al = mix(.30+.45*aro, .97, smoothstep(2.2,7.,lejos)); gl_FragColor = vec4(c, max(al,uCierra*.94)); }` });

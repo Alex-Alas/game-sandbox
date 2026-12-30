@@ -28,7 +28,7 @@ Shooter de movimiento en primera persona, para teclado y ratón. Three.js, todo 
 
 Depuración: `__ascenso.jugar(clase, semilla, opciones)`, `bot(true)`, `avanzar(seg)`, `estado()`; F1 abre los números.
 
-### DRAWN APART — `games/daybreakers/`
+### DRAWN APART — `games/daybreakers/` (se juega en `/games/drawn-apart/`)
 Versión alternativa de ASCENSO: el mismo juego de movimiento con otra historia y todo el arte nuevo, más colorido y caricaturesco.
 
 - **Historia**: el castillo rezó tanto que el sol bajó a escuchar y ya no lo dejaron irse. Siempre es mediodía, y todo

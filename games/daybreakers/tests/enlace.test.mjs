@@ -1,0 +1,7 @@
+// La página se llama como el juego, y la dirección vieja lleva a la nueva sin perder la invitación.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs'; import vm from 'node:vm';
+const lee = (p) => readFileSync(new URL(p, import.meta.url), 'utf8').replace(/\r/g, ''), vieja = lee('../index.html'), nueva = lee('../../drawn-apart/index.html'), guion = /<script>(.*?)<\/script>/s.exec(vieja)[1];
+test('las dos páginas son la misma, salvo de dónde leen y el desvío', () => { assert.equal(vieja.replace(`<script>${guion}</script>`, '').replaceAll('"./src/', '"../daybreakers/src/'), nueva); });
+const va = (href) => { const u = new URL(href); let a = null; vm.runInNewContext(guion, { location: { protocol: u.protocol, pathname: u.pathname, search: u.search, hash: u.hash, replace: (x) => { a = x; } } }); return a; };
+test('desvía con búsqueda y ancla, y el escritorio no se mueve', () => { assert.equal(va('https://x.io/game-sandbox/games/daybreakers/?a=1#juntos=ABC'), '/game-sandbox/games/drawn-apart/?a=1#juntos=ABC'); assert.equal(va('https://x.io/games/daybreakers/index.html'), '/games/drawn-apart/'); assert.equal(va('app://juego/games/daybreakers/index.html'), null); });
+test('la portada y el escritorio usan el nombre nuevo', () => { assert.match(lee('../../../index.html'), /href="\.\/games\/drawn-apart\/"/); assert.match(lee('../escritorio/ajustes.json'), /games\/drawn-apart\/"/); });

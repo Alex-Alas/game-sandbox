@@ -3,11 +3,13 @@
 import { CanvasTexture, DoubleSide, FrontSide, Group, LinearFilter, Mesh, MeshBasicMaterial, PlaneGeometry, ShaderMaterial, SRGBColorSpace } from 'three';
 import { NOMBRE_REGION, NOMBRE_SALA } from '../historia.ts';
 import { levantar, type Castillo } from '../sim/castillo.ts';
-import { MESA, puestas, sola, type Puesta } from '../sim/museo.ts';
+import { MESA, PASO_LAB, puestas, sola, type Puesta } from '../sim/museo.ts';
 import type { Caja3, Region } from '../sim/obra.ts';
 import { enRiel } from '../sim/rieles.ts';
 import { cruz, mas, punto, resta, unidad, v3, type V3 } from '../sim/vec.ts';
 import { U } from './materiales.ts';
+import { Homenaje3D } from './homenaje.ts';
+import { matPortal } from './portal.ts';
 import { AIRE, P } from './paleta.ts';
 import { Talla } from './talla.ts';
 
@@ -49,12 +51,13 @@ function placas(l: string[]): CanvasTexture {
   const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; t.minFilter = LinearFilter; t.generateMipmaps = false; return t;
 }
 export class Museo3D {
-  raiz = new Group(); readonly lugares: Puesta[]; private mat = matMaqueta(); private faltan: Puesta[]; private hoja: CanvasTexture; private chapa: MeshBasicMaterial;
+  readonly homenaje = new Homenaje3D(); raiz = new Group(); readonly lugares: Puesta[]; private mat = matMaqueta(); private faltan: Puesta[]; private hoja: CanvasTexture; private chapa: MeshBasicMaterial;
   constructor(k: Castillo) {
-    this.lugares = puestas(k); this.faltan = [...this.lugares]; const nombres = [...this.lugares.map((q) => `${q.sala.codigo}|${NOMBRE_SALA[q.sala.id]}`), ...Object.values(NOMBRE_REGION)]; this.hoja = placas(nombres); this.chapa = new MeshBasicMaterial({ map: this.hoja, side: DoubleSide }); const filas = Math.ceil(nombres.length / 2);
+    this.lugares = puestas(k); this.faltan = [...this.lugares]; const nombres = [...this.lugares.map((q) => `${q.sala.codigo}|${NOMBRE_SALA[q.sala.id]}`), ...Object.values(NOMBRE_REGION), 'LABORATORIO']; this.hoja = placas(nombres); this.chapa = new MeshBasicMaterial({ map: this.hoja, side: DoubleSide }); const filas = Math.ceil(nombres.length / 2);
     const cartel = (i: number, p: V3, yaw: number, w: number, cab = 0): void => { const g = new PlaneGeometry(w, (w * PLACA.h) / PLACA.w), uv = g.getAttribute('uv'); for (let n = 0; n < uv.count; n++) uv.setXY(n, ((i % 2) + uv.getX(n)) / 2, 1 - (Math.floor(i / 2) + 1 - uv.getY(n)) / filas); const m = new Mesh(g, this.chapa); m.rotation.order = 'YXZ'; m.rotation.set(-cab, yaw, 0); m.position.set(p.x, p.y, p.z); this.raiz.add(m); };
     this.lugares.forEach((q, i) => { const f = v3(Math.sin(q.yaw), 0, Math.cos(q.yaw)); cartel(i, mas(v3(q.p.x, 0.34, q.p.z), f, MESA.x / 2 + 0.03), q.yaw, PLACA.x); }); // en el costado de la mesa que da al pasillo
-    k.tramos.slice(1).forEach((c, n) => { const e = k.tramos[0].dato.salidas[n], f = v3(-Math.sin((e.q * Math.PI) / 2), 0, -Math.cos((e.q * Math.PI) / 2)); cartel(this.lugares.length + n, mas(mas(e.p, f, 1.3), Y, 10.6), Math.atan2(f.x, f.z), 12); });
+    k.tramos.slice(1).forEach((c, n) => { const e = k.tramos[0].dato.salidas[n], f = v3(-Math.sin((e.q * Math.PI) / 2), 0, -Math.cos((e.q * Math.PI) / 2)); cartel(this.lugares.length + n, mas(mas(e.p, f, 1.3), Y, n ? 10.6 : 6.6), Math.atan2(f.x, f.z), n ? 12 : 8); });
+    { const p = new Mesh(new PlaneGeometry(5.2, 5), matPortal('taller', 'alba', 5.2, 5)); p.position.set(PASO_LAB.x, 2.5, PASO_LAB.z); this.raiz.add(p); cartel(nombres.length - 1, v3(PASO_LAB.x, 5.7, PASO_LAB.z), 0, 8); this.raiz.add(this.homenaje.raiz); }
   }
   /** Talla las que falten durante unos milisegundos, primero las más cercanas. */
   labra(ojo: V3, ms = 6): void {

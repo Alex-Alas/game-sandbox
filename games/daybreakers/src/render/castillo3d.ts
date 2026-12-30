@@ -35,7 +35,9 @@ export class Castillo3D {
   /** Todas las salas están talladas: buen momento para preparar sus materiales. */
   /** Una sala cercana quedó armada: conviene compilarla y subirla antes de que se la vea. */ alTallar: (o: Group) => void = () => {}; private tibias = new Set<number>();
   raiz = new Group(); focos: Foco[] = []; private barras: { b: Barra; o: Group; tramo: number }[] = []; private moviles: Movil[] = []; private discos: { o: Object3D; d: DiscoVivo; tramo: number }[] = []; private anclas: { o: Object3D; p: V3; tramo: number }[] = []; private puertas: { o: Object3D; on: boolean; t: number; w: Puerta; tramo: number }[] = []; private altares: { o: Mesh; a: Altar; tramo: number }[] = []; private sellos: { o: Mesh; s: Sello; tramo: number }[] = []; private rieles: { r: Riel; m: ShaderMaterial; tramo: number }[] = []; private cola: number[] = []; private aro: Mesh | null = null;
-  private mat = matCastillo(); private fundido = matFundido(); private aguas: { p: Extract<Peligro, { t: 'agua' }>; o: Mesh; tramo: number }[] = []; private luces = new Map<string, Material>(); private porTramo = new Map<number, Group>(); private cerca = -1; private formas = sueltas(); private oro = matJoya(P.tiempo); private verde = matJoya(P.vida); private marcas = matLuz(P.cobre, 0.95); private yy = new Map<number, [number, number]>(); private mt = new Matrix4();
+  private mat = matCastillo(); private fundido = matFundido(); /** La tinta que sube en la cima. */ private marea: Mesh | null = null;
+  private crece(g: Partida): void { const C = g.crecida; if (!C) { if (this.marea) this.marea.visible = false; return; } if (!this.marea) { this.marea = new Mesh(new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), this.fundido); this.raiz.add(this.marea); } const v = g.castillo.tramos[C.tramo].vols[0], m = this.marea; m.visible = true; m.scale.set(v.max.x - v.min.x + 60, 1, v.max.z - v.min.z + 60); m.position.set((v.min.x + v.max.x) / 2, C.y, (v.min.z + v.max.z) / 2); }
+  private aguas: { p: Extract<Peligro, { t: 'agua' }>; o: Mesh; tramo: number }[] = []; private luces = new Map<string, Material>(); private porTramo = new Map<number, Group>(); private cerca = -1; private formas = sueltas(); private oro = matJoya(P.tiempo); private verde = matJoya(P.vida); private marcas = matLuz(P.cobre, 0.95); private yy = new Map<number, [number, number]>(); private mt = new Matrix4();
   private altar: Object3D | null = null; altarP: V3 | null = null; private g: Partida;
 
   /** `deAPoco`: no se levanta acá sino en `actualizar`, un rato por cuadro; está para verse cuando queda `asentado`. */
@@ -245,7 +247,7 @@ export class Castillo3D {
     }
   }
   /** Lleva a la vista el estado de la simulación. */
-  actualizar(dt: number, ojo: V3): void {
+  actualizar(dt: number, ojo: V3): void { this.crece(this.g);
     for (const q of this.portales) { const u = q.m.uniforms.uCierra, meta = this.g.director.encuentro?.cierre && this.g.director.encuentro.tramo === q.tramo ? 1 : 0; u.value += (meta - u.value) * Math.min(1, dt * 4); }
     const g = this.g, paso = g.castillo.tramos[g.tramo].paso; if (this.cola.length) { const i = this.cola.shift()!; if (g.castillo.tramos[i]) this.sumar(i); } else if (!this.asentado) this.asienta(14); else if (this.prisa) this.labra(14); else if (++this.turno % 2 === 0) this.labra(3, 5);
     if (this.cerca !== paso) { this.cerca = paso; if (this.asentado) this.acaba(1); this.entibia(); for (const [i, gr] of this.porTramo) { const d = Math.abs((g.castillo.tramos[i]?.paso ?? 1e9) - paso), m = gr.userData.piedra as Mesh, f = gr.userData.fondo as Mesh; gr.userData.d = d; m.castShadow = d < 4; f.visible = d < 4; } }
