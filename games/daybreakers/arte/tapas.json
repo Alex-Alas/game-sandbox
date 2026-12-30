@@ -1,0 +1,44 @@
+{
+ "nota": "arte/hoja.html?<valor>&col=1&sinfondo=1&w=1500&h=1500 (1100 para v- y m-). Los reinos w-<clase>: __daybreakers.probar(sala, \"cazador\", false, lienzo) con la interfaz y el arma ocultas, a 1000x1236",
+ "reinos": {
+  "cazador": [
+   "zigurat",
+   "sol"
+  ],
+  "artillera": [
+   "loma",
+   "maqueta"
+  ],
+  "pendulo": [
+   "mercado",
+   "damero"
+  ],
+  "hilandera": [
+   "aldea",
+   "cuento"
+  ],
+  "veladora": [
+   "islas",
+   "medianoche"
+  ]
+ },
+ "modelos": {
+  "h-artillera": "k=heroe-artillera&fov=100&alto=3.693&pica=0.25&yaw=0.75&echa=-0.2&ladea=0.2",
+  "h-cazador": "k=heroe-cazador&fov=100&alto=3.693&pica=0.8&yaw=-0.8&echa=-0.3",
+  "h-hilandera": "k=heroe-hilandera&fov=100&alto=3.977&pica=0.6&yaw=-0.4&echa=-0.4",
+  "h-pendulo": "k=heroe-pendulo&fov=104&alto=3.951&pica=0.1&yaw=-0.9&ladea=-0.4&echa=0.4",
+  "h-veladora": "k=heroe-veladora&fov=100&alto=3.835&pica=0.45&yaw=-0.7&echa=-0.35",
+  "m-alfil": "k=alfil&yaw=0.4&pica=-0.2",
+  "m-coro": "k=coro&yaw=0.3&pica=-0.1",
+  "m-enjambre": "k=enjambre&yaw=0.7&pica=-0.1&vel=5",
+  "m-enjambre2": "k=enjambre&yaw=-0.7&pica=0.5&aire=1&vel=5",
+  "m-farsante": "k=farsante&yaw=-0.5&pica=-0.1",
+  "m-nodriza": "k=nodriza&yaw=0.4&pica=-0.2",
+  "m-seta": "k=seta&yaw=0.4&pica=-0.2",
+  "v-ancla": "k=ancla&pica=-0.35&yaw=-0.4",
+  "v-astro": "k=astro&pica=-0.2&yaw=0.3",
+  "v-devana": "k=devana&pica=-0.35&yaw=0.3",
+  "v-fraguador": "k=fraguador&pica=-0.3&yaw=0.4",
+  "v-juez": "k=juez&pica=-0.35&yaw=0.35"
+ }
+}

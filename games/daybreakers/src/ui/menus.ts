@@ -1,6 +1,6 @@
 // Pantallas: título, preparar, oferta de mejoras, pausa, opciones, récords y resultados. HTML plano que avisa lo elegido por `alElegir`.
 import { PEDAZOS } from './portada.ts';
-import { carta, inclinar, soltar } from './cartas.ts';
+import { carta, inclinar, soltar, quieta } from './cartas.ts';
 import { nombreTecla } from '../entrada.ts';
 import { P, css } from '../render/paleta.ts';
 import { JURAMENTOS, TOPE, juramento, premioDe, type Diario } from '../sim/juramentos.ts';
@@ -24,8 +24,8 @@ import { habilidades } from './hud.ts';
 import { KIT } from '../sim/clases.ts';
 import { recortar, recortes } from './recortes.ts';
 import { Revela } from './revela.ts';
-import { ARMA_ES, FICHA, HABILIDAD } from './fichas.ts';
-import { JUGADA, TECNICAS, anima, retrato, vineta } from './vinetas.ts';
+import { ARMA_ES, FICHA, HABILIDAD, TAPA } from './fichas.ts';
+import { JUGADA, TECNICAS, anima, retrato, vineta, aprontarTapas, capas } from './vinetas.ts';
 import type { Laboratorio } from '../laboratorio.ts';
 import { icono } from './iconos.ts';
 import { dibujarMapa } from './mapa.ts';
@@ -64,7 +64,7 @@ export class Menus {
     }, true);
     addEventListener('mousedown', (e) => { if (this.espera) { e.preventDefault(); e.stopImmediatePropagation(); this.asignar(`Mouse${e.button}`); return; } }, true);
     addEventListener('resize', () => { this.caber(); });
-    el.addEventListener('mousemove', (e) => { if (this.vista !== 'oferta') return; this.apuntar(e.target as Element, e.clientX, e.clientY); });
+    el.addEventListener('mousemove', (e) => { if (this.vista === 'clase') { this.asomar(e.clientX, e.clientY); return; } if (this.vista !== 'oferta') return; this.apuntar(e.target as Element, e.clientX, e.clientY); });
     el.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('button')) this.alTocar(false); });
   }
   /** Qué arma está elegida. */ get arma(): number { return this.p.ultima.arma; }
@@ -125,11 +125,14 @@ export class Menus {
     const faltan = CLASES.filter((x) => !juega(x)), cosa = (i: string, t: string): string => `<li>${icono(i)}<span>${t}</span></li>`; this.luce = '';
     this.abrir('completa', `${REINOS}<div class="reto completa"><small>EN EL JUEGO COMPLETO</small><h2>${c ? NOMBRE[c] : 'FALTA LA MITAD'}</h2>${c ? `<p>${FRASE[c]}</p>` : ''}<ul>${cosa(`k-${c ?? faltan[0]}`, `Tres personajes más: ${faltan.map((x) => NOMBRE[x]).join(', ')}`)}${cosa('filo', 'Un arma alternativa para cada uno')}${cosa('infinito', 'SIN FIN y BORRADOR, dos modos más')}${cosa('diario', 'La edición de hoy: el mismo palacio para todos')}${cosa('muerte', 'MOTÍN, REVUELTA y los juramentos')}${cosa('casa', 'Se instala: Windows, macOS y Linux')}</ul><div class="pie"><button data-o="elegir">SEGUIR CON LA DEMO</button>${TIENDA ? '<button class="ppal" data-tienda data-p>CONSEGUIRLO</button>' : ''}</div></div>`); this.en('[data-tienda]', () => { open(TIENDA, '_blank', 'noopener'); });
   }
-  /** De quién es el cómic abierto: al cambiar solo un arma o una habilidad no se vuelve a tirar sobre la mesa. */ private comicDe: ClaseId | null = null; private tirado = 0; /** Los que ya se miraron, del de más abajo al de más arriba. */ private pila: ClaseId[] = []; /** Quedó abierto: el próximo también se abre. */ private leyendo = false;
+  /** De quién es el cómic abierto: al cambiar solo un arma o una habilidad no se vuelve a tirar sobre la mesa. */ private comicDe: ClaseId | null = null; private tirado = 0; /** Los que ya se miraron, del de más abajo al de más arriba. */ private pila: ClaseId[] = []; /** Quedó abierto: el próximo también se abre. */ private leyendo = false; private prontas = false;
+  /** Las capas de la tapa se corren cada una lo suyo según dónde está el cursor. */
+  private asomar(x: number, y: number): void { const e = this.el.querySelector<HTMLElement>('[data-comic]'); if (!e || quieta()) return; e.style.setProperty('--mx', (x / innerWidth - 0.5).toFixed(3)); e.style.setProperty('--my', (y / innerHeight - 0.5).toFixed(3)); }
   private guardarComics(): void { this.comicDe = null; this.pila = []; this.leyendo = false; }
   /** La tapa: retrato, nombre y una oración. Es lo único que se ve hasta que se abre, y lo que queda en la pila. */
   private tapa(c: ClaseId, arriba: boolean): string {
-    const [g, x, y] = TUMBO[CLASES.indexOf(c)], que = `class="tapa-c c-${c}" style="--g:${g}deg;--x:${x};--y:${y}"`, h = `<strong>${recortes(NOMBRE[c])}</strong><small>${FICHA[c].es}</small><img src="${retrato(c)}" alt=""><span class="num">N.º ${CLASES.indexOf(c) + 1}</span><span class="precio">${this.p.normal[c].victorias > 0 ? 'YA LE SACÓ' : 'LE DIO A HARDLINE'} ${OFICIO[c].puso}</span>`;
+    const [g, x, y] = TUMBO[CLASES.indexOf(c)], n = CLASES.indexOf(c) + 1, I = capas(c), T = TAPA[c], que = `class="tapa-c c-${c}" style="--g:${g}deg;--x:${x};--y:${y}"`;
+    const h = `<img class="k-f" src="${I.fondo}" alt=""><img class="k-v" src="${I.villano}" alt=""><strong>${recortes(NOMBRE[c])}</strong><img class="k-h" src="${I.figura}" alt=""><span class="globo-t">${T.globo}</span><span class="franja"><b>DRAWN APART</b><i>CÓMICS DE LA RESISTENCIA</i></span><span class="esquina">${icono(`k-${c}`)}<b>${n}</b><i>3 PINES</i></span><span class="grito-t"><b>${T.grito}</b></span><small>${FICHA[c].es}</small><span class="barras"><i></i><b>${this.p.normal[c].victorias > 0 ? 'YA LE SACÓ' : 'LE DIO A HARDLINE'} ${OFICIO[c].puso}</b></span><span class="lomo"></span>`;
     return arriba ? `<button ${que} data-hojea="1" aria-label="Abrir el cómic de ${NOMBRE[c]}">${h}<em>ABRIR</em></button>` : `<div ${que} aria-hidden="true">${h}</div>`;
   }
   /** El cómic de un personaje: cerrado es solo la tapa, sobre la pila; abierto, dos páginas iguales. A la izquierda, quién es; a la derecha, qué hace, en viñetas que se mueven. */
@@ -146,7 +149,7 @@ export class Menus {
     const e = this.el.querySelector<HTMLElement>('[data-comic]'); if (!e) return; const yo = ++this.tirado, l = e.querySelector<HTMLElement>('.libro')!; let anda = false;
     const pon = (si: boolean): void => { l.classList.remove('cae'); e.classList.toggle('abierto', si); if (si && !anda) { anda = true; anima(e); } };
     this.en('[data-hojea]', (b) => { this.leyendo = b.dataset.hojea === '1'; pon(this.leyendo); e.querySelector<HTMLElement>(`[data-hojea="${this.leyendo ? 0 : 1}"]`)?.focus({ preventScroll: true }); });
-    if (innerWidth < 900) { pon(true); return; } if (!cae || matchMedia('(prefers-reduced-motion: reduce)').matches) { pon(this.leyendo); return; }
+    if (innerWidth < 900) { pon(true); return; } if (!this.prontas) { this.prontas = true; void aprontarTapas(CLASES); } if (!cae || matchMedia('(prefers-reduced-motion: reduce)').matches) { pon(this.leyendo); return; }
     l.classList.add('cae'); l.addEventListener('animationend', (q) => { if (q.target === l) l.classList.remove('cae'); }); setTimeout(() => { if (yo === this.tirado) this.alTocar(true); }, 300); if (this.leyendo) setTimeout(() => { if (yo === this.tirado && e.isConnected && this.leyendo) { pon(true); this.alTocar(false); } }, 640);
   }
   verClase(): void {

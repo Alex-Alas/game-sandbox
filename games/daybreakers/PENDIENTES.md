@@ -23,6 +23,10 @@ Lo que salió de las pruebas con gente y lo que se pidió después. `[x]` hecho 
 - [x] Tutorial corto de cada personaje.
 - [x] **Manual** de técnicas avanzadas con animaciones y para qué sirven.
 
+- [x] **Tapas de verdad** para los cinco cómics: escena propia, villano, logo tapado por la figura, globo, estallido y código de barras.
+- [x] **Cartas de mejora por capas:** icono, nombre, cifra y papel se mueven distinto según el cursor.
+- [x] **Escopeta:** más recarga (0,62 → 0,8 s), el clic a destiempo no queda guardado (cola de 0,15 s), más golpe, y se ve cuándo recarga.
+
 ## Jefes por etapas
 
 - [x] Cinco salas: horda y etapa 1 → subida → etapa 2 → subida → etapa 3.
@@ -36,6 +40,7 @@ Lo que salió de las pruebas con gente y lo que se pidió después. `[x]` hecho 
 
 ## Movimiento
 
+- [x] **Barras y bordes más generosos:** se agarran de más lejos y más de costado, se alcanza un canto a 1,8 m de los pies (antes 1,55), y subirlo no quita velocidad ni el salto.
 - [x] **Pisotón + dropkick:** la velocidad que se traía hacia abajo pasa a la dirección en que manda la dropkick (enemigo, piso, pared o disparo).
 
 ## Después

@@ -127,11 +127,11 @@ export interface Cohete { id: number; pos: V3; vel: V3; t: number; guia: Enemigo
 /** Cuánto le falta para pegar (1: ya está pegando), o 0 si no hay nada que cortarle. */
 const pegando = (e: Enemigo): number => (e.neutro || e.vida <= 0 ? 0 : e.estado === 'golpe' ? 1 : e.estado === 'prepara' && e.aviso >= N.contra.desde ? e.aviso : 0);
 export class Artillera implements Clase {
-  id: ClaseId = 'artillera'; kit: readonly number[] = [0, 0]; tEspecial = 9; get esperaE(): number { return this.kit[1] ? N.sifon.espera : N.caldera.espera; } get esperaAlt(): number { return [N.escopeta, N.pegote, N.fuelle][this.kit[0]].espera; } arma = HIERROS.artillera[0]; ocupa = false; cohetes: Cohete[] = [];
+  id: ClaseId = 'artillera'; kit: readonly number[] = [0, 0]; tEspecial = 9; get esperaE(): number { return this.kit[1] ? N.sifon.espera : N.caldera.espera; } get esperaAlt(): number { return [N.escopeta, N.pegote, N.fuelle][this.kit[0]].espera; } arma = HIERROS.artillera[0]; ocupa = false; cohetes: Cohete[] = []; private cad = 1; /** Cuánto va de la recarga de la zurda, de 0 a 1. */ get cargada(): number { return Math.min(1, (this.tEscopeta * this.cad) / this.esperaAlt); }
   tCohete = 9; tEscopeta = 9; combustible = N.planeo.combustible; planea = false; salva: { n: number; t: number } | null = null; private ids = 0;
   /** Retrocesos enteros que quedan en este vuelo. */ canos: number = N.escopeta.canos; /** Tiros al rojo que dejó un parry, y cuánto les queda. */ rojo = 0; tRojo = 0; /** El parry sigue abierto: hacia dónde, y si ya contó. */ private contra = { t: 9, dir: v3(0, 0, 1), dio: true };
   tick(g: Partida, e: Entrada, dt: number): void {
-    const j = g.jugador, dir = mirada(j.yaw, j.pitch), P = N.planeo; this.tCohete += dt; this.tEscopeta += dt; this.tEspecial += dt; this.contra.t += dt; if (this.rojo && (this.tRojo -= dt) <= 0) this.rojo = 0; if (j.enSuelo || j.pared || j.riel || j.barra) this.canos = N.escopeta.canos;
+    const j = g.jugador, dir = mirada(j.yaw, j.pitch), P = N.planeo; this.tCohete += dt; this.cad = j.cadencia; const antes = this.cargada; this.tEscopeta += dt; if (!this.kit[0] && antes < 1) for (const [k, t] of [[N.escopeta.abreEn, 'quiebra'], [N.escopeta.cierraEn, 'cierra-canos']] as const) if (antes < k && this.cargada >= k) g.ev(t); this.tEspecial += dt; this.contra.t += dt; if (this.rojo && (this.tRojo -= dt) <= 0) this.rojo = 0; if (j.enSuelo || j.pared || j.riel || j.barra) this.canos = N.escopeta.canos;
     if (j.enSuelo || j.pared) this.combustible = Math.min(P.combustible * (1 + j.mods.planeo), this.combustible + dt * 4 * (1 + j.mods.planeo));
     const planea = e.salto && !j.enSuelo && !j.pared && j.vel.y < 1.5 && j.tAire > 0.25 && this.combustible > 0; if (planea !== this.planea) g.ev(planea ? 'planeo' : 'planeo-fin'); this.planea = planea; if (planea) this.combustible -= dt;
     j.tick(g.mundo, e, dt, g.ev, planea ? { caida: P.caida, giro: P.giro, empuje: P.empuje * (1 + j.mods.planeo * 0.5) } : null);
@@ -139,6 +139,8 @@ export class Artillera implements Clase {
     if (j.pulso.final && g.estilo.carga >= 1) { g.estilo.carga = 0; this.salva = { n: N.cohete.salva, t: 0 }; g.ev('salva'); } j.pulso.final = false;
     if (this.salva) { this.salva.t -= dt; if (this.salva.t <= 0) { this.salva.t = 0.09; const k = this.salva.n--, r = derecha(j.yaw), d = unidad(suma(suma(dir, por(r, (k % 2 ? 0.5 : -0.5) * (0.4 + k * 0.12))), v3(0, 0.45, 0))), cerca = g.rivales.filter((q) => q.estado !== 'nace').sort((a, b) => dist(a.pos, j.pos) - dist(b.pos, j.pos)); this.lanzar(g, d, cerca.length ? cerca[k % cerca.length] : null); g.ev('cohete'); if (this.salva.n <= 0) this.salva = null; } }
     if (j.pulso.alt && this.tEscopeta > this.esperaAlt / j.cadencia) { j.pulso.alt = false; this.tEscopeta = 0; if (this.kit[0] === 1) this.pegar(g, dir); else if (this.kit[0] === 2) this.soplar(g, dir); else this.perdigonada(g, dir); }
+    else if (j.pulso.alt && !this.kit[0] && this.esperaAlt / j.cadencia - this.tEscopeta > N.escopeta.cola) { j.pulso.alt = false; g.ev('seco'); } // a media recarga no dispara ni queda pendiente
+    else if (j.pulso.alt && !this.kit[0] && this.esperaAlt / j.cadencia - this.tEscopeta > N.escopeta.cola) { j.pulso.alt = false; g.ev('seco'); } // a media recarga no dispara ni queda pendiente
     if (this.tEspecial > this.esperaE && (this.kit[1] === 1 || this.combustible > 0.3) && j.toma('especial')) { this.tEspecial = 0; if (this.kit[1] === 1) this.chupar(g, dir); else this.hervir(g, dir); }
     if (this.contra.t < N.contra.ventana) this.rebatir(g); this.volar(g, dt);
   }
@@ -183,7 +185,7 @@ export class Artillera implements Clase {
       if (g.golpear(en, d, 'escopeta', dir, j.pos) === 'escudo' || en.vida <= 0) continue; if (l < 3.4 && w.n > plomo * 0.55 && !clavado(en) && en.k !== 'guardian' && en.rendido <= 0) { const s = E.manda / pesoDe(en); despedir(en, v3(dir.x * s, Math.max(dir.y * s, 0) + 4, dir.z * s)); } else en.vel = mas(en.vel, dir, d * 0.12);
     }
     if (rojo) { const h = [...heridas.keys()].sort((a, b) => dist(a.centro, o) - dist(b.centro, o))[0], q = g.mundo.rayo(o, dir, E.alcance); if (h || q) g.reventar(h ? h.centro : mas(q!.p, dir, -0.2), C.rojoRadio, C.rojoDano, 'contra'); }
-    if (heridas.size) { g.congelar(N.peso.golpe * (rojo ? 1.2 : 0.6)); this.recarga(g); }
+    if (heridas.size) { g.congelar(N.peso.golpe * (rojo ? 1.4 : 0.95)); this.recarga(g); }
     this.empujon(g, dir, E.retro * (1 + 0.25 * j.mods.culata) * (rojo ? C.rojoRetro : 1)); g.ev('escopeta', { trazos, rojo, dir });
   }
   /** El retroceso se suma a lo que se traía. Dos por vuelo empujan enteros; pisar, tocar una pared o pegarle a alguien de cerca los devuelve. Apuntando al piso, despega. */

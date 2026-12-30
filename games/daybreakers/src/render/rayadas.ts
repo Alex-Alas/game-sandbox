@@ -138,11 +138,20 @@ export function incensario(t: Talla): void {
   t.extra = [2, 0, 0]; t.tinte(SOL); vuelta(7, (a) => { const n = v3(Math.sin(a), 0, Math.cos(a)); en(t, mt(n.x * 0.075, H + 0.017, W + n.z * 0.075, 0, a, 0), () => t.placa([[-0.011, -0.012], [0.011, -0.012], [0.014, 0.008], [0, 0.022], [-0.014, 0.008]], 0.012, 0.002, 0.004)); }, 0.2); t.extra = [0, 0, 0];
 }
 
-/** Dos caños recortados para la otra mano, apuntando a −Z. */
+/** Dos caños recortados para la otra mano, apuntando a −Z. Se quiebran por `GOZNE`: van aparte de la empuñadura. */
+export const GOZNE = v3(0, 0.004, -0.105);
 export function dosCanos(i: Talla): void {
   i.extra = [0, 0, 0]; for (const s of [-1, 1]) en(i, mt(s * 0.0275, 0.028, 0, -Math.PI / 2), () => { i.tinte(METAL, 1.5).torno([[0.02, 0], [0.026, 0.02], [0.026, 0.11], [0.022, 0.125], [0.0205, 0.35], [0.018, 0.36], [0.001, 0.35]], 12, { cantos: [2], sombra: [1, 1, 1, 1, 1, 0.3, 0.15], tapas: false }); i.tinte(LATON).torno([[0.02, 0.345], [0.03, 0.352], [0.031, 0.392], [0.026, 0.402], [0.018, 0.39], [0.017, 0.35]], 12, { suave: false, cantos: true, tapas: false }); cincho(i, 0.13, 0.021, 0.02, 0.006, 12); });
-  i.tinte(TINTA, 1.6).tubo([v3(0, 0.026, 0.075), v3(0, 0.022, 0.0), v3(0, 0.022, -0.11)], [[0.03, 0.028], [0.05, 0.036], [0.05, 0.03]], 8, { e: 3.6, pasos: 2, arriba: Y }); for (const s of [-1, 1]) { en(i, mt(s * 0.05, 0.02, -0.045, 0, s * Math.PI / 2, 0), () => i.tinte(SOL).placa(estrella(6, 0.027, 0.013), 0.007, 0.002)); i.tinte(LATON).tubo([v3(s * 0.02, 0.05, 0.045), v3(s * 0.023, 0.078, 0.056), v3(s * 0.023, 0.09, 0.082)], [0.0085, 0.008, 0.004], 6, { pasos: 3 }); }
-  i.tinte(ROSA).tubo([v3(0, 0.016, 0.05), v3(0, -0.015, 0.045), v3(0, -0.07, 0.015), v3(0, -0.125, 0.012)], [[0.024, 0.03], [0.02, 0.026], [0.0185, 0.024], [0.026, 0.034]], 8, { pasos: 3, arriba: Z }).tubo([v3(0, 0.002, -0.12), v3(0, -0.006, -0.2), v3(0, 0.004, -0.28)], [[0.036, 0.018], [0.042, 0.024], [0.032, 0.013]], 8, { pasos: 2, suave: false, cantos: true }); i.tinte(TINTA, 1.5); for (let k = 0; k < 3; k++) i.recta(0, -0.012, -0.17 - k * 0.032, 0.088, 0.034, 0.009);
+  i.tinte(ROSA).tubo([v3(0, 0.002, -0.12), v3(0, -0.006, -0.2), v3(0, 0.004, -0.28)], [[0.036, 0.018], [0.042, 0.024], [0.032, 0.013]], 8, { pasos: 2, suave: false, cantos: true }); i.tinte(TINTA, 1.5); for (let k = 0; k < 3; k++) i.recta(0, -0.012, -0.17 - k * 0.032, 0.088, 0.034, 0.009);
+}
+/** Un cartucho, con la base hacia +Z. */
+export function cartucho(t: Talla): void { t.extra = [0, 0, 0]; en(t, mt(0, 0, 0, -Math.PI / 2), () => { t.tinte(ROSA, 1.15).torno([[0.001, 0.05], [0.0175, 0.048], [0.0185, 0.04], [0.0185, -0.022]], 10, { cantos: [1, 2] }); t.tinte(SOL).torno([[0.0195, -0.02], [0.0205, -0.034], [0.024, -0.036], [0.024, -0.043], [0.001, -0.043]], 10, { cantos: true }); }); }
+/** El fogonazo de cada boca: dos estrellas cruzadas, encendidas. */
+export function fogonazo(t: Talla): void { t.extra = [3, 0, 0]; t.tinte(SOL, 1.6).placa(estrella(9, 0.2, 0.075), 0.004, 0.001); en(t, mt(0, 0, 0.012), () => t.tinte(0xffffff, 1.8).placa(estrella(7, 0.11, 0.045), 0.004, 0.001)); }
+/** La empuñadura, con los gatillos. */
+export function culataCanos(i: Talla): void {
+  i.extra = [0, 0, 0]; i.tinte(TINTA, 1.6).tubo([v3(0, 0.026, 0.075), v3(0, 0.022, 0.0), v3(0, 0.022, -0.11)], [[0.03, 0.028], [0.05, 0.036], [0.05, 0.03]], 8, { e: 3.6, pasos: 2, arriba: Y }); for (const s of [-1, 1]) { en(i, mt(s * 0.05, 0.02, -0.045, 0, s * Math.PI / 2, 0), () => i.tinte(SOL).placa(estrella(6, 0.027, 0.013), 0.007, 0.002)); i.tinte(LATON).tubo([v3(s * 0.02, 0.05, 0.045), v3(s * 0.023, 0.078, 0.056), v3(s * 0.023, 0.09, 0.082)], [0.0085, 0.008, 0.004], 6, { pasos: 3 }); }
+  i.tinte(ROSA).tubo([v3(0, 0.016, 0.05), v3(0, -0.015, 0.045), v3(0, -0.07, 0.015), v3(0, -0.125, 0.012)], [[0.024, 0.03], [0.02, 0.026], [0.0185, 0.024], [0.026, 0.034]], 8, { pasos: 3, arriba: Z });
 }
 /** La mitad de adelante de los dos caños, encendida: una vaina apenas más ancha que el hierro. */
 export function alRojo(t: Talla): void { t.extra = [2, 0, 0]; for (const s of [-1, 1]) en(t, mt(s * 0.0275, 0.028, 0, -Math.PI / 2), () => { t.tinte(P.peligro, 1.15).torno([[0.0228, 0.24], [0.0216, 0.346]], 12, { tapas: false }).torno([[0.0312, 0.351], [0.0322, 0.393], [0.0268, 0.4035], [0.0186, 0.391]], 12, { suave: false, tapas: false }); }); }

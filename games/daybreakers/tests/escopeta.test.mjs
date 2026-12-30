@@ -20,6 +20,11 @@ test('el parry de la escopeta barre lo de adelante, recarga y deja el tiro al ro
   const { g, e, j } = sala(0, 'enjambre'), o = g.nacer('tirador', v3(j.pos.x + 1, j.pos.y, j.pos.z + 6)); o.estado = 'sigue'; o.vida = o.vidaMax = 900; const z = o.pos.z; let v = null; const ev = []; let dio = false; for (let i = 0; i < 240 && !v; i++) { const ya = !dio && e.estado === 'prepara' && e.aviso > 0.9; if (ya) dio = true; g.tick({ ...quieto(), alt: ya }); ev.push(...g.vaciar()); if (hay(ev, 'contra')) v = { rojo: g.clase.rojo, t: g.clase.tEscopeta, canos: g.clase.canos }; }
   assert.ok(v, 'no hubo parry'); assert.equal(v.rojo, 2, 'el perfecto deja dos'); assert.ok(v.t > 5, 'recargada'); anda(g, 0.5); assert.ok(o.pos.z - z > 2, `barrido ${o.pos.z - z}`); assert.equal(j.vida, 100);
 });
+test('a media recarga el toque se pierde; justo antes del final queda en cola', () => {
+  const E = N.escopeta, tiros = (en) => { const { g } = sala(0), n = Math.round(en / DT); return anda(g, E.espera + 0.4, (i) => ({ alt: i < 3 || (i >= n && i < n + 3) })); }, cuantos = (ev) => ev.filter((s) => s.t === 'escopeta').length;
+  const medio = tiros(E.espera / 2); assert.equal(cuantos(medio), 1); assert.ok(hay(medio, 'seco')); assert.equal(cuantos(tiros(E.espera - E.cola - 0.04)), 1); const cola = tiros(E.espera - E.cola + 0.04); assert.equal(cuantos(cola), 2); assert.ok(!hay(cola, 'seco')); assert.equal(cuantos(tiros(E.espera + 0.05)), 2);
+  assert.ok(medio.findIndex((s) => s.t === 'quiebra') < medio.findIndex((s) => s.t === 'cierra-canos')); for (const kit of [1, 2]) { const { g } = sala(kit); assert.ok(!hay(anda(g, 1.2, (i) => ({ alt: i % 40 < 3 })), 'seco'), String(kit)); }
+});
 test('el tiro al rojo pega más, empuja más y se apaga solo', () => {
   const pega = (rojo) => { const { g, e, j } = sala(0, 'zarza', 5); e.vida = e.vidaMax = 5000; g.clase.rojo = rojo; g.clase.tRojo = 3; j.enSuelo = false; j.pos.y += 3; e.pos.y += 3; const ev = anda(g, 1 / 120, { alt: true }); return { d: 5000 - e.vida, v: -j.vel.z, ev }; }, a = pega(0), b = pega(1); assert.ok(b.d > a.d * 2, `${a.d} → ${b.d}`); assert.ok(b.v > a.v * 1.3); assert.ok(b.ev.find((s) => s.t === 'escopeta').d.rojo);
   const { g } = sala(0); g.clase.rojo = 1; g.clase.tRojo = 1; anda(g, 1.1); assert.equal(g.clase.rojo, 0);
