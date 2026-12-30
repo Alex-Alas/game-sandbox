@@ -91,8 +91,8 @@ export const MEJORAS: Mejora[] = [
   m('eslabon', 1, 3, 'Cada lance sin tocar el suelo suma +12 % de daño', (q, n) => { q.eslabon += 0.12 * n; }, 'pendulo'),
   m('remolino', 1, 2, 'La rueda clavada atrae enemigos y dura más', (q, n) => { q.remolino += n; }, 'pendulo'),
   m('orbita', 2, 3, 'Una hoja gira alrededor y daña a quien se acerca', (q, n) => { q.orbita += n; }, 'pendulo'),
-  si('cuerda', 0, 3, 'Atajar la rueda da +9 % de daño por 5 s (hasta cuatro veces)', 'cuerda', 'pendulo'),
-  si('campanada', 1, 3, 'Cada ocho golpes de rueda suena una campanada que daña alrededor', 'campanada', 'pendulo'),
+  si('cuerda', 0, 3, 'Atajar la rueda da +9 % de daño por 5 s, hasta 4 veces', 'cuerda', 'pendulo'),
+  si('campanada', 1, 3, 'Cada 8 golpes de rueda, una campanada que daña alrededor', 'campanada', 'pendulo'),
   si('contrapeso', 1, 2, '+45 % de daño en el tiro de rueda que sigue a un lance', 'contrapeso', 'pendulo'),
   // ── Veladora ──
   m('cera', 0, 3, 'Las velas duran más', (q, n) => { q.cera += n; }, 'veladora'),
@@ -101,7 +101,7 @@ export const MEJORAS: Mejora[] = [
   m('responso', 1, 3, 'El definitivo pega más por cada vela encendida', (q, n) => { q.responso += n; }, 'veladora'),
   m('nube', 2, 2, '+1 polilla en cada ataque', (q, n) => { q.nube += n; }, 'veladora'),
   si('procesion', 0, 3, '+8 % de daño por cada vela encendida', 'procesion', 'veladora'),
-  si('mecha-doble', 1, 2, 'Cambiar de lugar prende fuego, y lo que arde recibe +25 % de daño', 'mechaDoble', 'veladora'),
+  si('mecha-doble', 1, 2, 'Cambiar de lugar prende; lo que arde sufre +25 % de daño', 'mechaDoble', 'veladora'),
   si('sonambula', 1, 3, 'Las polillas que aciertan alargan las velas', 'sonambula', 'veladora'),
   // ── Hilandera ──
   m('ojal', 0, 3, 'Jalar las hebras pega más fuerte', (q, n) => { q.hebra += n; }, 'hilandera'),

@@ -10,7 +10,7 @@ Medido con el piloto (24 partidas en MOTÍN): pasa los jefes 79/38/29/17 % y gan
 
 ## Falta, en este orden
 
-1. **Cerrar lo de arriba.** Pruebas para `grabados.ts`, `reimprimir`, `sinergias.ts` y `hardline.ts` (no tienen propias). Volver a medir SUSURRO, GRITO y REVUELTA con `tests/piloto-dificultad.mjs`: los dos primeros se ablandaron después de la última medición. Revisar de a dos una torre y la pelea final: que quien está invitado vea bien pisos, compuerta, sellos y ofertas.
+1. **Cerrar lo de arriba.** Una prueba falla: «el bot mata el día con artillera» (`tests/partida.test.mjs`), porque el bot se queda sin tiempo en HARDLINE en SUSURRO con las cuatro semillas. Hay que ver si es el bot o la pelea; con los otros personajes gana. Pruebas para `grabados.ts`, `reimprimir`, `sinergias.ts` y `hardline.ts` (no tienen propias). Volver a medir SUSURRO, GRITO y REVUELTA con `tests/piloto-dificultad.mjs`: los dos primeros se ablandaron después de la última medición. Revisar de a dos una torre y la pelea final: que quien está invitado vea bien pisos, compuerta, sellos y ofertas.
 2. **El cómic cae sobre la mesa.** Al elegir personaje, el cómic cae desde arriba y golpea la mesa; la pila muestra como mucho los últimos tres. Hoy ya hay una caída corta (`cae-comic` y `asienta` en `src/ui/comic.css`, `hojear` en `src/ui/menus.ts`) y la pila (`Menus.pila`) no tiene tope. Tiene que sentirse la caída y el golpe (sombra que se junta, rebote de la pila) y respetar menos movimiento.
 3. **Rendimiento.** La segunda mitad de una partida normal se traba aun con los gráficos al mínimo y una placa RTX. Tiene que ir fluida sin perder estilo.
 4. Al terminar 2 y 3, sumar su línea a la 1.9 en `src/versiones.ts` y tachar `PENDIENTES.md`.
