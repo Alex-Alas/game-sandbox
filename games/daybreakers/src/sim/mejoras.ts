@@ -81,7 +81,7 @@ export const MEJORAS: Mejora[] = [
   m('colchon', 1, 1, 'Los cohetes propios no quitan tiempo y recargan impulso', (q, n) => { q.colchon += n; }, 'artillera'),
   m('guia', 1, 2, 'Los cohetes persiguen a los enemigos', (q, n) => { q.guia += n; }, 'artillera'),
   m('racimo', 2, 2, 'Cada explosión provoca otras más chicas', (q, n) => { q.racimo += n; }, 'artillera'),
-  si('metralla', 1, 3, '+40 % de daño de los cohetes a lo que tocó la escopeta (3 s)', 'metralla', 'artillera'),
+  si('metralla', 1, 3, '+40 % de daño de cohetes a lo que tocó la escopeta', 'metralla', 'artillera'),
   si('sobrecarga', 0, 3, '+22 % de daño con cohetes disparados en el aire', 'sobrecarga', 'artillera'),
   si('recambio', 1, 3, 'Acertar un cohete adelanta la recarga de la escopeta', 'recambio', 'artillera'),
   // ── Péndulo ──

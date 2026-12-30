@@ -9,10 +9,10 @@ const RAREZA = ['BOCETO', 'A TINTA', 'A TODO COLOR', 'OBRA MAESTRA'];
 const cifra = (t: string): string => { const m = /^([+−-]?\d+(?:[.,]\d+)?(?:\s?%)?)\s+(.*)$/.exec(t); return m ? `<b>${m[1].replace(' ', ' ')}</b>${m[2]}` : t; };
 
 export function carta(q: Oferta['ops'][number], i: number, g: Partida): string {
-  const m = mejora(q.id), n = g.mejoras.n(q.id), caro = q.costo > 0 && g.reloj < q.costo + 5;
-  const muescas = Array.from({ length: m.max }, (_, k) => `<i class="${k < n ? 'ya' : k === n ? 'va' : ''}"></i>`).join('');
+  const m = mejora(q.id), n = g.mejoras.n(q.id), graba = g.oferta?.motivo === 'grabado', caro = q.costo > 0 && (graba ? g.planchas < q.costo : g.reloj < q.costo + 5);
+  const muescas = Array.from({ length: Math.min(12, m.max > 12 ? n + 1 : m.max) }, (_, k) => `<i class="${k < n ? 'ya' : k === n ? 'va' : ''}"></i>`).join('');
   return `<button class="mej r${m.r}${caro ? ' no' : ''}" data-i="${i}" style="--i:${i}"><span class="pieza"><span class="mancha"></span><span class="figura">${icono(m.id)}</span><small${m.nombre.length > 13 ? ' class="larga"' : ''} title="${RAREZA[m.r]}">${recortes(m.nombre)}</small>
-<span class="dice">${m.de ? `<span class="junta">${icono(m.de[0])}<i>+</i>${icono(m.de[1])}</span>` : ''}<span class="texto">${cifra(m.texto)}</span>${m.contra ? `<span class="contra">${m.contra}</span>` : ''}</span><span class="muescas">${muescas}</span></span><span class="rareza">${RAREZA[m.r]}</span><kbd>${i + 1}</kbd>${q.costo ? `<em>${icono('reloj')}−${q.costo}</em>` : ''}</button>`;
+<span class="dice">${m.de ? `<span class="junta">${icono(m.de[0])}<i>+</i>${icono(m.de[1])}</span>` : ''}<span class="texto">${cifra(m.texto)}</span>${m.contra ? `<span class="contra">${m.contra}</span>` : ''}</span><span class="muescas">${muescas}</span></span><span class="rareza">${RAREZA[m.r]}</span><kbd>${i + 1}</kbd>${q.costo ? `<em>${icono(graba ? 'plancha' : 'reloj')}${graba ? '' : '−'}${q.costo}</em>` : ''}</button>`;
 }
 /** Lo elegido se arranca hacia arriba y lo demás se cae. Se dibuja aparte para no frenar el juego. */
 export function soltar(cartas: HTMLElement[], elegida: number): void {
