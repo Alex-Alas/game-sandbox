@@ -20,8 +20,10 @@ export interface Castillo {
   pasos: number[][];
   subida: number; // parte del recorrido que es subida, 0..1
   /** Castillo infinito: por dónde sigue, cuántas veces brotó y la silueta liviana de lo que ya se soltó. */
-  brote?: { sal: Conector; n: number; region: Region }; huella: Pick<Colocado, 'i' | 'region' | 'vols'>[];
+  brote?: Brote; huella: Pick<Colocado, 'i' | 'region' | 'vols'>[];
 }
+/** `listo`: el brote que viene, ya colocado cuando se probó que había lugar; así no se busca dos veces. */
+export interface Brote { sal: Conector; n: number; region: Region; listo?: { vuelta: number; tramos: Colocado[]; pasos: number[][]; b: Brote } }
 export const REGIONES: Region[] = ['fragua', 'viento', 'temple', 'filo'];
 
 const giro = (p: V3, q: number): V3 => { switch (((q % 4) + 4) % 4) { case 1: return v3(p.z, p.y, -p.x); case 2: return v3(-p.x, p.y, -p.z); case 3: return v3(-p.z, p.y, p.x); default: return v3(p.x, p.y, p.z); } };
@@ -39,6 +41,8 @@ export function medir(r: Hito[]): { total: number; sube: number } {
 const ARENA: Record<Region, string> = { fragua: 'arenaFragua', viento: 'arenaViento', temple: 'arenaTemple', filo: 'arenaFilo' };
 interface Plan { region: Region; hueco: Hueco; etapa?: number }
 type Hueco = { clase: 'suelto'; op: string[] } | { clase: 'fijo'; id: string } | { clase: 'rama'; a: string; b: string };
+/** El jefe se pelea en cinco salas: arena, subida, arena, otra subida y arena. */
+const cinco = (az: Azar, region: Region): Plan[] => { const [u, v] = az.baraja(SUBIDAS), A = ARENA[region]; return ([[1, A], [1.5, u.id], [2, A], [2.5, v.id], [3, A]] as const).map(([etapa, id]) => ({ region, hueco: { clase: 'fijo', id }, etapa })); };
 /** Qué tramos lleva cada región, cumpliendo las reglas de variedad. */
 function planear(az: Azar): Plan[] {
   const plan: Plan[] = [], usados = new Set<string>();
@@ -63,8 +67,7 @@ function planear(az: Azar): Plan[] {
     for (const [i, f] of elegidos.entries()) { if (i === corte) pon({ clase: 'rama', a: a.id, b: b.id }); pon({ clase: 'suelto', op: [f.id] }); usados.add(f.id); }
     if (corte === 4) pon({ clase: 'rama', a: a.id, b: b.id });
     if (corte === 4 || ri === 3) { pon({ clase: 'suelto', op: [cola!.id] }); usados.add(cola!.id); } // el jefe ya trae cuatro salas más: la de relleno sale solo donde hace falta separar
-    const [u, v] = az.baraja(SUBIDAS); pon({ clase: 'fijo', id: ARENA[region] }); plan[plan.length - 1].etapa = 1; // el jefe se pelea en cinco salas
-    for (const [etapa, id] of [[1.5, u.id], [2, ARENA[region]], [2.5, v.id], [3, ARENA[region]]] as const) plan.push({ region, hueco: { clase: 'fijo', id }, etapa }); previo = 'sala';
+    plan.push(...cinco(az, region)); previo = 'sala';
     if (region === 'filo') { pon({ clase: 'suelto', op: az.baraja(['vaina', 'hojas', 'caida']).filter((id) => tramo(id).tipo !== 'puente') }); pon({ clase: 'fijo', id: 'cima' }); }
   }
   return plan;
@@ -127,23 +130,28 @@ export function suelto(id: string): Castillo {
 }
 
 // ── Infinito ──
-/** Cinco pasos más: cuatro tramos (o uno y una bifurcación) y la arena de un jefe. Región distinta de la anterior. */
-function planBrote(az: Azar, previa: Region, conRama: boolean): Plan[] {
-  const region = az.de(REGIONES.filter((r) => r !== previa)), baja = az.sig() < 0.3, pool = TRAMOS.filter((f) => f.regiones.includes(region) && (baja || f.id !== 'caida')), pon = (hueco: Hueco): Plan => ({ region, hueco });
-  if (conRama) { const l = pool.filter((f) => tramo(f.id).tipo !== 'sala' && tramo(f.id).tipo !== 'ducto'), [a, b] = az.baraja(RAMAS); return [pon({ clase: 'suelto', op: az.baraja(l.map((f) => f.id)) }), pon({ clase: 'rama', a: a.id, b: b.id }), pon({ clase: 'fijo', id: ARENA[region] })]; }
-  for (;;) { const s = az.baraja([...az.baraja(pool.filter((f) => f.reino)).slice(0, 2), ...az.baraja(pool.filter((f) => !f.reino)).slice(0, 2)]), t = s.map((f) => tramo(f.id).tipo); if (s.length < 4 || t[0] === 'sala' || t[3] === 'sala' || t.some((x, i) => i > 0 && (x === t[i - 1] || (t[i - 1] === 'ducto' && x !== 'sala')))) continue; return [...s.map((f) => pon({ clase: 'suelto', op: [f.id] })), pon({ clase: 'fijo', id: ARENA[region] })]; }
+/** Qué región toca en cada brote: las cuatro antes de repetir, y nunca dos iguales seguidas. Así los ocho jefes salen antes de que vuelva uno. */
+export function regionDe(semilla: number, n: number): Region {
+  const bolsa = (k: number): Region[] => new Azar(semilla * 613 + k * 7919 + 5).baraja(REGIONES), k = Math.floor(n / 4), l = bolsa(k);
+  if (k ? bolsa(k - 1).at(-1) === l[0] : l[0] === 'filo') [l[0], l[1], l[2]] = [l[1], l[2], l[0]]; return l[n % 4]; // solo se corren los tres primeros: el último queda fijo y la bolsa siguiente se calcula sola
+}
+/** Nueve pasos más: cuatro tramos (o uno y una bifurcación) y las cinco salas de un jefe. */
+function planBrote(az: Azar, region: Region, conRama: boolean): Plan[] {
+  const baja = az.sig() < 0.3, pool = TRAMOS.filter((f) => f.regiones.includes(region) && (baja || f.id !== 'caida')), pon = (hueco: Hueco): Plan => ({ region, hueco });
+  if (conRama) { const l = pool.filter((f) => tramo(f.id).tipo !== 'sala' && tramo(f.id).tipo !== 'ducto'), [a, b] = az.baraja(RAMAS); return [pon({ clase: 'suelto', op: az.baraja(l.map((f) => f.id)) }), pon({ clase: 'rama', a: a.id, b: b.id }), ...cinco(az, region)]; }
+  for (;;) { const s = az.baraja([...az.baraja(pool.filter((f) => f.reino)).slice(0, 2), ...az.baraja(pool.filter((f) => !f.reino)).slice(0, 2)]), t = s.map((f) => tramo(f.id).tipo); if (s.length < 4 || t[0] === 'sala' || t[3] === 'sala' || t.some((x, i) => i > 0 && (x === t[i - 1] || (t[i - 1] === 'ducto' && x !== 'sala')))) continue; return [...s.map((f) => pon({ clase: 'suelto', op: [f.id] })), ...cinco(az, region)]; }
 }
 /** Lo menos que tiene que subir cada brote, en metros: el infinito se mide en altura y no puede andar en llano. */
 const SUBE_MIN = 14;
 /** Hace crecer un castillo infinito y devuelve los tramos nuevos. */
 export function brotar(k: Castillo): Colocado[] {
-  const B = k.brote!, ini = k.tramos.length, p0 = k.pasos.length;
+  const B = k.brote!, L = B.listo, ini = k.tramos.length, p0 = k.pasos.length;
   const giroDe = (n: number): V3 => v3(Math.sin(n * 0.42) * 190, 0, Math.cos(n * 0.42) * 190); // trepa en hélice: cuando vuelve a pasar por un lugar, lo de abajo ya se soltó
-  const probar = (b: typeof B, vuelta: number): typeof B | null => { const az = new Azar(k.semilla * 977 + b.n * 104729 + vuelta * 7919 + 77), plan = planBrote(az, b.region, b.n % 2 === 1), sal = crecer(az, plan, k.tramos, k.pasos, b.sal, giroDe(b.n + 1), vuelta > 24); return sal && { sal, n: b.n + 1, region: plan[0].region }; };
+  const probar = (b: Brote, vuelta: number): Brote | null => { const az = new Azar(k.semilla * 977 + b.n * 104729 + vuelta * 7919 + 77), plan = planBrote(az, regionDe(k.semilla, b.n), b.n % 2 === 1), sal = crecer(az, plan, k.tramos, k.pasos, b.sal, giroDe(b.n + 1), vuelta > 24); return sal && { sal, n: b.n + 1, region: plan[0].region }; };
   const volver = (tramos: number, pasos: number): void => { k.tramos.length = tramos; k.pasos.length = pasos; };
-  for (let vuelta = 0; vuelta < 400; vuelta++) {
-    const b = probar(B, vuelta); if (!b) continue; if (vuelta < 120 && b.sal.p.y < B.sal.p.y + SUBE_MIN) { volver(ini, p0); continue; } const t1 = k.tramos.length, p1 = k.pasos.length; let sigue = false; // solo vale si desde ahí se puede seguir creciendo
-    for (let v = 0; v < 8 && !sigue; v++) sigue = !!probar(b, v); volver(t1, p1); if (sigue) { k.brote = b; return k.tramos.slice(ini); } volver(ini, p0);
+  for (let vuelta = L?.vuelta ?? 0; vuelta < 400; vuelta++) {
+    let b: Brote | null; if (L && vuelta === L.vuelta) { k.tramos.push(...L.tramos); k.pasos.push(...L.pasos); b = L.b; } else b = probar(B, vuelta); if (!b) continue; if (vuelta < 120 && b.sal.p.y < B.sal.p.y + SUBE_MIN) { volver(ini, p0); continue; } const t1 = k.tramos.length, p1 = k.pasos.length; let sigue = false; // solo vale si desde ahí se puede seguir creciendo
+    for (let v = 0; v < 8 && !sigue; v++) { const q = probar(b, v); if (q) { sigue = true; b = { ...b, listo: { vuelta: v, tramos: k.tramos.slice(t1), pasos: k.pasos.slice(p1), b: q } }; } } volver(t1, p1); if (sigue) { k.brote = b; return k.tramos.slice(ini); } volver(ini, p0);
   }
   throw new Error(`El castillo ${k.semilla} no pudo seguir creciendo tras ${B.n} brotes`);
 }
