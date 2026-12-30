@@ -13,7 +13,7 @@ export function rellenar(m: Mundo, tramo: number, r: Reto, id: LienzoId): Peligr
   const loseta = (): Peligro[] => { if (sube < 1.15 || g < 2.4) return []; const c = v3(medio.x, r.a.y + sube * 0.5 - 0.25, medio.z), h = v3(0.85, 0.25, 0.85); return [{ t: 'fragil', tramo, c, h, pisada: 0, rota: 0, solido: m.agregar({ c: { ...c }, ejes: [X, Y, Z], h, mat: 'fragil', tramo }) }]; };
   switch (id) {
     case 'medianoche': case 'damero': return loseta();
-    case 'cuento': { if (hondo < 1.4) return []; const R = Math.min(1.7, g * 0.42), c = v3(medio.x, base + 0.7, medio.z), al = Math.max(3, r.b.y - base + 1.6); m.agregar({ c: v3(c.x, base + 0.32, c.z), ejes: [X, Y, Z], h: v3(R, 0.32, R), mat: 'invisible', tramo }); return [{ t: 'tambor', tramo, c, r: R, vel: Math.sqrt(2 * G * al), toca: 9 }]; }
+    case 'cuento': { if (hondo < 1.4) return []; const R = Math.min(1.7, g * 0.42), c = v3(medio.x, base + 0.7, medio.z), al = Math.max(3, r.b.y - base + 1.6); m.agregar({ c: v3(c.x, base + 0.32, c.z), ejes: [X, Y, Z], h: v3(R, 0.32, R), mat: 'invisible', tramo }); return [{ t: 'tambor', tramo, c, r: R, vel: Math.sqrt(2 * G * al), toca: 9, forma: 'hongo', tam: v3(R / 0.86, 0.7 / 1.02, R / 0.86), yaw: 0 }]; }
     case 'crepusculo': return [{ t: 'viento', tramo, caja: caja(medio, w * 0.4, g * 0.34, (hondo ? base : r.a.y - 6) + 0.2, r.b.y + 1.4), dir: Y, vel: 12 }];
     case 'sol': { const s = r.baja ? -1 : 1, p = r.baja ? r.b : r.a; return [{ t: 'viento', tramo, caja: caja(mas(p, u, -1.6 * s), w * 0.36, 1.6, p.y - 1.6, p.y + 1.8), dir: v3(u.x * s, 0, u.z * s), vel: 17 }]; }
     case 'tinta': case 'roja': return hondo > 1.2 ? [{ t: 'fundido', tramo, caja: caja(medio, w / 2, g * 0.42, base - 0.6, base + 0.14) }] : [];

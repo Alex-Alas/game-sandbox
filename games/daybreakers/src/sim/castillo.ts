@@ -4,6 +4,7 @@ import { rellenar } from './relleno.ts';
 import { andamiar } from './actos.ts';
 import { Azar } from './azar.ts';
 import { Mundo, type Solido } from './colision.ts';
+import { amueblar, encarnar, type Mueble } from './cuerpos.ts';
 import { PUERTA, type Adorno, type Caja3, type Conector, type Disco, type Hito, type PeligroDato, type Puesto, type Region, type Tipo, type TramoDato } from './obra.ts';
 import { INICIOS, FIJOS, RAMA, RAMAS, TRAMOS, formas, tramo, type Ficha } from './tramos.ts';
 import { colgarBarra, type Barra } from './barras.ts';
@@ -154,7 +155,7 @@ export function podar(k: Castillo, L: Levantado, antes: number): Set<number> {
   const fuera = new Set<number>(); k.tramos.forEach((c) => { if (c.paso < antes) fuera.add(c.i); }); if (!fuera.size) return fuera;
   for (const i of fuera) { const c = k.tramos[i]; k.huella.push({ i, region: c.region, vols: [c.vols[0]] }); delete k.tramos[i]; delete k.pasos[c.paso]; delete L.porTramo[i]; delete L.puestos[i]; delete L.rutas[i]; }
   if (k.huella.length > HUELLA) k.huella.splice(0, k.huella.length - HUELLA); const queda = (x: { tramo: number }): boolean => !fuera.has(x.tramo);
-  L.mundo.podar(fuera); L.puertas = L.puertas.filter(queda); L.discos = L.discos.filter(queda); L.anclas = L.anclas.filter(queda); L.rieles = L.rieles.filter(queda); L.barras = L.barras.filter(queda); L.adornos = L.adornos.filter(queda); L.altares = L.altares.filter(queda); L.sellos = L.sellos.filter(queda); return fuera;
+  L.mundo.podar(fuera); L.puertas = L.puertas.filter(queda); L.discos = L.discos.filter(queda); L.anclas = L.anclas.filter(queda); L.rieles = L.rieles.filter(queda); L.barras = L.barras.filter(queda); L.adornos = L.adornos.filter(queda); L.altares = L.altares.filter(queda); L.muebles = L.muebles.filter(queda); const primero = Math.min(...k.tramos.filter(Boolean).map((c) => c.paso)); for (const p of L.puertas) if (p.atras && k.tramos[p.tramo].paso === primero) p.solido.on = true; L.sellos = L.sellos.filter(queda); return fuera;
 }
 
 export type Peligro = { tramo: number; solido?: Solido } & (
@@ -166,18 +167,18 @@ export type Peligro = { tramo: number; solido?: Solido } & (
   | { t: 'cuchilla'; c: V3; u: V3; w: V3; largo: number; vel: number; fase: number; vaiven: number; punta: V3 }
   | { t: 'fragil'; c: V3; h: V3; pisada: number; rota: number }
   | { t: 'agua'; caja: Caja3; baja: number; dir: V3; vel: number; y: number }
-  | { t: 'tambor'; c: V3; r: number; vel: number; /** Segundos desde el último golpe. */ toca: number }
+  | { t: 'tambor'; c: V3; r: number; vel: number; /** Segundos desde el último golpe. */ toca: number; /** Si no es un tambor sino algo del paisaje que rebota: con qué medidas y hacia dónde mira. */ forma?: 'hongo' | 'toldo'; tam?: V3; yaw?: number }
   | { t: 'vapor'; c: V3; r: number; alto: number; periodo: number; fase: number; vel: number; on: boolean; avisa: number }
   | { t: 'flota'; c: V3; h: V3; rec: number; y: number });
-export interface Puerta { tramo: number; solido: Solido; p: V3; q: number }
+export interface Puerta { tramo: number; solido: Solido; p: V3; q: number; /** Cierra la entrada, no la salida: baja cuando el castillo sin fin suelta lo que había detrás. */ atras?: boolean }
 export interface DiscoVivo extends Disco { tramo: number; id: number; tomado: boolean; /** Se le cayó a un jefe: vale aunque sea OMEN, y no vuelve al despertar. */ sol?: boolean }
 /** Donde se cambia tiempo por una mejora. */
 export interface Altar { tramo: number; p: V3; usado: boolean }
 /** El castillo ya en coordenadas de mundo: sólidos, peligros y todo lo que la partida consulta por tramo. */
-export interface Levantado { mundo: Mundo; porTramo: Peligro[][]; puertas: Puerta[]; discos: DiscoVivo[]; puestos: Puesto[][]; rutas: Hito[][][]; anclas: { p: V3; tramo: number }[]; rieles: Riel[]; barras: Barra[]; adornos: { a: Adorno; tramo: number }[]; altares: Altar[]; sellos: Sello[]; ids: number }
+export interface Levantado { mundo: Mundo; porTramo: Peligro[][]; puertas: Puerta[]; discos: DiscoVivo[]; puestos: Puesto[][]; rutas: Hito[][][]; anclas: { p: V3; tramo: number }[]; rieles: Riel[]; barras: Barra[]; adornos: { a: Adorno; tramo: number }[]; altares: Altar[]; sellos: Sello[]; muebles: Mueble[]; ids: number; /** Castillo sin fin: cada sala lleva su reja de atrás. */ infinito?: boolean }
 
 export function levantar(k: Castillo, pinta: (i: number) => LienzoId = () => 'alba'): Levantado {
-  const L: Levantado = { mundo: new Mundo(), porTramo: [], puertas: [], discos: [], puestos: [], rutas: [], anclas: [], rieles: [], barras: [], adornos: [], altares: [], sellos: [], ids: 0 }; for (const c of k.tramos) alzar(L, c, pinta(c.i)); return L;
+  const L: Levantado = { mundo: new Mundo(), porTramo: [], puertas: [], discos: [], puestos: [], rutas: [], anclas: [], rieles: [], barras: [], adornos: [], altares: [], sellos: [], muebles: [], ids: 0, infinito: !!k.brote }; for (const c of k.tramos) alzar(L, c, pinta(c.i), k.semilla); return L;
 }
 const X = v3(1), Y = v3(0, 1), Z = v3(0, 0, 1);
 /** Recorta el barrido de una cuchilla a lo que la sala deja libre: primero abre menos el vaivén y, si no alcanza, acorta la hoja. */
@@ -189,7 +190,7 @@ function despejar(m: Mundo, p: Extract<Peligro, { t: 'cuchilla' }>): void {
 /** Cuánto puede subir una pieza de medias `h` puesta en `c` antes de dar con piedra. */
 function subida(m: Mundo, c: V3, h: V3, tope: number): number { let l = tope; for (const x of [-0.9, 0, 0.9]) for (const z of [-0.9, 0, 0.9]) { const g = m.rayo(v3(c.x + x * h.x, c.y + h.y + 0.02, c.z + z * h.z), Y, tope); if (g) l = Math.min(l, g.t - 0.08); } return l; }
 /** Suma un tramo al mundo levantado. */
-export function alzar(L: Levantado, c: Colocado, mundoDe: LienzoId = 'alba'): void {
+export function alzar(L: Levantado, c: Colocado, mundoDe: LienzoId = 'alba', semilla = 0): void {
   const mundo = L.mundo; L.porTramo[c.i] = [];
   const d = c.dato, impar = c.q % 2 === 1, hh = (h: V3): V3 => (impar ? v3(h.z, h.y, h.x) : { ...h }), M = (p: V3): V3 => aMundo(c, p), D = (p: V3): V3 => aDir(c, p);
   for (const s of d.solidos) mundo.agregar({ c: M(s.c), ejes: [D(s.ejes[0]), D(s.ejes[1]), D(s.ejes[2])], h: s.h, mat: s.mat, tramo: c.i, casco: s.casco?.map(M) });
@@ -207,6 +208,9 @@ export function alzar(L: Levantado, c: Colocado, mundoDe: LienzoId = 'alba'): vo
     L.porTramo[c.i].push(w);
   }
   for (const r of d.retos ?? []) for (const w of rellenar(mundo, c.i, { a: M(r.a), b: M(r.b), w: r.w, baja: r.baja }, mundoDe)) { if (w.t === 'cuchilla') despejar(mundo, w); L.porTramo[c.i].push(w); }
+  // la primera sala no tiene nada detrás: el hueco de la entrada se tapia, del mismo grueso que el muro
+  if (c.i === 0) for (const e of d.entradas) if (d.huecos.some((h) => h.lado === 's' && Math.abs(h.c - e.p.x) < 0.1 && Math.abs(h.y - e.p.y) < 0.1)) { const w = aConector(c, e), f = aDir({ q: w.q, espejo: false }, Z); mundo.agregar({ c: mas(mas(w.p, f, 0.5), Y, PUERTA.h / 2), ejes: [X, Y, Z], h: w.q % 2 ? v3(0.5, PUERTA.h / 2, PUERTA.w / 2) : v3(PUERTA.w / 2, PUERTA.h / 2, 0.5), mat: 'muro', tramo: c.i }); }
+  if (L.infinito && c.i) for (const e of d.entradas) { const w = aConector(c, e), so = mundo.agregar({ c: mas(mas(w.p, aDir({ q: w.q, espejo: false }, Z), 0.5), Y, PUERTA.h / 2), ejes: [X, Y, Z], h: w.q % 2 ? v3(0.3, PUERTA.h / 2, PUERTA.w / 2) : v3(PUERTA.w / 2, PUERTA.h / 2, 0.3), mat: 'puerta', tramo: c.i }); so.on = false; L.puertas.push({ tramo: c.i, solido: so, p: w.p, q: w.q, atras: true }); }
   if (d.cierre) for (const s of d.salidas) { const w = aConector(c, s), f = aDir({ q: w.q, espejo: false }, Z), so = mundo.agregar({ c: mas(mas(w.p, f, -0.5), Y, PUERTA.h / 2), ejes: [X, Y, Z], h: w.q % 2 ? v3(0.3, PUERTA.h / 2, PUERTA.w / 2) : v3(PUERTA.w / 2, PUERTA.h / 2, 0.3), mat: 'puerta', tramo: c.i }); so.on = false; L.puertas.push({ tramo: c.i, solido: so, p: w.p, q: w.q }); }
   L.puestos[c.i] = d.puestos.map((p) => ({ k: p.k, p: M(p.p) })); L.rutas[c.i] = d.rutas.map((r) => r.map((h) => ({ p: M(h.p), a: h.a })));
   if (c.id === 'nudo') { const lejos = (p: V3): number => Math.min(...L.rutas[c.i].flat().map((h) => largo(resta(h.p, p)))), l = L.puestos[c.i].filter((p) => p.k === 'suelo').sort((a, b) => lejos(b.p) - lejos(a.p)); if (l[0]) L.altares.push({ tramo: c.i, p: l[0].p, usado: false }); }
@@ -217,6 +221,7 @@ export function alzar(L: Levantado, c: Colocado, mundoDe: LienzoId = 'alba'): vo
   for (const b of d.barras) { const u = D(v3(Math.sin(b.yaw), 0, Math.cos(b.yaw))); L.barras.push(colgarBarra(L.ids++, c.i, { ...b, p: M(b.p), yaw: Math.atan2(u.x, u.z) })); }
   if (d.cierre && !/^(arena|gira)/.test(c.id) && !(d.paisaje && d.exterior)) andamiar(L, c);
   for (const a of d.adornos) L.adornos.push({ tramo: c.i, a: { ...a, p: M(a.p), e: a.t === 'cadena' ? a.e : hh(a.e), yaw: (a.yaw ?? 0) + (c.q * Math.PI) / 2 } });
+  encarnar(L, c, M); amueblar(L, c, semilla);
 }
 /** Volumen (de tramos) que contiene un punto; -1 si está afuera de todos. Prueba primero el preferido. */
 export function tramoEn(k: Castillo, p: V3, prefiere = -1): number {

@@ -27,7 +27,7 @@ export function dibujarCerca(cv: HTMLCanvasElement, g: Partida, yaw: number, hue
   const puntos = T.puntos.map((q) => c.createPattern(q, 'repeat')!), rayas = c.createPattern(T.rayas, 'repeat')!;
   c.strokeStyle = 'rgba(20,18,22,.13)'; c.lineWidth = 1; c.beginPath(); for (let x = cx % 34; x < w; x += 34) { c.moveTo(x, 0); c.lineTo(x, h); } for (let y = cy % 34; y < h; y += 34) { c.moveTo(0, y); c.lineTo(w, y); } c.stroke();
   const lejos = (s: Solido): number => Math.hypot(Math.max(s.min.x - j.x, 0, j.x - s.max.x), Math.max(s.min.z - j.z, 0, j.z - s.max.z)), techo = j.y + CORTE, piso = j.y - HONDO, l: { s: Solido; k: number }[] = [];
-  for (const s of g.mundo.solidos) { if (!s.on || s.min.y > techo - 0.4 || s.max.y < piso || lejos(s) > lej) continue; const plano = s.max.y - s.min.y < 2.4 || (s.max.x - s.min.x > 12 && s.max.z - s.min.z > 12); l.push({ s, k: fondo(s.c) + (plano ? 60 : 0) + (s.max.y - j.y) * -0.4 }); }
+  for (const s of g.mundo.solidos) { if (!s.on || s.mat === 'bulto' || s.min.y > techo - 0.4 || s.max.y < piso || lejos(s) > lej) continue; const plano = s.max.y - s.min.y < 2.4 || (s.max.x - s.min.x > 12 && s.max.z - s.min.z > 12); l.push({ s, k: fondo(s.c) + (plano ? 60 : 0) + (s.max.y - j.y) * -0.4 }); }
   l.sort((a, b) => b.k - a.k); c.lineJoin = 'round';
   const cara = (p: P2[], capas: (string | CanvasPattern)[], an: number): void => { c.beginPath(); p.forEach((x, i) => { if (i) c.lineTo(...x); else c.moveTo(...x); }); c.closePath(); for (const q of capas) { c.fillStyle = q; c.fill(); } c.strokeStyle = TINTA; c.lineWidth = an; c.stroke(); };
   for (const { s } of l) {
