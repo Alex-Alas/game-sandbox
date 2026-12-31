@@ -95,6 +95,7 @@ export class Castillo3D {
     if (!this.faltan.size) return; const t = performance.now(); let k = -1, m = Infinity; for (const i of this.faltan.keys()) { const d = this.lejos(i); if (d < m && !this.atras(i)) { m = d; k = i; } }
     if (k < 0 || m > tope) return; const f = this.faltan.get(k)!; do { if (f.next().done) { this.faltan.delete(k); this.entibia(); break; } } while (performance.now() - t < ms);
   }
+  /** Un rato de tallado con el juego parado. */ adelantar(ms: number): void { if (this.asentado) this.labra(ms, 5); }
   /** Avisa de las salas vecinas ya armadas que todavía no pasaron por la placa. */
   private entibia(): void { for (const [i, gr] of this.porTramo) if (!this.tibias.has(i) && !this.faltan.has(i) && this.lejos(i) < 3) { this.tibias.add(i); this.alTallar(gr.userData.fuera as Group); if (!gr.parent) this.alTallar(gr); } }
   private luz(h: number, k = 1.4): Material { const c = `${h}-${k}`; let m = this.luces.get(c); if (!m) { m = matLuz(h, k); this.luces.set(c, m); } return m; }

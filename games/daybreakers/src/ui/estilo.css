@@ -170,7 +170,7 @@ h1, h2, h3, nav.izq b, .region, .cab, #letra, :is(#jefe, #capo) h3 { font-weight
   
     
 .pasa { background: var(--losa), linear-gradient(170deg, #4a4762, #232135); box-shadow: 0 7px 0 #100f1a; } @media (max-height: 640px) { .oferta { gap: 22px; } .cab { font-size: 44px; } .mej, .mej:hover, .mej.sobre { width: min(200px, 26vw); } .figura { font-size: 78px; } .texto { font-size: 14px; } .texto b { font-size: 28px; } .mej small { font-size: 11px; } }
-@media (prefers-reduced-motion: reduce) { .mej, .cab, .rayos, .sol, .brasa, .brasa s, .temple path { animation: none !important; } .pieza { transform: none !important; } #sueltas { display: none; } }
+@media (prefers-reduced-motion: reduce) { .mej, .cab, .rayos, .sol, .brasa, .brasa s, .temple path { animation: none !important; } .pieza { transform: none !important; } }
   body:has(#menu[data-v="oferta"]:not([hidden])) #hud > :not(#reloj), body:has(.cab.m-nivel) #menu:not([hidden]) ~ #hud #reloj, body:has(#menu:not([hidden]) .cab:not(.m-altar)) #reloj { opacity: 0; }  @media (max-width: 1100px) { .texto { font-size: 14px; } .dice .junta { font-size: 17px; } .mej small { font-size: 11px; } }
 
 /* Piezas modeladas: menús, habilidades y culpables. */
