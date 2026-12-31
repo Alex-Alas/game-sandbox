@@ -114,6 +114,12 @@ export const RECETAS: Record<string, Receta> = {
   tic: { n: 2, hace: (sr, z) => capas(sr, 0.3, [cuerpo(sr, 0.12, 1250 + z() * 60, 'madera', z, { t60: 0.05 }), 0.7], [cuerpo(sr, 0.26, 690, 'barra', z, { t60: 0.16 }), 0.3]) },
   toca: { n: 3, hace: (sr, z) => capas(sr, 0.16, [cuerpo(sr, 0.12, 720 + z() * 120, 'madera', z, { t60: 0.05 }), 0.6], [cuerpo(sr, 0.14, 1500, 'barra', z, { t60: 0.06 }), 0.2]) },
   acepta: { n: 2, hace: (sr, z) => capas(sr, 1.2, [cuerpo(sr, 1.1, 262, 'chapa', z, { t60: 0.8, brillo: 0.75 }), 0.4], [pecho(sr, 0.3, 120, 58, 0.03, 0.08), 0.9], [chasquido(sr, z, 1800, 0.005), 0.5]) },
+  // ── La tragamonedas de las mejoras ──
+  palanca: { n: 2, hace: (sr, z) => { const a = capas(sr, 0.9, [aire(sr, 0.3, z, (t) => 500 + 1500 * t, 1.4, onda(0.18, 0.28)), 0.25]); for (let i = 0; i < 6; i++) suma(a, cuerpo(sr, 0.09, 900 + i * 70, 'barra', z, { t60: 0.05 }), 0.35 + i * 0.05, i * 0.035, sr); suma(a, cuerpo(sr, 0.45, 190, 'chapa', z, { t60: 0.3, brillo: 0.8 }), 0.9, 0.24, sr); return suma(a, pecho(sr, 0.2, 130, 55, 0.03, 0.06), 0.8, 0.24, sr); } },
+  traba: { n: 3, hace: (sr, z) => capas(sr, 0.6, [pecho(sr, 0.25, 150, 52, 0.025, 0.07, 2.6), 1], [cuerpo(sr, 0.4, 330 + z() * 25, 'chapa', z, { t60: 0.22, brillo: 0.82 }), 0.5], [chasquido(sr, z, 2600, 0.004), 0.7], [cuerpo(sr, 0.12, 980, 'barra', z, { t60: 0.07 }), 0.3, 0.045]) },
+  moneda: { n: 2, hace: (sr, z) => capas(sr, 1.1, [modos(sr, 1.1, [[1319, 1, 0.75], [1323, 0.4, 0.7], [2637, 0.35, 0.4], [3956, 0.2, 0.25], [7120, 0.1, 0.1]]), 0.7], [chasquido(sr, z, 6200, 0.002), 0.35]) },
+  premio: { hace: (sr, z) => { const a = nueva(sr, 1.9); for (let i = 0; i < 22; i++) suma(a, modos(sr, 0.4, [[i % 2 ? 2093 : 1760, 1, 0.3], [i % 2 ? 4270 : 3590, 0.45, 0.16], [6900, 0.15 + z() * 0.05, 0.06]]), 0.6 * (1 - (i / 22) ** 3 * 0.7), i * 0.066, sr); return a; } }, // el timbre del premio mayor
+  lluvia: { n: 2, hace: (sr, z) => granos(sr, 1.8, z, 46, () => modos(sr, 0.22, [[2300 + z() * 2600, 1, 0.14], [5200 + z() * 2400, 0.5, 0.07]]), (q) => q ** 1.25, (t) => Math.exp(-t / 0.75)) },
   // ── Lo que se oye lejos ──
   gota: { n: 6, hace: (sr, z) => gota(sr, z, 620 + z() * 900) },
   martillo: { n: 3, hace: (sr, z) => { const a = nueva(sr, 2.2); for (let i = 0; i < 3; i++) suma(a, cuerpo(sr, 0.9, 470 + z() * 20, 'barra', z, { t60: 0.7 }), 0.6 + z() * 0.4, i * (0.42 + z() * 0.05), sr); return a; } },

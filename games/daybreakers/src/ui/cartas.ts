@@ -14,6 +14,14 @@ export function carta(q: Oferta['ops'][number], i: number, g: Partida): string {
   return `<button class="mej r${m.r}${caro ? ' no' : ''}" data-i="${i}" style="--i:${i}"><span class="pieza"><span class="mancha"></span><span class="figura">${icono(m.id)}</span><small${m.nombre.length > 13 ? ' class="larga"' : ''} title="${RAREZA[m.r]}">${recortes(m.nombre)}</small>
 <span class="dice">${m.de ? `<span class="junta">${icono(m.de[0])}<i>+</i>${icono(m.de[1])}</span>` : ''}<span class="texto">${cifra(m.texto)}</span>${m.contra ? `<span class="contra">${m.contra}</span>` : ''}</span><span class="muescas">${muescas}</span></span><span class="rareza">${RAREZA[m.r]}</span><kbd>${i + 1}</kbd>${q.costo ? `<em>${icono(graba ? 'plancha' : 'reloj')}${graba ? '' : '−'}${q.costo}</em>` : ''}</button>`;
 }
+/** El rodillo que gira delante de una carta: el suyo arriba de todo, porque la tira baja. Los demás salen de `otros`. */
+export function rodillo(id: string, largo: number, otros: readonly string[], i: number): string { return `<span class="carrete"><span class="cinta" style="--n:${largo}">${Array.from({ length: largo }, (_, k) => `<i>${icono(k ? otros[(k * 5 + i * 3) % otros.length] : id)}</i>`).join('')}</span></span>`; }
+/** Pines que saltan de la máquina: los paga `cuantos`, desde el centro de `de`. */
+export function lluvia(caja: HTMLElement, de: HTMLElement, cuantos: number): void {
+  const r = de.getBoundingClientRect(), b = caja.getBoundingClientRect(), k = b.width / (caja.offsetWidth || b.width), o = document.createElement('div'); o.className = 'pines-m'; o.style.left = `${(r.left + r.width / 2 - b.left) / k}px`; o.style.top = `${(r.top + r.height * 0.45 - b.top) / k}px`;
+  const al = (x: number, y: number): number => x + Math.random() * (y - x); for (let i = 0; i < cuantos; i++) { const p = document.createElement('i'), x = al(-1, 1); p.className = `p${i % 4}`; p.style.cssText = `--x:${(x * al(120, 460)).toFixed(0)}px;--s:${al(-330, -110).toFixed(0)}px;--c:${al(380, 720).toFixed(0)}px;--v:${al(-900, 900).toFixed(0)}deg;--d:${al(0, cuantos > 30 ? 0.7 : 0.16).toFixed(2)}s;--e:${al(0.7, 1.3).toFixed(2)}`; o.append(p); }
+  caja.append(o); setTimeout(() => { o.remove(); }, 2600);
+}
 /** Lo elegido se arranca hacia arriba y lo demás se cae. Se dibuja aparte para no frenar el juego. */
 export function soltar(cartas: HTMLElement[], elegida: number): void {
   const capa = document.createElement('div'); capa.id = 'sueltas'; let faltan = cartas.length; capa.addEventListener('animationend', (e) => { if ((e.target as HTMLElement).parentElement === capa && --faltan <= 0) capa.remove(); }); // se va cuando terminó de caer la última, no por reloj: si no, desaparecen en el aire

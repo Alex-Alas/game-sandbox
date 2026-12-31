@@ -1,6 +1,9 @@
 // El historial de actualizaciones: la primera es la de ahora, y sus primeras líneas son el panel del título. Al publicar algo nuevo se agrega arriba y se sube NOVEDADES (progreso.ts).
 export interface Version { n: string; nombre: string; fecha: string; /** Icono y qué cambió. */ cambios: [string, string][] }
 export const VERSIONES: Version[] = [
+  { n: '1.10', nombre: 'JACKPOT', fecha: '31 de diciembre de 2026', cambios: [
+    ['nivel', 'Las mejoras salen de una tragamonedas: palanca, tres rodillos y premio'],
+    ['senal', 'Cuanto más rara es la carta, más se hace esperar, y más fuerte suena al salir'] ] },
   { n: '1.9', nombre: 'HIGH RISE', fecha: '30 de diciembre de 2026', cambios: [
     ['corona', 'Cada jefe se pelea en una sola torre de tres pisos: cuando se escapa, se abre la compuerta y hay que treparla'],
     ['pluma', 'HARDLINE, rehecho: sellos que romper, ocho ataques y una tinta que se come el piso'],

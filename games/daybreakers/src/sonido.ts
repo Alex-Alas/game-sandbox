@@ -16,6 +16,7 @@ const DE: Partial<Record<Clave, 'sebo' | 'hueso' | 'piedra'>> = { enjambre: 'seb
 const PORTE: Partial<Record<Clave, number>> = { enjambre: 1.3, vigia: 1.35, arpia: 1.25, guiverno: 0.9, devana: 1.1, plomada: 1.15, zarza: 1.05, muela: 0.75, mortero: 0.64, guardian: 0.82, nodriza: 0.7, alfil: 0.9, gota: 1.6, seta: 0.8, rezagado: 1.2, armazon: 1.15 };
 /** Sucesos que pasan en un lugar del mundo y no encima del jugador. */
 const LEJOS = new Set('golpe muerte explosion bola zona onda escudo picada chilla mortero revienta choca rayo quema aparece estampa bolos rinde caldero anicos gong ratero gato propina ata rueda planta quiebre polilla-muerde polilla-fin vela vela-fin circulo-quema desvelo coro coro-toma nana parpadea embiste-alfil rebota-seta desarma arma hebra-choca hilo-corta aguja-clava campana desvia'.split(' '));
+/** Lo que hace la tragamonedas: bajar la palanca, un icono que pasa, el redoble, un rodillo que se clava y cobrar la elegida. */ export type Maquina = 'palanca' | 'pasa' | 'redoble' | 'clava' | 'cobra';
 export class Sonido {
   private m: Mesa | null = null; private musica!: Musica; private ambiente!: Ambiente; private banco = new Map<string, AudioBuffer>(); private obrero: Worker | null = null;
   private vols = { volumen: 0.8, musica: 0.7, efectos: 0.9 }; private estados = new Map<number, string>(); private corre = 0; private avisados = new Set<number>(); private zumban = new Set<number>(); private ultimos = new Map<string, number>(); private region: Region = 'fragua'; private tramo = -1; private bucles!: { riel: Lecho; agua: Lecho; roce: Lecho }; private reloj = 0; private hondo = false;
@@ -88,6 +89,19 @@ export class Sonido {
   /** Una mitad que cae: contra el piso suena a hierro; en el agua, se hunde. */
   cae(p: V3, agua: boolean, g: Partida): void { if (!this.m || !this.cada(agua ? 'silba' : 'cae', 0.07)) return; this.m.toca(agua ? 'salpica' : 'golpe-chapa', { v: agua ? 0.4 : 0.24, r: agua ? 1 : 1.3 }, this.lugar(g, p)); }
   /** Un toque para los menús. */
+  /** La tragamonedas de las mejoras. `r`: rareza. `k`: cuánto falta (0 a 1) o, al clavarse, qué rodillo es. */
+  maquina(que: Maquina, r = 0, k = 0): void {
+    const m = this.m; if (!m) return; const nota2 = (n: number): number => 2 ** (n / 12), pan = (k - 1) * 0.4;
+    switch (que) {
+      case 'palanca': m.toca('palanca', { v: 0.75, eco: 0.2 }); m.toca('tela', { v: 0.3, r: 1.5, en: 0.3 }); break;
+      case 'pasa': m.toca('tic', { v: 0.16 + 0.24 * k, r: 0.9 + 0.5 * k, eco: 0.06 }); break; // cuanto más lento pasa, más se oye cada uno
+      case 'redoble': m.toca('m-cuerito', { v: 0.16 + 0.34 * k, r: 0.8 + 0.7 * k, eco: 0.12 }); m.toca('moneda', { v: 0.05 + 0.13 * k, r: nota2(-12 + Math.floor(k * (r > 2 ? 24 : 14))), corta: 0.12, eco: 0.3 }); break;
+      case 'clava': m.toca('traba', { v: 0.8, r: 0.92 + 0.08 * k, pan, eco: 0.2 }); if (r < 1) m.toca('moneda', { v: 0.24, r: nota2(k * 2 - 3), pan, eco: 0.3 }); if (r === 1) [0, 7].forEach((n, i) => { m.toca('moneda', { v: 0.38, r: nota2(n + k * 2 - 3), en: i * 0.07, pan, eco: 0.35 }); });
+        if (r > 1) { m.aparta(r > 2 ? 0.75 : 0.5, r > 2 ? 1.4 : 0.7); m.toca('estampa', { v: r > 2 ? 0.8 : 0.45, r: 1.1 }); [0, 4, 7, 12, 16, 19, 24].slice(0, r > 2 ? 7 : 4).forEach((n, i) => { m.toca('moneda', { v: 0.5, r: nota2(n - 3), en: 0.04 + i * 0.075, pan: i % 2 ? 0.3 : -0.3, eco: 0.5 }); }); m.toca('lluvia', { v: r > 2 ? 0.75 : 0.4, r: r > 2 ? 0.95 : 1.15, en: 0.12, eco: 0.25 }); }
+        if (r > 2) { m.toca('premio', { v: 0.6, en: 0.1, eco: 0.35 }); m.toca('gong', { v: 0.45, r: 1.5 }); } break;
+      case 'cobra': m.toca('traba', { v: 0.6, r: 1.25, eco: 0.2 }); [0, 5 + r * 2].forEach((n, i) => { m.toca('moneda', { v: 0.46, r: nota2(n + 2), en: 0.05 + i * 0.09, eco: 0.4 }); }); if (r > 1) m.toca('lluvia', { v: 0.35, r: 1.3, en: 0.1 }); break;
+    }
+  }
   /** Un cómic que cae de plano sobre la mesa: el golpe seco y las hojas. */ caeComic(): void { this.m?.toca('aterriza', { v: 0.85, r: 0.72, eco: 0.25 }); this.m?.toca('tela', { v: 0.5, r: 0.8, en: 0.03, eco: 0.2 }); }
   toque(fuerte = false): void { this.m?.toca(fuerte ? 'acepta' : 'toca', { v: fuerte ? 0.5 : 0.24, eco: fuerte ? 0.3 : 0.12 }); }
 
