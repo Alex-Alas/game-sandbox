@@ -31,11 +31,11 @@ export const luz = { uT: { value: 0 }, uSol: { value: SOL }, uClaro: { value: ne
 
 /** cuerpo: piernas que caminan, capa que ondea y destello (uP = fase, amplitud, destello, velocidad). tinta: el mismo cuerpo, inflado y de espaldas: el contorno. */
 export function pinta({ cuerpo = false, a = 0, tinta = false, uP = { value: new THREE.Vector4() }, veta = false } = {}) {
-  const N = NIVELES[nivel], m = new THREE.MeshBasicMaterial({ vertexColors: !tinta, color: tinta ? TINTA : '#fff', side: tinta ? THREE.BackSide : THREE.DoubleSide, transparent: !!a, opacity: a || 1, depthWrite: !a }); m.uP = uP;
+  const N = NIVELES[nivel], m = new THREE.MeshBasicMaterial({ vertexColors: !tinta, color: tinta ? TINTA : '#fff', side: tinta ? THREE.BackSide : THREE.DoubleSide, transparent: !!a, opacity: a || 1, depthWrite: !a }); m.uP = uP; if (cuerpo && !tinta) m.uCara = { value: llano };
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, luz, { uR: verdad.uR, uC: verdad.uC, uP });
+    Object.assign(s.uniforms, luz, { uR: verdad.uR, uC: verdad.uC, uP, ...(m.uCara && { uCara: m.uCara }) });
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-attribute float aLuz, aViento, aTela; ${tinta ? 'attribute vec4 aGru; uniform vec2 uRes;' : 'varying float vT; varying vec2 vU; varying vec3 vN, vP, vO, vS; uniform vec3 uSol;'} varying float vL; varying vec3 vW; uniform vec4 uP; uniform float uT;`).replace('#include <begin_vertex>', `#include <begin_vertex>
+attribute float aLuz, aViento, aTela; ${tinta ? 'attribute vec4 aGru; uniform vec2 uRes;' : 'varying float vT; varying vec2 vU, vC; varying vec3 vN, vP, vO, vS; uniform vec3 uSol;'} varying float vL; varying vec3 vW; uniform vec4 uP; uniform float uT;`).replace('#include <begin_vertex>', `#include <begin_vertex>
 ${cuerpo ? `if (aTela < 15.5) { if (transformed.y < 0.55) { float lado = transformed.x > 0.0 ? 0.0 : 3.1416, k = (0.55 - transformed.y) / 0.55 * uP.y; transformed.z += sin(uP.x + lado) * k * 0.42; transformed.y += max(0.0, cos(uP.x + lado)) * k * 0.2; }
 if (position.z < -0.08 && position.y < 1.35 && position.y > 0.12) { float k = (1.35 - position.y) * smoothstep(0.08, 0.4, -position.z); transformed.z -= k * (uP.w * 0.42 + sin(uT * 7.0 + position.x * 4.0 + position.y * 3.0) * 0.05 * (0.4 + uP.w)); transformed.x += sin(uT * 5.0 + position.y * 5.0) * k * 0.05 * (0.3 + uP.w); } }` : ''}`).replace('#include <project_vertex>', `
 vec4 q = vec4(transformed, 1.0); vec3 nn = ${tinta ? 'aGru.xyz' : 'normal'};
@@ -45,19 +45,20 @@ q = instanceMatrix * q; nn = mat3(instanceMatrix) * nn;
 q = modelMatrix * q; nn = normalize(mat3(modelMatrix) * nn + 1e-5); if (aViento > 0.0) { float w = sin(uT * 2.3 + q.x * 0.7 + q.z * 0.5) + 0.5 * sin(uT * 4.1 + q.x * 1.9); q.xyz += vec3(0.16, 0.05, 0.2) * w * aViento; }
 vW = q.xyz; vL = aLuz; vec4 mvPosition = viewMatrix * q; gl_Position = projectionMatrix * mvPosition;
 ${tinta ? `vec4 pn = projectionMatrix * viewMatrix * vec4(nn, 0.0); float gr = clamp(11.0 / gl_Position.w, 0.22, 1.5) * uRes.y / 420.0 * (${cuerpo ? '0.85 + 0.75 * sin(position.x * 9.0 + position.y * 7.0) * sin(position.z * 8.0 - position.y * 11.0)' : '1.0'}); gl_Position.xy += normalize(pn.xy + 1e-6) * gr * 2.0 / uRes * gl_Position.w * smoothstep(0.05, 0.6, gl_Position.w); gl_Position.z += 0.00004 * gl_Position.w; if (aGru.w < 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);`
-    : `vT = aTela > 15.5 ? aTela - 16.0 : aTela; vP = position; vO = normal; vS = normalize(transpose(mat3(modelMatrix)) * uSol); vN = nn; vec3 an = abs(nn); ${cuerpo ? 'vU = vec2(position.x + position.z * 0.8, position.y) * 0.9;' : 'vU = an.y > 0.6 ? vW.xz * 0.17 : an.x > an.z ? vec2(vW.z, vW.y) * 0.34 : vec2(vW.x, vW.y) * 0.34;'}`}`);
+    : `vT = aTela > 15.5 ? aTela - 16.0 : aTela; vP = position; vC = uv; vO = normal; vS = normalize(transpose(mat3(modelMatrix)) * uSol); vN = nn; vec3 an = abs(nn); ${cuerpo ? 'vU = vec2(position.x + position.z * 0.8, position.y) * 0.9;' : 'vU = an.y > 0.6 ? vW.xz * 0.17 : an.x > an.z ? vec2(vW.z, vW.y) * 0.34 : vec2(vW.x, vW.y) * 0.34;'}`}`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-varying float vL; varying vec3 vW; uniform float uR; uniform vec3 uC, uBajo; uniform vec4 uP; ${tinta ? '' : `varying vec2 vU; varying vec3 vN, vP, vO, vS; varying float vT; uniform sampler2D uBrocha; uniform vec3 uSol, uClaro, uOscuro, uBorde; uniform sampler2D uTrama, uAlt; uniform highp sampler2DShadow uSF, uSV; uniform mat4 uMF, uMV; uniform vec2 uHay; uniform float uExt;
+varying float vL; varying vec3 vW; uniform float uR; uniform vec3 uC, uBajo; uniform vec4 uP; ${tinta ? '' : `varying vec2 vU, vC; ${cuerpo ? 'uniform sampler2D uCara;' : ''} varying vec3 vN, vP, vO, vS; varying float vT; uniform sampler2D uBrocha; uniform vec3 uSol, uClaro, uOscuro, uBorde; uniform sampler2D uTrama, uAlt; uniform highp sampler2DShadow uSF, uSV; uniform mat4 uMF, uMV; uniform vec2 uHay; uniform float uExt;
 float mira(highp sampler2DShadow m, vec3 q, float b) { return texture(m, vec3(q.xy, q.z - b)); }
 float solea(vec3 w) { float r = 1.0; if (uHay.x > 0.5) { vec3 q = (uMF * vec4(w, 1.0)).xyz * 0.5 + 0.5; if (q.x > 0.0 && q.x < 1.0 && q.y > 0.0 && q.y < 1.0) { ${N.tomas > 1 ? `float e = 1.1 / ${N.sombra}.0; r = (mira(uSF, q + vec3(e, e * 0.4, 0.0), 0.0011) + mira(uSF, q + vec3(-e, -e * 0.4, 0.0), 0.0011) + mira(uSF, q + vec3(e * 0.4, -e, 0.0), 0.0011) + mira(uSF, q + vec3(-e * 0.4, e, 0.0), 0.0011)) * 0.25;` : 'r = mira(uSF, q, 0.0014);'} } }
 ${N.viva ? `if (uHay.y > 0.5 && r > 0.0) { vec3 q = (uMV * vec4(w, 1.0)).xyz * 0.5 + 0.5; if (q.x > 0.01 && q.x < 0.99 && q.y > 0.01 && q.y < 0.99) r = min(r, mira(uSV, q, ${cuerpo ? '0.006' : '0.002'})); }` : ''} return r; }`}`).replace('#include <opaque_fragment>', tinta ? `
 outgoingLight = mix(diffuseColor.rgb, uBajo, smoothstep(-3.0, -26.0, vW.y));
 #include <opaque_fragment>` : `
-{ vec3 n = normalize(vN), c = diffuseColor.rgb; ${cuerpo ? "if (!gl_FrontFacing) { n = -n; c *= 0.5; }" : ""} vec3 tr = texture2D(uTrama, vU).rgb; float d = dot(n, uSol) * 0.8 + n.y * 0.2; float s = d > -0.05 ? solea(vW + n * 0.09) : 0.0;
+{ float enc = 0.0; vec3 n = normalize(vN), c = diffuseColor.rgb; ${cuerpo ? "if (!gl_FrontFacing) { n = -n; c *= 0.5; }" : ""} vec3 tr = texture2D(uTrama, vU).rgb; float d = dot(n, uSol) * 0.8 + n.y * 0.2; float s = d > -0.05 ? solea(vW + n * 0.09) : 0.0;
 float k = smoothstep(0.0, 0.1, d) * s; float al = texture2D(uAlt, vW.xz / (uExt * 2.0) + 0.5).r * 32.0 - 8.0; float ao = clamp((al - vW.y - 0.1) * 0.3, 0.0, 1.0) * ${cuerpo ? '0.35' : '0.62'};
 float man = tr.r - 0.5; ${cuerpo ? '' : 'if (n.y > 0.6) { float g1 = texture2D(uTrama, vW.xz * 0.037 + vW.zx * 0.011).r, g2 = texture2D(uTrama, vW.zx * 0.071).r; c = mix(c, c * vec3(0.88, 0.7, 0.66), smoothstep(0.56, 0.6, g1) * 0.55); c = mix(c, c * vec3(1.08, 1.06, 0.94), smoothstep(0.6, 0.63, g2) * 0.7); }'} c *= 1.0 + man * (${cuerpo ? '0.16' : 'n.y > 0.6 ? 0.3 : 0.2'}); ${cuerpo ? '' : 'if (n.y < 0.6) c *= 1.0 - tr.b * 0.13;'}
 ${cuerpo ? `
-c = diffuseColor.rgb; if (!gl_FrontFacing) c *= 0.45; vec3 no = normalize(vO) * (gl_FrontFacing ? 1.0 : -1.0), ax = abs(no); vec2 bu = (ax.y > 0.72 ? vP.xz : ax.x > ax.z ? vec2(vP.z, vP.y) : vP.xy); // la pintura va pegada al cuerpo
+c = diffuseColor.rgb; if (!gl_FrontFacing) c *= 0.45; bool cara = vT > 10.5; vec2 cu = clamp(vC, 0.004, 0.996); vec3 il = texture2D(uCara, vec2(cu.x, 0.5 + cu.y * 0.5)).rgb; float en = texture2D(uCara, vec2(cu.x, cu.y * 0.5)).r; if (cara) { c *= il; enc = en; } // la cara es una ilustración: arriba el color, abajo lo que brilla solo
+ vec3 no = normalize(vO) * (gl_FrontFacing ? 1.0 : -1.0), ax = abs(no); vec2 bu = (ax.y > 0.72 ? vP.xz : ax.x > ax.z ? vec2(vP.z, vP.y) : vP.xy); // la pintura va pegada al cuerpo
 vec3 bg = texture2D(uBrocha, bu * 0.72).rgb, bf = texture2D(uBrocha, bu * vec2(-1.55, 1.55) + 0.37).rgb; float cerca = 1.0 - smoothstep(10.0, 24.0, length(cameraPosition - vW)), tono = bg.r - 0.5, seca = bf.g - 0.5;
 vec3 pl = normalize(floor(no * 1.7 + 0.5 + vec3(tono, seca, -tono) * 0.42) + no * 0.5); // planos: pocas direcciones de luz, con el borde a pincel
 float lum = dot(c, vec3(0.3, 0.59, 0.11)); c = mix(vec3(lum), c, 0.93);
@@ -71,24 +72,22 @@ else if (vT < 6.5) c *= 1.12 - texture2D(uTrama, vec2(bu.x * 2.2, bu.y * 0.9)).b
 else if (vT < 7.5) { c *= 0.72 + 0.45 * abs(n.y); vec3 vi = normalize(cameraPosition - vW); c += step(0.9, dot(n, normalize(vi + uSol + vec3(0.0, 0.35, 0.0)))) * 0.5; } // vidrio
 else if (vT < 8.5) { vec2 e = abs(fract(vec2(bu.x + bu.y, bu.x - bu.y) * 4.6) - 0.5); float li0 = min(e.x, e.y); c *= mix(1.0, 0.5, smoothstep(0.07, 0.03, li0) * cerca); c = mix(c, vec3(0.95, 0.72, 0.25), smoothstep(0.1, 0.075, length(e)) * cerca); } // acolchado con remaches
 else if (vT < 9.5) { float g = sin((bu.x + bu.y) * 150.0) * cerca; c *= 1.0 + g * 0.09 + smoothstep(0.1, 0.3, seca) * 0.5; } } // mezclilla gastada
-float dp = dot(pl, vS) * 0.82 + pl.y * 0.18 + seca * 0.1 + step(9.5, vT) * 0.2, lz = smoothstep(0.02, 0.07, dp) * s, me = smoothstep(0.36, 0.42, dp + tono * 0.16) * s; float som = max(1.0 - lz, ao);
+float dp = dot(pl, vS) * 0.82 + pl.y * 0.18 + seca * 0.1 + step(9.5, vT) * 0.2 + step(10.5, vT) * 0.14, lz = smoothstep(0.02, 0.07, dp) * s, me = smoothstep(0.36, 0.42, dp + tono * 0.16) * s; float som = max(1.0 - lz, ao);
 vec3 cl = c * uClaro * (0.86 + tono * 0.3), al2 = c * uClaro * (1.06 + tono * 0.24), os = c * uOscuro * (0.5 + tono * 0.24) * (1.0 - ao * 0.3), ne = vec3(0.018, 0.009, 0.03) + c * 0.07; // luz, medio, sombra y mancha de tinta
-if (vT > 9.5) { os = c * vec3(0.78, 0.47, 0.4) * dot(uOscuro, vec3(0.45)) * (1.0 + tono * 0.14); ne = os * vec3(0.72, 0.6, 0.66); } // piel: sombra tibia, sin manchones
+if (vT > 9.5) { os = c * vec3(0.78, 0.47, 0.4) * dot(uOscuro, vec3(0.45)) * (1.0 + tono * 0.14); ne = os * vec3(0.72, 0.6, 0.66); } if (cara) { os = c * mix(vec3(0.74, 0.56, 0.58), uOscuro, 0.2); ne = os * 0.88; } // piel: sombra tibia, sin manchones
 vec3 o = mix(mix(os, ne, smoothstep(-0.34, -0.42, dp + tono * 0.2) * 0.86), mix(cl, al2, me), lz * (1.0 - ao * 0.7)); o = mix(o, o * 0.72, smoothstep(0.26, 0.36, seca) * 0.5 * cerca * step(0.03, lz)); vec3 li = vec3(1.0);` : `
 float ds = length(vW - cameraPosition), lej = smoothstep(75.0, 22.0, ds); vec2 bu = n.y > 0.6 ? vW.xz * vec2(0.17, 0.2) : vU * 0.78; vec3 bg = texture2D(uBrocha, bu).rgb, bf = texture2D(uBrocha, bu * vec2(-2.3, 2.3) + 0.41).rgb; float tono = bg.r - 0.5, seca = (bf.g - 0.5) * lej; // el mismo gouache que los personajes, con brocha más gorda
 c *= 1.0 + tono * (n.y > 0.6 ? 0.3 : 0.42) + (bf.b - 0.5) * 0.08 * smoothstep(26.0, 9.0, ds);
 float som = max(1.0 - k, ao), me = smoothstep(0.3, 0.36, d + tono * 0.2) * s; vec3 o = mix(c * uClaro * 0.9, c * uClaro * 1.06, me), os = c * uOscuro * (0.7 + tono * 0.22) * (1.0 - ao * 0.42);
 o = mix(o, os, smoothstep(0.38, 0.6, som + seca * 0.32)); o = mix(o, os * vec3(0.42, 0.34, 0.5), smoothstep(-0.36, -0.44, d + tono * 0.3 + seca * 0.2) * 0.6 * step(n.y, 0.6)); // sombra a pincel y mancha de tinta donde no llega nada
 o = mix(o, o * vec3(0.74, 0.62, 0.72), smoothstep(0.22, 0.34, seca) * 0.55); o = mix(o, o * 1.14 + 0.02, smoothstep(0.2, 0.34, -seca) * 0.4 * (1.0 - som)); vec3 li = vec3(1.0);`}
-outgoingLight = mix(o, c * 1.12, vL); outgoingLight = mix(outgoingLight, vec3(1.0, 0.95, 0.85), uP.z); outgoingLight = mix(outgoingLight, uBajo, smoothstep(-3.0, -26.0, vW.y) * 0.9);
+outgoingLight = mix(o, c * 1.12, vL); outgoingLight = mix(outgoingLight, c * 1.18, enc); outgoingLight = mix(outgoingLight, vec3(1.0, 0.95, 0.85), uP.z); outgoingLight = mix(outgoingLight, uBajo, smoothstep(-3.0, -26.0, vW.y) * 0.9);
 float g = smoothstep(uR - 0.25, uR + 0.25, length(vW.xz - uC.xz) + sin(vW.x * 2.1 + vW.z * 1.7) * 0.35); outgoingLight = mix(outgoingLight, vec3(0.1 + dot(outgoingLight, vec3(0.3, 0.59, 0.11)) * 0.62), g); }
 #include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => `cartel${cuerpo ? 1 : 0}${tinta ? 1 : 0}${nivel}`; if (!tinta && !a) m.contorno = () => m.cont ??= pinta({ cuerpo, tinta: true, uP }); return m;
 }
 const comunes = new Map(); export const comun = (a = 0) => { const k = nivel + ':' + a; if (!comunes.has(k)) comunes.set(k, pinta({ a })); return comunes.get(k); };
-/** Cuerpo compartido para quien solo adorna: vecinos y Don Nadie. */
-export const comunCuerpo = () => { const k = 'c' + nivel; if (!comunes.has(k)) comunes.set(k, pinta({ cuerpo: true })); return comunes.get(k); };
 
 /** Junta una o más obras en una geometría compacta. Con `vuelta`, repite cada una girada media vuelta. `gru`: agrega normales suaves para el contorno. */
 export function funde(obras, gru = false) {

@@ -38,6 +38,7 @@ El inventario completo vive en `src/datos.js` y es la única fuente: lo leen la 
 | DD-19 | Cámara | La pone el modo, igual para todos; primera persona en el duelo y el escondite | Elegir cámara en partida daba ventaja |
 | DD-20 | Interfaz | Papel, madera y brochazos; cada pretexto es un naipe de lotería con su escena | Referencias del tablero de Alex; los iconos planos no pertenecían a este mundo |
 | DD-21 | Identidad | Gouache y tinta seca: planos con borde de pincel, sombras de tinta, telas dibujadas, caras con actitud | Alex pidió algo más detallado y propio. La primera vuelta (vetas de gubia sobre formas redondas) se sentía plastilina y la rechazó. Referencias: el mago morado, el cuervo y el lagarto de su tablero; los planos de luz de [Wing It!](https://studio.blender.org/blog/shading-and-rendering-of-wing-it); la tinta dibujada en la textura de Borderlands |
+| DD-23 | Personajes | Cuerpo en Blender y cara ilustrada en textura | Las caras armadas con piezas se veían mal por más vueltas que se les dieran; pedido de Alex |
 | DD-22 | Ropero | 74 prendas en siete partes, solo apariencia; la mayoría abiertas y unas pocas se ganan | La ropa no puede dar ventaja ni esconder a nadie; los premios celebran ganar sin castigar a quien llega |
 | DD-02 | Botones | Cuatro verbos para todo | Aprender una vez, jugar doce |
 | DD-03 | Personajes | Sin ventajas | El poder sale de los pretextos; así cada quien elige por gusto |

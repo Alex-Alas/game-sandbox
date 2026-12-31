@@ -3,7 +3,7 @@ import { personaje } from '../libro/cuenteros.js';
 import * as THREE from 'three';
 import { Obra, T, rotulo, semilla } from '../libro/piezas.js';
 import { CUENTEROS, MUNDO } from '../datos.js';
-import { malla, conFabrica, comunCuerpo } from './dibujo.js';
+import { malla, conFabrica, pinta } from './dibujo.js';
 import { aspas } from './atrezo.js';
 
 export const PUNTOS = [
@@ -65,7 +65,7 @@ export function levanta(g, o) {
   const campana = pon(hace(q => q.torno(0, -0.95, 0, [[0.62, 0], [0.5, 0.2], [0.36, 0.7], [0.12, 0.95]], T.sol).bola(0, -0.95, 0, 0.14, T.tinta, { n: 1 })), 6.4, 3.45, -12.3), gong = pon(hace(q => q.cil(0, 0, 0, 0.9, 0.1, T.sol, { rx: 1.5708, n: 18 })), -37, 4.6, 2.6);
   const boti = Array.from({ length: 8 }, (_, i) => { const m = pon(hace(q => q.cil(0, 0, 0, 0.14, 0.4, ['#7fe0d4', '#ff8a4a', '#a7f06a', '#c07bff'][i % 4], { n: 7 }).cil(0, 0.38, 0, 0.06, 0.24, '#fff0d6', { n: 6 })), -24.3 + i * 0.8, 1.05, 19); m.vuelve = 0; return m; });
   const gall = Array.from({ length: 5 }, (_, i) => { const m = pon(conFabrica(null, gallina), -4 + i * 3, 0, 9 + i % 3); m.va = [m.position.x, m.position.z]; m.t = R() * 3; return m; });
-  const vec = conFabrica(comunCuerpo(), () => VECINOS.map(([id, x, z, ry]) => { const p = personaje(id, {}, { arma: false }); p.scale.setScalar(0.95); p.rotation.y = ry; return pon(p, x, 0, z); })), nadie = pon(conFabrica(comunCuerpo(), () => personaje('nadie')), 3.4, 0, 0.4); nadie.scale.setScalar(1.15); nadie.rotation.y = 0.2;
+  const vec = VECINOS.map(([id, x, z, ry]) => conFabrica(pinta({ cuerpo: true }), () => { const p = personaje(id, {}, { arma: false }); p.scale.setScalar(0.95); p.rotation.y = ry; return pon(p, x, 0, z); })), nadie = pon(conFabrica(pinta({ cuerpo: true }), () => personaje('nadie')), 3.4, 0, 0.4); nadie.scale.setScalar(1.15); nadie.rotation.y = 0.2;
   const palanca = pon(hace(q => q.cil(0, 0, 0, 0.07, 0.9, T.tinta, { n: 6 }).bola(0, 0.95, 0, 0.16, T.rojo, { n: 1 })), 3.4, 6.45, -33); const asp = pon(hace(q => aspas(q, 1.35)), -8.4, 7.1, -19.3); let bat = 0, gon = 0, rotas = 0;
   return {
     baja() { palanca.rotation.x = 1.2; },

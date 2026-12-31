@@ -5,6 +5,7 @@ import MED from '../integracion.js';
 const vineta = (id, chica) => `<img src="../../standofflimits/pretextos/${id}${chica ? '-s' : ''}.webp" alt="">`; // las hornea tools/vinetas.mjs
 import { azarElenco } from './partida.js';
 import { creaEscena, portada } from './escena.js';
+import { carga } from './modelos.js';
 
 const $ = (s) => document.querySelector(s), raiz = document.documentElement, pag = $('#pagina'), P = Object.fromEntries(PRETEXTOS.map(p => [p.id, p])), M = Object.fromEntries(MODOS.map(m => [m.id, m])), col = (p) => FAMILIAS[p.familia].color, uno = (l) => l[Math.random() * l.length | 0], pct = (x, d = 1) => (x * 100).toFixed(d).replace('.', ',') + '\u00a0%', num = (n) => n.toLocaleString('es');
 const calma = matchMedia('(prefers-reduced-motion:reduce)').matches, tactil = matchMedia('(pointer:coarse)').matches;
@@ -81,7 +82,7 @@ const mide = () => { if (!E) return; const r = pag.getBoundingClientRect(), m = 
 
 async function abre() {
   await Promise.race([Promise.all(['64px Sancreek', '64px "Alfa Slab One"'].map(f => document.fonts.load(f, '¡STAND-OFF-LIMITS!ñ'))), new Promise(r => setTimeout(r, 2500))]).catch(() => {});
-  try { E = creaEscena($('#escena'), { calma }); } catch (e) { console.warn(e); document.body.classList.add('sinluz'); const c = document.createElement('canvas'); c.id = 'tapa'; c.width = 700; c.height = 994; portada(c.getContext('2d'), 700, 994); document.body.prepend(c); }
+  try { await carga(); E = creaEscena($('#escena'), { calma }); } catch (e) { console.warn(e); document.body.classList.add('sinluz'); const c = document.createElement('canvas'); c.id = 'tapa'; c.width = 700; c.height = 994; portada(c.getContext('2d'), 700, 994); document.body.prepend(c); }
   if (E) E.entradas = entradas; addEventListener('hashchange', () => ve(location.hash.slice(1))); addEventListener('resize', mide); ve(location.hash.slice(1) || 'portada'); if (!pagActual) ve('portada');
   let a = performance.now(); const cuadro = (dt) => { if (pagActual === 'verdad' && E.partidaViva) { E.partidaViva.sinVerdad = true; verdadR = Math.max(4, verdadR - dt * 1.7); E.verdad.uR.value = verdadR; } else if (!E.partidaViva) E.verdad.uR.value = 999; E.cuadro(dt); objetivo(); };
   const bucle = (t) => { const dt = Math.min(0.1, (t - a) / 1000); a = t; if (E && !libro.manual) cuadro(dt); requestAnimationFrame(bucle); }; const libro = window.__standofflimits = { get E() { return E; }, get C() { return C; }, manual: false, avanza(seg, paso = 1 / 30) { for (let i = 0; i < seg / paso; i++) cuadro(paso); }, ve, toma, K, elige }; requestAnimationFrame(bucle);

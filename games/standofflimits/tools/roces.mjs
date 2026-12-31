@@ -2,6 +2,10 @@
 // A mano: node games/standofflimits/tools/roces.mjs
 import { personaje, cuerpos } from '../src/libro/cuenteros.js';
 import { ROPERO } from '../src/ropa.js';
+import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+import { lee } from '../src/libro/modelos.js';
+{ const b = gunzipSync(readFileSync(new URL('../../../public/standofflimits/cuenteros/cuenteros.dat', import.meta.url))); lee(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); }
 /** ¿Se cruzan dos listas de triángulos? Aristas de una contra caras de la otra. Devuelve cuántas aristas cruzan y un punto. */
 export function cruza(A, B) {
   const caja = (P) => { const m = [9, 9, 9], M = [-9, -9, -9]; for (let i = 0; i < P.length; i++) { m[i % 3] = Math.min(m[i % 3], P[i]); M[i % 3] = Math.max(M[i % 3], P[i]); } return [m, M]; }, [a0, a1] = caja(A), [b0, b1] = caja(B), lo = a0.map((v, i) => Math.max(v, b0[i])), hi = a1.map((v, i) => Math.min(v, b1[i])); if (lo.some((v, i) => v > hi[i])) return { n: 0 };
