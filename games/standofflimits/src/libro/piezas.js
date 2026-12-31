@@ -24,7 +24,7 @@ export class Obra {
     g = g.index ? g.toNonIndexed() : g; if (o.plano !== false) { g.deleteAttribute('normal'); g.computeVertexNormals(); }
     E.set(o.rx ?? 0, o.ry ?? 0, o.rz ?? 0); M.compose(V.set(x, y, z), Q.setFromEuler(E), S.set(o.sx ?? 1, o.sy ?? 1, o.sz ?? 1)); g.applyMatrix4(M);
     const b = o.luz ? this.l : this.s, P = g.attributes.position.array, N = g.attributes.normal.array, vc = g.attributes.color?.array; C.set(color);
-    for (let i = 0; i < P.length; i += 3) { let a = P[i], h = P[i + 1], d = P[i + 2]; if (this.chueco) [a, h, d] = this.chueco(a, h, d); b.v.push(o.viento ? Math.min(1, Math.abs(h - o.viento[0]) * o.viento[1]) : 0); b.t.push(abierta); b.m.push((o.tela ?? 0) + (Obra.quieto ? 8 : 0)); b.p.push(a, h, d); b.n.push(N[i], N[i + 1], N[i + 2]); if (vc) b.c.push(vc[i], vc[i + 1], vc[i + 2]); else b.c.push(C.r, C.g, C.b); }
+    for (let i = 0; i < P.length; i += 3) { let a = P[i], h = P[i + 1], d = P[i + 2]; if (this.chueco) [a, h, d] = this.chueco(a, h, d); b.v.push(o.viento ? Math.min(1, Math.abs(h - o.viento[0]) * o.viento[1]) : 0); b.t.push(abierta); b.m.push((o.tela ?? 0) + (Obra.quieto ? 16 : 0)); b.p.push(a, h, d); b.n.push(N[i], N[i + 1], N[i + 2]); if (vc) b.c.push(vc[i], vc[i + 1], vc[i + 2]); else b.c.push(C.r, C.g, C.b); }
     g.dispose(); return this;
   }
   caja(x, y, z, w, h, d, c, o) { return this.mete(new THREE.BoxGeometry(w, h, d), c, x, y + h / 2, z, o); }
