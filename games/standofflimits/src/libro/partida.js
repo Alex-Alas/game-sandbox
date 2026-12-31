@@ -1,8 +1,9 @@
 // Una partida de verdad (src/sim.js, bots incluidos) dibujada como diorama. La simulación no sabe que la están mirando.
+import { personaje } from './cuenteros.js';
 import * as THREE from 'three';
 import { crea, paso, DT } from '../sim.js';
 import { CUENTEROS, FAMILIAS, PRETEXTOS } from '../datos.js';
-import { Obra, T, mat, rotulo, personaje, nubeDe, semilla, verdad } from './piezas.js';
+import { Obra, T, mat, rotulo, nubeDe, semilla, verdad } from './piezas.js';
 
 export const CIELOS = {
   dia: ['#1f7fc0', '#5fd0d0', '#ffe2b0', '#fff1d8', '#8a63c9'], tarde: ['#4a2a8f', '#e0567f', '#ffb65c', '#ffd49a', '#6a3fa8'], noche: ['#1a0f45', '#4b2a8f', '#e0578f', '#ffc9a0', '#4a55c9'], cueva: ['#1b0b33', '#4a1660', '#b0348f', '#ffb0d8', '#6a4ae0'], abismo: ['#06283a', '#0f6a6a', '#4fe0a8', '#c8fff0', '#1f6a8a'], farol: ['#1c0a26', '#5a1230', '#d8433f', '#ffb089', '#7a2f6f'],

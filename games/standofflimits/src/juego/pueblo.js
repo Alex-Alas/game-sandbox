@@ -1,14 +1,15 @@
 // Dicen-Que: el pueblo donde se entra. PUNTOS son datos (dónde pararse y qué pasa); lo demás es cómo se ve y los juguetes que no afectan a nadie.
+import { personaje } from '../libro/cuenteros.js';
 import * as THREE from 'three';
-import { Obra, T, rotulo, personaje, semilla } from '../libro/piezas.js';
+import { Obra, T, rotulo, semilla } from '../libro/piezas.js';
 import { CUENTEROS, MUNDO } from '../datos.js';
-import { malla, conFabrica } from './dibujo.js';
+import { malla, conFabrica, comunCuerpo } from './dibujo.js';
 import { aspas } from './atrezo.js';
 
 export const PUNTOS = [
   { id: 'saloon', x: 0, z: -12.6, r: 3.2, nombre: 'Saloon La Última Palabra', que: 'Contar un cuento', alto: 4.6 },
   { id: 'correo', x: -13.5, z: -13, r: 2.6, nombre: 'Correo', que: 'Leer y dejar notas', alto: 3.6 },
-  { id: 'sastre', x: 13.5, z: -13, r: 2.6, nombre: 'Sastrería', que: 'Cambiar de cuentero', alto: 3.6 },
+  { id: 'sastre', x: 13.5, z: -13, r: 2.6, nombre: 'Sastrería', que: 'Cambiar de cuentero y de ropa', alto: 3.6 },
   { id: 'botica', x: -20.2, z: -9, r: 2.6, nombre: 'Botica de Remedios', que: 'Probar pretextos', alto: 3.6 },
   { id: 'optica', x: 20.2, z: -9, r: 2.6, nombre: 'Óptica Buenavista', que: 'Calibrar mirada y mandos', alto: 3.6 },
   { id: 'diligencia', x: -22.6, z: 11, r: 2.6, nombre: 'Diligencia', que: 'Jugar con amigos', alto: 3.4 },
@@ -64,7 +65,7 @@ export function levanta(g, o) {
   const campana = pon(hace(q => q.torno(0, -0.95, 0, [[0.62, 0], [0.5, 0.2], [0.36, 0.7], [0.12, 0.95]], T.sol).bola(0, -0.95, 0, 0.14, T.tinta, { n: 1 })), 6.4, 3.45, -12.3), gong = pon(hace(q => q.cil(0, 0, 0, 0.9, 0.1, T.sol, { rx: 1.5708, n: 18 })), -37, 4.6, 2.6);
   const boti = Array.from({ length: 8 }, (_, i) => { const m = pon(hace(q => q.cil(0, 0, 0, 0.14, 0.4, ['#7fe0d4', '#ff8a4a', '#a7f06a', '#c07bff'][i % 4], { n: 7 }).cil(0, 0.38, 0, 0.06, 0.24, '#fff0d6', { n: 6 })), -24.3 + i * 0.8, 1.05, 19); m.vuelve = 0; return m; });
   const gall = Array.from({ length: 5 }, (_, i) => { const m = pon(conFabrica(null, gallina), -4 + i * 3, 0, 9 + i % 3); m.va = [m.position.x, m.position.z]; m.t = R() * 3; return m; });
-  const vec = conFabrica(null, () => VECINOS.map(([id, x, z, ry]) => { const p = personaje(id); p.scale.setScalar(0.95); p.rotation.y = ry; return pon(p, x, 0, z); })), nadie = pon(conFabrica(null, () => personaje('nadie')), 3.4, 0, 0.4); nadie.scale.setScalar(1.15); nadie.rotation.y = 0.2;
+  const vec = conFabrica(comunCuerpo(), () => VECINOS.map(([id, x, z, ry]) => { const p = personaje(id, {}, { arma: false }); p.scale.setScalar(0.95); p.rotation.y = ry; return pon(p, x, 0, z); })), nadie = pon(conFabrica(comunCuerpo(), () => personaje('nadie')), 3.4, 0, 0.4); nadie.scale.setScalar(1.15); nadie.rotation.y = 0.2;
   const palanca = pon(hace(q => q.cil(0, 0, 0, 0.07, 0.9, T.tinta, { n: 6 }).bola(0, 0.95, 0, 0.16, T.rojo, { n: 1 })), 3.4, 6.45, -33); const asp = pon(hace(q => aspas(q, 1.35)), -8.4, 7.1, -19.3); let bat = 0, gon = 0, rotas = 0;
   return {
     baja() { palanca.rotation.x = 1.2; },

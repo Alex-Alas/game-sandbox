@@ -37,6 +37,8 @@ El inventario completo vive en `src/datos.js` y es la única fuente: lo leen la 
 | DD-18 | Dibujo | Cartel entintado: contorno, achurado en la sombra, sol horneado y lugares llenos de utilería | La primera versión se veía a medio hacer; hornear lo fijo deja el gasto donde se nota |
 | DD-19 | Cámara | La pone el modo, igual para todos; primera persona en el duelo y el escondite | Elegir cámara en partida daba ventaja |
 | DD-20 | Interfaz | Papel, madera y brochazos; cada pretexto es un naipe de lotería con su escena | Referencias del tablero de Alex; los iconos planos no pertenecían a este mundo |
+| DD-21 | Identidad | Grabado popular a color: líneas de gubia en la sombra, materiales reconocibles, tela con pliegues | Pedido de Alex de algo más detallado y propio. Vecino de DRAWN APART (cómic punk con tramas) sin parecérsele. Referencias: Posada, Weird West y el cuervo y el «Tablón de trabajo» de su tablero |
+| DD-22 | Ropero | 74 prendas en siete partes, solo apariencia; la mayoría abiertas y unas pocas se ganan | La ropa no puede dar ventaja ni esconder a nadie; los premios celebran ganar sin castigar a quien llega |
 | DD-02 | Botones | Cuatro verbos para todo | Aprender una vez, jugar doce |
 | DD-03 | Personajes | Sin ventajas | El poder sale de los pretextos; así cada quien elige por gusto |
 | DD-04 | Tira y afloja, carreta | Todo golpe al objetivo cuenta para tu bando | Medido: dispararle al rival te hacía perder el nudo |

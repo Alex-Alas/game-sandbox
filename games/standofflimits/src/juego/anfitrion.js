@@ -1,5 +1,6 @@
 // El que manda: corre la simulación, lleva el cuento y reparte fotos. Puro (sin DOM ni red): `manda(id | null, mensaje)` es la única salida.
 // Jugar solo es lo mismo con un único invitado, vos. Los asientos sin persona los juega un bot, también cuando alguien se desconecta.
+import { vestido, alAzar } from '../ropa.js';
 import { crea, paso, pon, chispa, h2, DT } from '../sim.js';
 import { ARENAS } from '../arenas.js';
 import { arma, CUENTEROS, PRETEXTOS } from '../datos.js';
@@ -19,13 +20,13 @@ export class Anfitrion {
   // ── quién está
   entra(id, d = {}) {
     const ya = this.gente.get(id), g = ya ?? { id, cola: [], ult: null, n: 0, prueba: [] };
-    Object.assign(g, { conectado: true, se: 0, nombre: corto(d.nombre, 14) || g.nombre || 'Fulano', cuentero: CUENTEROS.some(c => c.id === d.cuentero) ? d.cuentero : g.cuentero ?? CUENTEROS[id % 7].id }); g.cola.length = 0; this.gente.set(id, g); this.dueno ??= id;
+    Object.assign(g, { conectado: true, se: 0, nombre: corto(d.nombre, 14) || g.nombre || 'Fulano', cuentero: CUENTEROS.some(c => c.id === d.cuentero) ? d.cuentero : g.cuentero ?? CUENTEROS[id % 7].id, ropa: d.ropa === undefined ? g.ropa ?? {} : vestido(d.ropa) }); g.cola.length = 0; this.gente.set(id, g); this.dueno ??= id;
     if (!this.asientos.some(a => a.de === id)) this.sienta(id); this.cuenta(); return g;
   }
   sienta(id) {
     const g = this.gente.get(id); if (!g) return;
-    if (this.fase === 'pueblo') { const i = this.asientos.findIndex(a => a.de == null && !a.blanco); if (i < 0) return; Object.assign(this.asientos[i], { de: id, nombre: g.nombre, cuentero: g.cuentero, mano: g.prueba }); const j = this.s.js[i]; j.ids = g.prueba; j.e = arma(g.prueba); pon(this.s, j); j.y = 14; this.ant[i] = { x: j.x, y: j.y, z: j.z }; }
-    else { const hum = {}; for (const a of this.asientos) if (a.de != null) hum[a.eq] = (hum[a.eq] ?? 0) + 1; const a = this.asientos.filter(a => a.de == null).sort((a, b) => (hum[a.eq] ?? 0) - (hum[b.eq] ?? 0))[0]; if (a) Object.assign(a, { de: id, nombre: g.nombre, cuentero: g.cuentero }); }
+    if (this.fase === 'pueblo') { const i = this.asientos.findIndex(a => a.de == null && !a.blanco); if (i < 0) return; Object.assign(this.asientos[i], { de: id, nombre: g.nombre, cuentero: g.cuentero, ropa: g.ropa, mano: g.prueba }); const j = this.s.js[i]; j.ids = g.prueba; j.e = arma(g.prueba); pon(this.s, j); j.y = 14; this.ant[i] = { x: j.x, y: j.y, z: j.z }; }
+    else { const hum = {}; for (const a of this.asientos) if (a.de != null) hum[a.eq] = (hum[a.eq] ?? 0) + 1; const a = this.asientos.filter(a => a.de == null).sort((a, b) => (hum[a.eq] ?? 0) - (hum[b.eq] ?? 0))[0]; if (a) Object.assign(a, { de: id, nombre: g.nombre, cuentero: g.cuentero, ropa: g.ropa }); }
   }
   sale(id, ya = false) {
     const g = this.gente.get(id); if (!g) return; g.conectado = false; g.se = 0; g.cola.length = 0; g.ult = null;
@@ -42,7 +43,7 @@ export class Anfitrion {
   empieza(r, suelta = false) {
     this.reglas = reglas(r); this.suelta = suelta; const g = this.reglas, hum = [...this.gente.values()].filter(x => x.conectado), n = g.modo === 'todos' ? (hum.length > 4 ? 6 : 4) : Math.max(g.porBando, Math.ceil(hum.length / 2)) * 2, eqs = Array.from({ length: n }, (_, i) => g.modo === 'todos' ? i : i % 2);
     const libres = CUENTEROS.map(c => c.id).filter(id => !hum.some(h => h.cuentero === id)); let q = this.semilla * 5; const saca = () => libres.length ? libres.splice(q++ * 7 % libres.length, 1)[0] : CUENTEROS[q++ % 7].id;
-    this.asientos = eqs.map((eq, i) => { const h = hum[i], c = h?.cuentero ?? saca(); return { eq, de: h?.id ?? null, nombre: h?.nombre ?? CUENTEROS.find(x => x.id === c).nombre.replace('Licenciado ', '').split(' ')[0], cuentero: c, mano: [] }; });
+    this.asientos = eqs.map((eq, i) => { const h = hum[i], c = h?.cuentero ?? saca(); return { eq, de: h?.id ?? null, nombre: h?.nombre ?? CUENTEROS.find(x => x.id === c).nombre.replace('Licenciado ', '').split(' ')[0], cuentero: c, ropa: h?.ropa ?? alAzar(this.semilla * 31 + i), mano: [] }; });
     this.c = abre({ semilla: this.semilla++, reglas: g, asientos: this.asientos }); if (suelta && g.modo === 'bandos') for (const [i, a] of this.asientos.entries()) if (a.de != null) this.c.mano[i] = [...(this.gente.get(a.de)?.prueba ?? [])]; this.sigue();
   }
   sigue() { this.caidas = this.c.marca.map(() => 0); const k = capitulo(this.c); this.op = k.op; this.mapa = k.asiento; this.final = k.final; this.asientos.forEach((a, i) => { a.mano = this.c.mano[i]; }); this.clave++; this.nueva(); this.pasa('anuncio'); }
@@ -53,7 +54,7 @@ export class Anfitrion {
   cuenta() { this.alCambio?.(); this.manda(null, this.estado()); }
   // ── lo que piden
   recibe(id, m) {
-    const g = this.gente.get(id); if (m?.t === 'yo') { this.entra(id, m); const a = this.asientos.find(a => a.de === id); if (a) Object.assign(a, { nombre: this.gente.get(id).nombre, cuentero: this.gente.get(id).cuentero }); this.cuenta(); return; }
+    const g = this.gente.get(id); if (m?.t === 'yo') { this.entra(id, m); const a = this.asientos.find(a => a.de === id); if (a) Object.assign(a, { nombre: this.gente.get(id).nombre, cuentero: this.gente.get(id).cuentero, ropa: this.gente.get(id).ropa }); this.cuenta(); return; }
     if (!g || !m) return; const mio = id === this.dueno, i = this.asientos.findIndex(a => a.de === id), j = i < 0 ? null : this.s.js[this.mapa[i]];
     if (m.t === 'e') { const q = m.e; if (!Array.isArray(q) || !Number.isFinite(m.n) || m.n <= (g.cola.at(-1)?.n ?? g.n)) return; g.cola.push({ n: m.n, i: abreE(q) }); if (g.cola.length > 8) g.cola.splice(0, g.cola.length - 3); }
     else if (m.t === 'frase' && j && !(g.fr > this.s.t - 0.6 && g.fr <= this.s.t)) { g.fr = this.s.t; this.suceso({ k: 'frase', de: j.id, f: Math.trunc(Math.abs(num(m.f, FRASES - 1))) }); }
