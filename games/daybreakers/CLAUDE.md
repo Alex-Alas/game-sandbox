@@ -59,13 +59,16 @@ Versión alternativa de ASCENSO, copiada de él y con vida propia: un arreglo en
 - Mientras se juega la gira se prepara lo de los otros reinos (`luego` en `escena.ts`), de a una cosa.
 - **El ratón:** no se juega sin tenerlo fijo. Se suelta en la pausa y en las mejoras; el mapa no lo suelta. Si el navegador lo niega, se pide de nuevo con un clic.
 
-## De a dos
+## En grupo, de dos a cuatro
 
-- `src/red.ts` es el hilo directo entre navegadores (WebRTC); `src/sala.ts` solo los presenta con un código de cuatro letras, por el servidor de salas de DOWNCASTLE. Ese servidor tiene que estar desplegado para que el código sirva fuera del desarrollo; si no contesta, la pantalla ofrece la invitación por enlace.
-- Si el hilo se corta y la sala sigue viva, `cortado()` en `main.ts` ata otro durante 25 s con el juego en espera. `__daybreakers.cortar()` lo provoca.
+- `src/grupo.ts` junta a la gente: quien abre la sala (id 0) tiene un hilo (`red.ts`, WebRTC) con cada persona y reenvía a las demás lo de `SOCIAL`; entre invitados no hay hilo directo. `src/sala.ts` solo los presenta con el código de cuatro letras, por el servidor de salas de DOWNCASTLE. Si ese servidor no contesta, queda la invitación por enlace, para una sola persona. Un cambio que rompa los mensajes sube `HABLA`.
+- `src/juntos.ts` une la partida con las demás. El anfitrión mueve a los enemigos y manda fotos; cada quien mueve su personaje. `Partida.socios` son los demás; quien recién aparece entra con su primera pose. `tanda` cambia con cada sala: lo que llega de otra no vale.
+- **La sala de espera es el laboratorio** (`salaDeEspera` en `main.ts`): con todos en la puerta del fondo tres segundos, `subirGrupo`. Quien llega con la subida empezada espera en su propio laboratorio, y al terminar se vuelve ahí.
+- **Cada quien con su reloj.** Lo que se cobra dentro de `Partida.paraTodos` (sala, jefes, jaulas, dúos) le llega a todos como `paga`; la baja la cobra cada quien con su rango en `muere`. Sin tiempo, `caido`: lo levanta alguien que se quede al lado (`N.duo.caida`), vaciar la sala o que el jefe se escape. Si caen todos, se termina.
+- **Nadie espera a nadie:** en grupo no hay ofertas (`regalo`: una mejora al azar que se pone sola), y ni la pausa, ni la ficha de un reino, ni la entrada de un jefe detienen el juego (`avanza`). Con la pestaña tapada lo mueve un Worker.
+- Si un hilo se corta, se vuelve a atar durante 25 s; los demás siguen. `__daybreakers.cortar()` lo provoca. Pruebas: `grupo`, `juntos`, `pareja`, `torre-pareja` y `sala`.
 - **El cuerpo de la otra persona:** una malla con esqueleto. `src/render/huesos.ts` dice dónde se dobla cada uno y qué hueso lleva cada prenda (una prenda nueva se anota ahí; las pruebas la reclaman); `ademanes.ts` decide la pose: postura según lo que hace, gestos encima y mirada, con el aire de cada personaje en `GARBO`. Todo suceso de `GESTOS` tiene su gesto o está en `SIN_GESTO`. Lo que se sostiene (muro, riel, barra…) viaja en `Pose.e` (`EST`). `__daybreakers.espejo(5)` pone un doble que repite lo que se hace; `hoja.html?k=heroe-cazador&gesto=corte&u=0.3` (o `&va=12`, `&est=4&aire=1`) muestra una pose.
 - **El piso** de una torre o de la cima viaja en cada foto (`Foto.piso`) además de su aviso, así que un corte no lo pierde. Quien está invitado cobra sus propias planchas al oír `sala-limpia` y `jefe-huye`. Lo cuida `tests/torre-pareja.test.mjs`.
-- El reloj es uno para los dos y manda el del anfitrión. Al llegar a cero quedan nueve segundos (`N.duo.rescoldo`) para juntarse y quedarse juntos segundo y medio; cada vez devuelve menos y a la cuarta se termina.
 
 ## Demo, escritorio y nube
 

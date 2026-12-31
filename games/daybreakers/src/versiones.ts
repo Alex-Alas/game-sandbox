@@ -1,6 +1,12 @@
 // El historial de actualizaciones: la primera es la de ahora, y sus primeras líneas son el panel del título. Al publicar algo nuevo se agrega arriba y se sube NOVEDADES (progreso.ts).
 export interface Version { n: string; nombre: string; fecha: string; /** Icono y qué cambió. */ cambios: [string, string][] }
 export const VERSIONES: Version[] = [
+  { n: '1.12', nombre: 'GROUP PROJECT', fecha: '31 de diciembre de 2026', cambios: [
+    ['senal', 'Se sube en grupo, de dos a cuatro personas, con un código de cuatro letras'],
+    ['castillo', 'La sala de espera es el laboratorio: se juega mientras llega el resto y se sale por la puerta del fondo'],
+    ['reloj', 'En grupo, cada quien tiene su propio reloj, y las bajas le dan tiempo a todo el grupo'],
+    ['altar', 'Quien se queda sin tiempo cae al piso, y se levanta si alguien se queda al lado'],
+    ['nivel', 'En grupo sale una sola mejora, al azar, y nadie espera a que otra persona elija'] ] },
   { n: '1.11', nombre: 'HIGH ROLLER', fecha: '31 de diciembre de 2026', cambios: [
     ['nivel', 'La tragamonedas, con luces de verdad: foquitos, reflectores, rayos y cuadros de impacto'],
     ['velocidad', 'Las mejoras pesan mucho menos, y elegir una ya no baja la resolución del juego'] ] },
