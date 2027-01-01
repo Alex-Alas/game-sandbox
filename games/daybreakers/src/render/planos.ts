@@ -11,6 +11,9 @@ const suave = (x: number): number => { x = lim(x, 0, 1); return x * x * (3 - 2 *
 const desde = (az: number, el: number): V3 => v3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
 /** Lo que se deja libre contra la piedra. */ const AIRE = 0.28;
 
+/** Si un cuerpo de radio `r` en `e` se mete entre la cámara y lo que se filma. Quien está justo en el blanco no estorba: es parte de la toma. */
+export function estorba(cam: V3, blanco: V3, e: V3, r: number): boolean { const u = resta(blanco, cam), l2 = u.x * u.x + u.y * u.y + u.z * u.z, w = resta(e, cam), t = lim((w.x * u.x + w.y * u.y + w.z * u.z) / Math.max(l2, 1e-6), 0, 1), L = Math.sqrt(l2); return (1 - t) * L > 0.5 && dist(e, mas(cam, u, t)) < r + 0.9 * Math.min(1, L / 3); }
+
 export class Planos {
   private corte = ''; private giro = 0; private lado = 1; private q: Plano = { p: v3(), m: v3(), fov: 60, roll: 0 };
   /** Hasta dónde se puede alejar desde `m` hacia `u` sin atravesar nada. */

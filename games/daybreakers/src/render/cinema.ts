@@ -1,7 +1,7 @@
 // La cinemática de un definitivo, puesta en escena: el cuerpo entero de quien juega, sus estelas, el recinto y la cámara en tercera persona. Lee `Partida.cine`; nunca lo cambia.
 import { AdditiveBlending, type BufferGeometry, Color, Group, Mesh, MeshBasicMaterial, type Object3D, type PerspectiveCamera, Quaternion, SkinnedMesh, Sphere, Vector3, IcosahedronGeometry, ConeGeometry } from 'three';
 import type { Cine } from '../sim/cine.ts';
-import type { ClaseId } from '../sim/clases.ts';
+import { Pendulo, type ClaseId } from '../sim/clases.ts';
 import { N } from '../sim/numeros.ts';
 import type { Partida } from '../sim/partida.ts';
 import { copia, mezcla, v3, type V3 } from '../sim/vec.ts';
@@ -12,7 +12,7 @@ import { COLOR } from './efectos.ts';
 import { HEROES } from './heroes.ts';
 import { Esqueleto } from './huesos.ts';
 import { P } from './paleta.ts';
-import { Planos } from './planos.ts';
+import { Planos, estorba } from './planos.ts';
 import { Rueda, Telar } from './recintos.ts';
 
 const lim = (x: number): number => Math.max(0, Math.min(1, x)), suave = (x: number): number => { x = lim(x); return x * x * (3 - 2 * x); };
@@ -46,6 +46,8 @@ export class Cinema {
     const ult = c.f === 'sale' || c.f === 'rebota', k = ult ? suave((u - (c.f === 'rebota' ? 0.45 : 0.25)) / (c.f === 'rebota' ? 0.55 : 0.75)) : 0, punch = detenido && c.pego && !calma ? 0.86 : 1; cam.position.set(pl.p.x, pl.p.y, pl.p.z); cam.up.set(0, 1, 0); cam.lookAt(pl.m.x, pl.m.y, pl.m.z); const t = tiembla * tiembla, w = performance.now() / 1000; cam.rotateZ((calma ? 0 : pl.roll) + Math.sin(w * 47) * t * 0.02); cam.translateX(Math.sin(w * 61) * t * 0.09); cam.translateY(Math.cos(w * 53) * t * 0.09);
     if (k > 0) { this.q0.copy(cam.quaternion); cam.position.lerp(fp.p, k); cam.quaternion.slerpQuaternions(this.q0, fp.q, k); } cam.fov = (pl.fov * punch) * (1 - k) + fp.fov * k; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); R.visible = Math.hypot(cam.position.x - o.x, cam.position.z - o.z) > 0.85 || Math.abs(cam.position.y - o.y - 1) > 2.2;
   }
+  /** A quiénes hay que correr de la toma: los que pelean encima taparían cada primer plano. */
+  estorban(g: Partida, cam: V3): number[] { const c = g.cine; if (!this.on || !c) return []; const s = g.clase instanceof Pendulo && (c.f === 'caza' || c.f === 'vuelve') ? g.clase.disco.pos : v3(this.cuerpo.raiz.position.x, this.cuerpo.raiz.position.y + 1.1, this.cuerpo.raiz.position.z); return g.enemigos.filter((e) => estorba(cam, s, e.centro, e.jefe ? e.radio * 0.5 : e.radio + 0.5)).map((e) => e.id); }
   private estelas(c: Cine, dt: number, cambio: boolean): void {
     if (!this.ecos.length) return; const R = this.cuerpo.raiz, deja = (p: V3, op = 0.75): void => { const e = this.ecos[this.ie++ % this.ecos.length]; e.t = 0; e.raiz.visible = true; e.raiz.position.set(p.x, p.y, p.z); e.raiz.rotation.copy(R.rotation); const a = actuar(c.c, c.f, 0.5, c.total, c.i); if (a) e.h.poner(a, planta(c.c, c.f)); e.mat.opacity = op; };
     if (c.f === 'corta' && cambio) for (const k of [0.15, 0.45, 0.75]) deja(mezcla(c.de, c.a, k));
