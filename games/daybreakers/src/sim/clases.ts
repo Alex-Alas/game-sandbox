@@ -153,7 +153,6 @@ export class Artillera implements Clase {
     if (j.pulso.final && g.estilo.carga >= 1) { this.bolido = { dir }; this.planea = false; empezar(g, 'artillera', g.rivales.filter((q) => q.estado !== 'nace').sort((a, b) => dist(a.pos, j.pos) - dist(b.pos, j.pos)).slice(0, N.cohete.salva), N.bolido.radio, N.cohete.salva); g.ev('salva'); return; } j.pulso.final = false;
     if (j.pulso.alt && this.tEscopeta > this.esperaAlt / j.cadencia) { j.pulso.alt = false; this.tEscopeta = 0; if (this.kit[0] === 1) this.pegar(g, dir); else if (this.kit[0] === 2) this.soplar(g, dir); else this.perdigonada(g, dir); }
     else if (j.pulso.alt && !this.kit[0] && this.esperaAlt / j.cadencia - this.tEscopeta > N.escopeta.cola) { j.pulso.alt = false; g.ev('seco'); } // a media recarga no dispara ni queda pendiente
-    else if (j.pulso.alt && !this.kit[0] && this.esperaAlt / j.cadencia - this.tEscopeta > N.escopeta.cola) { j.pulso.alt = false; g.ev('seco'); } // a media recarga no dispara ni queda pendiente
     if (this.tEspecial > this.esperaE && (this.kit[1] === 1 || this.combustible > 0.3) && j.toma('especial')) { this.tEspecial = 0; if (this.kit[1] === 1) this.chupar(g, dir); else this.hervir(g, dir); }
     if (this.contra.t < N.contra.ventana) this.rebatir(g); this.volar(g, dt);
   }
