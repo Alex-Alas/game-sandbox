@@ -30,7 +30,7 @@ El inventario completo vive en `src/datos.js` y es la única fuente: lo leen la 
 | DD-01 | Cámara | Tercera persona | El chiste es verte a vos convertido en un disparate. Cuatro distancias; «desde arriba» apunta casi sola |
 | DD-12 | Entrada | Un pueblo jugable, no un menú | Se aprende y se tontea desde el primer minuto; cada puerta es una función |
 | DD-13 | Primera vez | Calibrar, cuatro verbos y perder a propósito | La única regla rara es que perder da algo: hay que sentirla. No se cuenta qué más hay |
-| DD-14 | Todos contra todos | 4 o 6 asientos, nunca 3 | Medido: con 3, quien nace solo en su lado gana casi siempre |
+| DD-14 | Mesas | Hasta 4: 1 contra 1 (solo con 1 o 2 personas), 2 contra 2 o todos contra todos de 4; los bots completan. Nunca 3 | Alex: enfocarse en mesas chicas. Medido: todos contra todos con 3, quien nace solo en su lado gana casi siempre |
 | DD-15 | Dibujo | Una malla por lugar, luz por vértice, sin texturas ni postproceso | Teléfonos y gráficos integrados primero. Lujo suma sombras; lo demás vendrá encima, no en lugar de esto |
 | DD-16 | Duelo y mina | Dos caídas de tres, las cuenta el anfitrión | La simulación sigue siendo de una caída: la medición no cambia |
 | DD-17 | Notas | Se clavan donde se te ocurren, con el contexto pegado | Una nota sin saber dónde ni con qué no sirve para arreglar nada |

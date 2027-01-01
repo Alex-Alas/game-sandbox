@@ -12,9 +12,14 @@ export const CAMARAS = { duelo: 'primera', colina: 'media', nubes: 'lejos', soga
 /** Limpia lo que llega de fuera: nadie manda reglas raras por la red. */
 export function reglas(r = {}) {
   const q = { ...REGLAS }, ok = (k, l) => { if (l.includes(r[k])) q[k] = r[k]; };
-  ok('modo', ['bandos', 'todos']); ok('porBando', [1, 2, 3]); ok('paginas', [2, 3, 5]); ok('mana', Object.keys(MANA)); ok('interrupciones', [true, false]); ok('rumores', [true, false]); ok('ritmo', [0.6, 0.8, 1]); ok('lugares', ['todos', ...(q.modo === 'todos' ? TODOS : MODOS.map(m => m.id))]); // calzones y carreta necesitan dos bandos
+  ok('modo', ['bandos', 'todos']); ok('porBando', [1, 2]); ok('paginas', [2, 3, 5]); ok('mana', Object.keys(MANA)); ok('interrupciones', [true, false]); ok('rumores', [true, false]); ok('ritmo', [0.6, 0.8, 1]); ok('lugares', ['todos', ...(q.modo === 'todos' ? TODOS : MODOS.map(m => m.id))]); // calzones y carreta necesitan dos bandos
   return q;
 }
+/** Cómo se puede repartir la mesa según cuánta gente hay. Los bots completan; todos contra todos son siempre cuatro. */
+export const REPARTOS = [{ id: 'uno', nombre: '1 contra 1', modo: 'bandos', porBando: 1, hasta: 2 }, { id: 'dos', nombre: '2 contra 2', modo: 'bandos', porBando: 2, hasta: 4 }, { id: 'todos', nombre: 'Todos contra todos', modo: 'todos', porBando: 2, hasta: 4 }];
+export const repartos = (gente) => REPARTOS.filter(r => gente <= r.hasta);
+/** La regla pedida si cabe la gente; si no, dos contra dos. */
+export const reparte = (g, gente) => repartos(gente).some(r => r.modo === g.modo && (g.modo === 'todos' || r.porBando === g.porBando)) ? g : { ...g, modo: 'bandos', porBando: 2 };
 /** asientos: [{ eq }] en orden. Con todos contra todos cada quien es su bando. */
 export function abre({ semilla = 1, reglas: r, asientos }) {
   const n = Math.max(...asientos.map(a => a.eq)) + 1;

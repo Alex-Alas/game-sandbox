@@ -4,7 +4,7 @@ import { vestido, alAzar } from '../ropa.js';
 import { crea, paso, pon, chispa, h2, DT } from '../sim.js';
 import { ARENAS } from '../arenas.js';
 import { arma, CUENTEROS, PRETEXTOS } from '../datos.js';
-import { abre, capitulo, cierra, dice, reglas } from '../cuento.js';
+import { abre, capitulo, cierra, dice, reglas, reparte } from '../cuento.js';
 import { foto } from './foto.js';
 
 export const CUPO = 4, FRASES = 8, BLANCOS = 4;
@@ -20,7 +20,7 @@ export class Anfitrion {
   // ── quién está
   entra(id, d = {}) {
     const ya = this.gente.get(id), g = ya ?? { id, cola: [], ult: null, n: 0, prueba: [] };
-    Object.assign(g, { conectado: true, se: 0, nombre: corto(d.nombre, 14) || g.nombre || 'Fulano', cuentero: CUENTEROS.some(c => c.id === d.cuentero) ? d.cuentero : g.cuentero ?? CUENTEROS[id % 7].id, ropa: d.ropa === undefined ? g.ropa ?? {} : vestido(d.ropa) }); g.cola.length = 0; this.gente.set(id, g); this.dueno ??= id;
+    Object.assign(g, { conectado: true, se: 0, nombre: corto(d.nombre, 14) || g.nombre || 'Fulano', cuentero: CUENTEROS.some(c => c.id === d.cuentero) ? d.cuentero : g.cuentero ?? CUENTEROS[id % CUENTEROS.length].id, ropa: d.ropa === undefined ? g.ropa ?? {} : vestido(d.ropa) }); g.cola.length = 0; this.gente.set(id, g); this.dueno ??= id;
     if (!this.asientos.some(a => a.de === id)) this.sienta(id); this.cuenta(); return g;
   }
   sienta(id) {
@@ -41,8 +41,8 @@ export class Anfitrion {
     this.asientos.forEach((a, i) => { if (!a.blanco) this.saca(i); }); for (const g of this.gente.values()) if (g.conectado) this.sienta(g.id); this.cuenta();
   }
   empieza(r, suelta = false) {
-    this.reglas = reglas(r); this.suelta = suelta; const g = this.reglas, hum = [...this.gente.values()].filter(x => x.conectado), n = g.modo === 'todos' ? (hum.length > 4 ? 6 : 4) : Math.max(g.porBando, Math.ceil(hum.length / 2)) * 2, eqs = Array.from({ length: n }, (_, i) => g.modo === 'todos' ? i : i % 2);
-    const libres = CUENTEROS.map(c => c.id).filter(id => !hum.some(h => h.cuentero === id)); let q = this.semilla * 5; const saca = () => libres.length ? libres.splice(q++ * 7 % libres.length, 1)[0] : CUENTEROS[q++ % 7].id;
+    const hum = [...this.gente.values()].filter(x => x.conectado), g = this.reglas = reparte(reglas(r), hum.length), n = g.modo === 'todos' ? 4 : g.porBando * 2; this.suelta = suelta; const eqs = Array.from({ length: n }, (_, i) => g.modo === 'todos' ? i : i % 2);
+    const libres = CUENTEROS.map(c => c.id).filter(id => !hum.some(h => h.cuentero === id)); let q = this.semilla * 5; const saca = () => libres.length ? libres.splice(q++ * 7 % libres.length, 1)[0] : CUENTEROS[q++ % CUENTEROS.length].id;
     this.asientos = eqs.map((eq, i) => { const h = hum[i], c = h?.cuentero ?? saca(); return { eq, de: h?.id ?? null, nombre: h?.nombre ?? CUENTEROS.find(x => x.id === c).nombre.replace('Licenciado ', '').split(' ')[0], cuentero: c, ropa: h?.ropa ?? alAzar(this.semilla * 31 + i), mano: [] }; });
     this.c = abre({ semilla: this.semilla++, reglas: g, asientos: this.asientos }); if (suelta && g.modo === 'bandos') for (const [i, a] of this.asientos.entries()) if (a.de != null) this.c.mano[i] = [...(this.gente.get(a.de)?.prueba ?? [])]; this.sigue();
   }
