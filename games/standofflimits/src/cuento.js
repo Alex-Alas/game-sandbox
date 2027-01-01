@@ -51,16 +51,21 @@ export function tres(c, i, n = 3) {
   return q;
 }
 // ── «Se busca»: quien pierde queda con un cartel contra el rival que más lo tumbó. Cobrarlo da una carta más, nunca una página.
-export const ENCARGOS = { tumba: { n: 1, hacer: 'Tumbalo una vez' }, laza: { n: 2, hacer: 'Lazalo dos veces' }, devuelve: { n: 1, hacer: 'Devolvele un tiro' } }, POR_CABEZA = 2;
-/** En el fútbol y la carreta tumbar no viene al caso. */
-export const encargosDe = (modo) => ['rodeo', 'carreta'].includes(modo) ? ['laza', 'devuelve'] : ['tumba', 'laza', 'devuelve'];
+/** Cada encargo es un dato: cuántas veces, qué dice, en qué lugares no viene al caso y qué suceso lo cumple ([quién, contra quién]). Cambiar los verbos del juego es cambiar esta tabla. */
+export const ENCARGOS = {
+  tumba: { n: 1, hacer: 'Tumbalo una vez', no: ['rodeo', 'carreta'], cumple: e => e.k === 'cae' && [e.por, e.de] },
+  laza: { n: 2, hacer: 'Lazalo dos veces', no: [], cumple: e => e.k === 'lazo' && [e.de, e.a] },
+  devuelve: { n: 1, hacer: 'Devolvele un tiro', no: [], cumple: e => e.k === 'mentira' && e.q === 'tiro' && [e.de, e.a] },
+}, POR_CABEZA = 2, APORTE = { pega: 1, lazo: 1, mentira: 1 };
+export const encargosDe = (modo) => Object.keys(ENCARGOS).filter(k => !ENCARGOS[k].no.includes(modo));
 /** Al empezar un capítulo: a cada cartel, un encargo que se pueda cumplir ahí, y las cuentas en cero. */
 function encarga(c, modo) { const l = encargosDe(modo); c.cartel.forEach((q, i) => { if (!q) return; if (!l.includes(q.hacer)) q.hacer = l[(c.cap + i * 2) % l.length]; q.va = 0; q.cobrado = false; }); c.tumbo = c.eqs.map(() => ({})); c.aporte.fill(0); }
 /** Un suceso de la simulación con números de asiento. Devuelve quién acaba de cobrar, o -1. */
 export function anota(c, e) {
-  const rival = (a, b) => a >= 0 && b >= 0 && a !== b && c.eqs[a] !== c.eqs[b], va = (i, a, q) => { const k = c.cartel[i]; if (!k || k.cobrado || k.a !== a || k.hacer !== q || ++k.va < ENCARGOS[q].n) return -1; k.cobrado = true; return i; };
-  if (e.k === 'pega') { if (rival(e.de, e.a)) c.aporte[e.de]++; } else if (e.k === 'cae') { if (rival(e.de, e.por)) { c.tumbo[e.de][e.por] = (c.tumbo[e.de][e.por] ?? 0) + 1; c.aporte[e.por] += 3; return va(e.por, e.de, 'tumba'); } } else if (e.k === 'lazo') { if (rival(e.de, e.a)) { c.aporte[e.de]++; return va(e.de, e.a, 'laza'); } } else if (e.k === 'mentira' && e.q === 'tiro' && rival(e.de, e.a)) { c.aporte[e.de]++; return va(e.de, e.a, 'devuelve'); }
-  return -1;
+  const rival = (a, b) => a >= 0 && b >= 0 && a !== b && c.eqs[a] !== c.eqs[b]; let r = -1;
+  if (e.k === 'cae' && rival(e.de, e.por)) { c.tumbo[e.de][e.por] = (c.tumbo[e.de][e.por] ?? 0) + 1; c.aporte[e.por] += 3; } else if (APORTE[e.k] && rival(e.de, e.a)) c.aporte[e.de] += APORTE[e.k];
+  for (const id in ENCARGOS) { const p = ENCARGOS[id].cumple(e); if (!p || !rival(p[0], p[1])) continue; const k = c.cartel[p[0]]; if (k && !k.cobrado && k.a === p[1] && k.hacer === id && ++k.va >= ENCARGOS[id].n) { k.cobrado = true; r = p[0]; } }
+  return r;
 }
 /** Al cerrar: lo cobrado pasa a carta extra; la deuda con quien volvió a ganar crece; los demás perdedores estrenan cartel. */
 function clava(c, gana) {
