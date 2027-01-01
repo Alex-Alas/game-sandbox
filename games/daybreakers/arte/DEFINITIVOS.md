@@ -7,7 +7,7 @@ Cinco escenas en tercera persona. La simulación lleva las fases (`src/sim/cine.
 | EDGEWISE | prepara · corta · guarda · **golpe** · sale | Se enrosca, desaparece, cruza a cada uno más rápido que al anterior. Guarda el sable de espaldas, en silencio, y recién ahí se abren todos los cortes. |
 | FIREBRAND | prepara · suelta · enciende · vuela · **golpe** · rebota | Seis cohetes y el séptimo es quien los tiró. Vuela a donde se apunta, dobla con la mira y rebota al explotar. |
 | CLOCKWISE | prepara · lanza · caza · **golpe** · vuelve · sale | Se enrosca como lanzador de disco. La cámara se va con la rueda: cada choque pesa más que el anterior. |
-| LOOMINARY | prepara · cierra · quieto · **golpe** · sale | Una hebra entre las manos, un telar que se traga el mundo, una aguja sobre cada quien, silencio, y el tirón. |
+| LOOMINARY | prepara · cierra · quieto · **golpe** · sale | Una hebra entre las manos, un abanico de agujas a la espalda, y desde arriba una aguja sobre cada quien con su costura en el piso. Silencio, el puño, y caen todas. La sala no se tapa nunca: sin burbuja y sin hilos de colores (se probó y Alex no lo quiso). |
 | WICKED | prepara · ronda · quieto · **golpe** · sale | La ronda enciende velas hasta donde llega, ni un metro más. Una llama marca a cada quien. Toma aire y sopla. |
 
 ## Reglas
@@ -17,7 +17,8 @@ Cinco escenas en tercera persona. La simulación lleva las fases (`src/sim/cine.
 3. **Cuadros de impacto:** papel y tinta (0,12 s), el negativo con el color de quien pega (0,12 s), y vuelve el color con la imagen todavía detenida. Son dos cambios de luz por definitivo, por debajo de los tres por segundo que se consideran seguros. Se apagan con Destellos en 0 o con movimiento reducido, y «Velo» los cambia por un velo translúcido.
 4. **Nada se dice.** Sin cartel, sin nombre del ataque y sin onomatopeya.
 5. **Lo que se ve es lo que pega.** El borde de WICKED se mide con rayos contra la sala y es el mismo radio que usa el daño (`N.vela.sala`). Con la carga llena, ese borde se adelanta en el piso antes de usarlo.
-6. **De a dos el juego no para.** `escala` queda en 1, el golpe solo detiene a quien actúa (`Cine.pausa`) y a la otra persona le cruza un cuadro de cómic (`PanelPareja.corte`) lejos de la mira.
+6. **Los marcados son de quien actúa.** De a dos quedan casi quietos, con un rombo del color de esa persona, y nada más los lastima hasta el golpe.
+7. **De a dos el juego no para.** `escala` queda en 1, el golpe solo detiene a quien actúa (`Cine.pausa`) y a la otra persona le cruza un cuadro de cómic (`PanelPareja.corte`) lejos de la mira.
 
 ## Qué se miró
 
@@ -27,20 +28,20 @@ Solo principios de puesta en escena: ningún dibujo, nombre, símbolo ni gesto a
 
 | # | Referencia | Qué se tomó | Cómo se consultó |
 |---|---|---|---|
-| 1 | Unlimited Void | El mundo entero se reemplaza; adentro rige otra lógica del espacio | Leída: [ComicBook](https://comicbook.com/anime/news/jujutsu-kaisen-gojo-domain-expansion-anime-director-difficulties-explained/) |
+| 1 | Unlimited Void | El mundo entero se reemplaza. Se probó en LOOMINARY y se sacó: queda la pausa antes del golpe | Leída: [ComicBook](https://comicbook.com/anime/news/jujutsu-kaisen-gojo-domain-expansion-anime-director-difficulties-explained/) |
 | 2 | Malevolent Shrine | No encierra: se planta sobre el lugar real y tiene un radio. Es la base de WICKED | Leída: [Escapist](https://escapistmagazine.com/every-domain-expansion-in-jujutsu-kaisen-ranked) |
 | 3 | Self-Embodiment of Perfection | Fondo negro y una estructura enorme que rodea a quien cayó adentro | Leída: [Escapist](https://escapistmagazine.com/every-domain-expansion-in-jujutsu-kaisen-ranked) |
 | 4 | Coffin of the Iron Mountain | El recinto mismo es la amenaza | Leída: [CBR](https://www.cbr.com/jujutsu-kaisen-every-domain-expansion-revealed-so-far-and-their-users/) |
 | 5 | Horizon of the Captivating Skandha | Un lugar calmo vuelve más duro el golpe | Leída: [Screen Rant](https://screenrant.com/jujutsu-kaisen-strongest-domain-expansions/) |
-| 6 | Chimera Shadow Garden | El piso cambia de materia: el piso de hilos | Reseña: [Sportskeeda](https://sportskeeda.com/anime/chimera-shadow-garden-fushiguro-megumi-s-domain-expansion-jujutsu-kaisen-far) |
+| 6 | Chimera Shadow Garden | La amenaza se dibuja en el piso: la costura que se cierra | Reseña: [Sportskeeda](https://sportskeeda.com/anime/chimera-shadow-garden-fushiguro-megumi-s-domain-expansion-jujutsu-kaisen-far) |
 | 7 | Time Cell Moon Palace | La animación por cuadros contada como regla del lugar | Leída: [CriticalHits](https://criticalhits.com.br/anime/todas-expansoes-de-dominio-jujutsu-kaisen/) |
 | 8 | Graveyard Domain | Cuenta regresiva con algo que cuelga y cae encima: las agujas | Leída: [Epicstream](https://epicstream.com/article/jujutsu-kaisen-every-domain-expansion-ranked) |
-| 9 | Deadly Sentencing | Un objeto central que ordena el cuadro: el telar | Leída: [Screen Rant](https://screenrant.com/jujutsu-kaisen-strongest-domain-expansions/) |
+| 9 | Deadly Sentencing | Una forma grande detrás ordena el cuadro: el abanico | Leída: [Screen Rant](https://screenrant.com/jujutsu-kaisen-strongest-domain-expansions/) |
 | 10 | Idle Death Gamble | El recinto lleva el oficio de quien lo abre | Reseña: [Beebom](https://beebom.com/jujutsu-kaisen-kinji-hakari/amp/) |
 | 11 | Authentic Mutual Love | Objetos repetidos hasta el horizonte y nudos en el cielo | Reseña: [otakusnotes](https://otakusnotes.com/yutas-domain-expansion-authentic-mutual-love-explained/) |
 | 12 | Womb Profusion | Una figura gigante detrás, sin pared que la encierre | Reseña: [Sportskeeda](https://sportskeeda.com/anime/how-kenjaku-s-domain-work-womb-profusion-jujutsu-kaisen-explained) |
 | 13 | Choque de dos recintos | El borde se lee de afuera y de adentro | Reseña: [The Mary Sue](https://themarysue.com/?p=824387) |
-| 14 | Visto desde afuera, una esfera negra suspendida | La esfera que nace entre las manos y se traga la cámara | Leída: [Epicstream](https://epicstream.com/article/jujutsu-kaisen-every-domain-expansion-ranked) |
+| 14 | Visto desde afuera, una esfera negra suspendida | Se probó y se sacó con la burbuja | Leída: [Epicstream](https://epicstream.com/article/jujutsu-kaisen-every-domain-expansion-ranked) |
 
 ### Cómo se dirige y cómo pega
 

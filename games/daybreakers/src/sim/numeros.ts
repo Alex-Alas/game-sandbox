@@ -39,8 +39,8 @@ export const N = {
   embiste: { alcance: 30, cono: 0.34, velocidad: 64, llega: 1.5, dano: 48, salida: 14, arriba: 4.4, espera: 0.45 },
   /** Las cinemáticas de los definitivos (cine.ts), en segundos reales. `lento`: cuánto corre el mundo mientras tanto, a solas. `para`: lo que se detiene todo en el golpe. */
   cine: {
-    lento: 0.05, gracia: 0.6, cazador: { prepara: 0.95, guarda: 0.6, para: 0.5, sale: 0.45, pases: 4 }, artillera: { prepara: 0.6, suelta: 0.35, enciende: 0.5, para: 0.45, rebota: 0.6 },
-    pendulo: { prepara: 1, lanza: 0.24, para: 0.42, vuelve: 1.4, sale: 0.5, pases: 3 }, hilandera: { prepara: 1.15, cierra: 0.95, quieto: 0.6, para: 0.55, sale: 0.6 }, veladora: { prepara: 0.9, ronda: 1.35, quieto: 0.6, para: 0.55, sale: 0.6 },
+    lento: 0.05, gracia: 0.6, /** De a dos: cuánto corre el tiempo de un enemigo marcado, y a los cuántos segundos se suelta solo si se pierde el aviso. */ preso: 0.07, suelta: 9, cazador: { prepara: 0.95, guarda: 0.6, para: 0.5, sale: 0.45, pases: 4 }, artillera: { prepara: 0.6, suelta: 0.35, enciende: 0.5, para: 0.45, rebota: 0.6 },
+    pendulo: { prepara: 1, lanza: 0.24, para: 0.42, vuelve: 1.4, sale: 0.5, pases: 3 }, hilandera: { prepara: 1.15, cierra: 1.05, quieto: 1.05, para: 0.55, sale: 0.6 }, veladora: { prepara: 0.9, ronda: 1.35, quieto: 0.6, para: 0.55, sale: 0.6 },
   },
   /** FIREBRAND sale detrás de sus cohetes: rapidez, cuánto dobla por segundo, hasta cuándo vuela, y la explosión y el rebote del final. */
   bolido: { velocidad: 44, gira: 2.6, dura: 1.15, radio: 7, dano: 190, rebote: 15, alza: 11 },

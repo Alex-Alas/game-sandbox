@@ -49,6 +49,8 @@ Lo que salió de las pruebas con gente y lo que se pidió después. `[x]` hecho 
 - [x] FIREBRAND sale volando detrás de sus cohetes, dobla con la mira y rebota al chocar.
 - [x] WICKED marca en el piso hasta dónde llega, antes y durante. Su alcance pasó de 42 a 32 m para que el borde se vea.
 - [x] De a dos, un cuadro de cómic avisa el definitivo de la otra persona y el juego no se detiene.
+- [x] De a dos, los marcados quedan casi quietos y nadie más los lastima hasta que pega el definitivo.
+- [x] LOOMINARY sin burbuja negra ni hilos de colores: abanico de agujas, toma desde arriba y el puño.
 - [ ] Que Alex los juegue con placa de video y diga si alguna escena cansa al repetirse (duran entre 3,5 y 5 s).
 
 ## Después

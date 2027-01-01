@@ -3,6 +3,7 @@
 import { copia, mas, resta, v3, type V3, dist } from './vec.ts';
 import { Enemigo, TALLA, type Clave, type Elite, type Bola, type Onda } from './enemigos.ts';
 import { despedir } from './patada.ts';
+import { reservar } from './cine.ts';
 import { NEUTRO } from './objetos.ts';
 import { N } from './numeros.ts';
 import { EVENTOS, type Evento } from './raros.ts';
@@ -26,7 +27,7 @@ export type Suelto =
   | { q: 'zona'; z: ZonaNueva } | { q: 'onda'; o: Onda } | { q: 'bola'; b: Pick<Bola, 'pos' | 'vel' | 'dano' | 'filo' | 'r' | 'sigue' | 'gira' | 'mal' | 'falsa'> }
   | { q: 'puertas'; on: number[] } | { q: 'acto'; tramo: number; n: number } | { q: 'muere'; id: number; tipo: string; dir: V3; v: number; k: string; p: V3; yaw: number; elite: number; jefe: boolean }
   | { q: 'aviso'; a: Aviso } | { q: 'golpe'; id: number; d: number; tipo: string; dir: V3 } | { q: 'empuja'; id: number; v: V3; lanza: boolean } | { q: 'reloj'; s: number } | { q: 'ven'; tramo: number } | { q: 'suceso'; t: string; d: unknown } | { q: 'fin'; f: string }
-  | { q: 'hace'; t: string; d: unknown } | { q: 'senal'; p: V3; k: string } | { q: 'saludo' } | { q: 'carta'; id: string } | { q: 'empujon'; v: V3 } | { q: 'hilo'; a: V3; b: V3 } | { q: 'mote'; id: string } | { q: 'cuentas'; mias: number; suyas: number; duos: number };
+  | { q: 'hace'; t: string; d: unknown } | { q: 'senal'; p: V3; k: string } | { q: 'saludo' } | { q: 'carta'; id: string } | { q: 'empujon'; v: V3 } | { q: 'hilo'; a: V3; b: V3 } | { q: 'mote'; id: string } | { q: 'reserva'; ids: number[] } | { q: 'cuentas'; mias: number; suyas: number; duos: number };
 
 const r2 = (x: number): number => Math.round(x * 100) / 100, num = (x: unknown, a: number, b: number): number => { if (typeof x !== 'number' || !(x >= a && x <= b)) throw new Error('fuera de rango'); return x; };
 /** Sucesos del anfitrión que el invitado también ve y oye. */
@@ -47,7 +48,7 @@ export const posar = (g: Partida): Pose => { const j = g.jugador; return { p: v3
 export function leerPose(m: unknown): Pose | null { try { const q = m as Pose; return { p: punto3(q.p), v: punto3(q.v, 400), yaw: num(q.yaw, -1e4, 1e4), pitch: num(q.pitch, -4, 4), suelo: q.suelo === true, slide: q.slide === true, e: Number.isInteger(q.e) && q.e! >= 0 && q.e! < 32 ? q.e : 0, ts: Array.isArray(q.ts) ? q.ts.slice(0, 16).filter((t) => Array.isArray(t) && t.length === 8).map((t) => t.map((x, i) => (i ? num(x, -LEJOS * 10, LEJOS * 10) : num(x, 0, 5))) as Tiro) : [] }; } catch { return null; } }
 
 export function fotografiar(g: Partida, n: number): Foto {
-  return { q: 'foto', n, reloj: r2(g.reloj), marea: r2(g.marea), paso: g.paso, yo: posar(g), jefe: g.jefe && [g.jefe.en.id, g.jefe.fase, r2(g.jefe.muda)], piso: g.torre ? [g.torre.piso, g.torre.sube ? 1 : 0] : g.final ? [g.final.piso, 0] : null, es: g.enemigos.slice(0, TOPE).map((e): Ficha => [e.id, e.k, r2(e.pos.x), r2(e.pos.y), r2(e.pos.z), r2(e.yaw), r2(e.vida), r2(e.vidaMax), e.estado, r2(e.t), r2(e.aviso), r2(e.arriba), e.elite, r2(e.abierto), r2(e.quiebre), (e.jefe ? 1 : 0) | (e.neutro ? 2 : 0) | (e.rojo ? 4 : 0) | (e.enSuelo ? 8 : 0) | (e.asoma ? 16 : 0)]) };
+  return { q: 'foto', n, reloj: r2(g.reloj), marea: r2(g.marea), paso: g.paso, yo: posar(g), jefe: g.jefe && [g.jefe.en.id, g.jefe.fase, r2(g.jefe.muda)], piso: g.torre ? [g.torre.piso, g.torre.sube ? 1 : 0] : g.final ? [g.final.piso, 0] : null, es: g.enemigos.slice(0, TOPE).map((e): Ficha => [e.id, e.k, r2(e.pos.x), r2(e.pos.y), r2(e.pos.z), r2(e.yaw), r2(e.vida), r2(e.vidaMax), e.estado, r2(e.t), r2(e.aviso), r2(e.arriba), e.elite, r2(e.abierto), r2(e.quiebre), (e.jefe ? 1 : 0) | (e.neutro ? 2 : 0) | (e.rojo ? 4 : 0) | (e.enSuelo ? 8 : 0) | (e.asoma ? 16 : 0) | (e.marca << 5)]) };
 }
 /** Del lado del invitado: guarda la última foto y desliza a cada enemigo hacia ella. */
 export class Replica {
@@ -62,7 +63,7 @@ export class Replica {
     const jf = f.jefe; if (jf !== null && (!Array.isArray(jf) || jf.length !== 3 || jf.some((x) => typeof x !== 'number' || !Number.isFinite(x)))) return false; const pi = f.piso ?? null; if (pi !== null && (!Array.isArray(pi) || pi.length !== 2 || pi.some((x) => !Number.isInteger(x) || x < 0 || x > 2))) return false; this.ultima = f.n; if (pi) this.alzar(g, pi[0], pi[1] === 1); g.reloj = f.reloj; g.marea = f.marea; g.socio?.poner(yo); const hay = new Map(g.enemigos.map((e) => [e.id, e])), nuevos: Enemigo[] = [];
     for (const [id, k, x, y, z, yaw, vida, max, estado, t, aviso, arriba, elite, abierto, quiebre, s] of es) {
       let e = hay.get(id); const p = v3(x, y, z); if (!e || e.k !== k) { e = new Enemigo(id, k as Clave, p, g.tramo, max, elite as Elite); g.ev('aparece', { p }); }
-      e.vidaMax = max; e.vida = vida; e.yaw = yaw; e.estado = estado as Enemigo['estado']; e.t = t; e.aviso = aviso; e.arriba = arriba; e.abierto = abierto; e.quiebre = quiebre; e.jefe = !!(s & 1); e.neutro = !!(s & 2); e.rojo = !!(s & 4); e.enSuelo = !!(s & 8); e.asoma = !!(s & 16); this.metas.set(id, p); nuevos.push(e);
+      e.vidaMax = max; e.vida = vida; e.yaw = yaw; e.estado = estado as Enemigo['estado']; e.t = t; e.aviso = aviso; e.arriba = arriba; e.abierto = abierto; e.quiebre = quiebre; e.jefe = !!(s & 1); e.neutro = !!(s & 2); e.rojo = !!(s & 4); e.enSuelo = !!(s & 8); e.asoma = !!(s & 16); e.marca = (s >> 5) & 3; this.metas.set(id, p); nuevos.push(e);
     }
     const en = jf && nuevos.find((e) => e.id === jf[0]); g.jefe = en ? { ...(g.jefe?.en === en ? g.jefe : { en, tramo: g.tramo, ataque: '', t: 0, dura: 1, previo: [], agenda: [], tajadas: 99, n: 0, pausa: false, acoso: 0 }), fase: Math.max(0, Math.min(2, Math.round(jf[1]))), muda: jf[2] } : null;
     g.enemigos = nuevos; for (const id of this.metas.keys()) if (!nuevos.some((e) => e.id === id)) this.metas.delete(id); return true;
@@ -80,7 +81,8 @@ export function acatar(g: Partida, m: unknown, anfitrion: boolean): boolean {
     }
     if (anfitrion) switch (s.q) {
       case 'golpe': { const e = g.enemigos.find((x) => x.id === s.id); if (e) g.golpeAjeno(e, num(s.d, 0, 5000), texto(s.tipo), punto3(s.dir, 2)); return true; }
-      case 'empuja': { const e = g.enemigos.find((x) => x.id === s.id), v = punto3(s.v, 90); if (!e || e.jefe || e.vida <= 0 || e.estado === 'nace') return true; if (s.lanza === true) despedir(e, v); else { if (!e.neutro) e.aturdir(); e.vel = v; } return true; }
+      case 'empuja': { const e = g.enemigos.find((x) => x.id === s.id), v = punto3(s.v, 90); if (!e || e.jefe || e.vida <= 0 || e.estado === 'nace' || e.marca) return true; if (s.lanza === true) despedir(e, v); else { if (!e.neutro) e.aturdir(); e.vel = v; } return true; }
+      case 'reserva': { if (!Array.isArray(s.ids) || s.ids.length > 14) return false; reservar(g, s.ids.map((i) => num(i, 0, 1e9)), 2); return true; }
       case 'reloj': g.reloj += num(s.s, -120, 60); return true; default: return false;
     }
     switch (s.q) {

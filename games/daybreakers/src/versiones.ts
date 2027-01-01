@@ -5,7 +5,8 @@ export const VERSIONES: Version[] = [
     ['tajo', 'Los cinco definitivos se ven en tercera persona, con su propia escena'],
     ['salva', 'FIREBRAND sale volando detrás de sus cohetes, y rebota al chocar'],
     ['misa', 'WICKED marca en el piso hasta dónde llega, antes de usarlo y mientras dura'],
-    ['gancho', 'De a dos, un cuadro de cómic avisa cuando la otra persona usa el suyo, sin frenar la partida'] ] },
+    ['gancho', 'De a dos, un cuadro de cómic avisa cuando la otra persona usa el suyo, sin frenar la partida'],
+    ['sello', 'De a dos, los enemigos marcados por un definitivo quedan casi quietos, y solo ese definitivo los lastima'] ] },
   { n: '1.10', nombre: 'JACKPOT', fecha: '31 de diciembre de 2026', cambios: [
     ['nivel', 'Las mejoras salen de una tragamonedas: palanca, tres rodillos y premio'],
     ['senal', 'Cuanto más rara es la carta, más se hace esperar, y más fuerte suena al salir'] ] },

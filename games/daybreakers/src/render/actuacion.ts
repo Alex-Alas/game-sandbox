@@ -41,12 +41,12 @@ function papeles(c: ClaseId): Partial<Record<Fase, Papel>> {
         vuelve: () => suma(listo, { torso: [-0.05, -0.35, 0], cabeza: [-0.15, 0.25, 0], ...D([-0.75, 0.55, 0.35], [-0.45, 0.85, 0.3]), ...I([0.5, -0.75, -0.35], [-0.4, -0.5, -0.5]) }),
         sale: (u) => claves(u, [[0, { ...ABIERTO, torso: [-0.3, -0.75, 0], cabeza: [0, 0.6, 0], ...D([-0.6, 0.7, -0.55]), z: -0.22 }], [0.3, suma(listo, { torso: [0, 0.1, 0], cabeza: [0.2, 0, 0], ...D([-0.3, -0.2, 0.9], [0.1, 0.6, 0.75]), ...I([0.5, -0.8, 0]) })]], 0.3),
       }; }
-    // Las dos manos juntas frente al pecho con una hebra entre los dedos; las separa y el telar crece detrás. Al final cierra los puños y todo se cierra con ellos.
+    // Las dos manos juntas frente al pecho con una hebra entre los dedos; las separa y las agujas se abren detrás. Al final cierra el puño y caen.
     case 'hilandera': { const junta: Postura = { ...D([-0.55, -0.45, 0.7], [0.72, 0.42, 0.55]), ...I([0.55, -0.45, 0.7], [-0.72, 0.42, 0.55]) };
       return {
         prepara: (u, t) => ({ ...CUELGA, y: 0.55 * suave(0.2, 0.9, u) + 0.03 * Math.sin(t * 3), ...claves(u, [[0, { torso: [0.1, 0, 0], cabeza: [0.3, 0, 0], ...D([-0.4, -0.85, 0.3]), ...I([0.4, -0.85, 0.3]) }], [0.16, { torso: [0.15, 0, 0], cabeza: [0.5, 0, 0], ...junta }], [0.66, { torso: [-0.05, 0, 0], cabeza: [0.05, 0, 0], ...D([-0.75, -0.35, 0.55], [-0.15, 0.75, 0.65]), ...I([0.75, -0.35, 0.55], [0.15, 0.75, 0.65]) }]], 0.2) }),
         cierra: (u, t) => ({ ...CUELGA, y: 0.6 + 0.4 * u + 0.03 * Math.sin(t * 3), ...claves(u, [[0, { torso: [0, 0, 0], ...D([-0.75, -0.35, 0.55], [-0.15, 0.75, 0.65]), ...I([0.75, -0.35, 0.55], [0.15, 0.75, 0.65]) }], [0.08, { torso: [-0.32, 0, 0], cabeza: [-0.3, 0, 0], ...D([-0.95, 0.35, 0.1], [-0.75, 0.75, 0.15]), ...I([0.95, 0.35, 0.1], [0.75, 0.75, 0.15]) }]], 0.24) }),
-        quieto: (_u, t) => ({ ...CUELGA, y: 1 + 0.02 * Math.sin(t * 2), torso: [-0.1, 0, 0], cabeza: [0.3, 0, 0], ...D([-0.6, 0.2, 0.8], [-0.35, 0.5, 0.85]), ...I([0.6, 0.2, 0.8], [0.35, 0.5, 0.85]) }),
+        quieto: (u, t) => ({ ...CUELGA, y: 1 + 0.02 * Math.sin(t * 2), ...claves(u, [[0, { torso: [-0.1, 0, 0], cabeza: [0.3, 0, 0], ...D([-0.75, 0.5, 0.45], [-0.5, 0.85, 0.3]), ...I([0.75, 0.5, 0.45], [0.5, 0.85, 0.3]) }], [0.66, { torso: [0.08, -0.25, tiembla(t, 0.012)], cabeza: [0.12, 0.15, 0], ...D([-0.5, -0.8, -0.1]), ...I([0.45, 0.05, 0.9], [-0.25, 0.85, 0.5]) }]], 0.1) }), // el puño en alto, temblando
         sale: (u) => ({ ...(u < 0.5 ? CUELGA : ABIERTO), y: 1 - suave(0.3, 0.9, u), torso: [0.35 * (1 - u), 0, 0], cabeza: [0.35, 0, 0], ...D([-0.35, -0.5, 0.75], [0.95, 0.2, 0.25]), ...I([0.35, -0.5, 0.75], [-0.95, 0.3, 0.35]) }),
       }; }
     // Ampara la llama con la mano, levanta el farol y da la vuelta encendiendo todo. Toma aire. Sopla.

@@ -1,58 +1,52 @@
-// Lo que LOOMINARY y WICKED levantan alrededor en su definitivo. El telar se cierra y tapa el mundo entero; la vigilia se enciende sobre la sala de verdad y termina justo donde deja de alcanzar.
+// Lo que LOOMINARY y WICKED levantan alrededor en su definitivo. Las agujas cuelgan sobre cada quien; la vigilia se enciende sobre la sala de verdad y termina justo donde deja de alcanzar.
 // De dónde sale cada idea está en `arte/DEFINITIVOS.md`.
-import { AdditiveBlending, BackSide, BoxGeometry, BufferAttribute, BufferGeometry, CircleGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide, DynamicDrawUsage, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Quaternion, ShaderMaterial, Shape, ShapeGeometry, SphereGeometry, TorusGeometry, Vector3 } from 'three';
+import { AdditiveBlending, BackSide, BoxGeometry, BufferAttribute, BufferGeometry, CircleGeometry, Color, CylinderGeometry, DoubleSide, DynamicDrawUsage, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Quaternion, ShaderMaterial, Shape, ShapeGeometry, SphereGeometry, TorusGeometry, Vector3 } from 'three';
 import type { Cine } from '../sim/cine.ts';
 import type { Partida } from '../sim/partida.ts';
 import { mas, v3, type V3 } from '../sim/vec.ts';
-import { RUIDO, U, rgb } from './materiales.ts';
+import { RUIDO, U } from './materiales.ts';
 import { P } from './paleta.ts';
 
 const TAU = Math.PI * 2, lim = (x: number, a = 0, b = 1): number => Math.max(a, Math.min(b, x)), suave = (a: number, b: number, x: number): number => { const t = lim((x - a) / (b - a)); return t * t * (3 - 2 * t); }, eje = new Vector3(0, 0, 1);
-const ROSA = 0xff2e88, VIOLA = 0x5b2bff, NEGRO = 0x0c0a10, CREMA = P.canto, AMBAR = 0xffb02e;
+const ROSA = 0xff2e88, CREMA = P.canto, AMBAR = 0xffb02e;
 /** Tinta plana de tres tonos con filo claro, como una calcomanía: lo que es enorme se lee de una. */
 const plano = (h: number, k = 1): ShaderMaterial => new ShaderMaterial({ uniforms: { c: { value: new Color(h).multiplyScalar(k) } }, vertexShader: 'varying vec3 n,w; void main(){ n = normalize(mat3(modelMatrix)*normal); vec4 p = modelMatrix*vec4(position,1.); w = p.xyz; gl_Position = projectionMatrix*viewMatrix*p; }', fragmentShader: 'uniform vec3 c; varying vec3 n,w; void main(){ vec3 v = normalize(cameraPosition-w), m = normalize(n); float l = dot(m,normalize(vec3(.5,.8,.35))), b = 1.-abs(dot(m,v)); vec3 k = c*(l > .45 ? 1.15 : l > -.1 ? .62 : .26); gl_FragColor = vec4(b > .72 ? mix(k,vec3(1.,.95,.84),.75) : k, 1.); }' });
 const brillo = (h: number, k: number): MeshBasicMaterial => new MeshBasicMaterial({ color: new Color(h).multiplyScalar(k), transparent: true, blending: AdditiveBlending, depthWrite: false });
 /** Estira una caja entre dos puntos. */
 const d3 = new Vector3(), q3 = new Quaternion(); function tender(o: Mesh, a: V3, b: V3, g: number): void { d3.set(b.x - a.x, b.y - a.y, b.z - a.z); const l = d3.length(); o.visible = l > 0.01 && g > 0; if (!o.visible) return; o.position.set((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); o.scale.set(g, g, l); o.quaternion.copy(q3.setFromUnitVectors(eje, d3.multiplyScalar(1 / l))); }
 
-/** El telar: una esfera de tela negra que nace entre las manos, se traga la cámara y adentro es otra cosa. Urdimbre al cenit, trama que sube, y una aguja sobre cada quien. */
-export class Telar {
-  raiz = new Group(); private esfera: Mesh; private piso: Mesh; private marco = new Group(); private agujas: Group[] = []; private atan: Mesh[] = []; private dedos: Mesh[] = []; private u = { uT: U.uT, uK: { value: 0 }, uTira: { value: 0 }, /** El silencio: todo se oscurece menos lo que va a pegar. */ uCalla: { value: 0 } }; /** El mundo de afuera ya no se ve. */ tapa = false; static readonly R = 58;
+const COLUMNAS = 14, ABANICO = 11;
+/** Las agujas de LOOMINARY, sobre la sala de verdad. Primero un abanico a la espalda, como alas; después una sobre cada quien, con su luz y una costura que se cierra en el piso. Sin recinto y sin hilos: solo acero, sombra y una hebra entre las manos. */
+export class Agujas {
+  raiz = new Group(); private abanico: Group[] = []; private cuelgan: Group[] = []; private luces: Mesh[] = []; private costuras: Mesh[] = []; private hebra: Mesh;
   constructor() {
-    const cara = 'varying vec3 q; void main(){ q = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }', hilos = `uniform float uT,uK,uTira,uCalla; varying vec3 q; ${RUIDO} float raya(float x, float g){ float f = abs(fract(x)-.5), w = fwidth(x); return 1.-smoothstep(g,g+w*1.5,f); }`;
-    this.esfera = new Mesh(new SphereGeometry(1, 64, 40), new ShaderMaterial({ side: DoubleSide, uniforms: this.u, vertexShader: cara, fragmentShader: `${hilos} void main(){
-      vec3 d = normalize(q); float a = atan(d.x,d.z)/6.28318, y = d.y, n = a*84.; float id = floor(n), h = h21(vec2(id,3.)); vec3 c = mix(vec3(${rgb(NEGRO)})*.55, vec3(.13,.05,.34), smoothstep(-.25,.95,y)); c = mix(c, vec3(.42,.05,.25), smoothstep(.28,.0,abs(y-.05))*.55);
-      vec2 tp = fract(vec2(a*260.+floor(y*70.)*.5, y*70.))-.5; c = mix(c, c*.35, step(length(tp), .42*smoothstep(.55,-.1,y))); // trama de imprenta cerca del horizonte
-      float ur = raya(n, .035+.05*h)*smoothstep(1.,.965,y); vec3 k = h > .8 ? vec3(${rgb(ROSA)}) : h > .62 ? vec3(${rgb(0x18d8f0)}) : vec3(1.,.93,.8); float pulso = exp(-6.*fract(y*.5-uT*(.25+.3*h)-h*7.)); c = mix(c, k*(.34+.25*h+1.5*pulso*h), ur);
-      float sube = -.1+1.15*uK, t = y*34.+.18*sin(n*3.14159), tr = raya(t,.06)*step(y,sube)*(.35+.65*step(.5,fract(n*.5+floor(t)*.5))); c = mix(c, vec3(.95,.8,.62)*.5, tr*.7*smoothstep(.95,.5,y)); c += vec3(${rgb(ROSA)})*1.6*smoothstep(.02,.0,abs(y-sube))*step(uK,.999);
-      c *= (1.+1.3*uTira*ur)*(1.-.72*uCalla); gl_FragColor = vec4(c,1.); }` }));
-    this.piso = new Mesh(new CircleGeometry(1, 72).rotateX(-Math.PI / 2), new ShaderMaterial({ uniforms: this.u, vertexShader: cara, fragmentShader: `${hilos} void main(){
-      float r = length(q.xz), a = atan(q.x,q.z)/6.28318, n = a*84.; vec3 c = mix(vec3(.10,.04,.22), vec3(.018,.012,.035), smoothstep(0.,.45,r)); float h = h21(vec2(floor(n),3.)); vec3 k = h > .8 ? vec3(${rgb(ROSA)}) : vec3(1.,.93,.8); c = mix(c, k*(.16+.5*uTira), raya(n,.05)*smoothstep(.03,.2,r)*smoothstep(.75,.3,r));
-      float o = r*22.-uT*1.6; c += vec3(.95,.35,.62)*raya(o,.05)*.5*exp(-r*5.); c = mix(c, c*.4, step(length(fract(q.xz*120.)-.5), .5*smoothstep(.12,.7,r))); c += vec3(.5,.2,.55)*exp(-r*16.); c *= 1.-.55*uCalla; gl_FragColor = vec4(c,1.); }` }));
-    const m = plano(0x2c1488), cl = plano(CREMA, 0.85), ro = plano(ROSA), palo = (g: BufferGeometry, mt: ShaderMaterial, x: number, y: number, z: number, rx = 0, rz = 0): void => { const o = new Mesh(g, mt); o.position.set(x, y, z); o.rotation.set(rx, 0, rz); this.marco.add(o); };
-    for (const s of [-1, 1]) { palo(new BoxGeometry(1.9, 32, 2.4), m, s * 15, 15, 0); palo(new ConeGeometry(1.7, 5, 4), ro, s * 15, 33.5, 0); palo(new TorusGeometry(3, 0.55, 6, 18), cl, s * 15, 22, 1.6); palo(new TorusGeometry(2.1, 0.45, 6, 16), ro, s * 15, 9, 1.6); } // dos parantes, ruedas y un travesaño con el rollo de tela
-    palo(new BoxGeometry(36, 2.2, 2.8), m, 0, 28.5, 0); palo(new CylinderGeometry(1.9, 1.9, 27, 10), cl, 0, 24.5, 0.4, 0, Math.PI / 2); palo(new BoxGeometry(31, 1.1, 1.4), ro, 0, 13, 0.6); const hebra = brillo(CREMA, 0.55); for (let i = 0; i < 27; i++) { const o = new Mesh(new BoxGeometry(0.09, 25, 0.09), hebra); o.position.set((i - 13) * 1.02, 12, 0.5); this.marco.add(o); }
-    const gA = new CylinderGeometry(0.3, 0.02, 5.4, 7).translate(0, 2.7, 0), gO = new TorusGeometry(0.5, 0.16, 5, 12).scale(0.7, 1.5, 1).translate(0, 5.75, 0), luz = plano(0xfff0c8, 1.9), ojal = plano(ROSA, 1.5), caja = new BoxGeometry(1, 1, 1), hilo = brillo(ROSA, 1.5), claro = brillo(CREMA, 1.5);
-    for (let i = 0; i < 14; i++) { const g = new Group(); g.add(new Mesh(gA, luz), new Mesh(gO, ojal)); this.agujas.push(g); for (let k = 0; k < 4; k++) this.atan.push(new Mesh(caja, k ? hilo : claro)); } for (let i = 0; i < 14; i++) this.dedos.push(new Mesh(caja, i % 3 ? claro : hilo));
-    this.raiz.add(this.esfera, this.piso, this.marco, ...this.agujas, ...this.atan, ...this.dedos); this.raiz.traverse((o) => { o.frustumCulled = false; }); this.raiz.visible = false;
+    const acero = plano(0xe6e0ee, 2.1), oro = plano(P.paja, 1.1), cuerpo = new CylinderGeometry(0.2, 0.015, 5, 8).translate(0, 2.5, 0), ojo = new TorusGeometry(0.34, 0.11, 6, 14).scale(0.75, 1.6, 1).translate(0, 5.45, 0), cinta = new CylinderGeometry(0.235, 0.225, 0.3, 8).translate(0, 4.5, 0), hacer = (): Group => { const g = new Group(); g.add(new Mesh(cuerpo, acero), new Mesh(ojo, acero), new Mesh(cinta, oro)); return g; };
+    for (let i = 0; i < ABANICO; i++) this.abanico.push(hacer()); const cono = new CylinderGeometry(0.25, 1, 1, 20, 1, true).translate(0, 0.5, 0), aro = new CircleGeometry(1, 40).rotateX(-Math.PI / 2), cara = 'varying vec3 q; void main(){ q = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }';
+    for (let i = 0; i < COLUMNAS; i++) {
+      this.cuelgan.push(hacer()); this.luces.push(new Mesh(cono, new ShaderMaterial({ transparent: true, depthWrite: false, side: DoubleSide, blending: AdditiveBlending, uniforms: { k: { value: 0 } }, vertexShader: cara, fragmentShader: 'uniform float k; varying vec3 q; void main(){ gl_FragColor = vec4(vec3(1.,.95,.84)*k*.2*pow(1.-q.y,1.4)*smoothstep(0.,.04,q.y),1.); }' })));
+      this.costuras.push(new Mesh(aro, new ShaderMaterial({ transparent: true, depthWrite: false, side: DoubleSide, uniforms: { k: { value: 0 }, r: { value: 1 } }, vertexShader: cara, fragmentShader: 'uniform float k,r; varying vec3 q; void main(){ float l = length(q.xz), a = atan(q.x,q.z)/6.28318+.5, n = floor(r*7.+4.), t = fract(a*n); float b = step(abs(l-.9)*r,.085)*step(.22,t)*step(t,.78)*step(a,k*1.02); float s = smoothstep(.86,.2,l)*.62*k; if (b < .5 && s < .02) discard; gl_FragColor = b > .5 ? vec4(1.25,1.2,1.05,1.) : vec4(.02,.01,.04,s); }' }))); // puntadas que dan la vuelta, y adentro la sombra de lo que está por caer
+    }
+    this.hebra = new Mesh(new BoxGeometry(1, 1, 1), brillo(CREMA, 1.4)); this.raiz.add(...this.abanico, ...this.cuelgan, ...this.luces, ...this.costuras, this.hebra); this.raiz.traverse((o) => { o.frustumCulled = false; }); for (const m of this.costuras) m.renderOrder = 2; this.raiz.visible = false;
   }
-  /** `manos`: las dos, en el mundo. `cam`: de dónde se mira. */
-  paso(g: Partida, c: Cine, manos: V3[], cam: V3): void {
-    const u = lim(c.t / c.T), cierra = c.f === 'cierra', quieto = c.f === 'quieto', prep = c.f === 'prepara', o = v3(c.p.x, c.p.y + 1.6, c.p.z); this.raiz.visible = !c.pego || g.congelado > 0 || c.pausa > 0; if (!this.raiz.visible) { this.tapa = false; return; }
-    const R = prep ? 0 : cierra ? 0.3 + Telar.R * suave(0, 0.5, u) ** 2 : Telar.R; this.esfera.visible = R > 0; this.esfera.position.set(o.x, o.y, o.z); this.esfera.scale.setScalar(Math.max(0.01, R)); this.tapa = R > Math.hypot(cam.x - o.x, cam.y - o.y, cam.z - o.z) + 0.6; this.u.uK.value = cierra ? suave(0.45, 1, u) * 0.75 : 0.75 + 0.25 * u; this.u.uCalla.value = quieto ? suave(0, 0.35, u) : 0; this.u.uTira.value = quieto ? u * u : c.pego ? 1 : 0;
-    const vivos = c.ens.slice(0, 14), y = Math.min(c.p.y, ...vivos.map((e) => e.pos.y)) - 0.02; this.piso.visible = this.marco.visible = this.tapa; this.piso.position.set(o.x, y, o.z); this.piso.scale.setScalar(Telar.R); const s = Math.sin(c.yaw), k = Math.cos(c.yaw); this.marco.position.set(o.x - s * 17, y - 34 * (1 - suave(0.4, 1, cierra ? u : 1)), o.z - k * 17); this.marco.rotation.y = c.yaw;
-    const cae = c.pego ? 1 : quieto ? -0.12 * suave(0.2, 0.9, u) : 0, sale = this.tapa ? (cierra ? suave(0.55, 0.95, u) : 1) : 0;
-    this.agujas.forEach((a, i) => { const e = vivos[i], ve = !!e && sale > 0 && (e.vida > 0 || c.pego); a.visible = ve; const l = this.atan.slice(i * 4, i * 4 + 4); if (!ve) { for (const x of l) x.visible = false; return; }
-      const p = e.centro, al = e.alto * 0.5 + 1.1, top = p.y + (cae >= 1 ? -e.alto * 0.5 - 0.5 : al - cae * 4 + 14 * (1 - sale)), in0 = (i % 2 ? 1 : -1) * 0.1; a.position.set(p.x, top, p.z); a.rotation.set(0, i, in0); tender(l[0], v3(p.x - Math.sin(in0) * 5.8, top + 5.8, p.z), v3(o.x - s * 17 + (i - 6.5) * k * 2, y + 27, o.z - k * 17 - (i - 6.5) * s * 2), 0.05);
-      for (let n = 1; n < 4; n++) { const b = i + n * 2.1, lj = 15; tender(l[n], p, v3(p.x + Math.sin(b) * lj * sale, p.y + (n - 1.6) * 6 * sale, p.z + Math.cos(b) * lj * sale), 0.045 * sale); } }); // la que cuelga va al telar; las otras tres lo sujetan
-    const nace = prep ? suave(0.12, 0.5, u) : 1; this.dedos.forEach((h, i) => { const a = manos[i % 2]; if (!a || nace <= 0 || (c.pego && i > 5)) { h.visible = false; return; } if (i < 6) { const b = manos[1 - (i % 2)], f = 0.06 * Math.sin(i * 2 + U.uT.value * 5); tender(h, v3(a.x, a.y + (i - 2.5) * 0.05, a.z), v3(b.x, b.y + f, b.z), 0.011 * nace); return; } // una hebra entre las manos, y las demás hacia el telar
-      const an = c.yaw + Math.PI + (i - 9.5) * 0.3, lj = prep ? 9 * suave(0.55, 1, u) : 16; tender(h, a, v3(o.x + Math.sin(an) * lj, o.y + (1.2 + (i % 4) * 1.5) * (lj / 9), o.z + Math.cos(an) * lj), lj > 0.2 ? 0.018 : 0); });
+  /** `manos`: las dos, en el mundo. */
+  paso(g: Partida, c: Cine, manos: V3[]): void {
+    const u = lim(c.t / c.T), detenido = g.congelado > 0 || c.pausa > 0, prep = c.f === 'prepara', cierra = c.f === 'cierra', quieto = c.f === 'quieto', o = v3(c.p.x, c.p.y + 2.1, c.p.z), s = Math.sin(c.yaw), k = Math.cos(c.yaw); this.raiz.visible = true;
+    if (prep || (cierra && u < 0.5)) { const f = prep ? suave(0.14, 0.34, u) : 1 - suave(0.3, 0.5, u); tender(this.hebra, manos[0], manos[1], 0.016 * f); } else this.hebra.visible = false;
+    this.abanico.forEach((a, i) => { // se abre del medio hacia las puntas, respira y sale disparado para arriba
+      const m = i - (ABANICO - 1) / 2, nace = cierra ? suave(0.03 + Math.abs(m) * 0.05, 0.22 + Math.abs(m) * 0.05, u) : 0, sale = cierra ? suave(0.78, 1, u) ** 2 : 0; a.visible = nace > 0.01 && sale < 0.98; if (!a.visible) return; const an = m * 0.27 * nace, R = 1.5 + 0.9 * nace + 0.08 * Math.sin(U.uT.value * 4 + i), x = Math.sin(an) * R, y = Math.cos(an) * R - 0.5; a.position.set(o.x - s * 1.5 + k * x, o.y + y + 46 * sale, o.z - k * 1.5 - s * x); a.rotation.set(0, c.yaw, -an * (1 - sale), 'YXZ'); a.scale.setScalar(0.72 * nace); });
+    const ens = c.ens.slice(0, COLUMNAS), queda = c.pego && !detenido ? 1 - suave(0.35, 0.8, u) : 1;
+    for (let i = 0; i < COLUMNAS; i++) {
+      const e = ens[i], ve = !!e && (quieto || (c.pego && queda > 0.01)), a = this.cuelgan[i], l = this.luces[i], r = this.costuras[i]; a.visible = l.visible = r.visible = ve; if (!e || !ve) continue; const tarda = 0.05 * (i % 5), baja = suave(tarda, 0.3 + tarda, u), toma = suave(0.8, 1, u), g0 = 1 + Math.min(1.6, Math.max(0, e.radio - 0.6) * 0.9);
+      a.position.set(e.pos.x, c.pego ? e.pos.y + 0.05 : e.pos.y + e.alto + 1.3 + 22 * (1 - baja) + 1.1 * toma, e.pos.z); a.rotation.set(c.pego ? 0.07 * Math.sin(i * 2.3) : 0, i * 1.3, c.pego ? 0.07 * Math.cos(i * 1.7) : 0); a.scale.set(g0 * queda, g0, g0 * queda);
+      const R = (e.radio + 0.9 + 1.5 * (1 - suave(0.1, 0.9, u))) * (c.pego ? 1 : 1); l.position.set(e.pos.x, e.pos.y, e.pos.z); l.scale.set(e.radio + 0.9, 13, e.radio + 0.9); (l.material as ShaderMaterial).uniforms.k.value = c.pego ? (detenido ? 1.5 : queda) : baja * (1 + 0.5 * toma); r.position.set(e.pos.x, e.pos.y + 0.06, e.pos.z); r.scale.setScalar(c.pego ? e.radio + 0.9 : R); const q = (r.material as ShaderMaterial).uniforms; q.r.value = r.scale.x; q.k.value = c.pego ? queda : suave(0.02, 0.5, u);
+    }
   }
-  esconde(): void { this.raiz.visible = false; this.tapa = false; }
+  /** Cuánto se apaga la sala: el silencio es lo más oscuro. */ apaga(c: Cine, detenido: boolean): number { const u = lim(c.t / c.T); return c.f === 'prepara' ? 0.55 * suave(0, 0.5, u) : c.f === 'cierra' ? 0.55 + 0.15 * u : c.f === 'quieto' ? 0.7 + 0.14 * suave(0, 0.3, u) : detenido ? 0.45 : 0.45 * (1 - suave(0, 0.5, u)); }
+  esconde(): void { this.raiz.visible = false; }
 }
 
 /** Una vela por rumbo. El borde se adapta a la sala: si antes del límite hay un muro, la vela va al pie del muro. */
-const RUMBOS = 48, COLUMNAS = 14;
+const RUMBOS = 48;
 const llama = (): ShaderMaterial => new ShaderMaterial({ transparent: true, depthWrite: false, side: DoubleSide, blending: AdditiveBlending, uniforms: { uT: U.uT, uSopla: { value: 0 } }, vertexShader: 'uniform float uT,uSopla; varying vec2 v; varying float s; void main(){ v = uv; vec4 o = instanceMatrix*vec4(0.,0.,0.,1.); s = fract(o.x*.37+o.z*.61); vec4 m = modelViewMatrix*o; vec2 k = vec2(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz)); m.xy += vec2(position.x*k.x+(.1*sin(uT*9.+s*40.)+uSopla*1.3)*uv.y*uv.y*k.x, position.y*k.y*(1.-.45*uSopla)); gl_Position = projectionMatrix*m; }', fragmentShader: `uniform float uT; varying vec2 v; varying float s; ${RUIDO} void main(){ float t = floor(uT*14.)/14., n = ruido(vec2(v.x*4.+s*9.,v.y*3.-t*5.)); float w = .44*sqrt(max(0.,1.-v.y))*smoothstep(0.,.2,v.y+.06), d = abs(v.x-.5)+(n-.5)*.2*v.y; if (d > w) discard; gl_FragColor = vec4(d < w*.45 ? vec3(2.2,1.9,1.2) : d < w*.8 ? vec3(2.,1.05,.2) : vec3(1.5,.3,.12), 1.); }` });
 export class Rueda {
   raiz = new Group(); private velas: InstancedMesh; private luces: InstancedMesh; private sobre: InstancedMesh; private linea: Mesh; private muro: Mesh; private sombra: Mesh; private alas = new Group(); private columnas: Mesh[] = []; private fuego = llama(); private fuego2 = llama();

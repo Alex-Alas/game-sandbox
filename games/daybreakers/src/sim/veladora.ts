@@ -3,7 +3,7 @@
 import { HIERROS, type Clase, type ClaseId } from './clases.ts';
 import type { Enemigo } from './enemigos.ts';
 import type { Entrada } from './jugador.ts';
-import { acabo, correr, empezar, pasar, pegar, terminar } from './cine.ts';
+import { acabo, correr, empezar, marcar, pasar, pegar, terminar } from './cine.ts';
 import { N } from './numeros.ts';
 import type { Partida } from './partida.ts';
 import { aSegmento } from './peligros.ts';
@@ -58,7 +58,7 @@ export class Veladora implements Clase {
   private apagar(g: Partida): void { const m = g.jugador.mods, V = N.vela; for (const en of g.enemigos.slice()) if (en.vida > 0 && en.estado !== 'nace' && this.adentro(en.centro)) { g.ev('circulo-quema', { p: en.centro }); g.golpear(en, V.dano * (1 + 0.45 * m.circulo), 'circulo', v3(0, 1, 0)); if (!en.jefe) en.vel = por(en.vel, 0.4); } }
   /** La ronda enciende velas hasta donde llega, ni un metro más, y marca a cada quien que va a tocar. Un respiro, y las apaga todas de un soplo. */
   private oficiar(g: Partida): void {
-    const q = this.misa!, V = N.vela, C = N.cine.veladora, c = q.c, f = g.cine!; g.jugador.vel = v3(); if (!correr(g)) return; f.ens = f.pego ? f.ens : g.cercanosA(c, V.sala, 14); if (!acabo(g)) return;
+    const q = this.misa!, V = N.vela, C = N.cine.veladora, c = q.c, f = g.cine!; g.jugador.vel = v3(); if (!correr(g)) return; if (!f.pego) { const l = g.cercanosA(c, V.sala, 14); if (l.length !== f.ens.length || l.some((e) => !f.ens.includes(e))) marcar(g, l); f.ens = l; } if (!acabo(g)) return;
     if (f.f === 'prepara') { pasar(g, 'ronda', C.ronda); return; } if (f.f === 'ronda') { pasar(g, 'quieto', C.quieto); return; }
     if (f.f === 'quieto') { for (const en of f.ens) g.golpear(en, V.responso + V.porVela * q.n * (1 + 0.4 * g.jugador.mods.responso), 'misa', unidad(resta(en.centro, c))); for (const v of this.velas) g.ev('vela-fin', { id: v.id, p: v.p }); this.velas = []; pasar(g, 'sale', C.sale); pegar(g, c, 1, C.para); g.ev('misa-fin', { p: c, n: f.ens.length }); return; }
     this.misa = null; terminar(g);

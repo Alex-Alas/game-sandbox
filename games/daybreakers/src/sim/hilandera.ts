@@ -97,13 +97,13 @@ export class Hilandera implements Clase {
   }
   private volar(g: Partida, dt: number): void { const j = g.jugador, n = j.mods.honda; this.vuelo = j.enSuelo || j.riel ? 0 : this.vuelo - dt; if (n) for (const en of g.cercanosA(j.centro, 1.8, 4)) if (!this.rozo.has(en.id)) { this.rozo.add(en.id); g.golpear(en, N.hilo.embiste * n, 'honda', unidad(j.vel)); this.hebra(en, 2); } }
   // ── Todos los hilos a la vez ──
-  /** Sube las manos y cose a todos. El telar tapa la sala, se hace silencio y los cierra de un tirón. */
+  /** Tensa una hebra, abre un abanico de agujas a la espalda y las cuelga sobre cada quien. Silencio, cierra el puño y caen todas. */
   private cerrar(g: Partida): void {
     const j = g.jugador, H = N.hilo, c = j.centro, ens = g.cercanosA(c, H.sala, 14); this.marca = null; this.jalones = []; this.vuelo = 0; this.cierre = { n: new Map(ens.map((en) => [en.id, this.cosidos.get(en.id)?.n ?? 0])), c }; empezar(g, 'hilandera', ens, H.sala, ens.length);
   }
   private cerrarse(g: Partida): void {
     const q = this.cierre!, H = N.hilo, C = N.cine.hilandera, c = q.c, f = g.cine!; g.jugador.vel = v3(); if (!correr(g) || !acabo(g)) return;
-    if (f.f === 'prepara') { pasar(g, 'cierra', C.cierra); g.ev('cierre', { lineas: this.lineas(g, c), dura: C.cierra + C.quieto }); return; }
+    if (f.f === 'prepara') { pasar(g, 'cierra', C.cierra); g.ev('cierre', { dura: C.cierra + C.quieto }); return; }
     if (f.f === 'cierra') { pasar(g, 'quieto', C.quieto); return; }
     if (f.f === 'quieto') {
       let dio = 0; for (const en of g.enemigos.slice()) if (q.n.has(en.id) && en.vida > 0 && en.estado !== 'nace') { dio++; g.golpear(en, H.cierre + H.porHebra * q.n.get(en.id)!, 'cierre', unidad(resta(en.centro, c))); }
@@ -112,10 +112,5 @@ export class Hilandera implements Clase {
     this.cierre = null; terminar(g);
   }
   interrumpe(): void { this.cierre = null; }
-  /** Por dónde pasan los hilos que se cierran: los que ya había y una vuelta entera alrededor. */
-  private lineas(g: Partida, c: V3): [V3, V3][] {
-    const l: [V3, V3][] = g.tejido.map((r) => [r.ps[0], r.ps[r.ps.length - 1]]), o = mas(c, v3(0, 1, 0), 0.3), S = N.hilo.sala, toca = (d: V3): V3 => g.mundo.rayo(o, d, S)?.p ?? mas(o, d, S);
-    for (let i = 0; i < 14; i++) { const a = i * 2.4, y = 0.55 - (i / 13) * 0.9, k = Math.sqrt(1 - y * y); l.push([toca(v3(Math.sin(a) * k, y, Math.cos(a) * k)), toca(v3(Math.sin(a + 2) * k, -y * 0.5, Math.cos(a + 2) * k))]); } return l;
-  }
   para(): boolean { return false; } desvia(): boolean { return false; }
 }
