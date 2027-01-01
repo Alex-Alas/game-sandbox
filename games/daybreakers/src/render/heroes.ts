@@ -23,5 +23,6 @@ export function aprontar(): void {
   if (typeof requestIdleCallback !== 'function') return; const faltan = Object.keys(VESTUARIO) as ClaseId[];
   const rato = (d: IdleDeadline): void => { if (document.pointerLockElement) { setTimeout(() => requestIdleCallback(rato), 1000); return; } while (faltan.length && d.timeRemaining() > 6) if (paso(faltan[0])) faltan.shift(); if (faltan.length) requestIdleCallback(rato); }; requestIdleCallback(rato);
 }
+/** Lo mismo, de a pasos, para quien lo encarga detrás del telón. */ export function* vestir(c: ClaseId): Generator<void, void> { while (!paso(c)) yield; }
 const heroe = (c: ClaseId, cuello: number, color: number): Heroe => ({ cuerpo: () => puesto(c).cuerpo, cola: () => puesto(c).cola, alma: () => puesto(c).alma, cuello, color });
 export const HEROES: Record<ClaseId, Heroe> = { cazador: heroe('cazador', 1.42, TELA), artillera: heroe('artillera', 1.3, ROSA), pendulo: heroe('pendulo', 1.5, HIERRO), hilandera: heroe('hilandera', 1.4, HUESO), veladora: heroe('veladora', 1.36, NOCHE) };

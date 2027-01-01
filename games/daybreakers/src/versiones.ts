@@ -1,6 +1,11 @@
 // El historial de actualizaciones: la primera es la de ahora, y sus primeras líneas son el panel del título. Al publicar algo nuevo se agrega arriba y se sube NOVEDADES (progreso.ts).
 export interface Version { n: string; nombre: string; fecha: string; /** Icono y qué cambió. */ cambios: [string, string][] }
 export const VERSIONES: Version[] = [
+  { n: '1.11', nombre: 'SCENE STEALER', fecha: '1 de enero de 2027', cambios: [
+    ['tajo', 'Los cinco definitivos se ven en tercera persona, con su propia escena'],
+    ['salva', 'FIREBRAND sale volando detrás de sus cohetes, y rebota al chocar'],
+    ['misa', 'WICKED marca en el piso hasta dónde llega, antes de usarlo y mientras dura'],
+    ['gancho', 'De a dos, un cuadro de cómic avisa cuando la otra persona usa el suyo, sin frenar la partida'] ] },
   { n: '1.10', nombre: 'JACKPOT', fecha: '31 de diciembre de 2026', cambios: [
     ['nivel', 'Las mejoras salen de una tragamonedas: palanca, tres rodillos y premio'],
     ['senal', 'Cuanto más rara es la carta, más se hace esperar, y más fuerte suena al salir'] ] },

@@ -37,7 +37,15 @@ export const N = {
   /** Los mundos (lienzos.ts): lo que dejan las bajas. */ lienzo: { tinta: 34, tintaR: 5.5, peste: 16, pesteR: 7, sangre: 3 },
   evento: { desde: 3, prob: 0.6, horda: 0.45, hordaN: 8, /** Gravedad, segundos de más por baja y rapidez de los que no ven. */ nube: 0.42, feliz: 1.6, noche: 0.72 },
   embiste: { alcance: 30, cono: 0.34, velocidad: 64, llega: 1.5, dano: 48, salida: 14, arriba: 4.4, espera: 0.45 },
-  tajo: { alcance: 60, cono: 0.96, objetivos: 8, marca: 0.45, /** Entre tajo y tajo: el primero se saborea y cada uno llega antes. */ paso: 0.34, apura: 0.035, minimo: 0.12, lento: 0.1, dano: 260, final: 0.3 },
+  /** Las cinemáticas de los definitivos (cine.ts), en segundos reales. `lento`: cuánto corre el mundo mientras tanto, a solas. `para`: lo que se detiene todo en el golpe. */
+  cine: {
+    lento: 0.05, gracia: 0.6, cazador: { prepara: 0.95, guarda: 0.6, para: 0.5, sale: 0.45, pases: 4 }, artillera: { prepara: 0.6, suelta: 0.35, enciende: 0.5, para: 0.45, rebota: 0.6 },
+    pendulo: { prepara: 1, lanza: 0.24, para: 0.42, vuelve: 1.4, sale: 0.5, pases: 3 }, hilandera: { prepara: 1.15, cierra: 0.95, quieto: 0.6, para: 0.55, sale: 0.6 }, veladora: { prepara: 0.9, ronda: 1.35, quieto: 0.6, para: 0.55, sale: 0.6 },
+  },
+  /** FIREBRAND sale detrás de sus cohetes: rapidez, cuánto dobla por segundo, hasta cuándo vuela, y la explosión y el rebote del final. */
+  bolido: { velocidad: 44, gira: 2.6, dura: 1.15, radio: 7, dano: 190, rebote: 15, alza: 11 },
+  tajo: { alcance: 60, cono: 0.96, objetivos: 8, /** Entre tajo y tajo: el primero se saborea y cada uno llega antes. */ paso: 0.36, apura: 0.03, minimo: 0.17, dano: 260 },
+  /** La rueda suelta: metros por segundo, a cuántos llega, cuánto se espera a cada uno y lo que se detiene en cada golpe. */ caza: { alcance: 45, objetivos: 8, velocidad: 46, vuelta: 58, tope: 0.9, dano: 170, para: 0.08 },
   cohete: { velocidad: 34, radio: 4.4, dano: 98, propio: 5, empuje: 15.5, empujeH: 1.15, espera: 0.95, salva: 6 },
   escopeta: { perdigones: 10, dano: 9, abre: 0.075, alcance: 24, retro: 14, espera: 0.8, /** Un toque antes de tiempo solo queda en cola si falta menos que esto. */ cola: 0.15, /** En qué parte de la recarga se quiebra y en cuál se cierra. */ abreEn: 0.2, cierraEn: 0.74, /** Al que está en el aire. */ vuela: 1.7, cerca: 1.3, combustible: 0.8, /** Los dos caños: retrocesos enteros por vuelo; los demás empujan apenas. */ canos: 2, vacio: 0.12, alza: 7, tope: 20, /** Desde acá el tiro remata, abre portones y manda a volar. */ quema: 5.2, manda: 12 },
   /** Tirar justo cuando llega el golpe. `ventana`: cuánto dura después del tiro. `rojo`: el tiro que queda cargado. */ contra: { alcance: 5.4, arco: 1.1, ventana: 0.17, desde: 0.6, perfecto: 0.85, bolas: 5.6, justo: 2.9, onda: 8, dano: 60, manda: 17, vuelve: 2.3, bolaDano: 80, radio: 4.6, estalla: 80, retro: 4, dura: 5, rojo: 2.2, rojoRetro: 1.45, rojoRadio: 3.6, rojoDano: 60 },
@@ -52,9 +60,9 @@ export const N = {
   planeo: { caida: 2.5, combustible: 2.6, giro: 3, empuje: 5 },
   aguja: { velocidad: 88, espera: 0.115, dano: 14, radio: 0.4, dura: 0.7 },
   polilla: { espera: 0.2, velocidad: 34, dano: 15, radio: 0.4, busca: 16, cono: 0.55, gira: 9, dura: 1.8 },
-  vela: { alcance: 60, espera: 0.35, dura: 16, cadencia: 0.4, dano: 16, alto: 12, trueque: 0.9, cono: 0.9, sale: 15, estalla: 34, radio: 4.5, sala: 42, misa: 0.5, responso: 120, porVela: 50, /** Las polillas matan de a muchos: su definitiva carga más despacio, y la misa no se carga a sí misma. */ carga: 0.7 },
+  vela: { alcance: 60, espera: 0.35, dura: 16, cadencia: 0.4, dano: 16, alto: 12, trueque: 0.9, cono: 0.9, sale: 15, estalla: 34, radio: 4.5, sala: 32, responso: 120, porVela: 50, /** Las polillas matan de a muchos: su definitiva carga más despacio, y la misa no se carga a sí misma. */ carga: 0.7 },
   hebra: { max: 5, dura: 7, alcance: 42, espera: 0.7, vel: 26, tiempo: 0.75, choque: 26, porHebra: 13, jefe: 13, nudo: 32 },
-  hilo: { alcance: 84, max: 2, espera: 0.45, sostiene: 0.24, dura: 9, dano: 34, cadencia: 0.5, tensa: 0.65, honda: 18, suma: 13, tope: 38, arriba: 6, embiste: 55, sala: 42, cierra: 0.34, cierre: 140, porHebra: 20 },
+  hilo: { alcance: 84, max: 2, espera: 0.45, sostiene: 0.24, dura: 9, dano: 34, cadencia: 0.5, tensa: 0.65, honda: 18, suma: 13, tope: 38, arriba: 6, embiste: 55, sala: 42, cierre: 140, porHebra: 20 },
   disco: { velocidad: 40, vuelta: 52, alcance: 34, radio: 1.1, dano: 102, reposo: 2.6, danoReposo: 47, cadencia: 0.15, atrapa: 1.5, cura: 3.5 },
   lance: { velocidad: 58, salida: 17, arriba: 4.2, suma: 1.6, tope: 30, dano: 80, espera: 0.05 },
   enjambre: { vida: 40, velocidad: 9.6, alcance: 3.1, prepara: 0.4, recupera: 0.5, dano: 16, embestida: 12.5, saltoMax: 12, separa: 2, juntos: 3, ronda: 7 },

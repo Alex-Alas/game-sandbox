@@ -43,6 +43,14 @@ Lo que salió de las pruebas con gente y lo que se pidió después. `[x]` hecho 
 - [x] **Barras y bordes más generosos:** se agarran de más lejos y más de costado, se alcanza un canto a 1,8 m de los pies (antes 1,55), y subirlo no quita velocidad ni el salto.
 - [x] **Pisotón + dropkick:** la velocidad que se traía hacia abajo pasa a la dirección en que manda la dropkick (enemigo, piso, pared o disparo).
 
+## Definitivos
+
+- [x] Los cinco en tercera persona, con preparación, franjas negras, cuadros de impacto y golpe detenido.
+- [x] FIREBRAND sale volando detrás de sus cohetes, dobla con la mira y rebota al chocar.
+- [x] WICKED marca en el piso hasta dónde llega, antes y durante. Su alcance pasó de 42 a 32 m para que el borde se vea.
+- [x] De a dos, un cuadro de cómic avisa el definitivo de la otra persona y el juego no se detiene.
+- [ ] Que Alex los juegue con placa de video y diga si alguna escena cansa al repetirse (duran entre 3,5 y 5 s).
+
 ## Después
 
 - [ ] Que una persona juegue los jefes por etapas y diga si la corrida quedó larga (pasó de unos 41 a unos 54 pasos).

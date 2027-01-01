@@ -3,6 +3,7 @@
 import { HIERROS, type Clase, type ClaseId } from './clases.ts';
 import type { Enemigo } from './enemigos.ts';
 import type { Entrada } from './jugador.ts';
+import { acabo, correr, empezar, pasar, pegar, terminar } from './cine.ts';
 import { N } from './numeros.ts';
 import { despedir } from './patada.ts';
 import type { Partida } from './partida.ts';
@@ -19,25 +20,25 @@ export function cortarAjenos(g: Partida): void { const van = g.tejido.filter((r)
 export interface Aguja { id: number; pos: V3; vel: V3; t: number; dio: Set<number> }
 interface Jalon { en: Enemigo; meta: V3; n: number; t: number; antes: V3; junto: boolean }
 export class Hilandera implements Clase {
-  id: ClaseId = 'hilandera'; kit: readonly number[] = [0, 0]; arma = HIERROS.hilandera[0]; get ocupa(): boolean { return false; }
+  id: ClaseId = 'hilandera'; kit: readonly number[] = [0, 0]; arma = HIERROS.hilandera[0]; get ocupa(): boolean { return !!this.cierre; }
   agujas: Aguja[] = []; private ids = 0; tAguja = 9; tHilo = 9; tJala = 9;
   /** Hebras clavadas en cada enemigo y cuánto les queda. */ cosidos = new Map<number, { en: Enemigo; n: number; t: number }>();
   /** Mientras se sostiene el tendido: el primer punto y hace cuánto. */ marca: { p: V3; t: number } | null = null;
   /** De 0 a 1: cuánto tensa el hilo quien está parado encima. */ tension = 0; private vuelo = 0; private rozo = new Set<number>(); private heridas = new Map<number, number>();
-  private jalones: Jalon[] = []; cierre: { t: number; n: Map<number, number> } | null = null;
+  private jalones: Jalon[] = []; /** El definitivo: a quiénes tiene cosidos y con cuántas hebras. */ cierre: { n: Map<number, number>; c: V3 } | null = null;
 
   tick(g: Partida, e: Entrada, dt: number): void {
     const j = g.jugador, H = N.hilo, dir = mirada(j.yaw, j.pitch); this.tAguja += dt; this.tHilo += dt; this.tJala += dt;
-    if (j.pulso.final && g.estilo.carga >= 1 && !this.cierre && g.cercanosA(j.centro, H.sala, 1).length) this.cerrar(g); j.pulso.final = false;
+    if (this.cierre) { this.cerrarse(g); this.cortar(g, dt); return; } if (j.pulso.final && g.estilo.carga >= 1 && g.cercanosA(j.centro, H.sala, 1).length) { this.cerrar(g); return; } j.pulso.final = false;
     const mio = j.riel?.r.k === 'hilo'; this.tension = mio ? Math.min(1, this.tension + dt / H.tensa) : 0;
     if (mio && (j.pulso.salto || j.tBuffer <= N.salto.buffer)) this.honda(g, dir); else j.tick(g.mundo, e, dt, g.ev);
-    if (this.vuelo > 0) this.volar(g, dt); this.tenderse(g, e, dir, dt); this.coser(g, e, dir, dt); if (j.toma('especial')) this.jalar(g, dir); if (this.jalones.length) this.tirar(g, dt); this.cortar(g, dt); if (this.cierre) this.cerrarse(g, dt);
+    if (this.vuelo > 0) this.volar(g, dt); this.tenderse(g, e, dir, dt); this.coser(g, e, dir, dt); if (j.toma('especial')) this.jalar(g, dir); if (this.jalones.length) this.tirar(g, dt); this.cortar(g, dt);
     for (const [id, c] of this.cosidos) if ((c.t -= dt) <= 0 || c.en.vida <= 0) this.cosidos.delete(id);
   }
   // ── Agujas ──
   private coser(g: Partida, e: Entrada, dir: V3, dt: number): void {
     const A = N.aguja, j = g.jugador, arma = this.arma, q = j.mods;
-    if ((e.fuego || j.pulso.fuego) && this.tAguja > A.espera / (j.cadencia * arma.ritmo) && !this.cierre) { j.pulso.fuego = false; this.tAguja = 0; this.agujas.push({ id: ++this.ids, pos: mas(j.ojo, dir, 0.4), vel: por(dir, A.velocidad * arma.vel), t: 0, dio: new Set() }); g.ev('aguja'); }
+    if ((e.fuego || j.pulso.fuego) && this.tAguja > A.espera / (j.cadencia * arma.ritmo)) { j.pulso.fuego = false; this.tAguja = 0; this.agujas.push({ id: ++this.ids, pos: mas(j.ojo, dir, 0.4), vel: por(dir, A.velocidad * arma.vel), t: 0, dio: new Set() }); g.ev('aguja'); }
     this.agujas = this.agujas.filter((a) => {
       a.t += dt; const s = largo(a.vel), u = por(a.vel, 1 / s), h = g.mundo.rayo(a.pos, u, s * dt), hasta = mas(a.pos, u, h ? h.t : s * dt); let clava = false;
       for (const en of g.enemigos) {
@@ -96,15 +97,25 @@ export class Hilandera implements Clase {
   }
   private volar(g: Partida, dt: number): void { const j = g.jugador, n = j.mods.honda; this.vuelo = j.enSuelo || j.riel ? 0 : this.vuelo - dt; if (n) for (const en of g.cercanosA(j.centro, 1.8, 4)) if (!this.rozo.has(en.id)) { this.rozo.add(en.id); g.golpear(en, N.hilo.embiste * n, 'honda', unidad(j.vel)); this.hebra(en, 2); } }
   // ── Todos los hilos a la vez ──
+  /** Sube las manos y cose a todos. El telar tapa la sala, se hace silencio y los cierra de un tirón. */
   private cerrar(g: Partida): void {
-    const j = g.jugador, H = N.hilo, c = j.centro, lineas: [V3, V3][] = g.tejido.map((r) => [r.ps[0], r.ps[r.ps.length - 1]]); g.estilo.carga = 0; j.gracia = Math.max(j.gracia, H.cierra + 0.5); const n = new Map<number, number>();
-    for (let i = 0; i < 14; i++) { const a = i * 2.4, y = 0.55 - (i / 13) * 0.9, k = Math.sqrt(1 - y * y), d = v3(Math.sin(a) * k, y, Math.cos(a) * k), o = mas(c, v3(0, 1, 0), 0.3), h = g.mundo.rayo(o, d, H.sala), h2 = g.mundo.rayo(o, v3(Math.sin(a + 2) * k, -y * 0.5, Math.cos(a + 2) * k), H.sala); lineas.push([h ? h.p : mas(o, d, H.sala), h2 ? h2.p : mas(o, v3(Math.sin(a + 2) * k, -y * 0.5, Math.cos(a + 2) * k), H.sala)]); }
-    for (const en of g.cercanosA(c, H.sala, 14)) n.set(en.id, this.cosidos.get(en.id)?.n ?? 0); this.cierre = { t: 0, n }; g.ev('cierre', { lineas, dura: H.cierra });
+    const j = g.jugador, H = N.hilo, c = j.centro, ens = g.cercanosA(c, H.sala, 14); this.marca = null; this.jalones = []; this.vuelo = 0; this.cierre = { n: new Map(ens.map((en) => [en.id, this.cosidos.get(en.id)?.n ?? 0])), c }; empezar(g, 'hilandera', ens, H.sala, ens.length);
   }
-  private cerrarse(g: Partida, dt: number): void {
-    const q = this.cierre!, H = N.hilo, c = g.jugador.centro; q.t += dt; if (q.t < H.cierra) return; this.cierre = null; let dio = 0;
-    for (const en of g.enemigos.slice()) if (q.n.has(en.id) && en.vida > 0 && en.estado !== 'nace') { dio++; g.golpear(en, H.cierre + H.porHebra * q.n.get(en.id)!, 'cierre', unidad(resta(en.centro, c))); }
-    for (const r of g.tejido) g.ev('hilo-fin', { id: r.id }); if (g.jugador.riel?.r.k === 'hilo') g.jugador.soltarRiel('salto', v3(), g.ev); g.tejido = []; g.aMano(); this.cosidos.clear(); g.congelar(0.12); g.ev('cierre-fin', { p: c, n: dio });
+  private cerrarse(g: Partida): void {
+    const q = this.cierre!, H = N.hilo, C = N.cine.hilandera, c = q.c, f = g.cine!; g.jugador.vel = v3(); if (!correr(g) || !acabo(g)) return;
+    if (f.f === 'prepara') { pasar(g, 'cierra', C.cierra); g.ev('cierre', { lineas: this.lineas(g, c), dura: C.cierra + C.quieto }); return; }
+    if (f.f === 'cierra') { pasar(g, 'quieto', C.quieto); return; }
+    if (f.f === 'quieto') {
+      let dio = 0; for (const en of g.enemigos.slice()) if (q.n.has(en.id) && en.vida > 0 && en.estado !== 'nace') { dio++; g.golpear(en, H.cierre + H.porHebra * q.n.get(en.id)!, 'cierre', unidad(resta(en.centro, c))); }
+      for (const r of g.tejido) g.ev('hilo-fin', { id: r.id }); g.tejido = []; g.aMano(); this.cosidos.clear(); pasar(g, 'sale', C.sale); pegar(g, c, 1, C.para); g.ev('cierre-fin', { p: c, n: dio }); return;
+    }
+    this.cierre = null; terminar(g);
+  }
+  interrumpe(): void { this.cierre = null; }
+  /** Por dónde pasan los hilos que se cierran: los que ya había y una vuelta entera alrededor. */
+  private lineas(g: Partida, c: V3): [V3, V3][] {
+    const l: [V3, V3][] = g.tejido.map((r) => [r.ps[0], r.ps[r.ps.length - 1]]), o = mas(c, v3(0, 1, 0), 0.3), S = N.hilo.sala, toca = (d: V3): V3 => g.mundo.rayo(o, d, S)?.p ?? mas(o, d, S);
+    for (let i = 0; i < 14; i++) { const a = i * 2.4, y = 0.55 - (i / 13) * 0.9, k = Math.sqrt(1 - y * y); l.push([toca(v3(Math.sin(a) * k, y, Math.cos(a) * k)), toca(v3(Math.sin(a + 2) * k, -y * 0.5, Math.cos(a + 2) * k))]); } return l;
   }
   para(): boolean { return false; } desvia(): boolean { return false; }
 }
