@@ -8,7 +8,7 @@ El inventario completo vive en `src/datos.js` y es la única fuente: lo leen la 
 
 1. **Capítulo.** Don Nadie elige lugar y forma de ganar (12). Dura entre 10 y 60 segundos.
 2. **Interrupción.** A veces grita una palabra (16). De 3 a 6 segundos, misma arena, mismos botones. Quien cumple se cura 25 y recarga. Nadie muere mientras habla.
-3. **Pretexto.** El bando que pierde elige una de tres cartas (48). El que gana no recibe nada.
+3. **Pretexto.** El bando que pierde elige una de tres cartas (48). El que gana no recibe nada, salvo que alguien haya cobrado su cartel de «Se busca»: a esa persona le toca una carta extra.
 4. **Rumor.** Desde el cuarto capítulo, a veces una regla del mundo cambia (10).
 5. **La Mera Verdad.** Pasado el 70 % del tiempo, el color se borra desde las orillas y quema.
 6. **Cinco capítulos ganados** y tu versión queda impresa.
@@ -37,8 +37,10 @@ El inventario completo vive en `src/datos.js` y es la única fuente: lo leen la 
 | DD-18 | Dibujo | Cartel entintado: contorno, achurado en la sombra, sol horneado y lugares llenos de utilería | La primera versión se veía a medio hacer; hornear lo fijo deja el gasto donde se nota |
 | DD-19 | Cámara | La pone el modo, igual para todos; primera persona en el duelo y el escondite | Elegir cámara en partida daba ventaja |
 | DD-20 | Interfaz | Papel, madera y brochazos; cada pretexto es un naipe de lotería con su escena | Referencias del tablero de Alex; los iconos planos no pertenecían a este mundo |
-| DD-21 | Identidad | Gouache y tinta seca: planos con borde de pincel, sombras de tinta, telas dibujadas, caras con actitud | Alex pidió algo más detallado y propio. La primera vuelta (vetas de gubia sobre formas redondas) se sentía plastilina y la rechazó. Referencias: el mago morado, el cuervo y el lagarto de su tablero; los planos de luz de [Wing It!](https://studio.blender.org/blog/shading-and-rendering-of-wing-it); la tinta dibujada en la textura de Borderlands |
-| DD-23 | Personajes | Cuerpo en Blender y cara ilustrada en textura | Las caras armadas con piezas se veían mal por más vueltas que se les dieran; pedido de Alex |
+| DD-21 | Identidad | Píxel pintado sobre bloques de pocas caras, sin contorno, en personajes, ropa y mundo | Alex lo marcó en su tablero después de rechazar plastilina, gouache, Blender con cara pintada y low poly facetado. Rojo: expresiones; amarillo: detalle y textura; azul: malla de pocos polígonos |
+| DD-23 | Personajes | Tres cabezas de alto, una malla con huesos y doce gestos; Lalo Patraña entra como octavo cuentero | Proporción pedida por Alex. Una malla por personaje deja el pueblo en un tercio de los triángulos de antes |
+| DD-25 | Fantasía | Runas, cristales, lunas y conjuros, en serio y en las orillas | Alex casi no veía lo místico y no quiere más humor absurdo |
+| DD-26 | Armas y magia | En espera | Alex está definiendo un sistema de hechizos que reemplazan verbos; las armas saldrán de ahí |
 | DD-24 | «Se busca» | Quien pierde queda con un cartel contra el rival que más lo tumbó; cobrarlo da una carta extra, nunca páginas; la deuda crece si vuelve a perder | Rivalidad dentro del grupo, como objetivo secundario (pedido de Alex). Medido con 240 cuentos de bots (`tools/carteles.mjs`): gana quien más cobró 52 % en bandos (al azar 50) y 18 % en todos contra todos (al azar 25) |
 | DD-22 | Ropero | 74 prendas en siete partes, solo apariencia; la mayoría abiertas y unas pocas se ganan | La ropa no puede dar ventaja ni esconder a nadie; los premios celebran ganar sin castigar a quien llega |
 | DD-02 | Botones | Cuatro verbos para todo | Aprender una vez, jugar doce |

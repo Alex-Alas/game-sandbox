@@ -134,7 +134,7 @@ h1,h2,h3{font-family:var(--titulo);font-weight:400;line-height:1.02;margin:0;col
 body:not(.tactil) #subtitulo{bottom:calc(88px + var(--sb))}
 
 /* «Se busca»: papelito a la izquierda, fuera de la mira */
-#busca{position:absolute;left:calc(16px + var(--sa));top:calc(16px + var(--st));display:grid;gap:5px;justify-items:start;max-width:min(250px,34vw);pointer-events:none}
+#busca{position:absolute;z-index:3;left:calc(16px + var(--sa));top:calc(16px + var(--st));display:grid;gap:5px;justify-items:start;max-width:min(250px,34vw);pointer-events:none}
 #busca div{background:#f0dcae;color:#2a1233;border:3px solid #1d0d28;border-left:9px solid var(--c);box-shadow:3px 3px 0 #1d0d28;padding:4px 12px 6px;display:grid;line-height:1.15;transform:rotate(-1deg)}
 #busca i{font:400 .78rem/1 var(--titulo);letter-spacing:.06em;color:#8a1c2e}#busca div b{font:400 1.15rem/1.1 var(--titulo)}#busca span{font-size:.86rem;font-weight:600}#busca u{font-size:.78rem;font-weight:700;color:#8a1c2e;text-decoration:none}
 #busca .ya{background:#ffe07a}#busca small{background:#1d0d28d9;color:#fff0d6;border-left:5px solid var(--c);padding:2px 9px;font-size:.8rem}
