@@ -33,7 +33,7 @@ export function levanta(g, o) {
   for (const [x, z, w, d, c] of [[0, 3, 4.6, 34, '#fbd09a'], [0, -10.6, 46, 4.4, '#fbd09a'], [17, 14, 15.4, 10.4, '#ffb070']]) o.caja(x, 0.004, z, w, 0.016, d, c, { sinTinta: true });
   const casa = (x, z, w, h, d, c, t, s, ry = 0, f = 0) => { o.casa(x, 0, z, w, h, d, c, { semilla: s, ry, forma: f, techo: s % 2 ? T.violeta : '#b83a4a' }); const r = rotulo(t, { ancho: w * 0.72, w: 1024, h: 200 }), u = d / 2 + 0.34; r.position.set(x + Math.sin(ry) * u, h * 0.97, z + Math.cos(ry) * u); r.rotation.y = ry; g.add(r); };
   casa(0, -17.5, 11.6, 8, 5.6, '#d8322f', 'LA ÚLTIMA PALABRA', 11, 0, 1); casa(-13.5, -17.5, 6.8, 5.4, 4.8, '#3f8fc4', 'CORREO', 4, 0, 2); casa(13.5, -17.5, 6.8, 5.8, 4.8, '#7a4fc0', 'SASTRE', 7, 0, 0);
-  casa(-24.5, -9, 7, 5, 4.6, '#23a6a6', 'BOTICA', 8, 1.5708, 3); casa(24.5, -9, 7, 5.4, 4.6, '#ffb52e', 'ÓPTICA', 13, -1.5708, 2);
+  casa(-24.5, -9, 7, 5, 4.6, '#23a6a6', 'BOTICA', 8, 1.5708, 3); casa(24.5, -9, 7, 5.4, 4.6, '#ffb52e', 'ÓPTICA', 13, -1.5708, 2); Obra.humos.push([-23.4, 6.9, -10.6, ['#c07bff', '#59e1ff', '#8fe04a']]);
   // tarima y estatua: nadie recuerda de quién es
   o.cil(0, 0, -3, 3.9, 0.5, '#c98a6a', { n: 12 }).cil(0, 0.5, -3, 3.5, 0.03, '#ffd9a0', { n: 12 }).caja(0, 0.5, -3, 1.7, 1.5, 1.7, '#a88fb0').caja(0, 2, -3, 1.9, 0.2, 1.9, '#c9b3cf'); o.torno(0, 2.2, -3, [[0, 0.02], [1.3, 0], [1.75, 0.35], [1.68, 0.42], [0.8, 0.2]], '#c9b3cf').torno(0, 2.35, -3, [[0.82, 0], [0.7, 1.1], [0.35, 1.25], [0, 1.05]], '#d9c6de');
   // cartelera, diligencia, libro, barriles, cañón

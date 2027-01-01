@@ -2,6 +2,7 @@
 // Lo caro se calcula una vez al armar el lugar (sombra del sol y rincones oscuros) y después solo se consulta. Niveles: 0 boceto, 1 libro (lo normal), 2 lujo.
 import * as THREE from 'three';
 import { Obra, verdad } from '../libro/piezas.js';
+import { CIELOS } from '../libro/partida.js';
 import { TROZO, PONE, CUADRITOS, PRENDA } from '../pixel/modelo.js';
 
 export const NIVELES = [
@@ -21,7 +22,7 @@ let trama = null; function laTrama() {
   trama = new THREE.DataTexture(d, n, n); trama.wrapS = trama.wrapT = THREE.RepeatWrapping; trama.magFilter = THREE.LinearFilter; trama.minFilter = THREE.LinearMipmapLinearFilter; trama.generateMipmaps = true; trama.anisotropy = 4; trama.needsUpdate = true; return trama;
 }
 const vacia = null, blanca = (() => { const t = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); t.needsUpdate = true; return t; })(), llano = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); llano.needsUpdate = true;
-export const luz = { uT: { value: 0 }, uSol: { value: SOL }, uClaro: { value: new THREE.Color(1.06, 1, 0.92) }, uOscuro: { value: new THREE.Color(0.6, 0.52, 0.82) }, uBorde: { value: new THREE.Color('#ffd9a0') }, uBajo: { value: new THREE.Color('#fff') }, uRes: { value: new THREE.Vector2(1280, 720) }, uTrama: { get value() { return laTrama(); } }, uSF: { value: vacia }, uMF: { value: new THREE.Matrix4() }, uSV: { value: vacia }, uMV: { value: new THREE.Matrix4() }, uHay: { value: new THREE.Vector2() }, uAlt: { value: llano }, uExt: { value: 30 } };
+export const luz = { uT: { value: 0 }, uLate: { value: 1 }, uSol: { value: SOL }, uClaro: { value: new THREE.Color(1.06, 1, 0.92) }, uOscuro: { value: new THREE.Color(0.6, 0.52, 0.82) }, uBorde: { value: new THREE.Color('#ffd9a0') }, uBajo: { value: new THREE.Color('#fff') }, uRes: { value: new THREE.Vector2(1280, 720) }, uTrama: { get value() { return laTrama(); } }, uSF: { value: vacia }, uMF: { value: new THREE.Matrix4() }, uSV: { value: vacia }, uMV: { value: new THREE.Matrix4() }, uHay: { value: new THREE.Vector2() }, uAlt: { value: llano }, uExt: { value: 30 } };
 
 /** cuerpo: lo que lleva un cuentero (textura propia, huesos y destello; uP.z = destello). Lo demás es mundo: el color de cada pieza, hecho cuadritos. */
 export function pinta({ cuerpo = false, a = 0 } = {}) {
@@ -41,7 +42,7 @@ q = instanceMatrix * q; nn = mat3(instanceMatrix) * nn;
 q = modelMatrix * q; nn = normalize(mat3(modelMatrix) * nn + 1e-5); if (aViento > 0.0) { float w = sin(uT * 2.3 + q.x * 0.7 + q.z * 0.5) + 0.5 * sin(uT * 4.1 + q.x * 1.9); q.xyz += vec3(0.16, 0.05, 0.2) * w * aViento; }
 vW = q.xyz; vN = nn; vL = aLuz; vT = aTela; vEs = projectionMatrix[1][1] * uRes.y * 0.5; vec4 mvPosition = viewMatrix * q; gl_Position = projectionMatrix * mvPosition;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-varying vec3 vN, vW, vP, vO; varying float vL, vT, vEs; uniform float uR, uExt; uniform vec3 uC, uBajo, uSol, uClaro, uOscuro; uniform vec4 uP; uniform sampler2D uTrama, uAlt; uniform highp sampler2DShadow uSF, uSV; uniform mat4 uMF, uMV; uniform vec2 uHay; ${cuerpo ? 'varying vec2 vC; varying vec4 vX; uniform sampler2D uMapa;' : ''}
+varying vec3 vN, vW, vP, vO; varying float vL, vT, vEs; uniform float uR, uExt, uT, uLate; uniform vec3 uC, uBajo, uSol, uClaro, uOscuro; uniform vec4 uP; uniform sampler2D uTrama, uAlt; uniform highp sampler2DShadow uSF, uSV; uniform mat4 uMF, uMV; uniform vec2 uHay; ${cuerpo ? 'varying vec2 vC; varying vec4 vX; uniform sampler2D uMapa;' : ''}
 float mira(highp sampler2DShadow m, vec3 q, float b) { return texture(m, vec3(q.xy, q.z - b)); }
 float solea(vec3 w) { float r = 1.0; if (uHay.x > 0.5) { vec3 q = (uMF * vec4(w, 1.0)).xyz * 0.5 + 0.5; if (q.x > 0.0 && q.x < 1.0 && q.y > 0.0 && q.y < 1.0) r = mira(uSF, q, 0.0013); }
 ${N.viva ? `if (uHay.y > 0.5 && r > 0.0) { vec3 q = (uMV * vec4(w, 1.0)).xyz * 0.5 + 0.5; if (q.x > 0.01 && q.x < 0.99 && q.y > 0.01 && q.y < 0.99) r = min(r, mira(uSV, q, ${cuerpo ? '0.008' : '0.002'})); }` : ''} return r; }
@@ -57,7 +58,7 @@ if (vT > 5.5 && vT < 6.5) { float f = mod(e.y, 7.0), fi = floor(e.y / 7.0); t +=
 if (arriba > 0.5 && n.y > 0.0) { float a1 = texture2D(uTrama, ce * 0.037 + ce.yx * 0.011).r, a2 = texture2D(uTrama, ce.yx * 0.071).r, z = azar(e * 1.7 + 5.0); t += (a1 > 0.57 ? -0.2 : 0.0) + (a2 > 0.61 ? 0.16 : 0.0); if (z > 0.988) t -= 0.25; else if (z < 0.01) t += 0.2; } // el piso: manchas de tierra, piedritas
 float al = texture2D(uAlt, w.xz / (uExt * 2.0) + 0.5).r * 32.0 - 8.0, ao = clamp((al - w.y - 0.1) * 0.3, 0.0, 1.0), s = d > -0.05 ? solea(w + n * (0.09 + tam * 0.5)) : 0.0; bool sol = s > 0.5; t -= ao * 0.3 * (sol ? 0.4 : 1.0) + (azar(e + 11.0) - 0.5) * ao * 0.2;
 o = rampa(c, t) * (sol ? uClaro : mix(uOscuro, vec3(dot(uOscuro, vec3(0.333))), 0.25) * 0.98);`}
-outgoingLight = mix(o, c * 1.16, enc); outgoingLight = mix(outgoingLight, vec3(1.0, 0.95, 0.85), uP.z); outgoingLight = mix(outgoingLight, uBajo, smoothstep(-3.0, -26.0, vW.y) * 0.9);
+${cuerpo ? '' : 'if (vT > 7.5 && vT < 8.5) c *= 0.95 + 0.4 * sin(uT * 1.5 + floor(vW.x * 0.6 + vW.z * 0.8) * 1.7) * uLate; '}outgoingLight = mix(o, c * 1.16, enc); outgoingLight = mix(outgoingLight, vec3(1.0, 0.95, 0.85), uP.z); outgoingLight = mix(outgoingLight, uBajo, smoothstep(-3.0, -26.0, vW.y) * 0.9);
 float gv = smoothstep(uR - 0.25, uR + 0.25, length(vW.xz - uC.xz) + sin(vW.x * 2.1 + vW.z * 1.7) * 0.35); outgoingLight = mix(outgoingLight, vec3(0.1 + dot(outgoingLight, vec3(0.3, 0.59, 0.11)) * 0.62), gv); }
 #include <opaque_fragment>`);
   };
@@ -92,21 +93,30 @@ export function creaHorno(r) {
   };
 }
 
+/** Dibujos de estrellas: se pintan una vez, chiquitos, y el cielo los repite dos veces alrededor. */
+let estre = null; function constela() {
+  if (estre) return estre; const c = document.createElement('canvas'); c.width = 512; c.height = 150; const x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, 512, 150); x.strokeStyle = '#5a5a5a'; x.lineWidth = 1;
+  for (const [ox, oy, k, P, L] of [[40, 30, 1, [[0, 50], [22, 40], [30, 8], [58, 8], [66, 40], [90, 50]], [0, 1, 2, 3, 4, 5, 0]], [180, 50, 1, [[0, 20], [18, 0], [40, 6], [46, 28], [26, 44], [6, 38], [70, 20], [84, 20]], [0, 1, 2, 3, 4, 5, 0]], [300, 26, 1, [[0, 60], [20, 44], [14, 24], [36, 12], [56, 26], [74, 8], [88, 14]], [0, 1, 2, 3, 4, 5, 6]], [414, 50, 1, [[0, 10], [60, 10], [60, 22], [30, 24], [26, 50], [12, 48], [14, 24]], [0, 1, 2, 3, 4, 5, 6, 0]]]) { x.beginPath(); L.forEach((i, n) => x[n ? 'lineTo' : 'moveTo'](ox + P[i][0] * k + .5, oy + P[i][1] * k + .5)); x.stroke(); x.fillStyle = '#fff'; P.forEach(([a, b], i) => { const r = i % 3 ? 2 : 3; x.fillRect(ox + a * k - 1, oy + b * k - 1, r, r); }); }
+  estre = new THREE.CanvasTexture(c); estre.wrapS = THREE.RepeatWrapping; estre.flipY = true; estre.magFilter = THREE.NearestFilter; return estre;
+}
+const CUEVA = () => CIELOS.cueva;
 /** Cielo de cartel: rayos de sol, nubes a pincel, mesetas a lo lejos y, de noche, luna y estrellas. Una esfera, un solo dibujo. */
 export function cielo() {
-  const u = { a: { value: new THREE.Color() }, b: { value: new THREE.Color() }, c: { value: new THREE.Color() }, d: { value: new THREE.Color() }, f: { value: new THREE.Color() }, n: { value: 0 }, g: { value: 0 }, s: { value: SOL }, t: luz.uT, m: luz.uTrama };
-  const m = new THREE.Mesh(new THREE.SphereGeometry(300, 24, 14), new THREE.ShaderMaterial({ uniforms: u, side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false, vertexShader: 'varying vec3 v; void main(){ v = position / 300.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: `uniform vec3 a, b, c, d, f, s; uniform float n, g, t; uniform sampler2D m; varying vec3 v;
+  const u = { a: { value: new THREE.Color() }, b: { value: new THREE.Color() }, c: { value: new THREE.Color() }, d: { value: new THREE.Color() }, f: { value: new THREE.Color() }, n: { value: 0 }, g: { value: 0 }, s: { value: SOL }, t: luz.uT, m: luz.uTrama, e: { value: constela() }, lu: { value: 1 } };
+  const m = new THREE.Mesh(new THREE.SphereGeometry(300, 24, 14), new THREE.ShaderMaterial({ uniforms: u, side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false, vertexShader: 'varying vec3 v; void main(){ v = position / 300.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: `uniform vec3 a, b, c, d, f, s; uniform float n, g, t, lu; uniform sampler2D m, e; varying vec3 v;
 float mesa(float x, float k){ float r = 0.0; for (int i = 0; i < 2; i++) { float q = float(i), u = x * k * (1.0 + q * 0.6) + q * 3.7, c = floor(u), f = abs(fract(u) - 0.5), h = fract(sin((mod(c, 97.0) + q * 7.0) * 12.98) * 4375.5), w = 0.16 + fract(h * 7.3) * 0.2; r = max(r, step(0.35, h) * h * (0.62 * smoothstep(w + 0.035, w, f) + 0.34 * smoothstep(w + 0.24, w, f))); } return r + texture2D(m, vec2(x * 9.0, 0.3)).r * 0.05; }
 void main(){ vec3 w = normalize(v); { float az = atan(w.z, w.x), al = asin(clamp(w.y, -1.0, 1.0)), pa = 0.0075; az = (floor(az / pa) + 0.5) * pa; al = (floor(al / pa) + 0.5) * pa; w = vec3(cos(az) * cos(al), sin(al), sin(az) * cos(al)); } float an = atan(w.z, w.x) / 6.2832, h = w.y; vec2 uv = vec2(an * 6.0, h * 2.2); float br = texture2D(m, uv + vec2(t * 0.0016, 0.0)).r;
 float q = h + (br - 0.5) * 0.07; vec3 k = mix(d, c, smoothstep(0.0, 0.13, q)); k = mix(k, b, smoothstep(0.1, 0.42, q)); k = mix(k, a, smoothstep(0.38, 0.95, q));
-vec3 ls = normalize(vec3(s.x, 0.34, s.z)), lx = normalize(cross(ls, vec3(0.0, 1.0, 0.0))), ly = cross(lx, ls); float e = dot(w, ls); vec2 p = vec2(dot(w, lx), dot(w, ly)); float ra = atan(p.y, p.x); float rayo = smoothstep(0.42, 0.58, abs(fract(ra * 2.8648 + t * 0.006) - 0.5) * 2.0);
-k = mix(k, mix(k, d, 0.62), rayo * smoothstep(0.05, 0.9, e) * (1.0 - n * 0.75) * smoothstep(-0.05, 0.1, h)); float dis = acos(clamp(e, -1.0, 1.0)); vec3 so = mix(vec3(1.0, 0.95, 0.72), vec3(0.93, 0.95, 1.0), n); k += so * 0.3 * exp(-dis * 5.0); k = mix(k, so, smoothstep(0.128, 0.122, dis)); k = mix(k, so * 0.86, n * smoothstep(0.03, 0.026, length(p - vec2(0.045, 0.02)))); k = mix(k, f, smoothstep(0.006, 0.003, abs(dis - 0.142)) * 0.5);
+vec3 ls = normalize(vec3(s.x, 0.34, s.z)), lx = normalize(cross(ls, vec3(0.0, 1.0, 0.0))), ly = cross(lx, ls); float es = dot(w, ls); vec2 p = vec2(dot(w, lx), dot(w, ly)); float ra = atan(p.y, p.x); float rayo = smoothstep(0.42, 0.58, abs(fract(ra * 2.8648 + t * 0.006) - 0.5) * 2.0);
+k = mix(k, mix(k, d, 0.62), rayo * smoothstep(0.05, 0.9, es) * (1.0 - n * 0.75) * smoothstep(-0.05, 0.1, h)); float dis = acos(clamp(es, -1.0, 1.0)); vec3 so = mix(vec3(1.0, 0.95, 0.72), vec3(0.93, 0.95, 1.0), n); k += so * 0.3 * exp(-dis * 5.0); k = mix(k, so, smoothstep(0.128, 0.122, dis)); k = mix(k, so * 0.86, n * smoothstep(0.03, 0.026, length(p - vec2(0.045, 0.02)))); k = mix(k, f, smoothstep(0.006, 0.003, abs(dis - 0.142)) * 0.5);
+{ vec2 ce = vec2(an * 2.0, (h - 0.14) / 0.66); if (ce.y > 0.0 && ce.y < 1.0) k += vec3(0.5, 0.9, 1.0) * texture2D(e, ce).r * (0.16 + n * 0.75) * lu; // constelaciones: el sombrero, la espuela, la víbora y el revólver
+vec3 l1 = vec3(-0.5, 0.42, -0.76), l2 = vec3(-0.22, 0.6, -0.77); for (int i = 0; i < 2; i++) { vec3 q = normalize(i == 0 ? l1 : l2); float R = i == 0 ? 0.105 : 0.05, D = acos(clamp(dot(w, q), -1.0, 1.0)); vec3 lc = i == 0 ? vec3(0.93, 0.95, 1.0) : vec3(0.55, 0.93, 1.0); float som = smoothstep(0.0, 0.02, D - R * 0.35 + dot(w - q, vec3(0.9, -0.5, 0.0)) * 0.9), cr = step(0.62, texture2D(m, w.xy * 2.3).r); k = mix(k, mix(lc * (1.0 - cr * 0.16), mix(k, c, 0.35), som * 0.55), step(D, R) * (0.5 + n * 0.5) * lu); k += lc * 0.1 * exp(-max(0.0, D - R) * 16.0) * lu * (0.35 + n); } }
 float nu = texture2D(m, vec2(an * 5.0 + t * 0.0009, h * 3.4 + 0.2)).r * 0.65 + texture2D(m, vec2(an * 11.0 - t * 0.0012, h * 7.0)).r * 0.35, fr = smoothstep(0.02, 0.12, h) * smoothstep(0.62, 0.2, h); float cu = smoothstep(0.56, 0.6, nu) * fr; k = mix(k, mix(d, vec3(1.0), 0.35 * (1.0 - n)), cu * 0.8); k = mix(k, mix(c, f, 0.4), cu * smoothstep(0.62, 0.66, texture2D(m, vec2(an * 5.0 + t * 0.0009, h * 3.4 + 0.17)).r + (br - 0.5) * 0.12) * 0.5); // panza de las nubes, a brocha
 for (int i = 0; i < 2; i++) { float j = float(i), al = 0.015 + (1.0 - j) * 0.055 + mesa(an + 0.5 + j * 0.31, 9.0 + j * 7.0) * (0.17 - j * 0.07); k = mix(k, mix(mix(c, f, 0.42 + j * 0.25), d, smoothstep(al, -0.06, h) * 0.85), smoothstep(al + 0.002, al - 0.002, h)); }
 k = mix(k, mix(d, vec3(1.0), 0.15), smoothstep(0.02, -0.05, h)); k = mix(k, mix(d, f, 0.3), smoothstep(-0.15, -0.8, h));
 vec3 z = floor(w * 190.0); float r = fract(sin(dot(z, vec3(12.98, 78.23, 37.7))) * 43758.5); k += n * step(0.9985, r) * step(0.1, h) * (0.6 + 0.4 * sin(t * 2.0 + r * 900.0)); k = mix(k, vec3(dot(k, vec3(0.3, 0.59, 0.11))), g); gl_FragColor = vec4(k, 1.0);
 #include <colorspace_fragment>
-}` })); m.frustumCulled = false; m.renderOrder = -10; m.pon = (l) => { u.a.value.set(l[0]); u.b.value.set(l[1]); u.c.value.set(l[2]); u.d.value.set(l[3]); u.f.value.set(l[4]); u.n.value = deNoche(l) ? 1 : 0; }; m.gris = (x) => { u.g.value = x; }; return m;
+}` })); m.frustumCulled = false; m.renderOrder = -10; m.pon = (l) => { u.a.value.set(l[0]); u.b.value.set(l[1]); u.c.value.set(l[2]); u.d.value.set(l[3]); u.f.value.set(l[4]); u.n.value = deNoche(l) ? 1 : 0; u.lu.value = l === CUEVA() ? 0 : 1; }; m.gris = (x) => { u.g.value = x; }; return m;
 }
 
 /** Revelado de Lujo: resplandor, contraste, viñeta y grano. Tres pasadas chicas y una entera. */
