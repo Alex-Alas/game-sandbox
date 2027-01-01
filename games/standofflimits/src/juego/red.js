@@ -3,7 +3,7 @@
 //   anfitrión → todos: f (fase completa) · s (foto, 15 Hz, con sucesos) · nota · no {por}
 import { Anfitrion, CUPO } from './anfitrion.js';
 import { Local, Remoto } from './partido.js';
-export const JUEGO = 'standofflimits', PROTO = 1, LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+export const JUEGO = 'standofflimits', PROTO = 2, LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 export const codigo = () => Array.from({ length: 4 }, () => LETRAS[Math.trunc(Math.random() * LETRAS.length)]).join(''), vale = (c) => c.length === 4 && [...c].every(x => LETRAS.includes(x));
 export const FALLOS = { exists: 'Ese código ya existe. Probá de nuevo.', noroom: 'No hay ninguna sala con ese código.', full: 'La sala está llena: caben cuatro.', code: 'El código lleva cuatro letras, sin I ni O.', host: 'Quien abrió la sala se fue.', kick: 'Te sacaron de la sala.', net: 'No se pudo llegar al servidor de salas. Podés seguir jugando con bots.', game: 'Ese código es de otro juego.', proto: 'La sala usa otra versión del juego. Recarguen los dos.' };
 const donde = () => { const q = new URLSearchParams(location.search).get('ws'); if (q) return q; const h = location.hostname, casa = h === 'localhost' || /^\d+\.\d+\.\d+\.\d+$/.test(h); return casa ? `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/downcastle-ws` : 'wss://downcastle.libre-flow.workers.dev/ws'; };

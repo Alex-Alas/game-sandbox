@@ -162,6 +162,7 @@ const C = [
   ['eusebio', 'Licenciado Eusebio', 'Duende y abogado. Defiende a los dos lados.', 'Nunca perdió un juicio porque nunca terminó uno.', 'escondite', '#7fc93f', 'Orejas por fuera del sombrero, pañuelo rojo y maletín vacío'],
   ['chepito', 'Chepito Fieltro', 'Un sombrero, un ojo y dos manos abiertas. El resto es rumor.', 'Dice que abajo es guapísimo.', 'sombrero', '#a45be8', 'Sombrero blando morado, hebilla enorme y un ojo amarillo que no parpadea'],
   ['malaquias', 'Malaquías Graznido', 'Cuervo y cobrador. Cobra deudas que todavía no existen.', 'Dos de los tres jueces de la Feria son primos suyos. El otro le debe.', 'nubes', '#5a5fd0', 'Chaqueta con picos y parches, cadena y plumas despeinadas'],
+  ['lalo', 'Lalo Patraña', 'Jura que todo es cierto. Lo jura con las dos manos.', 'Cada vez cuenta distinto quién le mordió el sombrero.', 'colina', '#ffc23e', 'Sombrero mordido con un as de espadas, curita en la nariz y chaqueta de flecos'],
 ];
 export const CUENTEROS = C.map(([id, nombre, quien, chisme, casa, color, ve]) => ({ id, nombre, quien, chisme, casa, color, ve }));
 

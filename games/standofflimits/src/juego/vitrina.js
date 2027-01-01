@@ -4,7 +4,7 @@ import { personaje } from '../libro/cuenteros.js';
 import { SOMBREROS, BOTAS, ARMAS, ROSTROS, ESPALDAS, rollo } from '../libro/ropero.js';
 import { ROPERO, PARTES } from '../ropa.js';
 export const lista = () => PARTES.flatMap(k => ROPERO[k].de.slice(k === 'soga' || k === 'arma' ? 0 : 1).map(p => [k, p.id]));
-const solo = (f) => () => { const o = new Obra(); Obra.quieto = true; f(o); Obra.quieto = false; return o.malla(); }, W = { w: 260, h: 220, fino: 2, fov: 24 };
+const solo = (f) => () => { const o = new Obra(); Obra.talla = true; f(o); Obra.talla = false; return o.malla(); }, W = { w: 260, h: 220, fino: 2, fov: 24 };
 export function pieza(v, parte, id) {
   if (parte === 'sombrero') return v.foto(solo(SOMBREROS[id]), g => { g.rotation.set(0.16, 0.5, 0); }, { ...W, ojo: [0, 1.1, ['copa', 'maceta', 'gallina', 'tarta'].includes(id) ? 6.6 : 5.9], a: [0, ['copa', 'maceta', 'gallina', 'tarta', 'plumon'].includes(id) ? 0.62 : 0.4, 0] });
   if (parte === 'botas') return v.foto(solo(o => { for (const s of [-1, 1]) o.en({ x: s * 0.2, z: s * 0.06, ry: s * 0.1 }, o => BOTAS[id](o, s)); }), g => { g.rotation.y = 0.75; }, { ...W, ojo: [0, 0.75, 2.2], a: [0, 0.19, 0] });
