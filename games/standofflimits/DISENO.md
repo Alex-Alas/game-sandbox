@@ -43,6 +43,7 @@ El inventario completo vive en `src/datos.js` y es la única fuente: lo leen la 
 | DD-26 | Armas y magia | En espera | Alex está definiendo un sistema de hechizos que reemplazan verbos; las armas saldrán de ahí |
 | DD-24 | «Se busca» | Quien pierde queda con un cartel contra el rival que más lo tumbó; cobrarlo da una carta extra, nunca páginas; la deuda crece si vuelve a perder | Rivalidad dentro del grupo, como objetivo secundario (pedido de Alex). Medido con 240 cuentos de bots (`tools/carteles.mjs`): gana quien más cobró 52 % en bandos (al azar 50) y 18 % en todos contra todos (al azar 25) |
 | DD-22 | Ropero | 74 prendas en siete partes, solo apariencia; la mayoría abiertas y unas pocas se ganan | La ropa no puede dar ventaja ni esconder a nadie; los premios celebran ganar sin castigar a quien llega |
+| DD-27 | Texturas | Un dibujo por material, en el mundo y en la interfaz | El píxel al azar no se parecía a nada; pedido de Alex |
 | DD-02 | Botones | Cuatro verbos para todo | Aprender una vez, jugar doce |
 | DD-03 | Personajes | Sin ventajas | El poder sale de los pretextos; así cada quien elige por gusto |
 | DD-04 | Tira y afloja, carreta | Todo golpe al objetivo cuenta para tu bando | Medido: dispararle al rival te hacía perder el nudo |

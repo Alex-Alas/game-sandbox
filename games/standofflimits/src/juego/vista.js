@@ -25,7 +25,7 @@ export const VISTAS = { primera: { d: 0, h: 1.5, lado: 0, ojos: true }, cerca: {
 export function piso(o, s, techo, cajas = s.cajas.filter(c => !c.muro && c.t <= 1.01), densidad = 1) {
   const R = semilla(77), base = new THREE.Color(techo), tono = (k) => C.copy(base).multiplyScalar(k).getStyle();
   for (const c of cajas) { const n = Math.min(70, c.w * c.d * 0.16 * densidad) | 0; for (let i = 0; i < n; i++) { const x = c.x + (R() * 2 - 1) * (c.w - 0.8), z = c.z + (R() * 2 - 1) * (c.d - 0.8); if (s.cajas.some(q => q !== c && q.t > c.t && Math.abs(x - q.x) < q.w + 0.8 && Math.abs(z - q.z) < q.d + 0.8)) continue; const k = R(), y = c.t + 0.006 + i * 0.0004;
-    if (k < 0.5) o.mete(new THREE.CircleGeometry(0.4 + R() * 1.1, 7), tono(k < 0.25 ? 0.9 : 1.09), x, y, z, { rx: -1.5708, sx: 1.5 }); else if (k < 0.72) { const a = R() * 3; for (let q = 0; q < 3; q++) o.caja(x + q * 0.42 * Math.cos(a), y, z - q * 0.42 * Math.sin(a), 0.5, 0.012, 0.06, tono(0.62), { ry: a + (q % 2 ? 0.5 : -0.4), sinTinta: true }); } else if (k < 0.9) for (let q = 0; q < 4; q++) o.cono(x + (q - 1.5) * 0.09, c.t, z + (q % 2) * 0.08, 0.05, 0.22 + R() * 0.2, q % 2 ? '#c99a3c' : '#e0b85a', { n: 3, rz: (q - 1.5) * -0.3 }); else o.mete(new THREE.DodecahedronGeometry(0.12 + R() * 0.12, 0), tono(0.78), x, c.t + 0.04, z); } }
+    if (k < 0.55) continue; if (k < 0.66) { const a = R() * 3; for (let q = 0; q < 3; q++) o.caja(x + q * 0.42 * Math.cos(a), y, z - q * 0.42 * Math.sin(a), 0.5, 0.012, 0.06, tono(0.62), { ry: a + (q % 2 ? 0.5 : -0.4), sinTinta: true }); } else if (k < 0.9) for (let q = 0; q < 4; q++) o.cono(x + (q - 1.5) * 0.09, c.t, z + (q % 2) * 0.08, 0.05, 0.22 + R() * 0.2, q % 2 ? '#c99a3c' : '#e0b85a', { n: 3, rz: (q - 1.5) * -0.3 }); else o.mete(new THREE.DodecahedronGeometry(0.12 + R() * 0.12, 0), tono(0.78), x, c.t + 0.04, z); } }
 }
 export class Vista {
   constructor(lienzo, aj) {
@@ -49,7 +49,7 @@ export class Vista {
           if (c.losa) { this.losas.push([c, { y: 0, v: 0, r: 0 }]); continue; }
           if (c.muro) { v.muro(o, c, i++); continue; }
           if (c.b < 0.01 && c.t > 0.3 && !primera && c.b >= 0) { const q = c.t / 3; o.caja(c.x, 0, c.z, c.w * 2, c.t, c.d * 2, C.set(T.coral).lerp(new THREE.Color(T.sol), q * 0.6).getStyle()).caja(c.x, c.t - 0.12, c.z, c.w * 2.02, 0.125, c.d * 2.02, '#ffd9a0'); }
-          else if (v.isla !== false) o.isla(c.x, c.t, c.z, c.w * 1.05, c.d * 1.05, primera ? 9 : 4.5, { techo: v.techo, canto: v.canto, arriba: v.arriba, abajo: v.abajo, semilla: i + 2, exp: primera ? 0.32 : 0.5, n: v.n }); else o.caja(c.x, c.b + 0.9, c.z, c.w * 2, 0.3, c.d * 2, v.techo); primera = false;
+          else if (v.isla !== false) o.isla(c.x, c.t, c.z, c.w * 1.05, c.d * 1.05, primera ? 9 : 4.5, { techo: v.techo, canto: v.canto, arriba: v.arriba, abajo: v.abajo, semilla: i + 2, exp: primera ? 0.32 : 0.5, n: v.n }); else o.caja(c.x, c.b + 0.9, c.z, c.w * 2, 0.3, c.d * 2, v.techo, s.modo === 'robo' ? { tela: 41 } : undefined); primera = false;
         }
         if (!s.losas && s.modo !== 'mina') piso(o, s, v.techo ?? T.arena);
         lv = Obra.luces.length; hv = Obra.humos.length; const dec = new THREE.Group(); const atras = s.modo === 'sombrero' ? 5 : 0; if (atras) vuelta.chueco = (a, h, d) => [a, h, d - atras]; v.mas(vuelta, dec); vuelta.chueco = null; for (const m of dec.children) m.position.z -= atras; g.add(dec); // en la Feria las carpas grandes se metían a la pista

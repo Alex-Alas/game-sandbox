@@ -1,4 +1,5 @@
 // El juego: une partida, vista, mandos, avisos y hojas. Un solo bucle.
+import { vistePapeles } from './texturas.js';
 import { claveDe } from '../ropa.js';
 import { MODOS, INTERRUPCIONES, RUMORES, FAMOSOS, PRETEXTOS, CUENTEROS, FAMILIAS } from '../datos.js';
 import { h2 } from '../sim.js';
@@ -118,7 +119,7 @@ const api = window.__standofflimits = { J, get vista() { return vista; }, ent, h
   async vinetas() { const m = await import('./vinetas.js'); api.V = m.VINETAS; return Object.keys(m.VINETAS); }, vineta(id) { return vista.foto(() => { const o = new Obra(); api.V[id](o, FAMILIAS[P[id].familia].color); return o.malla(); }, g => { g.rotation.y = 0.24; g.rotation.x = 0.1; }, { w: 420, h: 340, fov: 24, ojo: [0, 1.35, 6.9], a: [0, 1.02, 0], fino: 2 }); },
   /** Un cartel del lugar: la vista general, sin nadie mandando. */
   lugar(id) { api.manual = true; J.manda({ t: 'pueblo' }); J.manda({ t: 'empieza', reglas: { lugares: id, paginas: 2, mana: 'normal' }, suelta: true }); const r = vista.r, pinta = r.render; r.render = () => {}; api.avanza(6.5, 1 / 20); r.render = pinta; vista.cuadro(1 / 60, { libre: true, fx: fxP }); const A = J.P.s.cajas[0], c = vista.ca, [x, y, z, a, b, d] = { nubes: [-19, 8, 9, 0, 0.5, -1], mina: [-13, 9, 9, 1, -1, 0], robo: [-17, 4.4, 3.6, 4, 0.6, -0.6], carreta: [-16, 3.6, 1.2, 4, 1.8, -0.6], escondite: [-11.5, 4.6, 6, 3, 1, -1.5] }[id] ?? [-A.w * 0.86, 4.2, A.d * 0.5, 3, 1.5, -1.5]; c.fov = 62; c.position.set(x, y, z); c.lookAt(a, b, d); c.updateProjectionMatrix(); vista.cielo.position.copy(c.position); vista.r.render(vista.es, c); return $('#lienzo').toDataURL('image/webp', 0.8); } };
-J.ajusta(); try { creaVista(); } catch (err) { $('#carga').innerHTML = '<b>Stand-Off-Limits</b><span>Este navegador no pudo abrir el dibujo en 3D (WebGL). Probá con otro o actualizalo.</span>'; throw err; }
+vistePapeles(); J.ajusta(); try { creaVista(); } catch (err) { $('#carga').innerHTML = '<b>Stand-Off-Limits</b><span>Este navegador no pudo abrir el dibujo en 3D (WebGL). Probá con otro o actualizalo.</span>'; throw err; }
 pega(solo(quien())); $('#hud').hidden = false; $('#arriba').hidden = false; $('#tactil').hidden = !J.tactil; ent.activa = true; notas.abre(); await Promise.race([document.fonts?.load('64px Sancreek', '¡STAND-OFF!ñ').catch(() => {}), new Promise(r => setTimeout(r, 1500))]);
 pasoJuego(1 / 60); $('#carga').classList.add('ya'); requestAnimationFrame(bucle);
 const cod = (qs.get('sala') ?? '').toUpperCase(), entra = () => { if (vale(cod)) J.entraSala(cod, () => {}, (t) => { hojas.abre(hojas.diligencia); hud.dice('Don Nadie', t, 5); }); else if (!aj.aprendio) aprende(); };
