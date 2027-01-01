@@ -4,14 +4,14 @@ import { bloque, tira, malla, Hoja, miembro, dobla, hueso } from './kit.js';
 export const C = { piel: ['#8a3f35', '#b5573f', '#d97c50', '#eb9a62', '#f8ba7c'], pelo: ['#1f1230', '#2f1b42', '#472a58', '#63396c'], som: ['#5c1440', '#8a1d4e', '#b92c58', '#dc4560', '#f26d6c'], saco: ['#8f4a1c', '#bd6a1f', '#e2922a', '#f5b53c', '#ffd763'], cam: ['#8a7f96', '#b9adb0', '#e2d6c2', '#f7eed6'], paño: ['#0c5a6b', '#108291', '#1fb0ad', '#58d6c0'], pant: ['#1f1b4a', '#2d2a6b', '#40408c', '#5a5cae'], bota: ['#4a1c2c', '#6f2b32', '#97403a', '#bd5b43'], suela: ['#b77b4a', '#e0ab68', '#f5d08c'], guante: ['#a57a68', '#d3ab86', '#f0d7ab', '#fff2cf'], oro: ['#b06a10', '#f2b21c', '#ffe56b'] };
 const T = '#1f1230', BL = '#fffaf0', BOCA = '#5a1233', LEN = '#f0637a';
 // ── caras: todo se dibuja en píxeles sobre la textura de la cabeza
-const ARCO = { normal: [0, 0, 0, 0], enojo: [4, 0, 3, -1], triste: [-3, 1, -3, 1], arriba: [-3, -3, -3, -3], una: [2, 0, -4, -2], picaro: [3, 0, -1, -3] };
+export const ARCO = { normal: [0, 0, 0, 0], enojo: [4, 0, 3, -1], triste: [-3, 1, -3, 1], arriba: [-3, -3, -3, -3], una: [2, 0, -4, -2], picaro: [3, 0, -1, -3] };
 export const CARAS = {
   confiado: { ceja: 'una', ojo: 'medio', mira: [1, 0], boca: 'lado' }, carcajada: { ceja: 'arriba', ojo: 'feliz', boca: 'grande', lagrima: 1 }, mentira: { ceja: 'triste', ojo: 'abierto', mira: [3, -1], boca: 'dientes', sudor: 1 }, enojado: { ceja: 'enojo', ojo: 'filo', boca: 'gruñe', rojo: 1 },
   asustado: { ceja: 'triste', ojo: 'susto', boca: 'onda', azul: 1, sudor: 1 }, triste: { ceja: 'triste', ojo: 'agua', mira: [0, 1], boca: 'puchero' }, guiño: { ceja: 'una', ojo: ['feliz', 'abierto'], boca: 'lengua' }, sorpresa: { ceja: 'arriba', ojo: 'susto', boca: 'o' },
   asco: { ceja: 'picaro', ojo: 'medio', mira: [-2, 1], boca: 'asco', verde: 1 }, codicia: { ceja: 'arriba', ojo: 'estrella', boca: 'grande' }, dormido: { ceja: 'normal', ojo: 'cerrado', boca: 'baba' }, noqueado: { ceja: 'triste', ojo: 'cruz', boca: 'lengua2' },
 };
-function ojo(h, x, y, s, tipo, [mx, my] = [0, 0], a) {
-  const P = C.piel, blanco = (rx, ry) => { h.ov(x, y, rx + 1, ry + 1, T); h.ov(x, y, rx, ry, BL); h.ov(x, y + ry * .55, rx * .9, ry * .45, '#e9dfe6', (X, Y) => Y > y + ry * .45); }, pup = (w, t) => { const X = Math.round(x - w / 2 + mx * .8 + s * -.6), Y = Math.round(y - t / 2 + my + .2); h.caja(X, Y, w, t, T); h.caja(X, Y, Math.max(1, w - 2), Math.max(1, t >> 1) - 1 || 1, BL); };
+export function ojo(h, x, y, s, tipo, [mx, my] = [0, 0], P = C.piel) {
+  const blanco = (rx, ry) => { h.ov(x, y, rx + 1, ry + 1, T); h.ov(x, y, rx, ry, BL); h.ov(x, y + ry * .55, rx * .9, ry * .45, '#e9dfe6', (X, Y) => Y > y + ry * .45); }, pup = (w, t) => { const X = Math.round(x - w / 2 + mx * .8 + s * -.6), Y = Math.round(y - t / 2 + my + .2); h.caja(X, Y, w, t, T); h.caja(X, Y, Math.max(1, w - 2), Math.max(1, t >> 1) - 1 || 1, BL); };
   const lin = (Q) => h.raya(Q, 2, T);
   if (tipo === 'abierto') { blanco(4.5, 5); pup(4, 6); }
   if (tipo === 'medio') { blanco(4.5, 5); pup(4, 5); h.caja(x - 6, y - 7, 12, 6, P[2]); h.caja(x - 5, y - 2, 11, 2, T); h.caja(x - 4, y - 4, 9, 1, P[1]); }
@@ -23,7 +23,7 @@ function ojo(h, x, y, s, tipo, [mx, my] = [0, 0], a) {
   if (tipo === 'cruz') { lin([[x - 4, y - 4], [x + 4, y + 4]]); lin([[x + 4, y - 4], [x - 4, y + 4]]); }
   if (tipo === 'estrella') { h.ov(x, y, 6.5, 6.5, T); h.dib(Math.round(x) - 5, Math.round(y) - 5, ['....aa....', '....aa....', '...abba...', 'aaabbbbaaa', '.aabbbbaa.', '..abbbba..', '..aabbaa..', '.aaa..aaa.', '.aa....aa.'], { a: C.oro[1], b: C.oro[2] }); }
 }
-function boca(h, x, y, t) {
+export function boca(h, x, y, t) {
   const di = (X, Y, w, a = 2) => { h.caja(X, Y, w, a, BL); h.p(x, Y + a - 1, BOCA); };  // dientes con la paleta separada
   if (t === 'lado') { h.raya([[x - 5, y + 1], [x, y + 2], [x + 5, y + 1], [x + 7, y], [x + 7, y - 1], [x + 9, y - 1], [x + 9, y - 3]], 1, T); h.caja(x + 2, y + 2, 4, 2, T); h.caja(x + 2, y + 2, 4, 1, BL); h.raya([[x + 10, y - 5], [x + 10, y - 2]], 1, C.piel[0]); }
   if (t === 'grande') { h.poli([[x - 10, y - 3], [x + 10, y - 3], [x + 8, y + 4], [x + 4, y + 7], [x - 4, y + 7], [x - 8, y + 4]], T); h.poli([[x - 9, y - 2], [x + 9, y - 2], [x + 7, y + 3], [x + 4, y + 6], [x - 4, y + 6], [x - 7, y + 3]], BOCA); h.caja(x - 8, y - 2, 16, 3, BL); h.caja(x - 1, y - 2, 1, 3, T); h.ov(x, y + 5, 5, 2, LEN); }
@@ -49,9 +49,9 @@ function cara(h, { frente: x, alto }, e) {
 }
 // ── manos: palma, tres dedos gordos y pulgar
 const MANO = { abierta: [[0, 0], [0, 0], [0, 0], .9], puno: [[1.5, 1.6], [1.5, 1.6], [1.5, 1.6], -.2], apunta: [[0, 0], [1.5, 1.6], [1.5, 1.6], -.1], pulgar: [[1.5, 1.6], [1.5, 1.6], [1.5, 1.6], 1.5], pistola: [[0, 0], [1.5, 1.6], [1.5, 1.6], 1.45], floja: [[.35, .4], [.45, .5], [.55, .6], .5] };
-function mano(s, tipo) {
-  const g = new THREE.Group(), r = C.guante, M = MANO[tipo], P = (...a) => new THREE.Vector3(...a);
-  g.add(bloque({ anillos: [[3.4, 4.6, 4.2, 1.4], [0, 4.5, 3.6, 1.2], [-2.5, 5.5, 3, .9], [-7.6, 5.7, 2.7, .5], [-8.4, 5.4, 2.2, .4]], rampa: r, detalle: (h, i) => { h.caja(0, 3, i.ancho, 1, C.som[2]); const x = Math.round(i.fi[5]); for (const k of [2, 5, 8]) h.caja(x + k, 7, 1, 3, r[1]); } }));
+export function mano(s, tipo, r = C.guante, puño = C.som[2]) {
+  const g = new THREE.Group(), M = MANO[tipo], P = (...a) => new THREE.Vector3(...a);
+  g.add(bloque({ anillos: [[3.4, 4.6, 4.2, 1.4], [0, 4.5, 3.6, 1.2], [-2.5, 5.5, 3, .9], [-7.6, 5.7, 2.7, .5], [-8.4, 5.4, 2.2, .4]], rampa: r, detalle: (h, i) => { if (puño) h.caja(0, 3, i.ancho, 1, puño); const x = Math.round(i.fi[5]); for (const k of [2, 5, 8]) h.caja(x + k, 7, 1, 3, r[1]); } }));
   // cada dedo es un tubo que nace dentro de la palma; juntos miden lo mismo que ella
   M.slice(0, 3).forEach(([a, b], k) => { const ab = a > 1 ? 0 : s * (k - 1) * (a ? .05 : .14), x = s * (k - 1) * 3.7, D = (q) => P(Math.sin(ab) * Math.cos(q), -Math.cos(q), -Math.sin(q)).normalize(), n = P(x, -5.5, 0), c0 = P(x, -7.6, 0), c1 = c0.clone().addScaledVector(D(a), 3.5), c2 = c1.clone().addScaledVector(D(a + b), 2.6), c3 = c2.clone().addScaledVector(D(a + b * 1.3), 1.3); g.add(miembro({ camino: [n, c0, c1, c2, c3], anillos: [[1.85, 2, .2], [1.9, 2.2, .25], [1.9, 2.1, .35], [1.8, 1.9, .5], [1.1, 1.2, .4]], rampa: r, luz: -.03 * k, detalle: (h, i) => { h.caja(i.fi[3], 2, i.fi[4] - i.fi[3], i.alto, r[1]); } })); });
   const q = M[3], p = q < 0 ? [[-3, -2.6, 0], [-5.6, -4, -2], [-4.4, -7, -4.4], [-1.5, -7.8, -4.8], [0, -8, -4.7]] : [[-2.6, -2.2, 0], [-5, -3.6, -.4], [-5 - Math.sin(q) * 3.6, -3.6 - Math.cos(q) * 3.6, -.8], [-5 - Math.sin(q) * 5.8, -3.6 - Math.cos(q) * 5.8, -.8], [-5 - Math.sin(q) * 6.8, -3.6 - Math.cos(q) * 6.8, -.8]];
