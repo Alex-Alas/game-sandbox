@@ -23,13 +23,13 @@ export const reparte = (g, gente) => repartos(gente).some(r => r.modo === g.modo
 /** asientos: [{ eq }] en orden. Con todos contra todos cada quien es su bando. */
 export function abre({ semilla = 1, reglas: r, asientos }) {
   const n = Math.max(...asientos.map(a => a.eq)) + 1;
-  return { r: semilla * 104729 + 7, reglas: reglas(r), cap: 0, marca: Array(n).fill(0), eqs: asientos.map(a => a.eq), mano: asientos.map(() => []), bolsa: [], ultimo: null, ultInter: null, historia: [], gana: null, famosos: [] };
+  return { r: semilla * 104729 + 7, reglas: reglas(r), cap: 0, marca: Array(n).fill(0), eqs: asientos.map(a => a.eq), mano: asientos.map(() => []), bolsa: [], ultimo: null, ultInter: null, historia: [], gana: null, famosos: [], cartel: asientos.map(() => null), tumbo: asientos.map(() => ({})), aporte: asientos.map(() => 0), extra: {} };
 }
 /** Opciones para crea() del capítulo que sigue. */
 export function capitulo(c) {
   const g = c.reglas, lista = g.lugares !== 'todos' ? [g.lugares] : g.modo === 'todos' ? TODOS : MODOS.map(m => m.id);
   if (!c.bolsa.length) { c.bolsa = [...lista]; for (let i = c.bolsa.length - 1; i > 0; i--) { const k = Math.trunc(azar(c) * (i + 1)); [c.bolsa[i], c.bolsa[k]] = [c.bolsa[k], c.bolsa[i]]; } if (c.cap === 0 && c.bolsa.includes('duelo')) { c.bolsa = c.bolsa.filter(x => x !== 'duelo'); c.bolsa.push('duelo'); } else if (c.bolsa.length > 1 && c.bolsa.at(-1) === c.ultimo) c.bolsa.unshift(c.bolsa.pop()); }
-  const modo = c.bolsa.pop(); c.cap++; c.ultimo = modo;
+  const modo = c.bolsa.pop(); c.cap++; c.ultimo = modo; encarga(c, modo);
   const final = c.marca.some(m => m === g.paginas - 1) && c.cap > 3, nr = !g.rumores || c.cap < 4 ? 0 : final ? 2 : azar(c) < 0.5 ? 1 : 0, rumores = []; while (rumores.length < nr) { const x = uno(c, RUMORES).id; if (!rumores.includes(x)) rumores.push(x); }
   let inter = null; if (g.interrupciones && c.cap > 1 && azar(c) < 0.6) { do inter = uno(c, INTERRUPCIONES).id; while (inter === c.ultInter); c.ultInter = inter; }
   const bandos = c.marca.map(() => []), orden = []; c.eqs.forEach((eq, i) => { orden.push([eq, bandos[eq].length]); bandos[eq].push([...c.mano[i]]); });
@@ -38,17 +38,38 @@ export function capitulo(c) {
 }
 /** Anota quién ganó. Devuelve a quiénes les toca poner pretexto y con qué opciones. */
 export function cierra(c, gana, modo) {
-  c.marca[gana]++; c.historia.push({ modo, gana, dichos: [] });
-  if (c.marca[gana] >= c.reglas.paginas) { c.gana = gana; return []; }
+  c.marca[gana]++; c.historia.push({ modo, gana, dichos: [] }); c.extra = {};
+  if (c.marca[gana] >= c.reglas.paginas) { c.gana = gana; c.cartel.fill(null); return []; }
+  clava(c, gana);
   return c.eqs.map((eq, i) => eq === gana ? null : { i, tres: tres(c, i) }).filter(Boolean);
 }
 /** Tres cartas: una que combine con lo que ya trae, si existe, y familias distintas. */
-export function tres(c, i) {
+export function tres(c, i, n = 3) {
   const ya = c.mano[i], libres = PRETEXTOS.filter(p => !ya.includes(p.id)), q = [], combo = FAMOSOS.flatMap(f => f.de.some(x => ya.includes(x)) ? f.de.filter(x => !ya.includes(x)) : []);
   if (combo.length && azar(c) < 0.55) q.push(uno(c, combo));
-  for (let k = 0; q.length < 3 && k < 80; k++) { const p = uno(c, libres); if (!q.includes(p.id) && (k > 40 || !q.some(x => P[x].familia === P[p.id].familia))) q.push(p.id); }
+  for (let k = 0; q.length < n && k < 80; k++) { const p = uno(c, libres); if (!q.includes(p.id) && (k > 40 || !q.some(x => P[x].familia === P[p.id].familia))) q.push(p.id); }
   return q;
 }
+// ── «Se busca»: quien pierde queda con un cartel contra el rival que más lo tumbó. Cobrarlo da una carta más, nunca una página.
+export const ENCARGOS = { tumba: { n: 1, hacer: 'Tumbalo una vez' }, laza: { n: 2, hacer: 'Lazalo dos veces' }, devuelve: { n: 1, hacer: 'Devolvele un tiro' } }, POR_CABEZA = 2;
+/** En el fútbol y la carreta tumbar no viene al caso. */
+export const encargosDe = (modo) => ['rodeo', 'carreta'].includes(modo) ? ['laza', 'devuelve'] : ['tumba', 'laza', 'devuelve'];
+/** Al empezar un capítulo: a cada cartel, un encargo que se pueda cumplir ahí, y las cuentas en cero. */
+function encarga(c, modo) { const l = encargosDe(modo); c.cartel.forEach((q, i) => { if (!q) return; if (!l.includes(q.hacer)) q.hacer = l[(c.cap + i * 2) % l.length]; q.va = 0; q.cobrado = false; }); c.tumbo = c.eqs.map(() => ({})); c.aporte.fill(0); }
+/** Un suceso de la simulación con números de asiento. Devuelve quién acaba de cobrar, o -1. */
+export function anota(c, e) {
+  const rival = (a, b) => a >= 0 && b >= 0 && a !== b && c.eqs[a] !== c.eqs[b], va = (i, a, q) => { const k = c.cartel[i]; if (!k || k.cobrado || k.a !== a || k.hacer !== q || ++k.va < ENCARGOS[q].n) return -1; k.cobrado = true; return i; };
+  if (e.k === 'pega') { if (rival(e.de, e.a)) c.aporte[e.de]++; } else if (e.k === 'cae') { if (rival(e.de, e.por)) { c.tumbo[e.de][e.por] = (c.tumbo[e.de][e.por] ?? 0) + 1; c.aporte[e.por] += 3; return va(e.por, e.de, 'tumba'); } } else if (e.k === 'lazo') { if (rival(e.de, e.a)) { c.aporte[e.de]++; return va(e.de, e.a, 'laza'); } } else if (e.k === 'mentira' && e.q === 'tiro' && rival(e.de, e.a)) { c.aporte[e.de]++; return va(e.de, e.a, 'devuelve'); }
+  return -1;
+}
+/** Al cerrar: lo cobrado pasa a carta extra; la deuda con quien volvió a ganar crece; los demás perdedores estrenan cartel. */
+function clava(c, gana) {
+  const viejos = c.cartel, carga = {}, pon = (i, q) => { c.cartel[i] = q; carga[q.a] = (carga[q.a] ?? 0) + 1; }; c.cartel = c.eqs.map(() => null); viejos.forEach((q, i) => { if (q?.cobrado) c.extra[i] = q.deuda; });
+  const pierden = c.eqs.map((eq, i) => i).filter(i => c.eqs[i] !== gana); for (const i of pierden) { const q = viejos[i]; if (q && !q.cobrado && c.eqs[q.a] === gana) pon(i, { ...q, deuda: q.deuda + 1 }); }
+  for (const i of pierden) { if (c.cartel[i]) continue; const l = c.eqs.map((_, a) => a).filter(a => c.eqs[a] !== c.eqs[i] && (carga[a] ?? 0) < POR_CABEZA), t = (a) => c.tumbo[i][a] ?? 0, g = (a) => c.eqs[a] === gana ? 1 : 0; l.sort((a, b) => t(b) - t(a) || g(b) - g(a) || c.aporte[b] - c.aporte[a] || a - b); if (l.length) pon(i, { a: l[0], deuda: 1, hacer: null, va: 0, cobrado: false }); }
+}
+/** Las cartas de quien cobró: una más para escoger por cada vez que la deuda creció, hasta cinco. */
+export const premio = (c, i) => tres(c, i, Math.min(5, 2 + c.extra[i]));
 export function dice(c, i, id) {
   if (!P[id] || c.mano[i].includes(id)) return null; c.mano[i].push(id); c.historia.at(-1)?.dichos.push([i, id]);
   const f = FAMOSOS.find(f => f.de.includes(id) && f.de.every(x => c.mano[i].includes(x))); if (f) c.famosos.push([i, f.id]); return f ?? true;

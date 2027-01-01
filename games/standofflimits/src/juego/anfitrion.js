@@ -4,7 +4,7 @@ import { vestido, alAzar } from '../ropa.js';
 import { crea, paso, pon, chispa, h2, DT } from '../sim.js';
 import { ARENAS } from '../arenas.js';
 import { arma, CUENTEROS, PRETEXTOS } from '../datos.js';
-import { abre, capitulo, cierra, dice, reglas, reparte } from '../cuento.js';
+import { abre, capitulo, cierra, dice, reglas, reparte, anota, premio } from '../cuento.js';
 import { foto } from './foto.js';
 
 export const CUPO = 4, FRASES = 8, BLANCOS = 4;
@@ -14,7 +14,7 @@ const SEG = { caida: 2, anuncio: 4.5, fin: 3, pretextos: 25, final: 1e9 };
 
 export class Anfitrion {
   constructor({ semilla = 1, manda = () => {}, alSoltar = () => {} } = {}) {
-    Object.assign(this, { semilla, manda, alSoltar, gente: new Map(), clave: 0, acum: 0, n: 0, ev: [], ant: [], pausa: false, reglas: reglas(), c: null, suelta: false, elige: {}, elegido: {}, botEn: {}, dueno: null, pend: [] });
+    Object.assign(this, { semilla, manda, alSoltar, gente: new Map(), clave: 0, acum: 0, n: 0, ev: [], ant: [], pausa: false, reglas: reglas(), c: null, suelta: false, elige: {}, elegido: {}, extra: {}, botEn: {}, dueno: null, pend: [] });
     this.aPueblo();
   }
   // ── quién está
@@ -50,7 +50,7 @@ export class Anfitrion {
   nueva() { this.s = crea(this.op); this.ant = this.s.js.map(j => ({ x: j.x, y: j.y, z: j.z })); this.acum = 0; this.pend.length = 0; for (const g of this.gente.values()) { g.cola.length = 0; g.ult = null; } }
   pasa(f) { this.fase = f; this.T = SEG[f] ?? 1e9; this.cuenta(); }
   /** Todo lo que hay que saber para dibujar la fase. La foto lleva el resto. */
-  estado() { const c = this.c; return { t: 'f', fase: this.fase, T: Math.min(this.T, 999), clave: this.clave, op: this.op, mapa: this.mapa, asientos: this.asientos, gente: [...this.gente.values()].map(g => ({ id: g.id, nombre: g.nombre, cuentero: g.cuentero, on: g.conectado })), dueno: this.dueno, reglas: this.reglas, suelta: this.suelta, cap: c?.cap ?? 0, final: !!this.final, marca: c?.marca ?? [], gana: this.s.fin?.gana ?? null, caidas: this.caidas ?? [], elige: this.elige, elegido: this.elegido, famosos: c?.famosos ?? [], historia: this.fase === 'final' ? c.historia : [], pausa: this.pausa }; }
+  estado() { const c = this.c; return { t: 'f', fase: this.fase, T: Math.min(this.T, 999), clave: this.clave, op: this.op, mapa: this.mapa, asientos: this.asientos, gente: [...this.gente.values()].map(g => ({ id: g.id, nombre: g.nombre, cuentero: g.cuentero, on: g.conectado })), dueno: this.dueno, reglas: this.reglas, suelta: this.suelta, cap: c?.cap ?? 0, final: !!this.final, marca: c?.marca ?? [], gana: this.s.fin?.gana ?? null, caidas: this.caidas ?? [], elige: this.elige, elegido: this.elegido, extra: this.extra, carteles: this.fase !== 'pueblo' && !this.suelta ? c?.cartel ?? [] : [], famosos: c?.famosos ?? [], historia: this.fase === 'final' ? c.historia : [], pausa: this.pausa }; }
   cuenta() { this.alCambio?.(); this.manda(null, this.estado()); }
   // ── lo que piden
   recibe(id, m) {
@@ -67,7 +67,9 @@ export class Anfitrion {
   }
   get solo() { return [...this.gente.values()].filter(g => g.conectado).length < 2; }
   suceso(e) { this.pend.push(e); this.ev.push(e); }
-  escoge(i, p) { if (i < 0 || !this.elige[i]?.includes(p) || this.elegido[i]) return; this.elegido[i] = p; dice(this.c, i, p); this.asientos[i].mano = this.c.mano[i]; if (Object.keys(this.elige).every(k => this.elegido[k])) this.T = Math.min(this.T, 2.2); this.cuenta(); }
+  escoge(i, p) { if (i < 0 || !this.elige[i]?.includes(p) || this.elegido[i]) return; this.elegido[i] = p; dice(this.c, i, p); this.asientos[i].mano = this.c.mano[i]; if (this.c.extra[i]) this.ofrece(i); if (Object.keys(this.elige).every(k => this.elegido[k])) this.T = Math.min(this.T, 2.2); this.cuenta(); }
+  /** La carta del cartel cobrado: se escoge después de la de siempre. */
+  ofrece(i) { this.elige[i] = premio(this.c, i); delete this.c.extra[i]; delete this.elegido[i]; this.extra[i] = true; this.T = Math.max(this.T, 12); if (!this.gente.get(this.asientos[i].de)?.conectado) this.botEn[i] = 0.9 + i * 0.3; }
   // ── reloj
   tick(dt) {
     if (this.pausa) { if (this.solo) return; this.pausa = false; } for (const g of [...this.gente.values()]) if (!g.conectado && (g.se += dt) > 90) { this.sale(g.id, true); this.alSoltar(g.id); }
@@ -75,13 +77,13 @@ export class Anfitrion {
     if ((this.T -= dt) > 0) { if (this.fase === 'pretextos') for (const k in this.botEn) if (!this.elegido[k] && (this.botEn[k] -= dt) <= 0) this.escoge(+k, this.elige[k][(this.clave + +k) % 3]); return; }
     if (this.fase === 'anuncio') this.pasa('juego');
     else if (this.fase === 'caida') { this.op = { ...this.op, semilla: this.op.semilla + 1, interrumpe: null }; this.clave++; this.nueva(); this.pasa('juego'); }
-    else if (this.fase === 'fin') { if (this.suelta) this.aPueblo(); else if (this.c.gana != null) this.pasa('final'); else this.pasa('pretextos'); }
-    else if (this.fase === 'pretextos') { for (const k in this.elige) if (!this.elegido[k]) this.escoge(+k, this.elige[k][0]); this.sigue(); }
+    else if (this.fase === 'fin') { if (this.suelta) this.aPueblo(); else if (this.c.gana != null) this.pasa('final'); else { this.extra = {}; this.T = 0; for (const i of Object.keys(this.c.extra)) if (!this.elige[i]) this.ofrece(+i); this.pasa('pretextos'); } }
+    else if (this.fase === 'pretextos') { for (let n = 0; n < 2; n++) for (const k in this.elige) if (!this.elegido[k]) this.escoge(+k, this.elige[k][0]); this.sigue(); }
   }
   uno() {
     const s = this.s, en = {}; this.asientos.forEach((a, i) => { const j = this.mapa[i]; if (a.blanco) { en[j] = {}; return; } const g = a.de != null ? this.gente.get(a.de) : null; if (!g?.conectado) return; const q = g.cola.shift(); if (q) { g.n = q.n; g.ult = q.i; } en[j] = g.ult ?? {}; });
     for (let i = 0; i < s.js.length; i++) { const a = this.ant[i], j = s.js[i]; a.x = j.x; a.y = j.y; a.z = j.z; }
-    paso(s, en); for (const e of s.ev) { const c = { ...e }; this.ev.push(c); this.pend.push(c); }
+    paso(s, en); let cobra = false; for (const e of s.ev) { const c = { ...e }; this.ev.push(c); this.pend.push(c); if (this.c && !this.suelta && this.fase === 'juego') { const de = this.mapa.indexOf(e.de), a = typeof e.a === 'number' ? this.mapa.indexOf(e.a) : -1, antes = this.c.cartel[de]?.va; if (anota(this.c, { ...e, de, a, por: this.mapa.indexOf(e.por ?? -1) }) >= 0 || antes !== this.c.cartel[de]?.va) cobra = true; } } if (cobra) this.cuenta();
     if (++this.n % 2 === 0) { if (!this.solo) this.manda(null, { ...foto(s, this.pend), c: this.clave, a: Object.fromEntries([...this.gente.values()].map(g => [g.id, g.n])) }); this.pend.length = 0; }
     if (s.fin && this.fase === 'juego' && CAIDAS.includes(s.modo) && ++this.caidas[s.fin.gana] < 2) { if (!this.solo) this.manda(null, { ...foto(s, this.pend), c: this.clave, a: {} }); this.pend.length = 0; this.pasa('caida'); return; }
     if (s.fin && this.fase === 'juego') { this.elegido = {}; this.elige = {}; this.botEn = {}; const l = cierra(this.c, s.fin.gana, s.modo); for (const { i, tres } of l) { this.elige[i] = tres; const g = this.gente.get(this.asientos[i].de); if (!g?.conectado) this.botEn[i] = 0.6 + i * 0.5; } if (!this.solo) this.manda(null, { ...foto(s, this.pend), c: this.clave, a: {} }); this.pend.length = 0; this.pasa('fin'); }
