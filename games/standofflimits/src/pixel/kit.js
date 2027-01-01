@@ -1,7 +1,7 @@
 // Bloques de pocas caras con textura de píxel pintada a mano. 1 unidad = 1 píxel de textura.
 import * as THREE from 'three';
 const L = new THREE.Vector3(-.45, .75, .6).normalize();
-const hex = (c) => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
+const hex = (c) => [Number.parseInt(c.slice(1, 3), 16), Number.parseInt(c.slice(3, 5), 16), Number.parseInt(c.slice(5, 7), 16)];
 const azar = (a, b, s) => { const t = Math.sin(a * 127.1 + b * 311.7 + s * 74.7) * 43758.5453; return t - Math.floor(t); };
 export class Hoja {
   constructor(w, h) { this.w = w; this.h = h; this.d = new Uint8ClampedArray(w * h * 4); }
@@ -16,7 +16,7 @@ export class Hoja {
 export function bloque({ anillos, rampa, detalle, sem = 1, luz = 0, grumo = 1, tapas = true, marcos }) {
   const pts = anillos.map(([y, w, d, c = 0, x = 0, z = 0]) => [[-w + c, d], [w - c, d], [w, d - c], [w, -d + c], [w - c, -d], [-w + c, -d], [-w, -d + c], [-w, d - c]].map(([a, b]) => new THREE.Vector3(a + x, y, b + z)));
   const pp = marcos ? pts.map((r, i) => r.map((p) => new THREE.Vector3(p.x, 0, p.z).applyMatrix4(marcos[i]))) : pts;  // la pintura se calcula recta; la malla va doblada
-  const cols = [7, 0, 1, 2, 3, 4, 5, 6], an = cols.map((k) => Math.round(Math.max(...pts.map((r) => r[k].distanceTo(r[(k + 1) % 8]))))), fi = [0]; an.reduce((s, w) => (fi.push(s + w), s + w), 0);
+  const cols = [7, 0, 1, 2, 3, 4, 5, 6], an = cols.map((k) => Math.round(Math.max(...pts.map((r) => r[k].distanceTo(r[(k + 1) % 8]))))), fi = [0]; for (const w of an) fi.push(fi.at(-1) + w);
   const al = [0]; for (let i = 0; i < anillos.length - 1; i++) al.push(al[i] + Math.max(1, Math.round(Math.hypot(anillos[i][0] - anillos[i + 1][0], Math.max(Math.abs(anillos[i][1] - anillos[i + 1][1]), Math.abs(anillos[i][2] - anillos[i + 1][2])) * .8))));
   const W = fi[8], H = al[al.length - 1], t0 = anillos[0], t1 = anillos[anillos.length - 1], cw = Math.ceil(Math.max(t0[1], t1[1]) * 2), cd0 = Math.ceil(t0[2] * 2), cd1 = Math.ceil(t1[2] * 2), h = new Hoja(Math.max(W, cw) + 2, H + cd0 + cd1 + 4);
   const tono = (n, x, y, ex = 0) => { const g = azar(Math.floor((x + (Math.floor(y / 2) % 2) * 2) / 4), Math.floor(y / 2), sem), v = .46 + n.dot(L) * .4 + luz + ex + (g > .8 ? .13 : g < .2 ? -.13 : 0) * grumo; return rampa[Math.max(0, Math.min(rampa.length - 1, Math.floor(v * rampa.length)))]; };

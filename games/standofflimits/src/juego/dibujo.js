@@ -12,7 +12,7 @@ export const NIVELES = [
 ];
 export const SOL = new THREE.Vector3(0.5, 0.78, 0.38).normalize();
 let nivel = 1; export const ponNivel = (n) => { nivel = n; }; export const elNivel = () => nivel;
-export const deNoche = (l) => { const n = parseInt(l[0].slice(1), 16); return (n >> 16) + (n >> 8 & 255) + (n & 255) < 200; };
+export const deNoche = (l) => { const n = Number.parseInt(l[0].slice(1), 16); return (n >> 16) + (n >> 8 & 255) + (n & 255) < 200; };
 
 /** Trama de imprenta que se repite: R manchas de pincel, G achurado, B veta de madera. */
 let trama = null; function laTrama() {

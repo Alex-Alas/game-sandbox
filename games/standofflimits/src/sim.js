@@ -14,7 +14,7 @@ export const REGLA = {
 };
 export const h2 = (a, b, c = 0) => Math.sqrt(a * a + b * b + c * c); // Math.hypot cuesta diez veces más
 const lim = (v, a, b) => v < a ? a : v > b ? b : v;
-export const azar = (s) => { s.r = (s.r + 0x6d2b79f5) | 0; let t = Math.imul(s.r ^ (s.r >>> 15), 1 | s.r); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+export const azar = (s) => { s.r = Math.imul(s.r + 0x6d2b79f5, 1); let t = Math.imul(s.r ^ (s.r >>> 15), 1 | s.r); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const usa = (j, k, n = 1) => { j.uso[k] = (j.uso[k] ?? 0) + n; };
 
 const fija = (c) => ({ x: c.x, z: c.z, w: c.w, d: c.d, b: c.b, t: c.t, muro: !!c.muro, losa: !!c.losa, cae: c.cae ?? -1, peso: 0, fuera: false, n: 0 }); // formas fijas: V8 va el doble de rápido

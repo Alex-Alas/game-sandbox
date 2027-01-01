@@ -4,7 +4,7 @@ import { bloque, malla, Hoja, miembro, dobla, hueso, tira } from './kit.js';
 import { mano, ojo, boca, ARCO, CARAS, C } from './caras.js';
 export const V = (a) => new THREE.Vector3(...a), T = '#1f1230', BL = '#fffaf0';
 export const pon = (padre, m, [x, y, z] = [0, 0, 0], [a, b, c] = [0, 0, 0], e = 1) => { m.position.set(x, y, z); m.rotation.set(a, b, c); m.scale.setScalar(e); padre.add(m); return m; };
-export const cambia = (h, x0, y0, w, a, de, por) => { const k = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)), d = k(de); for (let y = Math.max(0, y0); y < y0 + a; y++) for (let x = Math.max(0, x0); x < x0 + w; x++) { const i = (y * h.w + x) * 4; if (h.d[i] === d[0] && h.d[i + 1] === d[1] && h.d[i + 2] === d[2]) h.p(x, y, por); } };
+export const cambia = (h, x0, y0, w, a, de, por) => { const k = (c) => [1, 3, 5].map((i) => Number.parseInt(c.slice(i, i + 2), 16)), d = k(de); for (let y = Math.max(0, y0); y < y0 + a; y++) for (let x = Math.max(0, x0); x < x0 + w; x++) { const i = (y * h.w + x) * 4; if (h.d[i] === d[0] && h.d[i + 1] === d[1] && h.d[i + 2] === d[2]) h.p(x, y, por); } };
 const sol = V([-.45, .75, .6]).normalize(), azar = (a, b) => { const t = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return t - Math.floor(t); };
 /** Tela: cae desde arriba sobre las cápsulas del cuerpo. pinta(u, v, x, y) da la rampa de cada píxel; corte(x) cuántos píxeles faltan en el borde. */
 export function tela({ n = 24, m = 7, r, y, z = 0, largo, vuelo = .7, abre = 0, caps, pinta, corte, alza = 0, marco = new THREE.Matrix4(), pasos = 130, px = 4, sigue = null }) { const suelo = caps.suelo ?? .6;
