@@ -156,12 +156,13 @@ export const FAMOSOS = L.map(([id, nombre, de, cuento]) => ({ id, nombre, de, cu
 // Cuenteros: identidad y chiste, sin ventaja. El poder sale de los pretextos.
 const C = [
   ['remedios', 'Remedios Santos', 'Lagarta y boticaria. Inventa la cura y después la enfermedad.', 'Vende el mismo frasco para la tos, el amor y los techos con goteras.', 'carreta', '#23a6a6', 'Capucha, cola y una capa que abre como vitrina: adentro está la botica'],
-  ['casimira', 'Casimira Buenavista', 'La mejor tiradora del Oeste, según ella. No ve nada.', 'Sus revólveres flotan y apuntan solos. Cree que es talento.', 'duelo', '#ffb52e', 'Sombrero de bruja con placa de sheriff y cinco pistolas en el aire'],
+  ['casimira', 'Casimira Buenavista', 'La mejor tiradora del Oeste, según ella. No ve nada.', 'Sus revólveres flotan y apuntan solos. Cree que es talento.', 'duelo', '#ffb52e', 'Sombrero de bruja con placa de sheriff y dos pistolas en el aire'],
   ['dolores', 'Dolores Fuertes', 'Viuda de siete maridos. Los siete le siguen echando una mano.', 'Se viste de luto por si acaso.', 'bandera', '#59d8ff', 'Sombrero puntudo, poncho de flecos y dos brazos fantasma del tamaño de una puerta'],
   ['huesos', 'Baltasar Huesos', 'Jura que no está muerto, solo delgado.', 'Le molesta que le pregunten por su dieta.', 'mina', '#f0452f', 'Calavera en llamas, chistera altísima, sarape de rayas y un brazo turquesa prestado'],
   ['eusebio', 'Licenciado Eusebio', 'Duende y abogado. Defiende a los dos lados.', 'Nunca perdió un juicio porque nunca terminó uno.', 'escondite', '#7fc93f', 'Orejas por fuera del sombrero, pañuelo rojo y maletín vacío'],
   ['chepito', 'Chepito Fieltro', 'Un sombrero, un ojo y dos manos abiertas. El resto es rumor.', 'Dice que abajo es guapísimo.', 'sombrero', '#a45be8', 'Sombrero blando morado, hebilla enorme y un ojo amarillo que no parpadea'],
   ['malaquias', 'Malaquías Graznido', 'Cuervo y cobrador. Cobra deudas que todavía no existen.', 'Dos de los tres jueces de la Feria son primos suyos. El otro le debe.', 'nubes', '#5a5fd0', 'Chaqueta con picos y parches, cadena y plumas despeinadas'],
+  ['lalo', 'Lalo Patraña', 'Jura que todo es cierto. Lo jura con las dos manos.', 'Cada vez cuenta distinto quién le mordió el sombrero.', 'colina', '#ffc23e', 'Sombrero mordido con un as de espadas, curita en la nariz y chaqueta de flecos'],
 ];
 export const CUENTEROS = C.map(([id, nombre, quien, chisme, casa, color, ve]) => ({ id, nombre, quien, chisme, casa, color, ve }));
 

@@ -1,15 +1,16 @@
 // Todo lo que se puede acomodar, como datos: de acá salen la calibración, el menú de ajustes y lo que se guarda.
 const LL = 'standofflimits.ajustes', mm = (q) => globalThis.matchMedia?.(q).matches ?? false;
+import { vestido } from '../ropa.js';
 export const TACTIL = mm('(pointer:coarse)') && !mm('(any-pointer:fine)') || new URLSearchParams(globalThis.location?.search ?? '').has('tactil');
 export const ACCIONES = { adelante: 'Adelante', atras: 'Atrás', izquierda: 'Izquierda', derecha: 'Derecha', dispara: 'Disparar', laza: 'Lazar', niega: '¡Mentira!', salta: 'Saltar', rueda: 'Rodar', usa: 'Usar', frase: 'Decir algo', nota: 'Dejar nota', ojos: 'Primera o tercera persona', pausa: 'Menú' };
 export const TECLAS = { adelante: ['KeyW', 'ArrowUp'], atras: ['KeyS', 'ArrowDown'], izquierda: ['KeyA', 'ArrowLeft'], derecha: ['KeyD', 'ArrowRight'], dispara: ['Mouse0'], laza: ['KeyE', 'Mouse2'], niega: ['KeyQ'], salta: ['Space'], rueda: ['ShiftLeft', 'KeyC'], usa: ['KeyF'], frase: ['KeyT'], nota: ['KeyN'], ojos: ['KeyV'], pausa: ['Escape', 'KeyP'] };
 export const BOTONES = { dispara: [7], laza: [6], niega: [2, 4], salta: [0], rueda: [1, 5], usa: [3], frase: [12], nota: [8], ojos: [13], pausa: [9] };
 export const FABRICA = {
   hecho: false, aprendio: false, nombre: '', cuentero: 'chepito', calidad: 'auto', fps: 60, vista: TACTIL ? 'lejos' : 'media', fov: 68, sens: 1, sensMando: 1, sensTactil: 1, vertical: 0.8, invertir: false, zurdo: false, ayuda: TACTIL ? 'media' : 'suave', fuego: 'mantener',
-  calma: mm('(prefers-reduced-motion:reduce)'), sacudon: 1, destellos: true, paleta: 'clasica', formas: true, letra: 1, simple: false, contraste: mm('(prefers-contrast:more)'), subtitulos: true, oido: false, botones: 1, opaco: 0.8, musica: 0.45, efectos: 0.8, vibra: true, teclas: TECLAS, mando: BOTONES, famosos: [], ganados: 0,
+  calma: mm('(prefers-reduced-motion:reduce)'), sacudon: 1, destellos: true, paleta: 'clasica', formas: true, letra: 1, simple: false, contraste: mm('(prefers-contrast:more)'), subtitulos: true, oido: false, botones: 1, opaco: 0.8, musica: 0.45, efectos: 0.8, vibra: true, teclas: TECLAS, mando: BOTONES, famosos: [], ganados: 0, ropa: {},
 };
 const limpio = (x) => JSON.parse(JSON.stringify(x));
-export function carga() { let g = {}; try { g = JSON.parse(localStorage.getItem(LL)) ?? {}; } catch { /* sin memoria */ } const a = limpio(FABRICA); for (const k in a) if (typeof g[k] === typeof a[k] && !Array.isArray(a[k]) === !Array.isArray(g[k])) a[k] = g[k]; if ([0, 1, 2].includes(g.calidad)) a.calidad = g.calidad; a.teclas = { ...limpio(TECLAS), ...a.teclas }; a.mando = { ...limpio(BOTONES), ...a.mando }; return a; }
+export function carga() { let g = {}; try { g = JSON.parse(localStorage.getItem(LL)) ?? {}; } catch { /* sin memoria */ } const a = limpio(FABRICA); for (const k in a) if (typeof g[k] === typeof a[k] && !Array.isArray(a[k]) === !Array.isArray(g[k])) a[k] = g[k]; if ([0, 1, 2].includes(g.calidad)) a.calidad = g.calidad; a.ropa = vestido(a.ropa); a.teclas = { ...limpio(TECLAS), ...a.teclas }; a.mando = { ...limpio(BOTONES), ...a.mando }; return a; }
 export function guarda(a) { try { localStorage.setItem(LL, JSON.stringify(a)); } catch { /* sin memoria */ } }
 
 const si = (k, t, n) => ({ k, t, n, tipo: 'si' }), num = (k, t, a, b, p, f = (v) => v.toFixed(2).replace('.', ','), n) => ({ k, t, tipo: 'num', a, b, p, f, n }), uno = (k, t, ops, n) => ({ k, t, tipo: 'uno', ops, n }), pct = (v) => Math.round(v * 100) + ' %';

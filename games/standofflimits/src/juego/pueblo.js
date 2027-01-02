@@ -1,14 +1,15 @@
 // Dicen-Que: el pueblo donde se entra. PUNTOS son datos (dónde pararse y qué pasa); lo demás es cómo se ve y los juguetes que no afectan a nadie.
+import { personaje } from '../libro/cuenteros.js';
 import * as THREE from 'three';
-import { Obra, T, rotulo, personaje, semilla } from '../libro/piezas.js';
+import { Obra, T, rotulo, semilla } from '../libro/piezas.js';
 import { CUENTEROS, MUNDO } from '../datos.js';
-import { malla, conFabrica } from './dibujo.js';
+import { malla, conFabrica, pinta } from './dibujo.js';
 import { aspas } from './atrezo.js';
 
 export const PUNTOS = [
   { id: 'saloon', x: 0, z: -12.6, r: 3.2, nombre: 'Saloon La Última Palabra', que: 'Contar un cuento', alto: 4.6 },
   { id: 'correo', x: -13.5, z: -13, r: 2.6, nombre: 'Correo', que: 'Leer y dejar notas', alto: 3.6 },
-  { id: 'sastre', x: 13.5, z: -13, r: 2.6, nombre: 'Sastrería', que: 'Cambiar de cuentero', alto: 3.6 },
+  { id: 'sastre', x: 13.5, z: -13, r: 2.6, nombre: 'Sastrería', que: 'Cambiar de cuentero y de ropa', alto: 3.6 },
   { id: 'botica', x: -20.2, z: -9, r: 2.6, nombre: 'Botica de Remedios', que: 'Probar pretextos', alto: 3.6 },
   { id: 'optica', x: 20.2, z: -9, r: 2.6, nombre: 'Óptica Buenavista', que: 'Calibrar mirada y mandos', alto: 3.6 },
   { id: 'diligencia', x: -22.6, z: 11, r: 2.6, nombre: 'Diligencia', que: 'Jugar con amigos', alto: 3.4 },
@@ -21,7 +22,7 @@ export const PUNTOS = [
 ];
 export const cerca = (p) => { let m = 1e9, q = null; for (const o of PUNTOS) { const d = Math.hypot(p.x - o.x, p.z - o.z); if (d < o.r && d < m && Math.abs(p.y - (o.y ?? 0)) < 1.6) { m = d; q = o; } } return q; };
 export const PIANO = { x: -5.4, z: 13, n: 10, w: 1.2, d: 2.6, notas: [0, 2, 4, 7, 9, 12, 14, 16, 19, 21] };
-const VECINOS = [['remedios', -18.4, -5, 1.1], ['casimira', 18.2, -5.4, -1.1], ['dolores', 9.6, -14.4, -0.3], ['huesos', -16.8, 8.6, 1.9], ['eusebio', -8.7, -14.6, 0.5], ['malaquias', 5.7, -14.2, -0.4]];
+const VECINOS = [['remedios', -18.4, -5, 1.1], ['casimira', 18.2, -5.4, -1.1], ['dolores', 9.6, -14.4, -0.3], ['huesos', -16.8, 8.6, 1.9], ['eusebio', -8.7, -14.6, 0.5], ['malaquias', 5.7, -14.2, -0.4], ['lalo', 10.6, 7.4, -1.2]];
 export const chisme = (p) => { for (const [id, x, z] of VECINOS) if (Math.hypot(p.x - x, p.z - z) < 2.6) { const c = CUENTEROS.find(c => c.id === id); return [c.nombre, c.chisme]; } return null; };
 
 function gallina() { const q = new Obra(); q.bola(0, 0.35, 0, 0.32, '#fff', { n: 1, sz: 1.2 }).bola(0, 0.7, 0.3, 0.17, '#fff', { n: 1 }).cono(0, 0.64, 0.5, 0.06, 0.18, T.sol, { rx: 1.57, n: 5 }).bola(0, 0.9, 0.3, 0.08, T.rojo, { n: 0 }); for (const s of [-1, 1]) q.cil(s * 0.1, 0, 0, 0.03, 0.2, T.sol, { n: 4 }); return q.malla(); }
@@ -32,7 +33,7 @@ export function levanta(g, o) {
   for (const [x, z, w, d, c] of [[0, 3, 4.6, 34, '#fbd09a'], [0, -10.6, 46, 4.4, '#fbd09a'], [17, 14, 15.4, 10.4, '#ffb070']]) o.caja(x, 0.004, z, w, 0.016, d, c, { sinTinta: true });
   const casa = (x, z, w, h, d, c, t, s, ry = 0, f = 0) => { o.casa(x, 0, z, w, h, d, c, { semilla: s, ry, forma: f, techo: s % 2 ? T.violeta : '#b83a4a' }); const r = rotulo(t, { ancho: w * 0.72, w: 1024, h: 200 }), u = d / 2 + 0.34; r.position.set(x + Math.sin(ry) * u, h * 0.97, z + Math.cos(ry) * u); r.rotation.y = ry; g.add(r); };
   casa(0, -17.5, 11.6, 8, 5.6, '#d8322f', 'LA ÚLTIMA PALABRA', 11, 0, 1); casa(-13.5, -17.5, 6.8, 5.4, 4.8, '#3f8fc4', 'CORREO', 4, 0, 2); casa(13.5, -17.5, 6.8, 5.8, 4.8, '#7a4fc0', 'SASTRE', 7, 0, 0);
-  casa(-24.5, -9, 7, 5, 4.6, '#23a6a6', 'BOTICA', 8, 1.5708, 3); casa(24.5, -9, 7, 5.4, 4.6, '#ffb52e', 'ÓPTICA', 13, -1.5708, 2);
+  casa(-24.5, -9, 7, 5, 4.6, '#23a6a6', 'BOTICA', 8, 1.5708, 3); casa(24.5, -9, 7, 5.4, 4.6, '#ffb52e', 'ÓPTICA', 13, -1.5708, 2); Obra.humos.push([-23.4, 6.9, -10.6, ['#c07bff', '#59e1ff', '#8fe04a']]);
   // tarima y estatua: nadie recuerda de quién es
   o.cil(0, 0, -3, 3.9, 0.5, '#c98a6a', { n: 12 }).cil(0, 0.5, -3, 3.5, 0.03, '#ffd9a0', { n: 12 }).caja(0, 0.5, -3, 1.7, 1.5, 1.7, '#a88fb0').caja(0, 2, -3, 1.9, 0.2, 1.9, '#c9b3cf'); o.torno(0, 2.2, -3, [[0, 0.02], [1.3, 0], [1.75, 0.35], [1.68, 0.42], [0.8, 0.2]], '#c9b3cf').torno(0, 2.35, -3, [[0.82, 0], [0.7, 1.1], [0.35, 1.25], [0, 1.05]], '#d9c6de');
   // cartelera, diligencia, libro, barriles, cañón
@@ -64,7 +65,7 @@ export function levanta(g, o) {
   const campana = pon(hace(q => q.torno(0, -0.95, 0, [[0.62, 0], [0.5, 0.2], [0.36, 0.7], [0.12, 0.95]], T.sol).bola(0, -0.95, 0, 0.14, T.tinta, { n: 1 })), 6.4, 3.45, -12.3), gong = pon(hace(q => q.cil(0, 0, 0, 0.9, 0.1, T.sol, { rx: 1.5708, n: 18 })), -37, 4.6, 2.6);
   const boti = Array.from({ length: 8 }, (_, i) => { const m = pon(hace(q => q.cil(0, 0, 0, 0.14, 0.4, ['#7fe0d4', '#ff8a4a', '#a7f06a', '#c07bff'][i % 4], { n: 7 }).cil(0, 0.38, 0, 0.06, 0.24, '#fff0d6', { n: 6 })), -24.3 + i * 0.8, 1.05, 19); m.vuelve = 0; return m; });
   const gall = Array.from({ length: 5 }, (_, i) => { const m = pon(conFabrica(null, gallina), -4 + i * 3, 0, 9 + i % 3); m.va = [m.position.x, m.position.z]; m.t = R() * 3; return m; });
-  const vec = conFabrica(null, () => VECINOS.map(([id, x, z, ry]) => { const p = personaje(id); p.scale.setScalar(0.95); p.rotation.y = ry; return pon(p, x, 0, z); })), nadie = pon(conFabrica(null, () => personaje('nadie')), 3.4, 0, 0.4); nadie.scale.setScalar(1.15); nadie.rotation.y = 0.2;
+  const vec = VECINOS.map(([id, x, z, ry]) => conFabrica(null, () => { const p = personaje(id, {}, { arma: false }); p.scale.setScalar(0.95); p.rotation.y = ry; return pon(p, x, 0, z); })), nadie = pon(conFabrica(null, () => personaje('nadie')), 3.4, 0, 0.4); nadie.scale.setScalar(1.15); nadie.rotation.y = 0.2;
   const palanca = pon(hace(q => q.cil(0, 0, 0, 0.07, 0.9, T.tinta, { n: 6 }).bola(0, 0.95, 0, 0.16, T.rojo, { n: 1 })), 3.4, 6.45, -33); const asp = pon(hace(q => aspas(q, 1.35)), -8.4, 7.1, -19.3); let bat = 0, gon = 0, rotas = 0;
   return {
     baja() { palanca.rotation.x = 1.2; },
