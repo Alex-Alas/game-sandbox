@@ -26,7 +26,7 @@ const base = (g: Partida, piso = g.torre!.piso): number => g.castillo.tramos[g.t
 /** Perdió su tercio: suelta lo que tenía encima y se va para arriba. */
 export function escapar(g: Partida): void {
   const J = g.jefe!, T = g.torre!, { en, tramo } = J; g.jefe = null; g.mareaFija = null; g.mareaRitmo = g.mareaBase; g.enemigos = g.enemigos.filter((x) => x !== en); g.amainar(tramo);
-  T.sube = true; const turno = ++T.turno; ponerPiso(g); compuerta(g, T.piso + 1); g.pagar(N.asalto.escapa, 'jefe'); cobrarPlanchas(g, true); g.cerrar(); g.congelar(0.12); g.ev('jefe-huye', { p: en.centro, k: en.k, etapa: T.piso + 1 }); asomarJefe(g, en.k); g.trasUn(1.6, () => { if (g.torre === T && T.turno === turno) g.director.trepada(g, tramo); });
+  T.sube = true; const turno = ++T.turno; ponerPiso(g); compuerta(g, T.piso + 1); g.levantar(); g.pagar(N.asalto.escapa, 'jefe'); cobrarPlanchas(g, true); g.cerrar(); g.congelar(0.12); g.ev('jefe-huye', { p: en.centro, k: en.k, etapa: T.piso + 1 }); asomarJefe(g, en.k); g.trasUn(1.6, () => { if (g.torre === T && T.turno === turno) g.director.trepada(g, tramo); });
 }
 /** Lo que ve quien llega invitado: la compuerta que toca, sin mover a nadie. */
 export function seguirTorre(g: Partida, piso: number, sube: boolean): void { const T = g.torre; if (!T || piso < 0 || piso >= PISOS) return; T.piso = piso; T.sube = sube; ponerPiso(g); compuerta(g, sube ? piso + 1 : 0); if (!sube && g.jugador.pos.y < base(g) - 2) posar(g); }
@@ -45,7 +45,7 @@ function puesto(g: Partida, i: number): V3 {
 export function tramar(g: Partida, dt: number): void {
   const T = g.torre!, y = base(g), j = g.jugador; if (g.tramo !== T.tramo || g.eco) { if (g.eco && g.tramo === T.tramo && T.piso && !g.rescate && j.pos.y < y - 11) g.caer(); return; } for (const e of g.enemigos) if (e.tramo === T.tramo && !e.jefe && T.piso && e.pos.y < y - 13) g.golpear(e, 1e6, 'peligro', v3(0, -1, 0));
   if (T.piso && !g.rescate && j.pos.y < y - 11) { g.caer(); return; } if (!T.sube) return; if (g.asalto?.en) acosar(g, dt);
-  const llego = (p: V3, pisa: boolean): boolean => pisa && p.y > y + ALTO - 0.7 && !sobreBoca(g, p); if (g.rescate) return; const s = g.socio; if (llego(j.pos, j.enSuelo)) llegar(g); else if (s && !s.caido && llego(s.j.pos, s.j.enSuelo)) { llegar(g); if (j.pos.y < base(g) - 2) posar(g); }
+  const llego = (p: V3, pisa: boolean): boolean => pisa && p.y > y + ALTO - 0.7 && !sobreBoca(g, p); if (g.rescate) return; if (llego(j.pos, j.enSuelo)) llegar(g); else if (g.socios.some((s) => !s.caido && llego(s.j.pos, s.j.enSuelo))) { llegar(g); if (j.pos.y < base(g) - 2) posar(g); }
 }
 function sobreBoca(g: Partida, p: V3): boolean { return g.lev.porTramo[g.torre!.tramo].some((q) => q.t === 'compuerta' && q.on && Math.abs(p.x - q.c.x) < q.h.x + 0.6 && Math.abs(p.z - q.c.z) < q.h.z + 0.6); }
 /** Ya se está arriba: se cierra abajo y el jefe se planta. */

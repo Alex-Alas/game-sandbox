@@ -3,6 +3,7 @@ import { PRETEXTOS, FAMILIAS, MODOS, INTERRUPCIONES, RUMORES, BASE } from '../da
 import { ARENAS } from '../arenas.js';
 import { REGLA, veo, h2, enlazables } from '../sim.js';
 import { tecla, boton } from './ajustes.js';
+import { ENCARGOS } from '../cuento.js';
 
 export const $ = (s) => document.querySelector(s), esc = (t) => String(t ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), FIG = ['●', '▲', '■', '◆', '★', '✚'], P = Object.fromEntries(PRETEXTOS.map(p => [p.id, p])), M = Object.fromEntries(MODOS.map(m => [m.id, m])), colP = (p) => FAMILIAS[p.familia].color;
 export const NOMBRES = { clasica: ['Coral', 'Turquesa'], daltonica: ['Naranja', 'Azul'], contraste: ['Amarillo', 'Celeste'] };
@@ -35,6 +36,11 @@ export function creaHud(aj, vista) {
     if (s.inter) { const i = INTERRUPCIONES.find(i => i.id === s.inter.id); return `${i.consigna} ${i.hacer} · ${Math.ceil(s.inter.t)}`; }
     return { duelo: caen(e, mio, 'Último en pie'), colina: cu('Segundos en la cima', 15), nubes: cu('Derribos', 5), soga: l > 0.4 ? 'El nudo viene para tu lado' : l < -0.4 ? 'El nudo se les va' : 'Parate junto al nudo y jalá', carreta: yo?.eq === s.ataca ? 'Empujá la carreta: quedate cerca' : 'No dejés que llegue la carreta', bandera: yo?.lleva ? '¡Los tenés! Llevalos a tu mástil' : cu('Calzones', 2), escondite: yo?.busca ? (s.t < 5 ? `Contá hasta cinco… ${Math.ceil(5 - s.t)}` : 'Hay un barril que miente') : yo?.disfraz ? 'Sos un barril. No te movás mucho' : 'Quedate quieto un segundo para disfrazarte', robo: s.t % 14 > 11.4 ? '¡TÚNEL! Bajate de los vagones' : yo?.lleva ? 'Llevalo a tu vagón' : cu('Sacos', 9), dinamita: s.bomba && s.js[s.bomba.de] === yo ? `¡LA TENÉS VOS! Pegale a alguien · ${Math.ceil(s.bomba.t)}` : `Que no te la pasen · ${Math.ceil(s.bomba?.t ?? 0)}`, sombrero: cu('Segundos con el sombrero', 20), rodeo: cu('Goles', 3), mina: caen(e, mio, 'No te quedés parado: las tablas se caen') }[s.modo];
   };
+  /** «Se busca»: el cartel propio todo el capítulo; los ajenos, solo en el anuncio. Dice a quién, nunca dónde está. */
+  const busca = (e, mio) => {
+    if (!e.carteles?.length || !['anuncio', 'juego', 'caida'].includes(e.fase)) return ''; const N = (i) => esc(e.asientos[i].nombre), C = (i) => vista().color(e.asientos[i].eq), q = e.carteles[mio], n = q && ENCARGOS[q.hacer].n, l = e.carteles.map((k, i) => k && i !== mio && (e.fase === 'anuncio' || k.a === mio) ? `<small style="--c:${C(i)}"><b>${N(i)}</b> ${k.a === mio ? 'te busca' : `busca a ${N(k.a)}`}${k.cobrado ? ' · cobró' : ''}</small>` : '').join('');
+    return (q ? `<div class="${q.cobrado ? 'ya' : ''}" style="--c:${C(q.a)}"><i>Se busca</i><b>${N(q.a)}</b><span>${q.cobrado ? 'Cobrado: te toca otra carta' : `${ENCARGOS[q.hacer].hacer}${n > 1 ? ` · ${q.va} de ${n}` : ''}`}</span>${q.deuda > 1 ? `<u>Deuda ×${q.deuda}</u>` : ''}</div>` : '') + l;
+  };
   /** Dónde está lo que importa en cada lugar. */
   const marcas = (e, s, yo) => {
     const l = [], c = s.cosas, C = (eq) => vista().color(eq); if (H.meta) l.push([H.meta.x, H.meta.y, H.meta.z, H.meta.t, '#ffc62e']); if (s.inter && ['marca', 'sombra', 'contrario', 'disparen', 'lacen'].includes(s.inter.id)) return [[s.inter.x, s.inter.y + 1, s.inter.z, '¡Acá!', '#ff4f9a']]; if (!yo || e.fase !== 'juego') return l; const m = s.modo;
@@ -45,7 +51,7 @@ export function creaHud(aj, vista) {
   H.cuadro = (Pt, dispositivo, notas) => {
     const s = Pt.s, e = Pt.estado, yo = s.js[Pt.yo], V = vista(), rapido = ++cuadros % 5 === 0; const tw = V.lienzo.clientWidth, th = V.lienzo.clientHeight;
     if (rapido) {
-      marcador(Pt, e, s, yo); pon($('#objetivo'), e.fase === 'juego' || e.fase === 'fin' || e.fase === 'caida' ? esc(objetivo(e, s, yo)) : ''); const c = $('#cuerpo'), vivo = !!yo && yo.vivo; c.hidden = !vivo; $('#mira').hidden = !vivo || e.fase === 'anuncio';
+      marcador(Pt, e, s, yo); pon($('#objetivo'), e.fase === 'juego' || e.fase === 'fin' || e.fase === 'caida' ? esc(objetivo(e, s, yo)) : ''); pon($('#busca'), busca(e, e.mapa.indexOf(Pt.yo))); const c = $('#cuerpo'), vivo = !!yo && yo.vivo; c.hidden = !vivo; $('#mira').hidden = !vivo || e.fase === 'anuncio';
       if (vivo) { const E = yo.e, f = Math.max(0, Math.min(1, yo.hp / E.vida)), b = c.querySelector('.barra'); b.classList.toggle('mal', f < 0.35); b.children[0].style.width = `calc(${f * 100}% - 6px)`; b.children[1].style.width = `${Math.min(100, yo.esc / E.vida * 100)}%`; pon(b.children[2], `${Math.ceil(Math.max(0, yo.hp))}`); pon(c.querySelector('.mano'), yo.ids.map(id => `<span style="--c:${colP(P[id])}" title="${P[id].nombre}"><img src="../../standofflimits/pretextos/${id}-s.webp" alt="${P[id].nombre}" width="126" height="102"></span>`).join(''));
         const n = Math.round(E.balas); pon($('#mira b'), yo.rec > 0 ? '<em>Recargando</em>' : n > 12 ? `<em>${yo.balas}</em>` : Array.from({ length: n }, (_, i) => `<u class="${i < yo.balas ? '' : 'no'}"></u>`).join('')); $('#mira').classList.toggle('on', V.mirando != null); }
       const v = $('#verbos'); if (dispositivo !== 'tactil') { pon(v, VERBO.map(([a, t]) => `<div><s></s>${t}<small>${H.boton(a, dispositivo)}</small></div>`).join('')); v.hidden = !vivo; } if (vivo) VERBO.forEach(([a, , k, cd], i) => { const f = k ? Math.max(0, Math.min(1, yo[k] / yo.e[cd])) : 0; for (const el of [v.children[i], $(`#tactil [data-a=${a}]`)]) if (el) { const t = f.toFixed(2); if (el.dataset.f !== t) { el.dataset.f = t; el.style.setProperty('--f', t); el.classList.toggle('no', f > 0); } } });

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { Anfitrion, CUPO } from '../src/juego/anfitrion.js';
 import { Local, Remoto } from '../src/juego/partido.js';
 import { createRooms } from '../../downcastle/server/room.js';
-import { abre, capitulo, cierra, dice, reglas, tres, TODOS, CAMARAS } from '../src/cuento.js';
+import { abre, capitulo, cierra, dice, reglas, repartos, tres, TODOS, CAMARAS } from '../src/cuento.js';
 import { MODOS, PRETEXTOS } from '../src/datos.js';
 import { ARENAS } from '../src/arenas.js';
 import { crea, paso, juega, h2, suelo } from '../src/sim.js';
@@ -55,3 +55,11 @@ test('las notas ajenas llegan limpias y el pueblo no tiene puertas sueltas', asy
 test('todos contra todos no acepta lugares de dos bandos', () => { assert.equal(reglas({ modo: 'todos', lugares: 'bandera' }).lugares, 'todos'); assert.equal(reglas({ modo: 'bandos', lugares: 'bandera' }).lugares, 'bandera'); assert.equal(reglas({ modo: 'todos', lugares: 'nubes' }).lugares, 'nubes'); });
 test('el anfitrión oye cada suceso una sola vez, también en pausa', () => { const S = sala(1); S.corre(0.5); S.loc.manda({ t: 'frase', f: 1 }); S.loc.avanza(1 / 60, {}); assert.equal(S.loc.ev.filter(e => e.k === 'frase').length, 1); S.loc.avanza(1 / 60, {}); assert.equal(S.loc.ev.filter(e => e.k === 'frase').length, 0); S.a.ev.push({ k: 'pega' }); S.a.pausa = true; S.loc.avanza(1 / 60, {}); S.loc.avanza(1 / 60, {}); assert.equal(S.loc.ev.length, 0); });
 test('cada modo pone su cámara, igual para todos', () => { assert.deepEqual(Object.keys(CAMARAS).sort(), MODOS.map(m => m.id).sort()); });
+
+test('la mesa alcanza para 1, 2, 3 y 4 personas en cada reparto, y nunca pasa de cuatro', () => {
+  assert.deepEqual([1, 2, 3, 4].map(n => repartos(n).map(r => r.id)), [['uno', 'dos', 'todos'], ['uno', 'dos', 'todos'], ['dos', 'todos'], ['dos', 'todos']]); assert.equal(reglas({ porBando: 3 }).porBando, 2); assert.equal(reglas({ porBando: 1 }).porBando, 1);
+  for (const gente of [1, 2, 3, 4]) for (const [modo, porBando] of [['bandos', 1], ['bandos', 2], ['bandos', 3], ['todos', 1], ['trampa', -4]]) {
+    const a = new Anfitrion({ semilla: gente * 7 }); for (let i = 1; i <= gente; i++) a.entra(i, { nombre: `P${i}` }); a.recibe(1, { t: 'empieza', reglas: { modo, porBando } }); const n = modo === 'todos' ? 4 : porBando === 1 && gente < 3 ? 2 : 4, cu = {}; for (const x of a.asientos) cu[x.eq] = (cu[x.eq] ?? 0) + 1;
+    assert.equal(a.asientos.length, n, `${gente} ${modo} ${porBando}`); assert.equal(a.asientos.filter(x => x.de != null).length, gente); assert.deepEqual(Object.values(cu), modo === 'todos' ? [1, 1, 1, 1] : [n / 2, n / 2]); if (gente === 2 && n === 4 && modo !== 'todos') assert.deepEqual(a.asientos.map(x => x.de), [1, 2, null, null]); // rivales, cada quien con un bot
+  }
+});

@@ -77,3 +77,16 @@ Metas en MOTÍN (la tercera) para alguien con experiencia: pasa el primer jefe e
 - [x] Panel de novedades al día y un historial de actualizaciones.
 - [x] El cómic cae desde arriba sobre la mesa, golpea y la pila muestra tres como mucho.
 - [~] **La segunda mitad de la partida se trababa** aun con los gráficos al mínimo y una RTX. Se soltó lo que se acumulaba sala tras sala y se dibuja menos. Falta que Alex lo juegue y confirme los fps, y qué placa usa su navegador (`chrome://gpu`).
+
+## Mejoras, la tragamonedas
+
+- [x] Sin confeti redondo: luces, rayos, astillas y cuadros de impacto (referencias: Megabonk, CloverPit, Vampire Survivors, Balatro). Palanca dibujada en serio.
+- [x] Más liviana: las luces van en tres lienzos (`src/ui/luces.ts`), las cartas ya no se clonan al elegir y el juego no baja la resolución por lo que tarde el menú.
+- [ ] **Traba al elegir desde la segunda oferta:** sin placa de video quedan pausas de 300 a 500 ms en el «commit» del navegador durante 1 a 2 s. Pasa igual con cartas comunes, y ya pasaba antes. Falta saber la causa y si en una placa de verdad se nota. Para medirlo: dos ofertas seguidas y una traza de Chrome al elegir.
+- [ ] Escuchar la mezcla con la música encima y grabar otro video con sonido.
+
+## En grupo
+
+- [x] De dos a cuatro, con el laboratorio como sala de espera, reloj propio, levantar a quien cae y una mejora al azar sin pausa.
+- [ ] Jugarlo entre máquinas distintas y con redes distintas: acá se probó con cuatro navegadores en una sola. No hay servidor de paso (TURN), así que algunas redes no dejan conectar.
+- [ ] Ajustar jugando: vida de enemigos y jefes por persona (`N.duo.vida`, `jefe`, `gente`), y si una sola mejora al azar alcanza en MOTÍN y REVUELTA.

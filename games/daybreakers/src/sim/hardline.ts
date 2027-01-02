@@ -18,7 +18,7 @@ const L = (g: Partida, x: number, y: number, z: number): V3 => lugar(g, g.final!
 export function anochecer(g: Partida, dt: number): void {
   const F = g.final!, H = N.dia, j = g.jugador; F.t += dt;
   if (F.fase === 0) {
-    const c = L(g, 0, 1, -4), s = g.socio; if (dist(j.pos, c) > 24 && !(s && !s.caido && dist(s.j.pos, c) <= 24) /* de a dos, alcanza con que llegue cualquiera */ || g.rivales.length > 2) return;
+    const c = L(g, 0, 1, -4), s = g.socios.some((x) => !x.caido && dist(x.j.pos, c) <= 24); if (dist(j.pos, c) > 24 && !s /* en grupo, alcanza con que llegue cualquiera */ || g.rivales.length > 2) return;
     F.dia = g.nacer('dia', L(g, 0, 18, 10), F.tramo, 0, g.vidaFinal); F.dia.jefe = true; F.dia.t = 9; F.dia.estado = 'sigue'; g.jefe = { en: F.dia, tramo: F.tramo, fase: 0, ataque: '', t: 0, dura: 2.4, previo: [], agenda: [], tajadas: N.jefe.tajadas, n: 0, muda: 0, pausa: true, acoso: 0, bravo: g.dif.furia > 0 };
     { const w = g.pres; if (!w || w.tajada === N.jefe.tajadas) { if (w) w.tajada--; g.pagar(20, 'jefe'); } } /* en OMEN, una sola vez */ sellar(g); g.ev('dia', {}); return;
   }

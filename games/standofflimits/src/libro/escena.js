@@ -1,6 +1,7 @@
 // El libro en el cielo: portada, páginas que pasan y dioramas que se levantan.
+import { personaje } from './cuenteros.js';
 import * as THREE from 'three';
-import { Obra, T, mat, gris, rotulo, personaje, nubeDe, verdad, semilla } from './piezas.js';
+import { Obra, T, mat, gris, rotulo, nubeDe, verdad, semilla } from './piezas.js';
 import { Partida, CIELOS, cieloDe } from './partida.js';
 
 const suave = (x) => x < 0 ? 0 : x > 1 ? 1 : x * x * (3 - 2 * x), rebote = (x) => x >= 1 ? 1 : 1 - Math.pow(2, -9 * x) * Math.cos(x * 10);

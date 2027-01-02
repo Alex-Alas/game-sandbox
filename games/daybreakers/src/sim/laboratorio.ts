@@ -5,7 +5,7 @@ import type { Clave } from './enemigos.ts';
 import { VOLADOR } from './enemigos.ts';
 import { Obra } from './obra.ts';
 import type { Partida } from './partida.ts';
-import { dist, v3 } from './vec.ts';
+import { dist, v3, type V3 } from './vec.ts';
 
 export const LARGO = 74;
 export function laboratorio(): Obra {
@@ -22,5 +22,7 @@ export function solo(): Castillo { const dato = laboratorio().d, c: Colocado = {
 export function invocar(g: Partida, k: Clave, tope = 12): boolean {
   if (NEUTRO.has(k) || g.rivales.length >= tope) return false; const va = k === 'rondana' ? 'riel' : VOLADOR.has(k) ? 'aire' : 'suelo', j = g.jugador.pos, l = (g.lev.puestos[g.tramo] ?? []).filter((p) => p.k === va && dist(p.p, j) > 7 && (va === 'riel' || g.rivales.every((e) => dist(e.pos, p.p) > 2))).sort((a, b) => dist(a.p, j) - dist(b.p, j)); if (!l.length) return false; g.nacer(k, { ...l[0].p }, g.tramo, 0, 1); return true;
 }
+/** ¿Está esperando en la puerta del fondo? Ahí se junta el grupo para salir. */
+export const enPuerta = (g: Partida, p: V3): boolean => { const o = g.castillo.tramos[g.tramo].o; return p.z - o.z > LARGO - 9 && Math.abs(p.x - o.x) < 7 && p.y - o.y < 6; };
 /** ¿Se está cruzando la puerta del fondo? */
 export const alFondo = (g: Partida): boolean => { const c = g.castillo.tramos[g.tramo]; return c?.id === 'laboratorio' && g.jugador.pos.z - c.o.z > LARGO - 1.6 && Math.abs(g.jugador.pos.x - c.o.x) < 3.4; };

@@ -42,18 +42,19 @@ export function terminar(g: Partida): void { const q = g.cine; if (!q) return; i
 /** Algo la cortó por la mitad (una caída, el final, otra sala): se suelta todo sin pegar. */
 export function cortar(g: Partida): void { if (!g.cine) return; g.clase.interrumpe?.(); terminar(g); }
 
-// ── De a dos: los marcados son de quien actúa ──
+// ── En grupo: los marcados son de quien actúa ──
 /** Con qué lastima cada definitivo. Es lo único que entra en un enemigo reservado. */ const FILO: Record<ClaseId, string> = { cazador: 'tajo', artillera: 'explosion', pendulo: 'caza', hilandera: 'cierre', veladora: 'misa' };
-/** De qué lado del hilo se juega. */ export const lado = (g: Partida): 1 | 2 => (g.eco ? 2 : 1);
+/** Quién juega acá: su número en el grupo más uno, porque 0 es nadie. */ export const lado = (g: Partida): number => g.yo + 1;
+const claseDe = (g: Partida, l: number): ClaseId | undefined => (l === lado(g) ? g.clase.id : g.socios.find((s) => s.id === l - 1)?.clase.id);
 /** Deja reservados para `l` exactamente a esos; los que ya tenía y no están, se sueltan. Lo decide el anfitrión; el invitado lo ve en la foto. */
-export function reservar(g: Partida, ids: readonly number[], l: 1 | 2): void {
+export function reservar(g: Partida, ids: readonly number[], l: number): void {
   const s = new Set(ids); for (const e of g.enemigos) { if (s.has(e.id) && !e.neutro && e.vida > 0 && (!e.marca || e.marca === l)) { e.marca = l; e.tMarca = N.cine.suelta; } else if (e.marca === l) soltar(e); }
 }
 /** Se suelta, y entra lo que había quedado esperando. */ export function soltar(e: Enemigo): void { e.marca = 0; const l = e.espera; e.espera = []; for (const f of l) f(); }
-/** Si a este enemigo ahora no lo puede lastimar eso. `l`: de qué lado viene el golpe. */
-export function ajeno(g: Partida, e: Enemigo, tipo: string, l: 1 | 2): boolean { if (!e.marca) return false; const c = l === lado(g) ? g.clase.id : g.socio?.clase.id; return e.marca !== l || tipo !== (c && FILO[c]); }
-/** Si es el golpe de otro definitivo: no se pierde, espera. */ export const espera = (g: Partida, e: Enemigo, tipo: string, l: 1 | 2): boolean => e.marca !== l && tipo === FILO[l === lado(g) ? g.clase.id : g.socio?.clase.id ?? g.clase.id];
-/** Cuenta a quiénes se reserva. */ export function marcar(g: Partida, ens: readonly Enemigo[]): void { if (!g.socio) return; const ids = ens.slice(0, 14).map((e) => e.id); if (!g.eco) reservar(g, ids, 1); g.ev('reserva', { ids }); }
+/** Si a este enemigo ahora no lo puede lastimar eso. `l`: de quién es el golpe. */
+export function ajeno(g: Partida, e: Enemigo, tipo: string, l: number): boolean { if (!e.marca) return false; const c = claseDe(g, l); return e.marca !== l || tipo !== (c && FILO[c]); }
+/** Si es el golpe de otro definitivo: no se pierde, espera. */ export const espera = (g: Partida, e: Enemigo, tipo: string, l: number): boolean => { const c = claseDe(g, l); return e.marca !== l && !!c && tipo === FILO[c]; };
+/** Cuenta a quiénes se reserva. */ export function marcar(g: Partida, ens: readonly Enemigo[]): void { if (!g.socio) return; const ids = ens.slice(0, 14).map((e) => e.id); if (!g.eco) reservar(g, ids, lado(g)); g.ev('reserva', { ids }); }
 
 /** El orden de las pasadas: siempre el más cercano al último, y antes los que se ven desde ahí. Con pocos blancos se vuelve sobre los mismos hasta completar `minimo`. */
 export function recorrido(g: Partida, desde: V3, ens: Enemigo[], minimo: number): Enemigo[] {
