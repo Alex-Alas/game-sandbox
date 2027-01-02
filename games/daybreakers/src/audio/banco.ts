@@ -32,6 +32,10 @@ export const RECETAS: Record<string, Receta> = {
   patada: { n: 3, hace: (sr, z) => capas(sr, 0.5, [pecho(sr, 0.35, 160, 42, 0.035, 0.09, 3.2), 1], [chasquido(sr, z, 900, 0.009), 1], [aire(sr, 0.16, z, (t) => 1500 * Math.exp(-t / 0.03) + 200, 0.7, cae(0.002, 0.035), 'lp'), 0.8]) },
   estampa: { n: 3, hace: (sr, z) => capas(sr, 1.6, [pecho(sr, 0.6, 105, 32, 0.06, 0.17, 3.2), 1], [cuerpo(sr, 0.5, 92, 'piedra', z, { t60: 0.32, brillo: 0.8 }), 0.4], [granos(sr, 1.3, z, 34, () => cuerpo(sr, 0.09, 500 + z() * 1500, 'piedra', z, { t60: 0.05 }), (q) => q ** 1.8, (t) => Math.exp(-t / 0.35)), 0.3, 0.05], [aire(sr, 0.9, z, (t) => 1800 * Math.exp(-t / 0.13) + 120, 0.7, cae(0.003, 0.2), 'lp', 0.5), 1]) },
   // ── Fuego ──
+  /** El golpe de un definitivo: un vacío que aspira, la caída a lo más grave y una cola larga que rueda. */
+  hondo: { n: 2, hace: (sr, z) => capas(sr, 4.4, [pecho(sr, 3.6, 92, 21, 0.2, 0.95, 5), 1.25], [pecho(sr, 0.5, 210, 44, 0.03, 0.09, 3), 0.9], [satura(aire(sr, 3.9, z, (t) => 3800 * Math.exp(-t / 0.07) + 190 * Math.exp(-t / 1.6) + 42, 0.7, (t) => cae(0.002, 0.16)(t) + 0.42 * cae(0.05, 1.1)(t), 'lp', 0.7), 2.6), 1.05], [crujido(sr, 2.2, z, () => 26, 90, 'chapa', cae(0.1, 0.7)), 0.16, 0.25], [esquirlas(sr, z, 2, 14, 380), 0.1, 0.2]) },
+  /** Lo que se oye justo antes: todo el aire yéndose hacia adentro. */
+  aspira: { n: 2, hace: (sr, z) => capas(sr, 1.1, [aire(sr, 1.05, z, (t) => 260 + 2600 * (t / 1.05) ** 3, 1.3, onda(0.96, 1.04), 'bp', 0.3), 1], [pecho(sr, 1, 30, 62, 0.5, 0.6, 1.4), 0.35]) },
   explosion: { n: 3, hace: (sr, z) => capas(sr, 2.6, [pecho(sr, 1.1, 120, 27, 0.09, 0.32, 4), 1.1], [satura(aire(sr, 2.2, z, (t) => 5200 * Math.exp(-t / 0.09) + 260 * Math.exp(-t / 1.2) + 60, 0.7, (t) => cae(0.002, 0.14)(t) + 0.32 * cae(0.03, 0.6)(t), 'lp', 0.5), 2.2), 1], [esquirlas(sr, z, 1.6, 18, 500), 0.14, 0.12], [brasa(sr, z, 1.9, 30), 0.12, 0.2]) },
   tobera: { n: 3, hace: (sr, z) => capas(sr, 0.9, [pecho(sr, 0.3, 210, 52, 0.03, 0.07, 3), 1], [chasquido(sr, z, 1400, 0.007), 0.8], [aire(sr, 0.8, z, (t) => 900 + 2600 * Math.exp(-t / 0.05), 0.8, (t) => cae(0.003, 0.05)(t) + 0.3 * cae(0.05, 0.22)(t), 'bp', 0.3), 0.9], [cuerpo(sr, 0.4, 260, 'chapa', z, { t60: 0.2 }), 0.14]) },
   escopeta: { n: 3, hace: (sr, z) => capas(sr, 1.4, [pecho(sr, 0.4, 230, 40, 0.028, 0.1, 4), 1.1], [satura(aire(sr, 1.1, z, (t) => 7000 * Math.exp(-t / 0.05) + 240, 0.6, (t) => cae(0.001, 0.06)(t) + 0.16 * cae(0.01, 0.3)(t), 'lp', 0.2), 3), 1], [cuerpo(sr, 0.3, 740, 'barra', z, { t60: 0.16 }), 0.12, 0.2], [cuerpo(sr, 0.3, 560, 'barra', z, { t60: 0.16 }), 0.14, 0.3]) },
@@ -152,7 +156,7 @@ export const RECETAS: Record<string, Receta> = {
   'm-roza': { n: 5, hace: (sr, z) => aire(sr, 0.12, z, (t) => 4600 + 9000 * t, 1.6, onda(0.012 + z() * 0.02, 0.1)) },
 };
 /** Lo largo y grave se guarda a media frecuencia: ocupa la mitad y no se nota. */
-const LARGOS = new Set(['campana', 'gong', 'misa', 'gemido', 'soplido', 'gime', 'm-coro', 'rafaga', 'crujeviga']);
+const LARGOS = new Set(['hondo', 'campana', 'gong', 'misa', 'gemido', 'soplido', 'gime', 'm-coro', 'rafaga', 'crujeviga']);
 export const tasa = (k: string): number => (RECETAS[k].lecho || LARGOS.has(k) ? 22050 : 44100);
 export const variantes = (k: string): number => RECETAS[k].n ?? 1;
 export function fabrica(k: string, i: number, sr: number): Onda { const R = RECETAS[k]; let h = 7; for (const c of k) h = (h * 31 + c.charCodeAt(0)) >>> 0; const a = R.hace(sr, azar(h + i * 7919)); if (!R.lecho) return acaba(a); let m = 0; for (const v of a) m = Math.max(m, Math.abs(v)); for (let j = 0; j < a.length; j++) a[j] *= 0.9 / (m || 1); return a; }

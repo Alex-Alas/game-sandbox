@@ -1,6 +1,7 @@
 // Junta una partida con las de los demás: qué se manda, cuándo, y qué se hace con lo que llega.
 import { Socio, type Pose } from './sim/pareja.ts';
 import { acatar, ECOS, fotografiar, GESTOS, leerPose, limpio, posar, punto3, Replica, texto, type Suelto } from './sim/replica.ts';
+import { reservar } from './sim/cine.ts';
 import { cortarAjenos } from './sim/hilandera.ts';
 import { N } from './sim/numeros.ts';
 import { mote } from './sim/motes.ts';
@@ -23,7 +24,7 @@ const CADA = 4, JEFES: ReadonlySet<string> = new Set(Object.keys(NOMBRES));
 export class Juntos {
   private g: Partida; private hilo: Hebra; readonly anfitrion: boolean; private R: Reunion; private tanda: number; private replica = new Replica(Object.keys(TALLA)); private pasos = 0; private poses = new Map<number, number>(); private puertas = ''; private fin = false; private tFoto = -1; private llamados = new Map<number, number>(); private vistas = new Set<object>(); oidos: Oidos = SORDO; /** El reparto final: bajas de cada quien y las que fueron entre varios. Lo cuenta el anfitrión. */ cuentas: { de: [number, number][]; duos: number } | null = null; motes = new Map<number, string>();
   constructor(g: Partida, hilo: Hebra, R: Reunion) {
-    this.g = g; this.hilo = hilo; this.R = R; this.anfitrion = R.yo === 0; this.tanda = R.tanda ?? 0; g.socios = R.gente.map(([id, c]) => new Socio(c, g.jugador.pos, id));
+    this.g = g; this.hilo = hilo; this.R = R; this.anfitrion = R.yo === 0; g.yo = R.yo; this.tanda = R.tanda ?? 0; g.socios = R.gente.map(([id, c]) => new Socio(c, g.jugador.pos, id));
     if (R.fila !== false) this.formar(); if (!this.anfitrion) { g.enemigos = []; g.director.encuentro = null; g.eco = { mover: (p, dt) => this.replica.mover(p, dt), golpe: (e: Enemigo, d: number, tipo: string, dir: V3) => this.di({ q: 'golpe', id: e.id, d: Math.min(d, 5000), tipo, dir }) }; }
   }
   /** Uno al lado del otro, no uno adentro del otro: de costado a la marcha o, si hay un muro pegado, un poco girados. Sale igual en todas las computadoras. */
@@ -33,7 +34,7 @@ export class Juntos {
     for (const s of g.socios) s.j.pos = mas(de, d, k(s.id) * corto); j.pos = mas(de, d, k(this.R.yo) * corto);
   }
   /** Cuando termina, cada quien les cuenta a los demás cómo le dicen. */ contarMote(id: string): void { this.di({ q: 'mote', id }); }
-  sale(id: number): void { this.g.socios = this.g.socios.filter((s) => s.id !== id); }
+  sale(id: number): void { this.g.socios = this.g.socios.filter((s) => s.id !== id); if (this.anfitrion) reservar(this.g, [], id + 1); /* lo que tenía marcado queda suelto */ }
   /** Alguien llegó o volvió: se le cuenta lo que está en curso. */
   private alDia(id: number): void { for (const x of this.vistas) if (this.g.zonas.includes(x as never)) this.zona(x as Partida['zonas'][number], id); if (this.puertas) this.di({ q: 'puertas', on: this.puertas.split(',').map(Number) }, id); }
   private zona(z: Partida['zonas'][number], a?: number): void { const { id: _i, t: _t, dio: _d, ...q } = z; this.di({ q: 'zona', z: q }, a); }
@@ -53,7 +54,7 @@ export class Juntos {
   /** Cuenta lo que se acaba de hacer. Lo que ya vino del otro lado no se devuelve. */
   private gestos(sucesos: readonly { t: string; d: Record<string, unknown> }[]): void {
     const g = this.g, j = g.jugador, dir = mirada(j.yaw, j.pitch), D = N.duo; for (const { t, d = {} } of sucesos) { if (d.eco) continue;
-      if (GESTOS.has(t) && !(this.anfitrion && ECOS.has(t))) this.di({ q: 'hace', t, d: limpio(d) }); if (t === 'hilo') this.di({ q: 'hilo', a: d.a as V3, b: d.b as V3 }); if (t === 'mejora') this.di({ q: 'carta', id: d.id as string });
+      if (GESTOS.has(t) && !(this.anfitrion && ECOS.has(t))) this.di({ q: 'hace', t, d: limpio(d) }); if (t === 'reserva' && !this.anfitrion) this.di({ q: 'reserva', ids: d.ids as number[] }); if (t === 'hilo') this.di({ q: 'hilo', a: d.a as V3, b: d.b as V3 }); if (t === 'mejora') this.di({ q: 'carta', id: d.id as string });
       const [s, alza] = t === 'patea' || t === 'escopeta' ? D.patada : t === 'voladora' && d.que === 'nada' ? D.voladora : [0, 0]; if (!s) continue; for (const c of g.socios) { const u = resta(c.j.centro, j.ojo), l = largo(u); // a los demás no se los lastima, pero salen volando igual
       if (l < D.alcance && (l < 0.8 || punto(unidad(u), dir) > 0.55)) { const h = unidadH(dir), k = Math.max(0.35, Math.hypot(dir.x, dir.z)); this.di({ q: 'empujon', v: v3(h.x * s * k, alza + Math.max(0, dir.y) * s * 0.6, h.z * s * k) }, c.id); g.ev('patada', { p: c.j.centro, dir, k: 'socio' }); } }
     }

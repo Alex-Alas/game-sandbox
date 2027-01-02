@@ -33,7 +33,7 @@ const GESTO_DE: Record<string, string> = {
   'salto-aire': 'vuelta', 'salto-pared': 'despega', bota: 'estrella', impulso: 'dash', presta: 'alza', 'presta-giro': 'giro', 'presta-frasco': 'lanza', saludo: 'saludo', carta: 'festeja', dolor: 'dolor', gracia: 'gracia',
 };
 /** Sucesos que llegan y no mueven el cuerpo: lo hace el estado (`EST`), o le pasan a un proyectil o a otro. */
-export const SIN_GESTO: ReadonlySet<string> = new Set('suelta-pie patada explosion revienta rebote clava aguja-clava hebra-choca cierre-fin polilla-muerde vela-fin circulo-quema misa-fin critico trepa riel surca salpica presta-fin presta-carga rescoldo reaviva'.split(' '));
+export const SIN_GESTO: ReadonlySet<string> = new Set('ulti ulti-golpe bolido suelta-pie patada explosion revienta rebote clava aguja-clava hebra-choca cierre-fin polilla-muerde vela-fin circulo-quema misa-fin critico trepa riel surca salpica presta-fin presta-carga rescoldo reaviva'.split(' '));
 export const conGesto = (t: string): boolean => Object.hasOwn(GESTO_DE, t);
 
 /** Los gestos de un personaje. Los brazos se dicen por hacia dónde apuntan, así valen para los cinco aunque cada uno descanse distinto. */

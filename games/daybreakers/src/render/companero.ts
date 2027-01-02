@@ -3,6 +3,8 @@
 import { AdditiveBlending, type BufferGeometry, DoubleSide, GreaterDepth, Group, type Material, Mesh, MeshBasicMaterial, RingGeometry, type Scene, type ShaderMaterial, SkinnedMesh, Sphere, Vector3 } from 'three';
 import type { Socio } from '../sim/pareja.ts';
 import type { ClaseId } from '../sim/clases.ts';
+import type { Fase } from '../sim/cine.ts';
+import { actuar, planta } from './actuacion.ts';
 import { Ademanes, QUIETO, type Andar } from './ademanes.ts';
 import { Figura, matContorno, suavizar } from './figuras.ts';
 import { P } from './paleta.ts';
@@ -29,25 +31,29 @@ export class Heroico {
     this.cola.rotation.set(Math.max(-0.1, 0.05 + this.corre * 1.1 + this.vuela * 1.7 - echado + 0.09 * Math.sin(this.t * (3 + r * 9))), 0.08 * Math.sin(this.t * 1.7), -this.ladea + 0.07 * r * Math.sin(this.t * 11)); // la tela llega tarde: atrás al correr, arriba al caer
   }
   private junta = 0;
+  /** Una pose de un definitivo (`actuacion.ts`), dicha de afuera. */
+  actua(p: Postura, pisa: number, y = 0): void { this.t += 1 / 15; this.mat.uniforms.uY.value = y; this.huesos.poner(p, pisa); const e = Math.max(-1.3, Math.min(1.3, (p.cadera?.[0] ?? 0) % (Math.PI * 2) + (p.torso?.[0] ?? 0))) * 0.7; this.cola.rotation.set(Math.max(-0.1, 0.35 - e + 0.16 * Math.sin(this.t * 9)), 0.12 * Math.sin(this.t * 4), 0.1 * Math.sin(this.t * 7)); this.falta = 0; }
   soltar(): void { this.raiz.removeFromParent(); this.raiz.traverse((x) => { if (x instanceof Mesh) x.geometry.dispose(); }); this.huesos.esqueleto.dispose(); this.mat.dispose(); this.linea.dispose(); }
 }
 const TAJOS = new Set(['corte', 'tajo', 'embiste', 'tajo-paso']);
 export class Companero {
-  private h: Heroico; private s: Socio; private luz: MeshBasicMaterial; private arco: Mesh; private tArco = 9; private lado = 1; private ya = false; private herido = false;
+  private h: Heroico; private s: Socio; private luz: MeshBasicMaterial; private arco: Mesh; private tArco = 9; private lado = 1; private ya = false; private herido = false; private c: ClaseId; /** Su definitivo: en qué fase va, hace cuánto y cuánto dura. */ private acto: { f: Fase; t: number; T: number; total: number; n: number } | null = null;
   constructor(s: Socio, clase: ClaseId, escena: Scene) {
-    this.s = s; this.h = new Heroico(clase); this.luz = new MeshBasicMaterial({ color: HEROES[clase].color, opacity: 0.2, depthFunc: GreaterDepth, depthWrite: false, blending: AdditiveBlending }); this.h.malla(HEROES[clase].cuerpo(), this.luz).renderOrder = 2; /* solo donde algo lo tapa: se pinta después del mundo y antes que el cuerpo, que si no se taparía a sí mismo */ this.arco = new Mesh(new RingGeometry(1.15, 1.75, 18, 1, -0.95, 1.9), new MeshBasicMaterial({ color: 0xfff3cf, transparent: true, opacity: 0, side: DoubleSide, depthWrite: false, blending: AdditiveBlending })); this.arco.position.set(0, 1.15, 0.15); this.arco.visible = false; this.h.raiz.add(this.arco); escena.add(this.h.raiz); const p = s.j.pos; this.h.raiz.position.set(p.x, p.y, p.z);
+    this.s = s; this.c = clase; this.h = new Heroico(clase); this.luz = new MeshBasicMaterial({ color: HEROES[clase].color, opacity: 0.2, depthFunc: GreaterDepth, depthWrite: false, blending: AdditiveBlending }); this.h.malla(HEROES[clase].cuerpo(), this.luz).renderOrder = 2; /* solo donde algo lo tapa: se pinta después del mundo y antes que el cuerpo, que si no se taparía a sí mismo */ this.arco = new Mesh(new RingGeometry(1.15, 1.75, 18, 1, -0.95, 1.9), new MeshBasicMaterial({ color: 0xfff3cf, transparent: true, opacity: 0, side: DoubleSide, depthWrite: false, blending: AdditiveBlending })); this.arco.position.set(0, 1.15, 0.15); this.arco.visible = false; this.h.raiz.add(this.arco); escena.add(this.h.raiz); const p = s.j.pos; this.h.raiz.position.set(p.x, p.y, p.z);
   }
   /** Lo que acaba de hacer, en el cuerpo. Se dibuja en el mismo cuadro, sin esperar el dibujo que sigue. */
   gesto(t: string, d: Record<string, unknown> = {}): void {
+    if (t === 'ulti') { const f = d.f as Fase, T = typeof d.s === 'number' && d.s > 0 ? Math.min(3, d.s) : 1; this.acto = (d.f as string) === 'fin' || d.c !== this.c || !actuar(this.c, f, 0) ? null : { f, t: 0, T, total: this.acto?.total ?? 0, n: f === this.acto?.f ? this.acto.n + 1 : 0 }; }
     if (!this.h.ademanes.gesto(t, t === 'aterriza' && typeof d.v === 'number' ? Math.min(1, d.v / 22) : 1)) return; this.ya = true; if (TAJOS.has(t)) { this.tArco = 0; this.lado *= -1; }
   }
   /** Dónde está ahora, ya suavizado. */ get lugar(): { x: number; y: number; z: number } { return this.h.raiz.position; }
   actualizar(dt: number, ojo?: { x: number; y: number; z: number }): void {
     const s = this.s, j = s.j, R = this.h.raiz, k = 1 - Math.exp(-dt * 20), r = R.position, d = Math.hypot(j.pos.x - r.x, j.pos.y - r.y, j.pos.z - r.z); if (d > 9) r.set(j.pos.x, j.pos.y, j.pos.z); else r.set(r.x + (j.pos.x - r.x) * k, r.y + (j.pos.y - r.y) * k, r.z + (j.pos.z - r.z) * k);
     const a = Math.atan2(Math.sin(j.yaw - R.rotation.y), Math.cos(j.yaw - R.rotation.y)); R.rotation.y += a * k; if (s.herido && !this.herido) this.gesto('dolor'); this.herido = s.herido;
-    const y = R.rotation.y, S = Math.sin(y), C = Math.cos(y); this.h.mover(dt, { va: j.vel.x * S + j.vel.z * C, lado: j.vel.x * C - j.vel.z * S, vy: j.vel.y, suelo: j.enSuelo, slide: j.slide, est: s.est, pitch: j.pitch }, r.y, this.ya); this.ya = false;
+    const A0 = this.acto; if (A0 && dt > 0) { A0.t += dt; A0.total += dt; if (A0.t > A0.T + 1.5) this.acto = null; /* se perdió el aviso del final */ } const y = R.rotation.y, S = Math.sin(y), C = Math.cos(y); if (this.acto) { const q = this.acto, v = q.f === 'vuela'; this.tPose -= dt; R.rotation.x = v ? -j.pitch : 0; R.rotation.order = 'YXZ'; if (this.tPose <= 0) { this.tPose = Figura.dibujo; this.h.actua(actuar(this.c, q.f, q.t / q.T, q.total, q.n)!, planta(this.c, q.f), r.y); } } else { R.rotation.x = 0; this.h.mover(dt, { va: j.vel.x * S + j.vel.z * C, lado: j.vel.x * C - j.vel.z * S, vy: j.vel.y, suelo: j.enSuelo, slide: j.slide, est: s.est, pitch: j.pitch }, r.y, this.ya); } this.ya = false;
     this.tArco += dt; const A = this.arco, u = this.tArco / 0.2; A.visible = u < 1; if (u < 1) { A.rotation.set(-Math.PI / 2 + 0.35 * this.lado, 0, Math.PI / 2 + this.lado * (1.3 - 2.6 * u), 'YXZ'); (A.material as MeshBasicMaterial).opacity = 0.75 * (1 - u); }
     if (ojo) { const cerca = Math.hypot(ojo.x - r.x, ojo.z - r.z) < 1.25 && ojo.y > r.y - 0.6 && ojo.y < r.y + 3; R.visible = !cerca; } // pegado a la cámara no se dibuja: por dentro es una pared de tela
   }
+  private tPose = 0;
   soltar(): void { this.h.soltar(); this.luz.dispose(); this.arco.geometry.dispose(); (this.arco.material as MeshBasicMaterial).dispose(); }
 }

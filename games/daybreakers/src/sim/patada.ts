@@ -116,11 +116,12 @@ export function abrir(g: Partida, en: Enemigo, dir: V3, pegaba: boolean, dano: n
 export const pesoDe = (e: Enemigo): number => (PESO[e.k] ?? 1) * (e.elite === 4 ? 2 : e.elite ? 1.2 : 1);
 /** Rematar a uno rendido: lo parte, y lo que sale de él golpea a los de atrás. */
 export function ejecutar(g: Partida, en: Enemigo, dir: V3): void {
+    if (en.marca) { g.golpear(en, 1, 'ejecuta', dir); return; } // reservado: ni cae ni paga
     const j = g.jugador, K = N.patada, p = en.centro; g.ev('ejecuta', { p, k: en.k, dir }); g.golpear(en, 1e6, 'ejecuta', dir); g.curar(K.cura); g.sumarReloj(K.tiempo); j.aguante = Math.min(j.cargas, j.aguante + 1); g.congelar(N.peso.parry);
     for (const o of g.cercanosA(mas(p, dir, 2.5), 3.4, 6)) { if (o === en) continue; g.golpear(o, K.esquirla, 'bolos', dir); if (o.vida > 0 && !clavado(o) && o.k !== 'guardian') despedir(o, v3(dir.x * 13, 5, dir.z * 13), 1); }
 }
 /** Suelta a un enemigo por el aire. `vez` cuenta cuántos choques lleva la cadena. */
-export function despedir(en: Enemigo, vel: V3, vez = 0): void { en.vel = vel; en.lanzado = N.patada.dura; en.vuela = 0; en.vez = vez; en.enSuelo = false; en.aviso = 0; en.rayo = null; if (!en.neutro) { en.estado = 'aturdido'; en.t = 0; } }
+export function despedir(en: Enemigo, vel: V3, vez = 0): void { if (en.marca) return; /* es de un definitivo: nadie lo mueve */ en.vel = vel; en.lanzado = N.patada.dura; en.vuela = 0; en.vez = vez; en.enSuelo = false; en.aviso = 0; en.rayo = null; if (!en.neutro) { en.estado = 'aturdido'; en.t = 0; } }
 /** Un paso de vuelo: cae, resbala, se estampa y voltea lo que encuentra. */
 export function rodar(g: Partida, en: Enemigo, dt: number): void {
   const K = N.patada, va = copia(en.vel), cs: Contacto[] = []; en.lanzado -= dt; en.vuela += dt; en.t = 0; va.y -= N.aire.gravedad * 0.85 * peso(g) * dt; en.vel = copia(va); mover(g.mundo, en, dt, cs); const piso = cs.find((c) => c.n.y > N.cuerpo.pisoMinY); en.enSuelo = !!piso; en.pisado = piso?.s ?? null;

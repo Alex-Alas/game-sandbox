@@ -84,7 +84,7 @@ function unir(p: Partida, gente: [number, ClaseId][], fila: boolean): void { con
 /** Lo que los demás hacen se ve, se oye desde donde están y se nota en su cuerpo. */
 function escuchar(j: Juntos): void {
   const quien = (id: number): Socio | undefined => (juntos === j ? partida.socios.find((s) => s.id === id) : undefined); j.oidos = {
-    hace: (t, d, de) => { const q = quien(de); if (!q) return; const s = { t, d }; if (!document.hidden) cuida(() => { vista.ajeno(s, de); }); cuida(() => { sonido.suceso(s, partida, q.j.centro); }); amigos.get(de)?.c.gesto(t, d); if (t === 'rescoldo') avisa(`HAY QUE IR A LEVANTAR A ${NOMBRE[q.clase.id]}`, 4000); },
+    hace: (t, d, de) => { const q = quien(de); if (!q) return; const s = { t, d }; if (t === 'ulti' && d.f === 'prepara') par.corte(q.clase.id); if (!document.hidden) cuida(() => { vista.ajeno(s, de); }); cuida(() => { sonido.suceso(s, partida, q.j.centro); }); amigos.get(de)?.c.gesto(t, d); if (t === 'rescoldo') avisa(`HAY QUE IR A LEVANTAR A ${NOMBRE[q.clase.id]}`, 4000); },
     senal: (p, k, de) => { const q = quien(de); if (!q) return; par.senal(p, k, q.clase.id, de); vista.senal(p, 0x7fe8ff); sonido.suceso({ t: 'senal', d: {} }, partida); }, saludo: (de) => { if (!quien(de)) return; par.saludo(de); amigos.get(de)?.c.gesto('saludo'); sonido.suceso({ t: 'senal', d: {} }, partida); }, carta: (_id, de) => { amigos.get(de)?.c.gesto('carta'); }, mote: (id, de) => { if (juntos === j) menus.moteAjeno(id, de); } };
 }
 function senalar(): void { const s = juntos?.senalar(); if (!s) return; lecciones.suceso({ t: 'senal', d: {} }); sonido.suceso({ t: 'senal', d: {} }, partida); if (s === 'saludo') return; par.senal(s.p, s.k, progreso.ultima.clase, -1); vista.senal(s.p, 0xffd66b); }
@@ -247,12 +247,14 @@ function repartir(): void {
     if (reflejo && GESTOS.has(s.t)) amigo?.gesto(s.t, limpio(s.d ?? {}) as Record<string, unknown>);
     if ((museo || gira || lab) && (s.t === 'region' || s.t === 'encierro' || s.t === 'fin')) continue; // de paseo no hay carteles ni finales
     if (!document.hidden || SIEMPRE.has(s.t)) { cuida(() => { vista.suceso(s); }); cuida(() => { hud.suceso(s, partida); }); } cuida(() => { sonido.suceso(s, partida); }); cuida(() => { if (gira) gira.suceso(s); else if (!lab) lecciones.suceso(s); });
+    if (reflejo && s.t === 'ulti' && s.d.f === 'prepara') par.corte(partida.clase.id); if (reflejo && GESTOS.has(s.t)) amigo?.gesto(s.t, limpio(s.d ?? {}) as Record<string, unknown>);
     if (s.t === 'muerte') apuntar(s.d.k); else if (s.t === 'gato' && s.d.q === 'ronronea') apuntar('gato'); else if (s.t === 'ratero' && s.d.q === 'cae') apuntar('ratero'); else if (s.t === 'sello-abre') { const h = hojaNueva(progreso.cuaderno); if (apuntar(h)) hud.suelta(); }
     if (s.t === 'presagio' || s.t.startsWith('sello-') && 'yaw' in s.d) { mando.yaw = s.d.yaw; mando.pitch = 0; } if (s.t === 'portal') estrenarReino(s.d.a); if (s.t === 'jefe' || s.t === 'dia') presentar(partida); if (s.t === 'fin') { const p = partida; if (s.d.f === 'gano') setTimeout(terminar, 3600, p); else setTimeout(() => { if (partida === p) void apagar(TITULO_FIN[p.fin ?? 'murio'], () => { terminar(p); }); }, 450); }
   }
 }
 /** El último cuadro, guardado aparte mientras hay un menú encima. */
 const foto = document.createElement('canvas'); foto.id = 'foto'; foto.hidden = true; lienzo.after(foto);
+/** Hay un definitivo en escena: la interfaz se corre. */ let actua = false;
 /** Hace correr el juego. A solas, un menú lo detiene; en grupo sigue siempre, aunque haya un menú o la pestaña esté tapada: los demás no esperan. */
 function avanza(dt: number, ahora: number, cine: boolean): boolean {
   if (largada && ahora > largada) largada = 0; cartelGrupo(ahora); const corre = !congelada && (juntos ? (pantalla === 'juego' || pantalla === 'pausa') && !cortada && !largada : pantalla === 'juego' && !ficha.abierta && !cine && !flojo && !tapado() && !largada); if (!corre) return false;
@@ -267,7 +269,7 @@ function cuadro(ahora: number): void {
   if (pantalla === 'oferta' || pantalla === 'pausa' || pantalla === 'fin') { if (++quieta > 3) { if (pantalla === 'oferta' && menus.lista) vista.aprovecha(5); return; } } else quieta = 0; if (!foto.hidden) foto.hidden = true; // con un menú encima no se dibuja: el último cuadro alcanza
   vista.prisa = tapado(); if (cine) cuida(() => { sonido.actualizar(partida, 0); });
   if (reflejo) { const p = leerPose(JSON.parse(JSON.stringify(posar(partida)))); if (p) { p.p.x += reflejo.x; p.p.z += reflejo.z; reflejo.s.poner(p); } }
-  amigo?.actualizar(corre ? dt : 0, vista.camara.position); dibujarGrupo(corre ? dt : 0); fantasma?.actualizar(partida.t, partida.jugador.pos); vista.dibujar(partida, corre || cine ? dt : 0, corre ? acumulado / DT : 1, antes, mando.yaw, mando.pitch); if (quieta === 3) { foto.width = lienzo.width; foto.height = lienzo.height; foto.getContext('2d')!.drawImage(lienzo, 0, 0); foto.hidden = false; } if (cine && !vista.presentando) hud.cine(false); if (!museo && (pantalla === 'juego' || pantalla === 'oferta')) hud.actualizar(partida, dt, mando.yaw);
+  amigo?.actualizar(corre ? dt : 0, vista.camara.position); dibujarGrupo(corre ? dt : 0); fantasma?.actualizar(partida.t, partida.jugador.pos); vista.dibujar(partida, corre || cine ? dt : 0, corre ? acumulado / DT : 1, antes, mando.yaw, mando.pitch); if (quieta === 3) { foto.width = lienzo.width; foto.height = lienzo.height; foto.getContext('2d')!.drawImage(lienzo, 0, 0); foto.hidden = false; } if (cine && !vista.presentando) hud.cine(false); { const c = pantalla === 'juego' && !!partida.cine; if (c !== actua) { actua = c; hud.cine(c || vista.presentando); } } if (!museo && (pantalla === 'juego' || pantalla === 'oferta')) hud.actualizar(partida, dt, mando.yaw);
 }
 aplicar(); traerIconos(); vista.empezar(fondo, false); adelantar(); menus.verTitulo(); addEventListener('hashchange', () => { void leerReto(); }); void leerReto(); hud.mostrar(false); detras.listo = () => (pantalla === 'juego' ? vista.lista : vista.visible); requestAnimationFrame((t) => { cuadro(t); requestAnimationFrame(() => { void estrenar().then(() => { ESCRITORIO?.listo(); }); }); });
 
@@ -288,6 +290,8 @@ const depurar = {
   estampa, /** Juega sin tener fijo el ratón. */ activar(): void { mando.libre = mando.activo = true; },
   /** Un doble a `d` metros que repite lo que se hace, por el mismo camino que lo de la otra persona: para ver las animaciones de a dos sin otra máquina. */
   espejo(d = 5, clase: ClaseId = partida.clase.id): void { amigo?.soltar(); const j = partida.jugador, s = new Socio(clase, j.pos); reflejo = { s, x: Math.sin(mando.yaw) * d, z: Math.cos(mando.yaw) * d }; amigo = new Companero(s, clase, vista.escena); },
+  /** Un definitivo ya, con quien esté enfrente; sin nadie, pone cuatro. */
+  definitivo(): void { const j = partida.jugador; if (!partida.rivales.length) for (const [x, z] of [[-4, 9], [3, 11], [0, 15], [7, 8]]) { const s = Math.sin(mando.yaw), c = Math.cos(mando.yaw); partida.nacer('enjambre', { x: j.pos.x + x * c + z * s, y: j.pos.y, z: j.pos.z - x * s + z * c }).estado = 'sigue'; } partida.estilo.carga = 1; j.pulso.final = true; },
   cortar(): void { grupo?.corta(); }, atado: (): boolean => !!grupo?.atado && !!juntos, get grupo(): Grupo | null { return grupo; }, abrirSala, entrar, subirGrupo, congelar(si = true): void { congelada = si; }, bot(si = true, lento = false): void { bot = si ? new Bot(partida) : null; muestra = lento; },
   /** La carta que tomaría el bot. */
   carta(): number { return partida.oferta ? (bot ?? new Bot(partida)).elige(partida) : -1; },

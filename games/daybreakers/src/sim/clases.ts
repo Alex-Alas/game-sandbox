@@ -5,6 +5,7 @@ import { abrir, clavado, despedir, ejecutar, pesoDe } from './patada.ts';
 import { Hilandera } from './hilandera.ts';
 import { Veladora } from './veladora.ts';
 import type { Entrada } from './jugador.ts';
+import { acabo, correr, empezar, pasar, pegar, recorrido, terminar } from './cine.ts';
 import { N } from './numeros.ts';
 import type { Partida } from './partida.ts';
 import { aSegmento } from './peligros.ts';
@@ -26,6 +27,7 @@ export interface Clase {
   para(g: Partida, e: Enemigo): boolean;
   /** Algo viene hacia vos: true si se devuelve. */
   desvia(g: Partida, pos: V3): boolean;
+  /** Algo cortó su definitivo por la mitad: suelta lo que tenga a medio hacer. */ interrumpe?(): void;
 }
 export const nuevaClase = (id: ClaseId, arma = 0, kit: readonly number[] = [0, 0]): Clase => { const c = id === 'cazador' ? new Cazador() : id === 'artillera' ? new Artillera() : id === 'hilandera' ? new Hilandera() : id === 'veladora' ? new Veladora() : new Pendulo(); c.arma = HIERROS[id][arma] ?? HIERROS[id][0]; c.kit = [KIT[id].alt[kit[0]] ? kit[0] : 0, KIT[id].especial[kit[1]] ? kit[1] : 0]; return c; };
 /** El banco de pruebas: lo que cada clase puede llevar en el botón secundario y en el especial. La primera es la de siempre. */
@@ -39,7 +41,7 @@ export class Cazador implements Clase {
   tDesvio = 9; perfecto = 9;
   gancho: { p: V3; l: number; t: number } | null = null; private tGancho = 9;
   embiste: { en: Enemigo; t: number; dir: V3; antes: number } | null = null; private tEmbiste = 9;
-  tajo: { fase: 'marca' | 'corta'; t: number; ens: Enemigo[]; i: number } | null = null;
+  /** El definitivo: a quiénes marcó y en qué orden los cruza. Con pocos, vuelve sobre los mismos. */ tajo: { ens: Enemigo[]; pases: Enemigo[] } | null = null;
   /** Lo que la mira tiene a mano; lo dibujan el HUD y las señales. */
   mira: { gancho: V3 | null; en: Enemigo | null } = { gancho: null, en: null };
   /** Adelanta la próxima embestida, y el tajo de paso si es lo que lleva: `k` es la parte de la espera. */ apurar(k: number): void { this.tEmbiste += N.embiste.espera * k; this.tCruza = Math.max(0, this.tCruza - N.cruza.espera * k); }
@@ -113,38 +115,65 @@ export class Cazador implements Clase {
   }
   private empezarTajo(g: Partida, dir: V3): boolean {
     const T = N.tajo, j = g.jugador, o = j.ojo; const ens = g.rivales.filter((e) => e.estado !== 'nace' && dist(e.centro, o) < T.alcance && Math.acos(lim(punto(unidad(resta(e.centro, o)), dir), -1, 1)) < T.cono && g.mundo.libre(o, e.centro)).sort((a, b) => dist(a.pos, j.pos) - dist(b.pos, j.pos)).slice(0, T.objetivos);
-    if (!ens.length) return false; g.estilo.carga = 0; this.tajo = { fase: 'marca', t: 0, ens, i: 0 }; this.gancho = null; this.embiste = null; this.cruce = null; j.impulso = null; g.escala = T.lento; j.gracia = 9; g.ev('tajo', { n: ens.length }); return true;
+    if (!ens.length) return false; this.gancho = null; this.embiste = null; this.cruce = null; this.corte = null; const pases = recorrido(g, j.centro, ens, N.cine.cazador.pases); this.tajo = { ens, pases }; empezar(g, 'cazador', ens, 0, pases.length); g.ev('tajo', { n: ens.length }); return true;
   }
+  /** Los cruza de a uno, cada vez más rápido. Nadie cae todavía: guarda el sable y recién ahí se abren todos los cortes juntos. */
   private tajar(g: Partida): void {
-    const T = N.tajo, j = g.jugador, q = this.tajo!; q.t += g.dtReal;
-    if (q.fase === 'marca') { if (q.t >= T.marca) { q.fase = 'corta'; q.t = T.paso; } return; }
-    if (q.t < Math.max(T.minimo, T.paso - T.apura * q.i)) return; q.t = 0; const en = q.ens[q.i++];
-    if (en) { if (en.jefe) { g.golpear(en, T.dano * 1.6, 'tajo', v3(0, -1, 0)); g.ev('tajo-paso', { p: en.centro, i: q.i }); return; } if (en.vida <= 0) return; const u = unidadH(resta(en.pos, j.pos)); for (const k of [-1.7, 1.7, 0]) { const p = v3(en.pos.x + u.x * k, en.pos.y + 0.2, en.pos.z + u.z * k); if (cabe(g.mundo, p, j.radio, j.alto)) { j.pos = p; break; } } g.golpear(en, T.dano, 'tajo', unidad(v3(Math.sin(q.i * 2.4), -0.5, Math.cos(q.i * 2.4)))); g.ev('tajo-paso', { p: copia(en.pos), i: q.i }); return; }
-    this.tajo = null; g.escala = 1; j.gracia = 0.5; j.vel = mas(por(j.vel, 0.2), v3(0, 1, 0), 6); j.enSuelo = false; j.recargarAire(); g.congelar(T.final); g.ev('tajo-fin');
+    const T = N.tajo, C = N.cine.cazador, j = g.jugador, q = this.tajo!, c = g.cine!; j.vel = v3(); if (!correr(g) || !acabo(g)) return;
+    if (c.f === 'prepara' || c.f === 'corta') {
+      while (c.i < q.pases.length && q.pases[c.i].vida <= 0) c.i++; const en = q.pases[c.i];
+      if (en) { const i = c.i++; pasar(g, 'corta', Math.max(T.minimo, T.paso - T.apura * i)); c.de = copia(j.pos); this.cruzarA(g, en, i); c.a = copia(j.pos); if (dist(c.de, c.a) > 0.3) c.dir = unidadH(resta(c.a, c.de)); g.ev('tajo-paso', { p: copia(en.centro), i: c.i, a: copia(c.de), b: copia(c.a) }); return; }
+      pasar(g, 'guarda', C.guarda); return;
+    }
+    if (c.f === 'guarda') { let p = copia(j.centro), k = 0; for (const en of q.ens) if (en.vida > 0 && g.enemigos.includes(en)) { const r = T.dano * (en.jefe ? 1.6 : 1); if (!k++) p = copia(en.centro); g.golpear(en, r, 'tajo', unidad(v3(Math.sin(k * 2.4), -0.5, Math.cos(k * 2.4)))); } pasar(g, 'sale', C.sale); pegar(g, p, 1, C.para); g.ev('tajo-fin'); return; }
+    this.tajo = null; terminar(g); j.vel = v3(0, 6, 0); j.enSuelo = false; j.recargarAire();
   }
+  /** Aparece del otro lado de uno, donde entre. Al que es enorme lo cruza de costado a costado. */
+  private cruzarA(g: Partida, en: Enemigo, i: number): void {
+    const j = g.jugador, l = largoH(resta(en.pos, j.pos)), u = l > 0.5 ? unidadH(resta(en.pos, j.pos)) : v3(Math.sin(i * 2.4), 0, Math.cos(i * 2.4)), R = en.radio + 1.9;
+    for (const [k, a] of [[R, 0], [R, 0.7], [R, -0.7], [-R, 0], [en.jefe ? R + 2 : 0, 0]]) { const w = v3(u.x * Math.cos(a) + u.z * Math.sin(a), 0, u.z * Math.cos(a) - u.x * Math.sin(a)), p = v3(en.pos.x + w.x * k, en.pos.y + 0.2, en.pos.z + w.z * k); if (cabe(g.mundo, p, j.radio, j.alto) && (k === 0 || g.mundo.libre(v3(p.x, p.y + 1, p.z), en.centro))) { j.pos = p; return; } }
+  }
+  interrumpe(): void { this.tajo = null; }
 }
 
 export interface Cohete { id: number; pos: V3; vel: V3; t: number; guia: Enemigo | null; /** Carga que se queda pegada hasta que se la detona. */ pega?: boolean; quieto?: boolean; en?: Enemigo | null; /** Cuánto de más pega. */ k?: number }
 /** Cuánto le falta para pegar (1: ya está pegando), o 0 si no hay nada que cortarle. */
 const pegando = (e: Enemigo): number => (e.neutro || e.vida <= 0 ? 0 : e.estado === 'golpe' ? 1 : e.estado === 'prepara' && e.aviso >= N.contra.desde ? e.aviso : 0);
 export class Artillera implements Clase {
-  id: ClaseId = 'artillera'; kit: readonly number[] = [0, 0]; tEspecial = 9; get esperaE(): number { return this.kit[1] ? N.sifon.espera : N.caldera.espera; } get esperaAlt(): number { return [N.escopeta, N.pegote, N.fuelle][this.kit[0]].espera; } arma = HIERROS.artillera[0]; ocupa = false; cohetes: Cohete[] = []; private cad = 1; /** Cuánto va de la recarga de la zurda, de 0 a 1. */ get cargada(): number { return Math.min(1, (this.tEscopeta * this.cad) / this.esperaAlt); }
+  id: ClaseId = 'artillera'; kit: readonly number[] = [0, 0]; tEspecial = 9; get esperaE(): number { return this.kit[1] ? N.sifon.espera : N.caldera.espera; } get esperaAlt(): number { return [N.escopeta, N.pegote, N.fuelle][this.kit[0]].espera; } arma = HIERROS.artillera[0]; /** Su definitivo: suelta los cohetes y sale detrás. */ bolido: { dir: V3 } | null = null; get ocupa(): boolean { return !!this.bolido; } cohetes: Cohete[] = []; private cad = 1; /** Cuánto va de la recarga de la zurda, de 0 a 1. */ get cargada(): number { return Math.min(1, (this.tEscopeta * this.cad) / this.esperaAlt); }
   tCohete = 9; tEscopeta = 9; combustible = N.planeo.combustible; planea = false; salva: { n: number; t: number } | null = null; private ids = 0;
   /** Retrocesos enteros que quedan en este vuelo. */ canos: number = N.escopeta.canos; /** Tiros al rojo que dejó un parry, y cuánto les queda. */ rojo = 0; tRojo = 0; /** El parry sigue abierto: hacia dónde, y si ya contó. */ private contra = { t: 9, dir: v3(0, 0, 1), dio: true };
   tick(g: Partida, e: Entrada, dt: number): void {
     const j = g.jugador, dir = mirada(j.yaw, j.pitch), P = N.planeo; this.tCohete += dt; this.cad = j.cadencia; const antes = this.cargada; this.tEscopeta += dt; if (!this.kit[0] && antes < 1) for (const [k, t] of [[N.escopeta.abreEn, 'quiebra'], [N.escopeta.cierraEn, 'cierra-canos']] as const) if (antes < k && this.cargada >= k) g.ev(t); this.tEspecial += dt; this.contra.t += dt; if (this.rojo && (this.tRojo -= dt) <= 0) this.rojo = 0; if (j.enSuelo || j.pared || j.riel || j.barra) this.canos = N.escopeta.canos;
     if (j.enSuelo || j.pared) this.combustible = Math.min(P.combustible * (1 + j.mods.planeo), this.combustible + dt * 4 * (1 + j.mods.planeo));
+    if (this.bolido) { this.volarse(g, e, dt, dir); return; }
     const planea = e.salto && !j.enSuelo && !j.pared && j.vel.y < 1.5 && j.tAire > 0.25 && this.combustible > 0; if (planea !== this.planea) g.ev(planea ? 'planeo' : 'planeo-fin'); this.planea = planea; if (planea) this.combustible -= dt;
     j.tick(g.mundo, e, dt, g.ev, planea ? { caida: P.caida, giro: P.giro, empuje: P.empuje * (1 + j.mods.planeo * 0.5) } : null);
     if (e.fuego && this.tCohete > N.cohete.espera / (j.cadencia * this.arma.ritmo)) { this.tCohete = 0; j.pulso.fuego = false; this.lanzar(g, dir, j.mods.guia ? g.objetivo(j.ojo, dir, 60, 0.18 + 0.12 * j.mods.guia) : null); g.ev('cohete'); }
-    if (j.pulso.final && g.estilo.carga >= 1) { g.estilo.carga = 0; this.salva = { n: N.cohete.salva, t: 0 }; g.ev('salva'); } j.pulso.final = false;
-    if (this.salva) { this.salva.t -= dt; if (this.salva.t <= 0) { this.salva.t = 0.09; const k = this.salva.n--, r = derecha(j.yaw), d = unidad(suma(suma(dir, por(r, (k % 2 ? 0.5 : -0.5) * (0.4 + k * 0.12))), v3(0, 0.45, 0))), cerca = g.rivales.filter((q) => q.estado !== 'nace').sort((a, b) => dist(a.pos, j.pos) - dist(b.pos, j.pos)); this.lanzar(g, d, cerca.length ? cerca[k % cerca.length] : null); g.ev('cohete'); if (this.salva.n <= 0) this.salva = null; } }
+    if (j.pulso.final && g.estilo.carga >= 1) { this.bolido = { dir }; this.planea = false; empezar(g, 'artillera', g.rivales.filter((q) => q.estado !== 'nace').sort((a, b) => dist(a.pos, j.pos) - dist(b.pos, j.pos)).slice(0, N.cohete.salva), N.bolido.radio, N.cohete.salva); g.ev('salva'); return; } j.pulso.final = false;
     if (j.pulso.alt && this.tEscopeta > this.esperaAlt / j.cadencia) { j.pulso.alt = false; this.tEscopeta = 0; if (this.kit[0] === 1) this.pegar(g, dir); else if (this.kit[0] === 2) this.soplar(g, dir); else this.perdigonada(g, dir); }
-    else if (j.pulso.alt && !this.kit[0] && this.esperaAlt / j.cadencia - this.tEscopeta > N.escopeta.cola) { j.pulso.alt = false; g.ev('seco'); } // a media recarga no dispara ni queda pendiente
     else if (j.pulso.alt && !this.kit[0] && this.esperaAlt / j.cadencia - this.tEscopeta > N.escopeta.cola) { j.pulso.alt = false; g.ev('seco'); } // a media recarga no dispara ni queda pendiente
     if (this.tEspecial > this.esperaE && (this.kit[1] === 1 || this.combustible > 0.3) && j.toma('especial')) { this.tEspecial = 0; if (this.kit[1] === 1) this.chupar(g, dir); else this.hervir(g, dir); }
     if (this.contra.t < N.contra.ventana) this.rebatir(g); this.volar(g, dt);
   }
+  /** Primero los cohetes, uno tras otro. Después se enciende la mochila y el séptimo es ella: va a donde se apunta, dobla con la mira y al chocar explota y rebota. */
+  private volarse(g: Partida, e: Entrada, dt: number, dir: V3): void {
+    const C = N.cine.artillera, B = N.bolido, j = g.jugador, q = this.bolido!, c = g.cine!; if (c.f !== 'vuela' && c.f !== 'rebota') { j.vel = v3(); } const va = correr(g); this.volar(g, dt); if (!va) return;
+    if (c.f === 'prepara') { if (acabo(g)) { this.salva = { n: N.cohete.salva, t: 0 }; pasar(g, 'suelta', N.cohete.salva * 0.09 + C.suelta, 0.3); } return; }
+    if (c.f === 'suelta') {
+      const s = this.salva; if (s && (s.t -= g.dtReal) <= 0) { s.t = 0.09; const k = s.n--, r = derecha(j.yaw), d = unidad(suma(suma(dir, por(r, (k % 2 ? 0.5 : -0.5) * (0.4 + k * 0.12))), v3(0, 0.45, 0))), vivos = c.ens.filter((x) => x.vida > 0); this.lanzar(g, d, vivos.length ? vivos[k % vivos.length] : null); g.ev('cohete'); if (s.n <= 0) this.salva = null; }
+      if (acabo(g)) pasar(g, 'enciende', C.enciende); return;
+    }
+    if (c.f === 'enciende') { c.dir = dir; if (!acabo(g)) return; q.dir = j.enSuelo && dir.y > -0.35 && dir.y < 0.06 ? unidad(v3(dir.x, 0.06, dir.z)) : dir; j.enSuelo = false; pasar(g, 'vuela', B.dura, 1); g.ev('bolido', { p: copia(j.centro), dir: q.dir }); return; }
+    if (c.f === 'vuela') {
+      const ang = Math.acos(lim(punto(q.dir, dir), -1, 1)), k = ang > 1e-3 ? Math.min(1, (B.gira * dt) / ang) : 0; q.dir = unidad(mas(por(q.dir, 1 - k), dir, k)); c.dir = q.dir; const a = copia(j.centro), paso = B.velocidad * dt, h = g.mundo.rayo(a, q.dir, paso + j.radio + 0.35), en = g.rivales.find((x) => x.vida > 0 && x.estado !== 'nace' && aSegmento(x.centro, a, mas(a, q.dir, paso)).d < x.radio + 1);
+      if (!h && !en && !acabo(g)) { j.vel = por(q.dir, B.velocidad); j.enSuelo = false; j.avanzar(g.mundo, dt, () => {}); if (dist(a, j.centro) > paso * 0.3) return; }
+      const n = h && !en ? h.n : por(q.dir, -1), v = mas(q.dir, n, -2 * punto(q.dir, n)), s = B.rebote; g.explotar(mas(j.centro, q.dir, 0.6), B.radio * j.mods.radio, B.dano * this.arma.dano, false); j.lanzar(v3(v.x * s, Math.max(v.y * s, 0) * 0.5 + B.alza, v.z * s)); j.recargarAire(); this.combustible = N.planeo.combustible * (1 + j.mods.planeo); this.canos = N.escopeta.canos;
+      c.a = copia(j.pos); pasar(g, 'rebota', C.rebota, 0.6); pegar(g, mas(a, q.dir, 0.6), 1, C.para); return;
+    }
+    j.tick(g.mundo, e, dt, g.ev); if (acabo(g)) { this.bolido = null; terminar(g); }
+  }
+  interrumpe(): void { this.bolido = null; this.salva = null; }
   private lanzar(g: Partida, d: V3, guia: Enemigo | null): void { const j = g.jugador; this.cohetes.push({ id: ++this.ids, pos: mas(j.ojo, d, 0.5), vel: suma(por(d, N.cohete.velocidad * this.arma.vel), por(j.vel, 0.15)), t: 0, guia }); }
   /** Lleno: el cohete queda listo y vuelve algo de planeo. Es lo que une una cosa con la otra. */
   private recarga(g: Partida): void { this.tCohete = 9; this.combustible = Math.min(N.planeo.combustible * (1 + g.jugador.mods.planeo), this.combustible + N.escopeta.combustible); g.ev('recarga'); }
@@ -226,18 +255,33 @@ export class Artillera implements Clase {
 
 export class Pendulo implements Clase {
   id: ClaseId = 'pendulo'; kit: readonly number[] = [0, 0]; arma = HIERROS.pendulo[0];
-  disco: { modo: 'mano' | 'va' | 'vuelve' | 'quieto' | 'caza'; pos: V3; vel: V3; hecho: number; t: number; rebotes: number; dio: Map<number, number>; presas: Enemigo[] } = { modo: 'mano', pos: v3(), vel: v3(), hecho: 0, t: 0, rebotes: 0, dio: new Map(), presas: [] };
+  disco: { modo: 'mano' | 'va' | 'vuelve' | 'quieto' | 'caza'; pos: V3; vel: V3; hecho: number; t: number; rebotes: number; dio: Map<number, number> } = { modo: 'mano', pos: v3(), vel: v3(), hecho: 0, t: 0, rebotes: 0, dio: new Map() };
   lance: { t: number; antes: number; dir: V3; dio: Set<number> } | null = null; private tLance = 9; cadena = 0; tTiro = 9; tAtrapa = 9;
-  get ocupa(): boolean { return !!this.lance; }
+  /** El definitivo: el orden en que la rueda los visita, y cuántas veces a cada uno. */ presa: { pases: Enemigo[]; veces: Map<number, number> } | null = null; get ocupa(): boolean { return !!this.lance || !!this.presa; }
   tick(g: Partida, e: Entrada, dt: number): void {
     const j = g.jugador, dir = mirada(j.yaw, j.pitch), k = this.disco; this.tLance += dt; this.tTiro += dt; this.tAtrapa += dt; if (j.enSuelo && j.tCoyote === 0 && !this.lance) this.cadena = 0;
-    if (j.pulso.final && g.estilo.carga >= 1) { const ps = g.rivales.filter((q) => q.estado !== 'nace' && dist(q.pos, j.pos) < 45).sort((a, b) => dist(a.pos, j.pos) - dist(b.pos, j.pos)).slice(0, 8); if (ps.length) { g.estilo.carga = 0; if (k.modo === 'mano') k.pos = mas(j.ojo, dir, 0.6); k.modo = 'caza'; k.presas = ps; k.t = 0; g.ev('caza'); } } j.pulso.final = false;
-    if (j.pulso.fuego && this.tTiro > 0.14) { j.pulso.fuego = false; if (k.modo === 'mano') { k.modo = 'va'; k.pos = mas(j.ojo, dir, 0.6); k.vel = suma(por(dir, N.disco.velocidad * this.arma.vel), por(j.vel, 0.35)); k.hecho = 0; k.rebotes = 0; k.t = 0; k.dio.clear(); this.tTiro = 0; g.ev('disco'); } else if (k.modo !== 'caza') k.modo = 'vuelve'; }
+    if (this.presa) { this.cazar(g); this.orbitar(g, dt); return; } if (j.pulso.final && g.estilo.carga >= 1 && !this.lance) { const ps = g.rivales.filter((q) => q.estado !== 'nace' && dist(q.pos, j.pos) < N.caza.alcance).sort((a, b) => dist(a.pos, j.pos) - dist(b.pos, j.pos)).slice(0, N.caza.objetivos); if (ps.length) { const pases = recorrido(g, j.centro, ps, N.cine.pendulo.pases), veces = new Map<number, number>(); for (const p of pases) veces.set(p.id, (veces.get(p.id) ?? 0) + 1); this.presa = { pases, veces }; k.modo = 'mano'; k.dio.clear(); empezar(g, 'pendulo', ps, 0, pases.length); g.ev('caza'); return; } } j.pulso.final = false;
+    if (j.pulso.fuego && this.tTiro > 0.14) { j.pulso.fuego = false; if (k.modo === 'mano') { k.modo = 'va'; k.pos = mas(j.ojo, dir, 0.6); k.vel = suma(por(dir, N.disco.velocidad * this.arma.vel), por(j.vel, 0.35)); k.hecho = 0; k.rebotes = 0; k.t = 0; k.dio.clear(); this.tTiro = 0; g.ev('disco'); } else k.modo = 'vuelve'; }
     if (j.toma('especial') && (k.modo === 'va' || k.modo === 'vuelve')) { if (this.kit[1] === 1) { g.reventar(k.pos, N.estallido.radio, N.estallido.dano, 'choque'); k.modo = 'vuelve'; k.dio.clear(); } else { k.modo = 'quieto'; k.t = 0; g.ev('clava', { p: copia(k.pos) }); } }
     if (j.pulso.alt && k.modo !== 'mano' && !this.lance && this.tLance > N.lance.espera) { j.pulso.alt = false; const u = resta(k.pos, j.centro); if (largo(u) > 1.5) { this.lance = { t: 0, antes: largo(j.vel), dir: unidad(u), dio: new Set() }; j.impulso = null; j.pared = null; j.trepa = null; g.ev('lance', { p: copia(j.pos) }); } }
     if (this.lance) this.lanzarse(g, dt); else j.tick(g.mundo, e, dt, g.ev);
     this.girar(g, dt); this.orbitar(g, dt);
   }
+  /** La rueda sola, en segundos reales: dobla hacia cada uno, lo atraviesa, sigue de largo y busca al próximo. Después vuelve a la mano. */
+  private cazar(g: Partida): void {
+    const C = N.cine.pendulo, Z = N.caza, j = g.jugador, q = this.presa!, c = g.cine!, k = this.disco, dt = g.dtReal; j.vel = v3(); if (!correr(g)) return; k.t += dt;
+    if (c.f === 'prepara') { if (acabo(g)) pasar(g, 'lanza', C.lanza); return; }
+    if (c.f === 'lanza') { if (!acabo(g)) return; const u = unidad(resta(q.pases[0].centro, j.centro)); k.modo = 'caza'; k.pos = mas(j.ojo, u, 0.7); k.vel = por(unidad(v3(u.x, u.y + 0.25, u.z)), Z.velocidad); k.t = 0; c.dir = u; pasar(g, 'caza', Z.tope); g.ev('disco'); return; }
+    if (c.f === 'caza') {
+      while (c.i < q.pases.length && q.pases[c.i].vida <= 0) { c.i++; c.t = 0; } const en = q.pases[c.i]; if (!en) { k.modo = 'vuelve'; c.de = copia(k.pos); pasar(g, 'vuelve', C.vuelve); return; }
+      const u = resta(en.centro, k.pos), l = largo(u), cierra = 11 + 130 * c.t * c.t, v = Z.velocidad, paso = v * dt; k.vel = por(unidad(mas(unidad(k.vel), por(u, 1 / Math.max(l, 0.01)), cierra * dt)), v); k.pos = mas(k.pos, k.vel, dt); c.dir = unidad(k.vel);
+      if (l > en.radio + 0.6 + paso && !acabo(g)) return; if (l > en.radio + 1.2) k.pos = mas(en.centro, unidad(k.vel), -en.radio); // si no llega a tiempo, el corte la pone encima
+      c.i++; c.t = 0; const p = copia(en.centro); g.golpear(en, Z.dano / q.veces.get(en.id)!, 'caza', unidad(k.vel)); const fin = !q.pases.slice(c.i).some((x) => x.vida > 0); pegar(g, p, fin ? 1 : 0.4 + (0.4 * c.i) / q.pases.length, fin ? C.para : Z.para); return;
+    }
+    if (c.f === 'vuelve') { const u = resta(j.centro, k.pos), l = largo(u); k.vel = por(u, Z.vuelta / Math.max(l, 0.01)); c.dir = por(u, 1 / Math.max(l, 0.01)); k.pos = mas(k.pos, k.vel, Math.min(dt, l / Z.vuelta)); if (l > 1.2 && !acabo(g)) return; this.atrapar(g); pasar(g, 'sale', C.sale, 0.3); return; }
+    if (acabo(g)) { this.presa = null; terminar(g); }
+  }
+  interrumpe(): void { this.presa = null; this.disco.modo = 'mano'; }
   /** Hojas que giran alrededor del cuerpo (mejora). */
   hojas: V3[] = []; private corta = new Map<number, number>();
   private orbitar(g: Partida, dt: number): void {
@@ -261,7 +305,6 @@ export class Pendulo implements Clase {
       if (h) { if (k.rebotes++ < 1 + j.mods.rebotes) { k.vel = mas(k.vel, h.n, -2 * punto(k.vel, h.n)); k.dio.clear(); g.ev('rebote', { p: h.p }); } else k.modo = 'vuelve'; } else { k.pos = mas(k.pos, k.vel, dt); k.hecho += s * dt; } if (k.hecho > D.alcance * this.arma.alcance * j.mods.radio) { k.modo = 'vuelve'; k.dio.clear(); }
     } else if (k.modo === 'vuelve') { const u = resta(j.centro, k.pos), l = largo(u); k.vel = por(u, D.vuelta / Math.max(l, 0.01)); k.pos = mas(k.pos, k.vel, Math.min(dt, l / D.vuelta)); if (l < D.atrapa && !this.lance) { this.atrapar(g); return; } }
     else if (k.modo === 'quieto') { if (j.mods.remolino) for (const en of g.enemigos) { const u = resta(k.pos, en.centro), l = largo(u); if (l < 9 && l > 1.4 && !en.jefe && en.estado !== 'nace') en.vel = mas(en.vel, u, (dt * 26 * j.mods.remolino) / l); } if (k.t > D.reposo * (1 + 0.6 * j.mods.remolino)) { k.modo = 'vuelve'; k.dio.clear(); } }
-    else { const en = k.presas.find((p) => p.vida > 0); if (!en || k.t > 4) { k.modo = 'vuelve'; k.presas = []; } else { const u = resta(en.centro, k.pos), l = largo(u); k.pos = mas(k.pos, u, Math.min(1, (75 * dt) / Math.max(l, 0.01))); if (l < 1.2) { g.golpear(en, 170, 'caza', unidad(u)); g.congelar(0.03); k.presas = k.presas.filter((p) => p !== en); } } return; }
     const quieto = k.modo === 'quieto', A = this.arma, filo = 1 + j.mods.eslabon * this.cadena;
     for (const en of g.enemigos) { if (en.estado === 'nace' || (k.dio.get(en.id) ?? 0) > 0) continue; const y = lim(k.pos.y, en.pos.y + 0.2, en.pos.y + en.alto); if (Math.hypot(k.pos.x - en.pos.x, k.pos.y - y, k.pos.z - en.pos.z) > en.radio + D.radio * A.radio * j.mods.radio * (1 + j.mods.disco) * (quieto ? 2.4 : 1)) continue; k.dio.set(en.id, (quieto ? D.cadencia : A.id === 'sierra' ? 0.13 : 0.5) / j.cadencia); const r = g.golpear(en, (quieto ? D.danoReposo : D.dano * A.dano) * filo, 'disco', unidad(k.vel), k.pos);
       if (r !== 'escudo' && k.modo === 'va' && j.mods.rebotes && k.rebotes < 1 + j.mods.rebotes) { const otro = g.cercanosA(k.pos, 18, 4).find((x) => x.id !== en.id && x.vida > 0 && !((k.dio.get(x.id) ?? 0) > 0)); if (otro) { k.rebotes++; k.hecho = Math.min(k.hecho, 8); k.vel = por(unidad(resta(otro.centro, k.pos)), largo(k.vel)); g.ev('rebote', { p: copia(k.pos) }); } } if (r === 'escudo' && k.modo === 'va') { k.modo = 'vuelve'; k.dio.clear(); k.dio.set(en.id, 0.1); } }

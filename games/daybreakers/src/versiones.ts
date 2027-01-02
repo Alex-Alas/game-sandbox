@@ -1,6 +1,12 @@
 // El historial de actualizaciones: la primera es la de ahora, y sus primeras líneas son el panel del título. Al publicar algo nuevo se agrega arriba y se sube NOVEDADES (progreso.ts).
 export interface Version { n: string; nombre: string; fecha: string; /** Icono y qué cambió. */ cambios: [string, string][] }
 export const VERSIONES: Version[] = [
+  { n: '1.13', nombre: 'SCENE STEALER', fecha: '1 de enero de 2027', cambios: [
+    ['tajo', 'Los cinco definitivos se ven en tercera persona, con su propia escena'],
+    ['salva', 'FIREBRAND sale volando detrás de sus cohetes, y rebota al chocar'],
+    ['misa', 'WICKED marca en el piso hasta dónde llega, antes de usarlo y mientras dura'],
+    ['gancho', 'En grupo, un cuadro de cómic avisa cuando otra persona usa el suyo, sin frenar la partida'],
+    ['sello', 'En grupo, los enemigos marcados por un definitivo quedan casi quietos, y solo ese definitivo los lastima'] ] },
   { n: '1.12', nombre: 'GROUP PROJECT', fecha: '31 de diciembre de 2026', cambios: [
     ['senal', 'Se sube en grupo, de dos a cuatro personas, con un código de cuatro letras'],
     ['castillo', 'La sala de espera es el laboratorio: se juega mientras llega el resto y se sale por la puerta del fondo'],
